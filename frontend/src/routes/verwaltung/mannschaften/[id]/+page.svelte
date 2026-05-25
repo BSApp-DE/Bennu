@@ -1,0 +1,294 @@
+<script lang="ts">
+	import { _ } from 'svelte-i18n';
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/stores';
+	import { auth } from '$lib/stores/auth.svelte';
+	import {
+		wettkampfApi,
+		type Mannschaft,
+		type Mannschaftsmitglied,
+		type CreateMannschaftsmitgliedData
+	} from '$lib/api/wettkampf';
+	import { vereineApi, type Vereinsmitglied } from '$lib/api/vereinsverwaltung';
+	import {
+		Container, Card, CardBody, CardHeader, Button, Spinner, Alert, Icon,
+		Badge, FormGroup, Label, Input
+	} from '@sveltestrap/sveltestrap';
+	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
+	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+
+	const mannschaftId = $derived(Number($page.params.id));
+
+	const canEdit = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_mannschaft'))
+	);
+
+	$effect(() => {
+		if (auth.initialized && !auth.hasPermission('wettkampf.view_mannschaft') && !auth.user?.is_staff) {
+			goto('/verwaltung');
+		}
+	});
+
+	// ── State ─────────────────────────────────────────────────────────────────
+	let mannschaft = $state<Mannschaft | null>(null);
+
+	// Aufstellung gesperrt ab Phase Laufend (2) — Rückennummern dürfen dann nicht mehr geändert werden
+	const isLocked = $derived((mannschaft?.veranstaltung_phase ?? 0) >= 2);
+	let mitglieder = $state<Mannschaftsmitglied[]>([]);
+	/** Alle Vereinsmitglieder des Vereins – für die Auswahl beim Hinzufügen */
+	let vereinsmitglieder = $state<Vereinsmitglied[]>([]);
+	let loading = $state(true);
+	let error = $state('');
+
+	// Mitglied-hinzufügen Form
+	let selectedMitgliedId = $state<number | null>(null);
+	let newRueckennummer = $state<number | null>(null);
+	let addingMitglied = $state(false);
+	let addError = $state('');
+
+	let removeMitgliedTarget = $state<Mannschaftsmitglied | null>(null);
+	let removingMitglied = $state(false);
+
+	/** Nur Vereinsmitglieder anzeigen die noch nicht in der Mannschaft sind */
+	const verfuegbareMitglieder = $derived(
+		vereinsmitglieder.filter((vm) => !mitglieder.some((mm) => mm.vereinsmitglied_id === vm.id))
+	);
+
+	/**
+	 * Nächste freie Rückennummer: kleinste positive ganze Zahl, die noch nicht vergeben ist.
+	 * Beispiel: belegt [1,3] → schlägt 2 vor; belegt [1,2,3] → schlägt 4 vor.
+	 */
+	const nextRueckennummer = $derived.by(() => {
+		const taken = new Set(mitglieder.map((mm) => mm.rueckennummer).filter((n) => n !== null));
+		let n = 1;
+		while (taken.has(n)) n++;
+		return n;
+	});
+
+	// Rückennummer-Feld automatisch mit der nächsten freien Nummer vorausfüllen.
+	// Reagiert auf mitglieder-Änderungen (nach Add/Remove), überschreibt aber keine
+	// manuellen Eingaben, da newRueckennummer selbst keine Dependency ist.
+	$effect(() => {
+		newRueckennummer = nextRueckennummer;
+	});
+
+	onMount(async () => {
+		if (!auth.initialized) return;
+		await loadAll();
+	});
+
+	$effect(() => {
+		if (auth.initialized) loadAll();
+	});
+
+	async function loadAll() {
+		loading = true;
+		error = '';
+		try {
+			const [m, mm] = await Promise.all([
+				wettkampfApi.getMannschaft(auth.accessToken!, mannschaftId),
+				wettkampfApi.listMitglieder(auth.accessToken!, mannschaftId)
+			]);
+			mannschaft = m;
+			mitglieder = mm;
+
+			// Vereinsmitglieder des Vereins laden für die Hinzufügen-Auswahl
+			vereinsmitglieder = await vereineApi.listMitglieder(auth.accessToken!, m.verein_id);
+		} catch {
+			error = $_('mannschaften.error_load');
+		} finally {
+			loading = false;
+		}
+	}
+
+	async function addMitglied(e: Event) {
+		e.preventDefault();
+		if (!selectedMitgliedId) return;
+		addingMitglied = true;
+		addError = '';
+		try {
+			const data: CreateMannschaftsmitgliedData = {
+				vereinsmitglied_id: selectedMitgliedId,
+				rueckennummer: newRueckennummer ?? undefined
+			};
+			const mm = await wettkampfApi.addMitglied(auth.accessToken!, mannschaftId, data);
+			mitglieder = [...mitglieder, mm];
+			// Mitglied-Auswahl zurücksetzen; Rückennummer wird via $effect automatisch
+			// auf die nächste freie gesetzt, sobald mitglieder aktualisiert ist.
+			selectedMitgliedId = null;
+		} catch {
+			addError = $_('mannschaften.error_mitglied');
+		} finally {
+			addingMitglied = false;
+		}
+	}
+
+	async function confirmRemoveMitglied() {
+		if (!removeMitgliedTarget) return;
+		removingMitglied = true;
+		try {
+			await wettkampfApi.removeMitglied(auth.accessToken!, removeMitgliedTarget.id);
+			mitglieder = mitglieder.filter((x) => x.id !== removeMitgliedTarget!.id);
+			removeMitgliedTarget = null;
+		} catch {
+			addError = $_('mannschaften.error_mitglied_remove');
+			removeMitgliedTarget = null;
+		} finally {
+			removingMitglied = false;
+		}
+	}
+</script>
+
+<Container class="py-4" style="max-width:720px">
+	<Breadcrumb items={[
+		{ label: $_('verwaltung.title'), href: '/verwaltung' },
+		{ label: $_('vereine.title'), href: '/verwaltung/vereine' },
+		...(mannschaft
+			? [{ label: mannschaft.verein_name, href: `/verwaltung/vereine/${mannschaft.verein_id}` }]
+			: []),
+		{ label: mannschaft ? `${$_('mannschaften.titel_kurz')} ${mannschaft.nummer}` : '…' }
+	]} />
+
+	{#if error}
+		<Alert color="danger">{error}</Alert>
+	{/if}
+
+	{#if loading}
+		<div class="text-center py-5"><Spinner /></div>
+	{:else if mannschaft}
+		<!-- ── Mannschaft-Info ──────────────────────────────────────────────── -->
+		<Card class="mb-4 shadow-sm border-0">
+			<CardHeader class="bg-transparent">
+				<h5 class="mb-0">
+					<Icon name="people-fill" class="me-2" />
+					{$_('mannschaften.edit_title')}
+				</h5>
+			</CardHeader>
+			<CardBody>
+				<div class="row g-3">
+					<div class="col-sm-6">
+						<div class="text-muted small">{$_('vereine.name')}</div>
+						<div class="fw-semibold">{mannschaft.verein_name}</div>
+					</div>
+					<div class="col-sm-3">
+						<!-- Nummer = Position in der Liga-Hierarchie des Vereins -->
+						<div class="text-muted small">{$_('mannschaften.nummer')}</div>
+						<div class="fw-semibold">{mannschaft.nummer}</div>
+					</div>
+					<div class="col-sm-3">
+						<div class="text-muted small">{$_('mannschaften.sportjahr')}</div>
+						<div class="fw-semibold">{mannschaft.sportjahr}</div>
+					</div>
+					<div class="col-12">
+						<div class="text-muted small">{$_('mannschaften.veranstaltung')}</div>
+						{#if mannschaft.veranstaltung_name}
+							<Badge color="primary">{mannschaft.liga_name}</Badge>
+							<span class="ms-1">{mannschaft.veranstaltung_name}</span>
+						{:else}
+							<Badge color="secondary">{$_('mannschaften.pool')}</Badge>
+						{/if}
+					</div>
+				</div>
+			</CardBody>
+		</Card>
+
+		<!-- ── Mitglieder ────────────────────────────────────────────────────── -->
+		<Card class="shadow-sm border-0">
+			<CardHeader class="bg-transparent fw-semibold">
+				<Icon name="person-lines-fill" class="me-1" />{$_('mannschaften.mitglieder')}
+				<span class="text-muted fw-normal ms-2 small">({mitglieder.length})</span>
+			</CardHeader>
+			<CardBody class="p-0">
+				{#if addError}
+					<Alert color="danger" class="m-3 mb-0">{addError}</Alert>
+				{/if}
+
+				<!-- Hinweis wenn Veranstaltung läuft oder abgeschlossen ist -->
+				{#if isLocked}
+					<Alert color="warning" class="m-3 mb-0">
+						<Icon name="lock-fill" class="me-1" />
+						Die Aufstellung ist gesperrt, da die Veranstaltung bereits läuft oder abgeschlossen ist.
+					</Alert>
+				{/if}
+
+				<!-- Mitglied hinzufügen nur in Phase Geplant -->
+				{#if canEdit && !isLocked}
+					<div class="p-3 border-bottom bg-light">
+						<form onsubmit={addMitglied} class="row g-2 align-items-end">
+							<div class="col-sm-7">
+								<Label class="small">{$_('mannschaften.select_mitglied')}</Label>
+								<select class="form-select form-select-sm" bind:value={selectedMitgliedId} required>
+									<option value={null} disabled>— {$_('mannschaften.select_mitglied')} —</option>
+									{#each verfuegbareMitglieder as vm (vm.id)}
+										<option value={vm.id}>{vm.vorname} {vm.nachname}</option>
+									{/each}
+								</select>
+							</div>
+							<div class="col-sm-3">
+								<Label class="small">{$_('mannschaften.rueckennummer')}</Label>
+								<input
+									type="number"
+									class="form-control form-control-sm"
+									bind:value={newRueckennummer}
+									min={1}
+									max={99}
+								/>
+							</div>
+							<div class="col-sm-2">
+								<Button type="submit" color="success" size="sm" disabled={addingMitglied || !selectedMitgliedId} class="w-100">
+									{#if addingMitglied}<Spinner size="sm" />{:else}<Icon name="plus-lg" />{/if}
+								</Button>
+							</div>
+						</form>
+					</div>
+				{/if}
+
+				{#if mitglieder.length === 0}
+					<p class="text-muted text-center py-4 mb-0">{$_('mannschaften.no_mitglieder')}</p>
+				{:else}
+					<div class="table-responsive">
+						<table class="table table-striped table-hover align-middle mb-0">
+							<thead class="table-light">
+								<tr>
+									<th style="width:80px">{$_('mannschaften.rueckennummer')}</th>
+									<th>{$_('mannschaften.mitglied_name')}</th>
+									{#if canEdit}<th class="text-end">{$_('mitglieder.actions')}</th>{/if}
+								</tr>
+							</thead>
+							<tbody>
+								{#each mitglieder as mm (mm.id)}
+									<tr>
+										<td class="fw-semibold">{mm.rueckennummer ?? '—'}</td>
+										<td>{mm.vereinsmitglied_name}</td>
+										{#if canEdit && !isLocked}
+											<td class="text-end">
+												<Button
+													color="outline-danger"
+													size="sm"
+													onclick={() => (removeMitgliedTarget = mm)}
+												>
+													<Icon name="trash" />
+												</Button>
+											</td>
+										{/if}
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				{/if}
+			</CardBody>
+		</Card>
+	{/if}
+</Container>
+
+<ConfirmModal
+	open={removeMitgliedTarget !== null}
+	title={$_('mannschaften.remove_mitglied_title')}
+	message={$_('mannschaften.remove_mitglied_confirm', { values: { name: removeMitgliedTarget?.vereinsmitglied_name ?? '' } })}
+	confirmLabel={$_('mannschaften.remove_mitglied')}
+	loading={removingMitglied}
+	onConfirm={confirmRemoveMitglied}
+	onCancel={() => (removeMitgliedTarget = null)}
+/>

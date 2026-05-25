@@ -1,0 +1,234 @@
+from ninja.errors import HttpError
+from ninja_extra import api_controller, route
+from ninja_jwt.authentication import JWTAuth
+
+from .models import Region, Verein, Vereinsmitglied
+from .schemas import (
+    CreateVereinSchema,
+    CreateVereinsmitgliedSchema,
+    RegionSchema,
+    UpdateVereinSchema,
+    UpdateVereinsmitgliedSchema,
+    VereinSchema,
+    VereinsmigliedSchema,
+)
+
+
+def _verein_to_dict(v: Verein) -> dict:
+    return {
+        'id': v.id,
+        'name': v.name,
+        'identifier': v.identifier,
+        'region_id': v.region_id,
+        'region_name': v.region.region_name,
+        'website': v.website,
+        'description': v.description,
+    }
+
+
+@api_controller('/regionen', tags=['Regionen'])
+class RegionController:
+
+    @route.get('', response=list[RegionSchema], auth=JWTAuth())
+    def list_regionen(self, request):
+        return [
+            {
+                'id': r.id,
+                'region_name': r.region_name,
+                'region_kuerzel': r.region_kuerzel,
+                'region_typ': r.region_typ,
+                'region_uebergeordnet': r.region_uebergeordnet_id,
+            }
+            for r in Region.objects.all()
+        ]
+
+
+@api_controller('/vereine', tags=['Vereine'])
+class VereinController:
+
+    @route.get('', response=list[VereinSchema], auth=JWTAuth())
+    def list_vereine(self, request):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.view_verein')):
+            raise HttpError(403, 'Forbidden')
+        return [
+            _verein_to_dict(v)
+            for v in Verein.objects.select_related('region').all()
+        ]
+
+    @route.post('', response=VereinSchema, auth=JWTAuth())
+    def create_verein(self, request, data: CreateVereinSchema):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.add_verein')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            region = Region.objects.get(pk=data.region_id)
+        except Region.DoesNotExist:
+            raise HttpError(404, 'Region not found')
+        if Verein.objects.filter(identifier=data.identifier).exists():
+            raise HttpError(409, 'Identifier already taken')
+        verein = Verein.objects.create(
+            name=data.name,
+            identifier=data.identifier,
+            region=region,
+            website=data.website,
+            description=data.description,
+        )
+        verein.region = region
+        return _verein_to_dict(verein)
+
+    @route.get('/{verein_id}', response=VereinSchema, auth=JWTAuth())
+    def get_verein(self, request, verein_id: int):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.view_verein')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            v = Verein.objects.select_related('region').get(pk=verein_id)
+        except Verein.DoesNotExist:
+            raise HttpError(404, 'Verein not found')
+        return _verein_to_dict(v)
+
+    @route.patch('/{verein_id}', response=VereinSchema, auth=JWTAuth())
+    def update_verein(self, request, verein_id: int, data: UpdateVereinSchema):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.change_verein')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            verein = Verein.objects.select_related('region').get(pk=verein_id)
+        except Verein.DoesNotExist:
+            raise HttpError(404, 'Verein not found')
+        if data.name is not None:
+            verein.name = data.name
+        if data.identifier is not None:
+            if Verein.objects.filter(identifier=data.identifier).exclude(pk=verein_id).exists():
+                raise HttpError(409, 'Identifier already taken')
+            verein.identifier = data.identifier
+        if data.region_id is not None:
+            try:
+                verein.region = Region.objects.get(pk=data.region_id)
+            except Region.DoesNotExist:
+                raise HttpError(404, 'Region not found')
+        if data.website is not None:
+            verein.website = data.website
+        if data.description is not None:
+            verein.description = data.description
+        verein.save()
+        return _verein_to_dict(verein)
+
+    @route.delete('/{verein_id}', response={204: None}, auth=JWTAuth())
+    def delete_verein(self, request, verein_id: int):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.delete_verein')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            verein = Verein.objects.get(pk=verein_id)
+        except Verein.DoesNotExist:
+            raise HttpError(404, 'Verein not found')
+        verein.delete()
+        return 204, None
+
+
+def _mitglied_to_dict(m: Vereinsmitglied) -> dict:
+    return {
+        'id': m.id,
+        'vorname': m.vorname,
+        'nachname': m.nachname,
+        'geburtsdatum': m.geburtsdatum,
+        'nationalitaet': m.nationalitaet,
+        'mitgliedsnummer': m.mitgliedsnummer,
+        'verein_id': m.verein_id,
+        'verein_name': m.verein.name,
+        'beitrittsdatum': m.beitrittsdatum,
+        'user_id': m.user_id,
+        'kampfrichter': m.kampfrichter,
+    }
+
+
+@api_controller('/mitglieder', tags=['Vereinsmitglieder'])
+class VereinsmigliedController:
+
+    @route.get('', response=list[VereinsmigliedSchema], auth=JWTAuth())
+    def list_mitglieder(self, request, verein_id: int | None = None):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.view_vereinsmitglied')):
+            raise HttpError(403, 'Forbidden')
+        qs = Vereinsmitglied.objects.select_related('verein').all()
+        if verein_id:
+            qs = qs.filter(verein_id=verein_id)
+        return [_mitglied_to_dict(m) for m in qs]
+
+    @route.post('', response=VereinsmigliedSchema, auth=JWTAuth())
+    def create_mitglied(self, request, data: CreateVereinsmitgliedSchema):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.add_vereinsmitglied')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            verein = Verein.objects.get(pk=data.verein_id)
+        except Verein.DoesNotExist:
+            raise HttpError(404, 'Verein not found')
+        # Mitgliedsnummer ohne Leerzeichen speichern (Geschäftsregel aus altem System)
+        mitgliedsnummer = data.mitgliedsnummer.replace(' ', '')
+        if Vereinsmitglied.objects.filter(mitgliedsnummer=mitgliedsnummer).exists():
+            raise HttpError(409, 'Mitgliedsnummer already taken')
+        mitglied = Vereinsmitglied.objects.create(
+            vorname=data.vorname,
+            nachname=data.nachname,
+            geburtsdatum=data.geburtsdatum,
+            nationalitaet=data.nationalitaet,
+            mitgliedsnummer=mitgliedsnummer,
+            verein=verein,
+            beitrittsdatum=data.beitrittsdatum,
+            kampfrichter=data.kampfrichter,
+        )
+        mitglied.verein = verein
+        return _mitglied_to_dict(mitglied)
+
+    @route.get('/{mitglied_id}', response=VereinsmigliedSchema, auth=JWTAuth())
+    def get_mitglied(self, request, mitglied_id: int):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.view_vereinsmitglied')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            m = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
+        except Vereinsmitglied.DoesNotExist:
+            raise HttpError(404, 'Mitglied not found')
+        return _mitglied_to_dict(m)
+
+    @route.patch('/{mitglied_id}', response=VereinsmigliedSchema, auth=JWTAuth())
+    def update_mitglied(self, request, mitglied_id: int, data: UpdateVereinsmitgliedSchema):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.change_vereinsmitglied')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            mitglied = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
+        except Vereinsmitglied.DoesNotExist:
+            raise HttpError(404, 'Mitglied not found')
+        if data.vorname is not None:
+            mitglied.vorname = data.vorname
+        if data.nachname is not None:
+            mitglied.nachname = data.nachname
+        if data.geburtsdatum is not None:
+            mitglied.geburtsdatum = data.geburtsdatum
+        if data.nationalitaet is not None:
+            mitglied.nationalitaet = data.nationalitaet
+        if data.mitgliedsnummer is not None:
+            mitgliedsnummer = data.mitgliedsnummer.replace(' ', '')
+            if Vereinsmitglied.objects.filter(mitgliedsnummer=mitgliedsnummer).exclude(pk=mitglied_id).exists():
+                raise HttpError(409, 'Mitgliedsnummer already taken')
+            mitglied.mitgliedsnummer = mitgliedsnummer
+        if data.verein_id is not None:
+            try:
+                mitglied.verein = Verein.objects.get(pk=data.verein_id)
+            except Verein.DoesNotExist:
+                raise HttpError(404, 'Verein not found')
+        if data.beitrittsdatum is not None:
+            mitglied.beitrittsdatum = data.beitrittsdatum
+        # Kampfrichter nur setzbar wenn User verknüpft
+        if data.kampfrichter is not None:
+            if data.kampfrichter and mitglied.user_id is None:
+                raise HttpError(400, 'Kampfrichter flag requires a linked user account')
+            mitglied.kampfrichter = data.kampfrichter
+        mitglied.save()
+        return _mitglied_to_dict(mitglied)
+
+    @route.delete('/{mitglied_id}', response={204: None}, auth=JWTAuth())
+    def delete_mitglied(self, request, mitglied_id: int):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.delete_vereinsmitglied')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            mitglied = Vereinsmitglied.objects.get(pk=mitglied_id)
+        except Vereinsmitglied.DoesNotExist:
+            raise HttpError(404, 'Mitglied not found')
+        mitglied.delete()
+        return 204, None

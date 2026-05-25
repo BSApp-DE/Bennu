@@ -8,7 +8,26 @@
       "Bash(.venv/Scripts/python.exe manage.py check)",
       "Bash(.venv/Scripts/pip.exe install:*)",
       "Bash(.venv/Scripts/python.exe manage.py migrate)",
-      "Bash(npm run:*)"
+      "Bash(npm run:*)",
+      "WebFetch(domain:docs.bsapp.de)",
+      "Bash(xargs cat)",
+      "Bash(xargs ls)",
+      "Bash(python3 *)",
+      "Bash(mkdir -p /home/gero/PycharmProjects/bsapp-liga/frontend/src/routes/verwaltung/vereine/\\\\[id\\\\])",
+      "Bash(mkdir -p /home/gero/PycharmProjects/bsapp-liga/frontend/src/routes/verwaltung/mitglieder/\\\\[id\\\\])",
+      "Bash(mv /home/gero/PycharmProjects/bsapp-liga/frontend/src/routes/vereine/[id]/+page.svelte /home/gero/PycharmProjects/bsapp-liga/frontend/src/routes/verwaltung/vereine/[id]/+page.svelte)",
+      "Bash(mv /home/gero/PycharmProjects/bsapp-liga/frontend/src/routes/mitglieder/[id]/+page.svelte /home/gero/PycharmProjects/bsapp-liga/frontend/src/routes/verwaltung/mitglieder/[id]/+page.svelte)",
+      "Bash(rmdir /home/gero/PycharmProjects/bsapp-liga/frontend/src/routes/vereine/\\\\[id\\\\])",
+      "Bash(sed -i 's|href=\"/vereine/|href=\"/verwaltung/vereine/|g; s|href=\"/vereine\"|href=\"/verwaltung/vereine\"|g; s|goto\\(.*/vereine.*\\)|goto\\(\"/verwaltung/vereine\"\\)|g' /home/gero/PycharmProjects/bsapp-liga/frontend/src/routes/verwaltung/vereine/+page.svelte /home/gero/PycharmProjects/bsapp-liga/frontend/src/routes/verwaltung/vereine/[id]/+page.svelte)",
+      "Bash(sed -i 's|href=\"/mitglieder/|href=\"/verwaltung/mitglieder/|g; s|href=\"/mitglieder\"|href=\"/verwaltung/mitglieder\"|g; s|goto\\(.*/mitglieder.*\\)|goto\\(\"/verwaltung/mitglieder\"\\)|g' /home/gero/PycharmProjects/bsapp-liga/frontend/src/routes/verwaltung/mitglieder/+page.svelte /home/gero/PycharmProjects/bsapp-liga/frontend/src/routes/verwaltung/mitglieder/[id]/+page.svelte)",
+      "Bash(mkdir -p /home/gero/PycharmProjects/bsapp-liga/frontend/src/routes/verwaltung/ligen/\\\\[id\\\\])",
+      "Bash(mkdir -p /home/gero/PycharmProjects/bsapp-liga/frontend/src/routes/verwaltung/veranstaltungen/\\\\[id\\\\])",
+      "Bash(xargs ls -la)",
+      "Bash(grep -E \"\\\\.\\(java|sql\\)$\")",
+      "Bash(grep '$effect\\\\|effect')",
+      "Bash(grep *)",
+      "Bash(python manage.py makemigrations wettkampf --name remove_disziplin_from_wettkampftag)",
+      "Bash(python *)"
     ]
   }
 }

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 8pt; color: #111; }
+
+  /* One full A4 page per Mannschaft */
+  .page {
+    width: 210mm;
+    min-height: 297mm;
+    padding: 6mm;
+    page-break-after: always;
+  }
+  .page:last-child { page-break-after: auto; }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1.5pt solid #333;
+    padding-bottom: 2mm;
+    margin-bottom: 3mm;
+  }
+  .page-header .title { font-size: 12pt; font-weight: bold; text-transform: uppercase; }
+  .page-header .team-info { text-align: right; font-size: 8pt; color: #333; line-height: 1.4; }
+  .page-header .team-info .team-name { font-size: 10pt; font-weight: bold; color: #111; }
+
+  /* Overview table across top */
+  .overview-section {
+    margin-bottom: 4mm;
+  }
+  .section-label {
+    font-size: 7pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 1mm;
+    letter-spacing: 0.3pt;
+  }
+  .overview-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.5pt;
+  }
+  .overview-table th {
+    background: #333;
+    color: #fff;
+    padding: 1.5mm 1mm;
+    text-align: center;
+    border: 0.5pt solid #555;
+    font-size: 7pt;
+  }
+  .overview-table td {
+    border: 0.5pt solid #bbb;
+    padding: 1.5mm 1mm;
+    text-align: center;
+    height: 6mm;
+  }
+  .overview-table td.name-col { text-align: left; padding-left: 2mm; width: 45mm; }
+
+  /* Match cards grid */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3mm;
+    margin-bottom: 3mm;
+  }
+
+  .match-card {
+    border: 1pt solid #333;
+    padding: 2mm 2.5mm;
+    min-height: 42mm;
+  }
+  .match-card .card-header {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 0.5pt solid #555;
+    padding-bottom: 1mm;
+    margin-bottom: 2mm;
+  }
+  .match-card .card-header .match-nr { font-size: 8pt; font-weight: bold; }
+  .match-card .card-header .vs { font-size: 7pt; color: #555; }
+  .match-card .field { margin-bottom: 1.5mm; }
+  .match-card .field-label { font-size: 6.5pt; color: #666; text-transform: uppercase; }
+  .match-card .field-value {
+    border-bottom: 0.4pt solid #999;
+    min-height: 5mm;
+    font-size: 8pt;
+    padding-bottom: 0.5mm;
+  }
+  .schuetzen-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1.5mm;
+    margin-bottom: 1.5mm;
+  }
+  .schuetze-box { border: 0.5pt solid #ccc; padding: 1mm; min-height: 10mm; }
+  .schuetze-box .s-label { font-size: 6pt; color: #888; }
+  .schuetze-box .s-rnr { font-size: 10pt; font-weight: bold; color: #222; }
+
+  .match-card .sig-line {
+    border-top: 0.4pt solid #999;
+    margin-top: 3mm;
+    font-size: 6.5pt;
+    color: #666;
+    padding-top: 0.5mm;
+  }
+
+  /* Lizenz-Quittung and RNr-list */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3mm;
+  }
+  .lizenz-card {
+    border: 1pt solid #333;
+    padding: 2mm;
+    min-height: 25mm;
+  }
+  .lizenz-card .lc-title { font-size: 7.5pt; font-weight: bold; border-bottom: 0.5pt solid #555; padding-bottom: 1mm; margin-bottom: 2mm; }
+  .lizenz-card .lc-row { display: flex; justify-content: space-between; border-bottom: 0.3pt solid #ddd; padding: 1mm 0; font-size: 7.5pt; }
+  .lizenz-card .lc-row .lc-name { flex: 1; }
+  .lizenz-card .lc-row .lc-sig { width: 25mm; border-left: 0.3pt solid #ddd; text-align: center; color: #aaa; font-size: 6pt; }
+
+  .rnr-card {
+    border: 1pt solid #333;
+    padding: 2mm;
+    min-height: 25mm;
+  }
+  .rnr-card .rnr-title { font-size: 7.5pt; font-weight: bold; border-bottom: 0.5pt solid #555; padding-bottom: 1mm; margin-bottom: 2mm; }
+  .rnr-row { display: flex; gap: 3mm; flex-wrap: wrap; }
+  .rnr-item { font-size: 9pt; font-weight: bold; border: 0.5pt solid #555; padding: 1mm 2mm; min-width: 12mm; text-align: center; }
+</style>
+</head>
+<body>
+{% for team in teams %}
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="title">Meldezettel</div>
+      <div style="font-size:8pt; color:#555; margin-top:0.5mm;">{{ liga_name }} · {{ wettkampftag_tag }}. Wettkampftag · {{ wettkampftag_datum }}</div>
+    </div>
+    <div class="team-info">
+      <div class="team-name">{{ team.name }}</div>
+      <div>{{ team.verein_name }}</div>
+      <div>{{ wettkampftag_ort }}</div>
+    </div>
+  </div>
+
+  <!-- Overview table: Schütze × Match -->
+  <div class="overview-section">
+    <div class="section-label">Gesamtübersicht</div>
+    <table class="overview-table">
+      <thead>
+        <tr>
+          <th style="width:8mm">RNr.</th>
+          <th class="name-col">Schütze</th>
+          {% for m in team.matches %}
+          <th>Match {{ m.nr }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in team.schuetzen %}
+        <tr>
+          <td>{% if s.rueckennummer %}{{ s.rueckennummer }}{% endif %}</td>
+          <td class="name-col">{{ s.name }}</td>
+          {% for m in team.matches %}
+          <td></td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Per-match cards -->
+  <div class="cards-grid">
+    {% for m in team.matches %}
+    <div class="match-card">
+      <div class="card-header">
+        <div class="match-nr">Match {{ m.nr }} · Begegnung {{ m.begegnung }}</div>
+        <div class="vs">{{ m.gegner_name }}</div>
+      </div>
+      <div class="field">
+        <div class="field-label">Verein</div>
+        <div class="field-value">{{ team.verein_name }}</div>
+      </div>
+      <div class="section-label" style="margin-bottom:1mm;">Schützen (3 zu melden)</div>
+      <div class="schuetzen-grid">
+        {% for i in drei %}
+        <div class="schuetze-box">
+          <div class="s-label">Schütze {{ forloop.counter }}</div>
+          <div class="s-rnr">RNr.: ____</div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="field">
+        <div class="field-label">Match Nr. / Scheibe</div>
+        <div class="field-value">{{ m.nr }} / {{ m.scheibe }}</div>
+      </div>
+      <div class="sig-line">Unterschrift Mannschaftsführer</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Lizenzquittung + RNr-Liste -->
+  <div class="bottom-row">
+    <div class="lizenz-card">
+      <div class="lc-title">Die Lizenz erhalten</div>
+      {% for s in team.schuetzen %}
+      <div class="lc-row">
+        <div class="lc-name">{{ s.name }}</div>
+        <div class="lc-sig">Unterschrift</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="rnr-card">
+      <div class="rnr-title">Rückennummern</div>
+      <div class="rnr-row">
+        {% for s in team.schuetzen %}
+        {% if s.rueckennummer %}
+        <div class="rnr-item">{{ s.rueckennummer }}</div>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+</body>
+</html>

@@ -3,12 +3,20 @@ from ninja_extra import NinjaExtraAPI
 from ninja_jwt.controller import NinjaJWTDefaultController
 
 from accounts.api import AuthController
+from einstellungen.api import EinstellungenController
 from user_management.api import GroupController, PermissionController, UserController
+from vereinsverwaltung.api import RegionController, VereinController, VereinsmigliedController
+from wettkampf.api import (
+    DisziplinController, LigaController, VeranstaltungController, WettkampftagController,
+    MannschaftController, MannschaftsmitgliedController,
+    TabelleController, SpielplanController, SchusszettelController,
+    DruckdatenController,
+)
 
 api = NinjaExtraAPI(
-    title='WebApp API',
+    title='BSApp-Liga API',
     version='1.0.0',
-    description='WebApp Template API',
+    description='BSApp-Liga API',
 )
 
 api.register_controllers(NinjaJWTDefaultController)
@@ -16,6 +24,20 @@ api.register_controllers(AuthController)
 api.register_controllers(UserController)
 api.register_controllers(GroupController)
 api.register_controllers(PermissionController)
+api.register_controllers(RegionController)
+api.register_controllers(VereinController)
+api.register_controllers(VereinsmigliedController)
+api.register_controllers(DisziplinController)
+api.register_controllers(LigaController)
+api.register_controllers(VeranstaltungController)
+api.register_controllers(WettkampftagController)
+api.register_controllers(MannschaftController)
+api.register_controllers(MannschaftsmitgliedController)
+api.register_controllers(TabelleController)
+api.register_controllers(SpielplanController)
+api.register_controllers(SchusszettelController)
+api.register_controllers(DruckdatenController)
+api.register_controllers(EinstellungenController)
 
 
 @api.get('/config', auth=None, tags=['Config'])

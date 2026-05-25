@@ -2,6 +2,34 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Migrations-Workflow (Outside-In & Code-Detektiv)
+
+Wir migrieren aktuell von einer alten Codebasis (Spring Boot / Angular) auf diesen neuen Stack. 
+
+**Unsere Arbeitsteilung:**
+- **Ich (User):** Kenne die Fachlichkeit aus der Anwenderperspektive. Ich beschreibe funktionale Abläufe (z. B. "Ich klicke auf URL X den Button Y"). Ich kenne die Dateipfade im alten Code meist NICHT.
+- **Du (Claude):** Agierst als Lead-Developer und Code-Detektiv. Nutze Terminal-Befehle (`grep`, `find`), um anhand meiner Beschreibungen die alten Code-Stellen selbstständig aufzuspüren.
+
+**Ablauf pro Feature-Migration:**
+1. **Code-Suche:** Suche im alten Angular-Code nach meinen beschriebenen Texten/Routen. Folge den dort gefundenen API-Calls in das alte Spring-Backend (Controller & Services).
+2. **Fachliche Analyse:** Erkläre mir kurz, welche Geschäftsregeln, Berechnungen oder Validierungen du im alten Code gefunden hast. Sollte für dich etwas nicht klar sein, Frage nach.
+3. **Frontend First (SvelteKit):** Implementiere das Feature im neuen SvelteKit-Frontend. Definiere die TS-Interfaces so, wie das Frontend sie idealerweise verarbeiten kann.
+4. **Backend Contract (Pydantic):** Erstelle in Django die Pydantic-Schemas (`schemas.py`), die exakt auf die TS-Interfaces des Frontends mappen.
+5. **Backend Implementation (Django-Ninja):** Implementiere den API-Endpunkt (`api.py`) und übersetze die alte Business-Logik aus Spring in modernes Python/Django. Erfinde keine neuen Regeln, halte dich an die Logik des alten Codes.
+
+## Fachliche Domänenlogik
+
+→ **Siehe [`FACHLICHKEIT.md`](./FACHLICHKEIT.md)** für Rollen, Geschäftsregeln, Schlüsselentitäten und offene Migrationen.
+Diese Trennung hält CLAUDE.md schlank. Bei fachlichen Fragen immer zuerst dort nachschlagen.
+
+## Migrations-Quellen (Old Code & Fachliche Doku)
+
+- **Alter Code:** Der zu migrierende Spring Boot- und Angular-Code liegt lokal im Verzeichnis `OLD/` (`OLD/frontend/` und `OLD/backend/`). Beschränke deine Suchen (`grep`, `find`) für die Detektiv-Arbeit strikt auf diesen Ordner.
+- **Fachliche Dokumentation:** Die offizielle Anwenderdokumentation liegt unter `https://docs.bsapp.de/books/funktionen-der-app`. Das Buch ist der Hauptmenü Punkt und die Seiten sind die Funktionen.
+- **Anweisung:** Wenn ich dir ein Feature nenne, greife auf diese Dokumentation zu, um die fachliche Logik und die Erwartungshaltung des Nutzers zu verstehen, noch bevor du den alten Code analysierst.
+- **Unklarheit und Menüführung:** solltes du eine Fachlichkeit nicht verstehen, frage nach. Auch wenn du nicht genau weißt unter welchen Menüpunkt du die Implementierung im Frontend positionieren sollst, frage nach.
+- **BUSINESS Logik:** Business Logik gehört in das Backend. Wenn du die Logig nicht verstehst, frage nach rate nicht.
+
 ## Stack
 
 - **Backend:** Django 6 + Django Ninja (REST/OpenAPI) + django-ninja-jwt
@@ -37,12 +65,14 @@ API docs (Swagger UI): `http://localhost:8000/api/docs`
 ## Architecture
 
 ### Backend layout
-- `backend/backend/` — project config: `settings.py`, `urls.py` (routes `/api/` and `/admin/`)
+- `backend/backend/` — project config: `settings.py`, `urls.py` (routes `/api/` and `/django-admin/`). Django Admin ist unter `http://localhost:8000/django-admin/` erreichbar (Trailing Slash zwingend, sonst greift der SPA-Catch-All).
 - `backend/api.py` — central `NinjaExtraAPI` instance; registers JWT controller and all app controllers here
 - `backend/accounts/` — auth module: `api.py` (AuthController with `/auth/register`, `/auth/me`, `/auth/profile`, `/auth/change-password`), `schemas.py` (Pydantic: RegisterSchema, UserSchema)
 - `backend/user_management/` — user/group management: `api.py` (UserController at `/users`, GroupController at `/groups`), `schemas.py`
 
 **New Django app convention:** When adding a new top-level `/api/` resource, create a new Django app (`__init__.py`, `schemas.py`, `api.py`), register its controller in `backend/api.py`. `apps.py` is optional — only needed for signals or custom `ready()` hooks.
+
+**Django Admin vs. Frontend:** Django Admin (`/admin/`) ist nur für reine Admin-Stammdaten gedacht, die ausschließlich von der Rolle „Admin" gepflegt werden und kein eigenes Frontend brauchen (z. B. `Region`). Alle anderen Modelle — also alles was normale Benutzer, Vereinsverantwortliche oder andere Rollen verwalten — müssen vollständig über das SvelteKit-Frontend verwaltbar sein. Kein „ich mach das schnell im Admin" als Ersatz für fehlendes Frontend.
 
 ### Frontend layout
 - `src/lib/api/client.ts` — low-level `HTTPClient`; throws `APIError` on non-2xx
@@ -88,8 +118,13 @@ In Docker the frontend API URL is hardcoded to `/api` (same origin); the Vite de
 
 Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Rechte werden über `/api/auth/me` ans Frontend geliefert.
 
+### Rollen-Seeding
+- Standard-Rollen werden per `python manage.py seed_roles` angelegt (idempotent, läuft im Docker-Entrypoint automatisch).
+- Rollendefinition: `backend/accounts/management/commands/seed_roles.py`
+- **Wenn neue Modelle/Permissions hinzukommen → immer die betroffenen Rollen in `seed_roles.py` aktualisieren.**
+- Rollen: Sportleiter, Ligaleiter, Ausrichter, Admin — Details in `FACHLICHKEIT.md`
+
 ### Backend
-- Gruppen und Rechte im Django Admin verwalten (`/admin/`)
 - Permissions haben das Format `app_label.codename` (z.B. `accounts.view_report`)
 - `user.get_all_permissions()` gibt alle Rechte inkl. Gruppenrechte zurück
 - API-Endpoints per Decorator absichern:
@@ -123,7 +158,12 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 
 ### Frontend-Seiten
 - `/profile` — E-Mail + Passwort ändern, Gruppen anzeigen
-- `/admin` — Benutzerverwaltung (Tabelle + Edit-Modal), Gruppenübersicht; nur sichtbar/zugänglich wenn Admin-Recht
+- `/verwaltung` — Übersichtsseite mit Kacheln für alle Verwaltungsbereiche
+  - `/verwaltung/benutzer` — Benutzerverwaltung (Tabelle + Edit-Modal), Gruppenübersicht
+  - `/verwaltung/vereine` — Vereinsübersicht und Formular (`/verwaltung/vereine/[id]`, `/verwaltung/vereine/neu`)
+  - `/verwaltung/mitglieder` — Vereinsmitglieder-Übersicht und Formular (`/verwaltung/mitglieder/[id]`, `/verwaltung/mitglieder/neu`)
+  - `/verwaltung/ligen` — Liga-Übersicht und Formular (`/verwaltung/ligen/[id]`, `/verwaltung/ligen/neu`)
+  - `/verwaltung/veranstaltungen` — Veranstaltungs-Übersicht mit Sportjahr-Filter; Detailseite mit Wettkampftage-Inline-Verwaltung
 
 ### Frontend-Store
 - `auth.hasPermission('app.codename')` — prüft ein einzelnes Recht
@@ -170,6 +210,37 @@ $effect(() => {
 - Fehlermeldungen: Translation Keys statt fester Strings; API-Detail-Meldungen vom Backend werden direkt angezeigt (kein Frontend-i18n)
 - Neue Übersetzungen immer in **beide** JSON-Dateien eintragen
 
+## Styleguide
+
+Der vollständige Design- und Anwendungsstyleguide liegt unter **`styleguide.md`** im Repo-Root. Er stammt aus dem alten Angular-Projekt, aber die folgenden Kern-Konventionen gelten weiterhin und sind auf Bootstrap 5 übertragbar:
+
+### Button-Farben (Bootstrap-Mapping)
+| Bedeutung                               | Bootstrap `color` | Icon-Richtlinie          |
+| --------------------------------------- | ----------------- | ------------------------ |
+| Erstellen / Neu / Speichern             | `success`         | `plus-lg`, `floppy`      |
+| Löschen / Entfernen                     | `danger`          | `trash`                  |
+| Abbrechen / Zurück                      | `secondary`       | `x-lg`, `arrow-left`     |
+| Navigation / Download / Standard-Aktion | `primary`         | `pencil`, `arrow-right`  |
+| Warnung / Hilfe                         | `warning`         | `question-circle`        |
+
+### Typografie
+- **Poppins** (Semibold) für Überschriften und Buttons
+- **Bitter** (Regular) für Fließtext und Labels
+- Fonts liegen lokal vor (kein Google Fonts CDN)
+
+### Tabellen
+- Tabellen sollen gestreift sein (`table-striped`) und hover-Effekt haben (`table-hover`)
+- Für die Streifenfarbe soll der Bootstrap-Standard genutzt werden (kein Custom-CSS nötig)
+
+### Feedback / Farb-Semantik
+- Grün = Erfolg / Hinzufügen
+- Rot = Fehler / Löschen
+- Gelb/Gold = Warnung / Hilfe
+- Blau = Standard-Aktion / Navigation
+
+### Sprache / Ansprache
+- Nutzer werden mit **„Du"** angesprochen (auch in Fehlermeldungen und Labels)
+
 ## Frontend component conventions
 
 - **Sveltestrap first**: Use Sveltestrap components (`Navbar`, `Button`, `Card`, `Alert`, `Form`, `Spinner`, …) — never plain HTML if a Sveltestrap equivalent exists
@@ -180,6 +251,7 @@ $effect(() => {
   - `FormField.svelte` — `FormGroup` + `Label` + icon-prefixed `input.form-control`; props: `id`, `label`, `type`, `value` (bindable), `placeholder`, `required`, `autocomplete`, `icon`
   - `AuthCard.svelte` — centered Card layout for login/register; prop: `title`, snippet: `children`
   - `PermGuard.svelte` — renders children only if permission/group check passes; props: `permission`, `group`, snippet: `fallback`
+  - `DataTable.svelte` — generic sortable/filterable/paginated table; props: `data: T[]`, `columns: Column[]`, `sortable`, `filterable`, `paginated`, `pageSize` (all default `true`/`10`); snippets: `cell(row, key)` for custom cell rendering, `actions(row)` for actions column; exports `Column` type
 
 ## Code conventions
 

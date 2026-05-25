@@ -1,0 +1,117 @@
+/* ── Fonts ─────────────────────────────────────────────────────────────────── */
+
+@font-face {
+	font-family: 'Poppins';
+	src: url('/fonts/Poppins-Regular.ttf') format('truetype');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Poppins';
+	src: url('/fonts/Poppins-Medium.ttf') format('truetype');
+	font-weight: 500;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Poppins';
+	src: url('/fonts/Poppins-SemiBold.ttf') format('truetype');
+	font-weight: 600;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Poppins';
+	src: url('/fonts/Poppins-Bold.ttf') format('truetype');
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Bitter';
+	src: url('/fonts/Bitter-Regular.ttf') format('truetype');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Bitter';
+	src: url('/fonts/Bitter-Medium.ttf') format('truetype');
+	font-weight: 500;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Bitter';
+	src: url('/fonts/Bitter-Bold.ttf') format('truetype');
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+}
+
+/* ── Bootstrap overrides ───────────────────────────────────────────────────── */
+
+:root {
+	--bs-body-font-family: 'Bitter', Georgia, serif;
+	--bs-font-sans-serif: 'Poppins', system-ui, sans-serif;
+}
+
+/* ── Typografie-Hierarchie (Styleguide) ───────────────────────────────────── */
+
+/* Seitenüberschrift */
+h1,
+.h1 {
+	font-family: 'Poppins', sans-serif;
+	font-weight: 600;
+}
+
+/* Abschnittstitel */
+h2,
+.h2 {
+	font-family: 'Poppins', sans-serif;
+	font-weight: 500;
+}
+
+/* Komponenten-Titel */
+h3,
+.h3 {
+	font-family: 'Poppins', sans-serif;
+	font-weight: 500;
+}
+
+/* Labels / Datum */
+h4,
+.h4 {
+	font-family: 'Bitter', Georgia, serif;
+	font-weight: 400;
+}
+
+/* Navbar + Buttons: Poppins */
+.navbar,
+.btn,
+.nav-link,
+.dropdown-item {
+	font-family: 'Poppins', sans-serif;
+}
+
+/* Buttons: Schriftgröße 12px / Bold (Styleguide) */
+.btn {
+	font-size: 0.75rem;
+	font-weight: 700;
+}
+
+/* Formular-Labels: Poppins (UI-Elemente) */
+label,
+.form-label {
+	font-family: 'Poppins', sans-serif;
+	font-size: 0.875rem;
+	font-weight: 500;
+}
+
+/* Tabellen-Header: Poppins */
+th {
+	font-family: 'Poppins', sans-serif;
+	font-weight: 600;
+}

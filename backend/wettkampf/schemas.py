@@ -1,0 +1,267 @@
+from ninja import Schema
+from typing import Optional
+from datetime import date
+from pydantic import field_validator
+
+
+class DisziplinSchema(Schema):
+    id: int
+    name: str
+
+
+# ── Liga ────────────────────────────────────────────────────────────────────
+
+
+class LigaSchema(Schema):
+    id: int
+    name: str
+    region_id: int
+    region_name: str
+    disziplin_id: int
+    disziplin_name: str
+    uebergeordnete_liga_id: Optional[int] = None
+    uebergeordnete_liga_name: Optional[str] = None
+    verantwortlicher_id: Optional[int] = None
+    verantwortlicher_email: Optional[str] = None
+    beschreibung: str
+
+
+class CreateLigaSchema(Schema):
+    name: str
+    region_id: int
+    disziplin_id: int
+    uebergeordnete_liga_id: Optional[int] = None
+    verantwortlicher_id: Optional[int] = None
+    beschreibung: str = ''
+
+
+class UpdateLigaSchema(Schema):
+    name: Optional[str] = None
+    region_id: Optional[int] = None
+    disziplin_id: Optional[int] = None
+    uebergeordnete_liga_id: Optional[int] = None
+    verantwortlicher_id: Optional[int] = None
+    beschreibung: Optional[str] = None
+
+
+# ── Veranstaltung ────────────────────────────────────────────────────────────
+
+
+class VeranstaltungSchema(Schema):
+    id: int
+    name: str
+    sportjahr: int
+    liga_id: int
+    liga_name: str
+    ligaleiter_id: int
+    ligaleiter_email: str
+    meldedeadline: date
+    groesse: int
+    phase: int
+
+
+class CreateVeranstaltungSchema(Schema):
+    name: str
+    sportjahr: int
+    liga_id: int
+    ligaleiter_id: int
+    meldedeadline: date
+    groesse: int
+
+    @field_validator('groesse')
+    @classmethod
+    def groesse_valid(cls, v: int) -> int:
+        if v not in (4, 6, 8):
+            raise ValueError('Groesse muss 4, 6 oder 8 sein')
+        return v
+
+
+class UpdateVeranstaltungSchema(Schema):
+    name: Optional[str] = None
+    sportjahr: Optional[int] = None
+    liga_id: Optional[int] = None
+    ligaleiter_id: Optional[int] = None
+    meldedeadline: Optional[date] = None
+    groesse: Optional[int] = None
+    phase: Optional[int] = None
+
+    @field_validator('groesse', mode='before')
+    @classmethod
+    def groesse_valid(cls, v: Optional[int]) -> Optional[int]:
+        if v is not None and v not in (4, 6, 8):
+            raise ValueError('Groesse muss 4, 6 oder 8 sein')
+        return v
+
+    @field_validator('phase', mode='before')
+    @classmethod
+    def phase_valid(cls, v: Optional[int]) -> Optional[int]:
+        if v is not None and v not in (1, 2, 3):
+            raise ValueError('Phase muss 1, 2 oder 3 sein')
+        return v
+
+
+# ── Wettkampftag ────────────────────────────────────────────────────────────
+
+
+class WettkampftagSchema(Schema):
+    id: int
+    veranstaltung_id: int
+    tag: int
+    datum: date
+    strasse: str
+    plz: str
+    ortsname: str
+    ortsinfo: str
+    beginn: str
+    ausrichter_id: Optional[int] = None
+    ausrichter_name: Optional[str] = None
+
+
+class CreateWettkampftagSchema(Schema):
+    # veranstaltung_id im Body statt in der URL, um URL-Konflikt mit PATCH /{id} zu vermeiden
+    veranstaltung_id: int
+    tag: int
+    datum: date
+    strasse: str = ''
+    plz: str = ''
+    ortsname: str = ''
+    ortsinfo: str = ''
+    beginn: str = ''
+    ausrichter_id: Optional[int] = None
+
+
+class UpdateWettkampftagSchema(Schema):
+    tag: Optional[int] = None
+    datum: Optional[date] = None
+    strasse: Optional[str] = None
+    plz: Optional[str] = None
+    ortsname: Optional[str] = None
+    ortsinfo: Optional[str] = None
+    beginn: Optional[str] = None
+    ausrichter_id: Optional[int] = None
+
+
+# ── Mannschaft ───────────────────────────────────────────────────────────────
+
+
+class MannschaftSchema(Schema):
+    id: int
+    verein_id: int
+    verein_name: str
+    sportjahr: int
+    nummer: int
+    veranstaltung_id: Optional[int] = None
+    veranstaltung_name: Optional[str] = None
+    veranstaltung_phase: Optional[int] = None  # 1=Geplant, 2=Laufend, 3=Abgeschlossen
+    liga_id: Optional[int] = None
+    liga_name: Optional[str] = None
+    mitglieder_count: int
+
+
+class CreateMannschaftSchema(Schema):
+    verein_id: int
+    sportjahr: int
+
+
+class AssignMannschaftSchema(Schema):
+    veranstaltung_id: int
+
+
+# ── Mannschaftsmitglied ──────────────────────────────────────────────────────
+
+
+class MannschaftsmitgliedSchema(Schema):
+    id: int
+    mannschaft_id: int
+    vereinsmitglied_id: int
+    vereinsmitglied_name: str
+    rueckennummer: Optional[int] = None
+
+
+class CreateMannschaftsmitgliedSchema(Schema):
+    vereinsmitglied_id: int
+    rueckennummer: Optional[int] = None
+
+
+class UpdateMannschaftsmitgliedSchema(Schema):
+    rueckennummer: Optional[int] = None
+
+
+# ── Durchführung: Tabelle ────────────────────────────────────────────────────
+
+class TabellenEintragSchema(Schema):
+    position: int
+    mannschaft_id: int
+    mannschaft_name: str
+    verein_id: int
+    verein_name: str
+    matchpunkte: int
+    satzpunkte_netto: int
+    startposition: Optional[int] = None
+
+
+class StartaufstellungSchema(Schema):
+    mannschaft_ids: list[int]
+
+
+# ── Durchführung: Match & Passe ──────────────────────────────────────────────
+
+class PasseSchema(Schema):
+    id: int
+    match_id: int
+    mannschaftsmitglied_id: int
+    vereinsmitglied_name: str
+    rueckennummer: Optional[int] = None
+    lfd_nr: int
+    ringzahl_pfeil1: Optional[int] = None
+    ringzahl_pfeil2: Optional[int] = None
+
+
+class MatchSchema(Schema):
+    id: int
+    wettkampftag_id: int
+    nr: int
+    begegnung: int
+    mannschaft_id: Optional[int] = None
+    mannschaft_name: Optional[str] = None
+    scheibennummer: int
+    satzpunkte: Optional[int] = None
+    matchpunkte: Optional[int] = None
+    strafpunkte_satz1: int
+    strafpunkte_satz2: int
+    strafpunkte_satz3: int
+    strafpunkte_satz4: int
+    strafpunkte_satz5: int
+    passen: list[PasseSchema] = []
+
+
+class BegegnungSchema(Schema):
+    nr: int
+    begegnung: int
+    match_home: MatchSchema
+    match_away: MatchSchema
+
+
+# ── Schusszettel speichern ───────────────────────────────────────────────────
+
+class PasseInputSchema(Schema):
+    id: Optional[int] = None
+    mannschaftsmitglied_id: int
+    lfd_nr: int
+    ringzahl_pfeil1: Optional[int] = None
+    ringzahl_pfeil2: Optional[int] = None
+
+
+class MatchInputSchema(Schema):
+    id: int
+    strafpunkte_satz1: int = 0
+    strafpunkte_satz2: int = 0
+    strafpunkte_satz3: int = 0
+    strafpunkte_satz4: int = 0
+    strafpunkte_satz5: int = 0
+    passen: list[PasseInputSchema] = []
+
+
+class SchusszettelSaveSchema(Schema):
+    match_home: MatchInputSchema
+    match_away: MatchInputSchema

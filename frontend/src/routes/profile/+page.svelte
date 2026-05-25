@@ -135,7 +135,7 @@
 						{#if emailError}
 							<Alert color="danger" class="py-2">{emailError}</Alert>
 						{/if}
-						<Button type="submit" color="primary" disabled={emailSaving}>
+						<Button type="submit" color="success" disabled={emailSaving}>
 							{#if emailSaving}
 								<Spinner size="sm" class="me-2" />{$_('profile.saving')}
 							{:else}
@@ -190,7 +190,7 @@
 						{#if pwErrorKey}
 							<Alert color="danger" class="py-2">{$_(pwErrorKey)}</Alert>
 						{/if}
-						<Button type="submit" color="primary" disabled={pwSaving}>
+						<Button type="submit" color="success" disabled={pwSaving}>
 							{#if pwSaving}
 								<Spinner size="sm" class="me-2" />{$_('profile.saving')}
 							{:else}

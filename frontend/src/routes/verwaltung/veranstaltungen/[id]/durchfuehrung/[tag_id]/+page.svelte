@@ -1,0 +1,512 @@
+<script lang="ts">
+	import { _ } from 'svelte-i18n';
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/stores';
+	import { auth } from '$lib/stores/auth.svelte';
+	import {
+		wettkampfApi,
+		type Veranstaltung,
+		type Wettkampftag,
+		type TabellenEintrag,
+		type Begegnung
+	} from '$lib/api/wettkampf';
+	import { Container, Button, Spinner, Alert, Badge, Icon, Card, CardBody, CardHeader } from '@sveltestrap/sveltestrap';
+	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
+	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import LigaTabelle from '$lib/components/LigaTabelle.svelte';
+
+	const veranstaltungId = $derived(Number($page.params.id));
+	const wettkampftagId = $derived(Number($page.params.tag_id));
+
+	// ── data ─────────────────────────────────────────────────────────────────
+
+	let veranstaltung = $state<Veranstaltung | null>(null);
+	let wettkampftag = $state<Wettkampftag | null>(null);
+	let tabelle = $state<TabellenEintrag[]>([]);
+	let begegnungen = $state<Begegnung[]>([]);
+
+	let loading = $state(true);
+	let error = $state('');
+
+	// ── drag & drop for Startaufstellung ─────────────────────────────────────
+
+	let dragSourceIdx = $state<number | null>(null);
+	let dragOverIdx = $state<number | null>(null);
+	let savingStartaufstellung = $state(false);
+	let startaufstellungSaved = $state(false);
+
+	// ── spielplan ─────────────────────────────────────────────────────────────
+
+	let creatingSpielplan = $state(false);
+	let deletingSpielplan = $state(false);
+	let confirmDeleteSpielplan = $state(false);
+	let spielplanError = $state('');
+
+	// ── druckdaten ────────────────────────────────────────────────────────────
+
+	type Dokument = 'rueckennummern' | 'lizenzen' | 'setzliste' | 'bogenkontrollliste' | 'meldezettel' | 'schusszettel';
+	let downloadingDoc = $state<Dokument | null>(null);
+	let downloadProgress = $state(0);
+	let downloadError = $state('');
+
+	// Schusszettel braucht länger wegen QR-Codes; andere Dokumente sind schneller
+	const DOK_DURATION: Record<Dokument, number> = {
+		schusszettel: 5000,
+		lizenzen: 4000,
+		rueckennummern: 3000,
+		meldezettel: 3500,
+		bogenkontrollliste: 2500,
+		setzliste: 2000,
+	};
+
+	async function downloadDruckdaten(dok: Dokument) {
+		downloadingDoc = dok;
+		downloadProgress = 0;
+		downloadError = '';
+
+		// Animate 0 → 85% over the estimated duration (ease-out)
+		const duration = DOK_DURATION[dok];
+		const start = Date.now();
+		const timer = setInterval(() => {
+			const ratio = Math.min((Date.now() - start) / duration, 1);
+			downloadProgress = Math.round(85 * (1 - Math.pow(1 - ratio, 2)));
+		}, 80);
+
+		try {
+			await wettkampfApi.downloadDruckdaten(auth.accessToken!, wettkampftagId, dok);
+			clearInterval(timer);
+			downloadProgress = 100;
+			await new Promise<void>((r) => setTimeout(r, 400));
+		} catch {
+			clearInterval(timer);
+			downloadError = $_('durchfuehrung.error_download');
+		} finally {
+			downloadProgress = 0;
+			downloadingDoc = null;
+		}
+	}
+
+	// ── permissions ──────────────────────────────────────────────────────────
+
+	const canManage = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag'))
+	);
+
+	const canEnterResults = $derived(
+		!!(
+			auth.user?.is_staff ||
+			auth.hasPermission('wettkampf.change_match') ||
+			auth.hasPermission('wettkampf.add_passe')
+		)
+	);
+
+	// ── computed ──────────────────────────────────────────────────────────────
+
+	const spielplanExists = $derived(begegnungen.length > 0);
+
+	const rounds = $derived(() => {
+		const map = new Map<number, Begegnung[]>();
+		for (const b of begegnungen) {
+			if (!map.has(b.nr)) map.set(b.nr, []);
+			map.get(b.nr)!.push(b);
+		}
+		return Array.from(map.entries())
+			.sort(([a], [b]) => a - b)
+			.map(([nr, items]) => ({ nr, items }));
+	});
+
+	// ── lifecycle ─────────────────────────────────────────────────────────────
+
+	onMount(async () => {
+		if (!auth.initialized) return;
+		await loadAll();
+	});
+
+	$effect(() => {
+		if (auth.initialized) loadAll();
+	});
+
+	async function loadAll() {
+		loading = true;
+		error = '';
+		try {
+			const [va, tage] = await Promise.all([
+				wettkampfApi.getVeranstaltung(auth.accessToken!, veranstaltungId),
+				wettkampfApi.listWettkampftage(auth.accessToken!, veranstaltungId)
+			]);
+			veranstaltung = va;
+			const wt = tage.find((t) => t.id === wettkampftagId) ?? null;
+			wettkampftag = wt;
+
+			const [tab, beg] = await Promise.all([
+				wettkampfApi.getTabelle(auth.accessToken!, veranstaltungId, wt?.tag),
+				wettkampfApi.getSpielplan(auth.accessToken!, wettkampftagId)
+			]);
+			tabelle = tab;
+			begegnungen = beg;
+		} catch {
+			error = $_('durchfuehrung.error_load');
+		} finally {
+			loading = false;
+		}
+	}
+
+	// ── drag & drop ───────────────────────────────────────────────────────────
+
+	function onDragStart(idx: number) {
+		dragSourceIdx = idx;
+	}
+
+	function onDragOver(e: DragEvent, idx: number) {
+		e.preventDefault();
+		dragOverIdx = idx;
+	}
+
+	function onDrop(idx: number) {
+		if (dragSourceIdx === null || dragSourceIdx === idx) {
+			dragSourceIdx = null;
+			dragOverIdx = null;
+			return;
+		}
+		const arr = [...tabelle];
+		const [moved] = arr.splice(dragSourceIdx, 1);
+		arr.splice(idx, 0, moved);
+		tabelle = arr;
+		dragSourceIdx = null;
+		dragOverIdx = null;
+	}
+
+	function onDragEnd() {
+		dragSourceIdx = null;
+		dragOverIdx = null;
+	}
+
+	async function saveStartaufstellung() {
+		savingStartaufstellung = true;
+		startaufstellungSaved = false;
+		error = '';
+		try {
+			tabelle = await wettkampfApi.setStartaufstellung(
+				auth.accessToken!,
+				veranstaltungId,
+				tabelle.map((e) => e.mannschaft_id)
+			);
+			startaufstellungSaved = true;
+			setTimeout(() => (startaufstellungSaved = false), 3000);
+		} catch {
+			error = $_('durchfuehrung.error_startaufstellung');
+		} finally {
+			savingStartaufstellung = false;
+		}
+	}
+
+	// ── spielplan ─────────────────────────────────────────────────────────────
+
+	async function createSpielplan() {
+		creatingSpielplan = true;
+		spielplanError = '';
+		try {
+			begegnungen = await wettkampfApi.createSpielplan(auth.accessToken!, wettkampftagId);
+		} catch (e: unknown) {
+			const msg = e instanceof Error ? e.message : '';
+			spielplanError = msg || $_('durchfuehrung.error_spielplan');
+		} finally {
+			creatingSpielplan = false;
+		}
+	}
+
+	async function deleteSpielplan() {
+		deletingSpielplan = true;
+		spielplanError = '';
+		try {
+			await wettkampfApi.deleteSpielplan(auth.accessToken!, wettkampftagId);
+			begegnungen = [];
+			confirmDeleteSpielplan = false;
+			// Reload tabelle (positions may change)
+			tabelle = await wettkampfApi.getTabelle(
+				auth.accessToken!,
+				veranstaltungId,
+				wettkampftag?.tag
+			);
+		} catch {
+			spielplanError = $_('durchfuehrung.error_spielplan');
+			confirmDeleteSpielplan = false;
+		} finally {
+			deletingSpielplan = false;
+		}
+	}
+</script>
+
+<Container class="py-4" style="max-width:900px">
+	<Breadcrumb
+		items={[
+			{ label: $_('verwaltung.title'), href: '/verwaltung' },
+			{ label: $_('veranstaltungen.title'), href: '/verwaltung/veranstaltungen' },
+			{
+				label: veranstaltung?.name ?? '…',
+				href: `/verwaltung/veranstaltungen/${veranstaltungId}`
+			},
+			{ label: wettkampftag ? `Tag ${wettkampftag.tag}` : '…' }
+		]}
+	/>
+
+	<div class="d-flex align-items-center gap-2 mb-4 flex-wrap">
+		<h1 class="h4 mb-0">
+			{$_('durchfuehrung.title')}
+			{#if wettkampftag}
+				— Tag {wettkampftag.tag}
+				{#if wettkampftag.datum}
+					<span class="text-muted fw-normal fs-6 ms-1">({wettkampftag.datum})</span>
+				{/if}
+			{/if}
+		</h1>
+	</div>
+
+	{#if error}
+		<Alert color="danger" dismissible>{error}</Alert>
+	{/if}
+
+	{#if loading}
+		<div class="text-center py-5"><Spinner /></div>
+	{:else}
+		<!-- ── Tabelle / Startaufstellung ───────────────────────────────────── -->
+		{#if spielplanExists}
+			<!-- Live-Tabelle: alle bisher gespielten Ergebnisse -->
+			<LigaTabelle {veranstaltungId} token={auth.accessToken!} />
+		{:else}
+			<!-- Startaufstellung: per Drag & Drop sortieren -->
+			<Card class="mb-4 shadow-sm border-0">
+				<CardHeader class="bg-transparent d-flex justify-content-between align-items-center">
+					<span class="fw-semibold">{$_('durchfuehrung.startaufstellung')}</span>
+					{#if canManage}
+						<div class="d-flex gap-2 align-items-center">
+							{#if startaufstellungSaved}
+								<span class="text-success small"><Icon name="check-circle" class="me-1" />{$_('durchfuehrung.startaufstellung_saved')}</span>
+							{/if}
+							<Button
+								color="success"
+								size="sm"
+								onclick={saveStartaufstellung}
+								disabled={savingStartaufstellung}
+							>
+								{#if savingStartaufstellung}<Spinner size="sm" class="me-1" />{/if}
+								<Icon name="floppy" class="me-1" />{$_('durchfuehrung.startaufstellung_save')}
+							</Button>
+						</div>
+					{/if}
+				</CardHeader>
+				<CardBody class="p-0">
+					{#if tabelle.length === 0}
+						<p class="text-muted text-center py-4 mb-0">{$_('datatable.empty')}</p>
+					{:else}
+						{#if canManage}
+							<p class="text-muted small px-3 pt-3 mb-0">{$_('durchfuehrung.startaufstellung_hint')}</p>
+						{/if}
+						<div class="table-responsive">
+							<table class="table table-striped table-hover align-middle mb-0">
+								<thead class="table-light">
+									<tr>
+										{#if canManage}<th style="width:36px"></th>{/if}
+										<th style="width:50px">{$_('durchfuehrung.tabelle_pos')}</th>
+										<th>{$_('durchfuehrung.tabelle_mannschaft')}</th>
+										<th class="text-end">{$_('durchfuehrung.tabelle_mp')}</th>
+										<th class="text-end">{$_('durchfuehrung.tabelle_sp')}</th>
+									</tr>
+								</thead>
+								<tbody>
+									{#each tabelle as eintrag, i (eintrag.mannschaft_id)}
+										<tr
+											class={dragOverIdx === i && dragSourceIdx !== i ? 'table-info' : ''}
+											draggable={canManage}
+											ondragstart={() => onDragStart(i)}
+											ondragover={(e) => onDragOver(e, i)}
+											ondrop={() => onDrop(i)}
+											ondragend={onDragEnd}
+											style={canManage ? 'cursor:grab' : ''}
+										>
+											{#if canManage}
+												<td class="text-muted ps-3"><Icon name="grip-vertical" /></td>
+											{/if}
+											<td class="fw-bold">{i + 1}</td>
+											<td>{eintrag.mannschaft_name}</td>
+											<td class="text-end">{eintrag.matchpunkte}</td>
+											<td class="text-end">
+												{eintrag.satzpunkte_netto >= 0
+													? '+' + eintrag.satzpunkte_netto
+													: eintrag.satzpunkte_netto}
+											</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+					{/if}
+				</CardBody>
+			</Card>
+		{/if}
+
+		<!-- ── Spielplan ────────────────────────────────────────────────────── -->
+		<Card class="shadow-sm border-0">
+			<CardHeader class="bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
+				<span class="fw-semibold">{$_('durchfuehrung.spielplan')}</span>
+				{#if canManage}
+					{#if spielplanExists}
+						<Button
+							color="outline-danger"
+							size="sm"
+							onclick={() => (confirmDeleteSpielplan = true)}
+							disabled={deletingSpielplan}
+						>
+							{#if deletingSpielplan}<Spinner size="sm" class="me-1" />{/if}
+							<Icon name="trash" class="me-1" />{$_('durchfuehrung.spielplan_delete')}
+						</Button>
+					{:else}
+						<Button
+							color="success"
+							size="sm"
+							onclick={createSpielplan}
+							disabled={creatingSpielplan}
+						>
+							{#if creatingSpielplan}
+								<Spinner size="sm" class="me-1" />
+								{$_('durchfuehrung.spielplan_creating')}
+							{:else}
+								<Icon name="plus-lg" class="me-1" />{$_('durchfuehrung.spielplan_create')}
+							{/if}
+						</Button>
+					{/if}
+				{/if}
+			</CardHeader>
+			<CardBody>
+				{#if spielplanError}
+					<Alert color="danger" class="mb-3">{spielplanError}</Alert>
+				{/if}
+
+				{#if !spielplanExists}
+					<p class="text-muted mb-0">{$_('durchfuehrung.spielplan_empty')}</p>
+				{:else}
+					{#each rounds() as round (round.nr)}
+						<div class="mb-4">
+							<h6 class="text-muted mb-2">
+								<Icon name="arrow-right-circle" class="me-1" />
+								{$_('durchfuehrung.runde')} {round.nr}
+							</h6>
+							<div class="table-responsive">
+								<table class="table table-hover align-middle mb-0 border rounded">
+									<tbody>
+										{#each round.items as beg (beg.begegnung)}
+											<tr>
+												<td style="width:36px" class="text-muted ps-3">
+													<small>#{beg.begegnung}</small>
+												</td>
+												<!-- Home team -->
+												<td class="text-end fw-semibold">
+													{beg.match_home.mannschaft_name ?? '—'}
+												</td>
+												<!-- Score -->
+												<td class="text-center" style="width:120px">
+													{#if beg.match_home.satzpunkte !== null && beg.match_away.satzpunkte !== null}
+														<span
+															class="badge {beg.match_home.matchpunkte === 2 ? 'bg-success' : beg.match_home.matchpunkte === 0 ? 'bg-danger' : 'bg-secondary'} me-1"
+														>
+															{beg.match_home.satzpunkte}
+														</span>
+														<span class="text-muted">:</span>
+														<span
+															class="badge {beg.match_away.matchpunkte === 2 ? 'bg-success' : beg.match_away.matchpunkte === 0 ? 'bg-danger' : 'bg-secondary'} ms-1"
+														>
+															{beg.match_away.satzpunkte}
+														</span>
+													{:else}
+														<span class="text-muted">— : —</span>
+													{/if}
+												</td>
+												<!-- Away team -->
+												<td class="fw-semibold">
+													{beg.match_away.mannschaft_name ?? '—'}
+												</td>
+												<!-- Link to Schusszettel -->
+												{#if canEnterResults}
+													<td class="text-end pe-3">
+														<Button
+															color="outline-primary"
+															size="sm"
+															href="/verwaltung/veranstaltungen/{veranstaltungId}/durchfuehrung/{wettkampftagId}/schusszettel/{beg.match_home.id}"
+														>
+															<Icon name="pencil-square" class="me-1" />{$_('durchfuehrung.schusszettel')}
+														</Button>
+													</td>
+												{/if}
+											</tr>
+										{/each}
+									</tbody>
+								</table>
+							</div>
+						</div>
+					{/each}
+				{/if}
+			</CardBody>
+		</Card>
+
+		<!-- ── Druckdaten ──────────────────────────────────────────────────── -->
+		<Card class="shadow-sm border-0 mt-4">
+			<CardHeader class="bg-transparent">
+				<span class="fw-semibold">{$_('durchfuehrung.druckdaten')}</span>
+			</CardHeader>
+			<CardBody>
+				{#if downloadError}
+					<Alert color="danger" class="mb-3" dismissible>{downloadError}</Alert>
+				{/if}
+
+				<div class="d-flex flex-wrap gap-2 mb-3">
+					{#each [
+						{ dok: 'setzliste', icon: 'table', label: $_('durchfuehrung.dok_setzliste') },
+						{ dok: 'schusszettel', icon: 'file-earmark-ruled', label: $_('durchfuehrung.dok_schusszettel') },
+						{ dok: 'bogenkontrollliste', icon: 'clipboard-check', label: $_('durchfuehrung.dok_bogenkontrollliste') },
+						{ dok: 'meldezettel', icon: 'card-text', label: $_('durchfuehrung.dok_meldezettel') },
+						{ dok: 'rueckennummern', icon: 'tag', label: $_('durchfuehrung.dok_rueckennummern') },
+						{ dok: 'lizenzen', icon: 'patch-check', label: $_('durchfuehrung.dok_lizenzen') },
+					] as { dok, icon, label } (dok)}
+						<Button
+							color="outline-primary"
+							size="sm"
+							onclick={() => downloadDruckdaten(dok as Dokument)}
+							disabled={downloadingDoc !== null}
+						>
+							<Icon name={icon} class="me-1" />
+							{label}
+						</Button>
+					{/each}
+				</div>
+
+				{#if downloadingDoc !== null}
+					<div>
+						<div class="d-flex justify-content-between align-items-baseline mb-1">
+							<small class="text-muted fw-semibold">
+								<Icon name="file-earmark-pdf" class="me-1" />
+								{$_('durchfuehrung.dok_' + downloadingDoc)} {$_('durchfuehrung.generating')}
+							</small>
+							<small class="text-muted">{downloadProgress}%</small>
+						</div>
+						<div class="progress" style="height: 5px;">
+							<div
+								class="progress-bar progress-bar-striped progress-bar-animated"
+								style="width: {downloadProgress}%; transition: width 0.1s linear;"
+							></div>
+						</div>
+					</div>
+				{/if}
+			</CardBody>
+		</Card>
+	{/if}
+</Container>
+
+<ConfirmModal
+	open={confirmDeleteSpielplan}
+	title={$_('durchfuehrung.confirm_delete_spielplan_title')}
+	message={$_('durchfuehrung.confirm_delete_spielplan')}
+	loading={deletingSpielplan}
+	onConfirm={deleteSpielplan}
+	onCancel={() => (confirmDeleteSpielplan = false)}
+/>

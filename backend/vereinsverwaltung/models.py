@@ -1,0 +1,52 @@
+from django.conf import settings
+from django.db import models
+
+
+class Region(models.Model):
+    region_name = models.CharField(max_length=200)
+    region_kuerzel = models.CharField(max_length=10)
+    region_typ = models.CharField(max_length=50)
+    region_uebergeordnet = models.ForeignKey(
+        'self', null=True, blank=True, on_delete=models.SET_NULL, related_name='subregionen'
+    )
+
+    class Meta:
+        ordering = ['region_name']
+
+    def __str__(self):
+        return self.region_name
+
+
+class Verein(models.Model):
+    name = models.CharField(max_length=50)
+    identifier = models.CharField(max_length=20, unique=True)
+    region = models.ForeignKey(Region, on_delete=models.PROTECT, related_name='vereine')
+    website = models.URLField(blank=True, default='')
+    description = models.TextField(max_length=300, blank=True, default='')
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+class Vereinsmitglied(models.Model):
+    vorname = models.CharField(max_length=50)
+    nachname = models.CharField(max_length=50)
+    geburtsdatum = models.DateField()
+    nationalitaet = models.CharField(max_length=2)  # ISO-2-Code
+    mitgliedsnummer = models.CharField(max_length=50, unique=True)
+    verein = models.ForeignKey(Verein, on_delete=models.PROTECT, related_name='mitglieder')
+    beitrittsdatum = models.DateField()
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='vereinsmitglied'
+    )
+    kampfrichter = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['nachname', 'vorname']
+
+    def __str__(self):
+        return f'{self.vorname} {self.nachname}'

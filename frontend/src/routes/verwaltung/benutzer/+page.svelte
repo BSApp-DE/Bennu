@@ -10,14 +10,16 @@
 		type AdminUser
 	} from '$lib/api/admin';
 	import { APIError } from '$lib/api/client';
+	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
+	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import {
 		Container,
 		Nav,
 		NavItem,
 		NavLink,
-		Table,
 		Badge,
 		Button,
+		Icon,
 		Spinner,
 		Alert,
 		Modal,
@@ -258,6 +260,40 @@
 		}
 	}
 
+	// ── table columns ────────────────────────────────────────────────────────────
+
+	const userColumns: Column[] = $derived([
+		{ key: 'username', label: $_('admin.username') },
+		{ key: 'email', label: $_('admin.email') },
+		{
+			key: 'groups',
+			label: $_('admin.roles'),
+			render: (val: unknown) => (val as string[]).join(', ')
+		},
+		{
+			key: 'is_active',
+			label: $_('admin.active'),
+			render: (val: unknown) => (val ? '✓' : '✗'),
+			headerClass: 'text-center'
+		},
+		{
+			key: 'is_staff',
+			label: $_('admin.staff'),
+			render: (val: unknown) => (val ? '✓' : ''),
+			headerClass: 'text-center'
+		}
+	]);
+
+	const roleColumns: Column[] = $derived([
+		{ key: 'name', label: $_('admin.role_name') },
+		{
+			key: 'permissions',
+			label: $_('admin.permissions'),
+			render: (val: unknown) => String((val as AdminPermission[]).length),
+			sortable: false
+		}
+	]);
+
 	// ── delete confirm modal ──────────────────────────────────────────────────────
 
 	let deleteOpen = $state(false);
@@ -294,12 +330,16 @@
 </script>
 
 <Container class="py-4">
+	<Breadcrumb items={[
+		{ label: $_('verwaltung.title'), href: '/verwaltung' },
+		{ label: $_('verwaltung.benutzer_title') }
+	]} />
 	<h4 class="mb-4">{$_('admin.title')}</h4>
 
 	<Nav tabs class="mb-4">
 		<NavItem>
 			<NavLink active={activeTab === 'users'} onclick={() => (activeTab = 'users')} href="#">
-				<i class="bi bi-people me-2"></i>{$_('admin.tab_users')}
+				<Icon name="people" class="me-2" />{$_('admin.tab_users')}
 				{#if !loading}
 					<Badge color="secondary" class="ms-1">{users.length}</Badge>
 				{/if}
@@ -307,7 +347,7 @@
 		</NavItem>
 		<NavItem>
 			<NavLink active={activeTab === 'roles'} onclick={() => (activeTab = 'roles')} href="#">
-				<i class="bi bi-shield-lock me-2"></i>{$_('admin.tab_roles')}
+				<Icon name="shield-lock" class="me-2" />{$_('admin.tab_roles')}
 				{#if !loading}
 					<Badge color="secondary" class="ms-1">{roles.length}</Badge>
 				{/if}
@@ -322,137 +362,108 @@
 	{:else if activeTab === 'users'}
 		{#if canCreateUser}
 			<div class="d-flex justify-content-end mb-3">
-				<Button color="primary" size="sm" onclick={openCreateUser}>
-					<i class="bi bi-person-plus me-1"></i>{$_('admin.new_user')}
+				<Button color="success" size="sm" onclick={openCreateUser}>
+					<Icon name="person-plus" class="me-1" />{$_('admin.new_user')}
 				</Button>
 			</div>
 		{/if}
-		<div class="table-responsive">
-			<Table hover class="align-middle">
-				<thead class="table-light">
-					<tr>
-						<th>{$_('admin.username')}</th>
-						<th>{$_('admin.email')}</th>
-						<th>{$_('admin.roles')}</th>
-						<th class="text-center">{$_('admin.active')}</th>
-						<th class="text-center">{$_('admin.staff')}</th>
-						<th></th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each users as user (user.id)}
-						<tr>
-							<td class="fw-semibold">{user.username}</td>
-							<td class="text-muted">{user.email}</td>
-							<td>
-								{#if user.groups.length}
-									<div class="d-flex flex-wrap gap-1">
-										{#each user.groups as role}
-											<Badge color="secondary" pill>{role}</Badge>
-										{/each}
-									</div>
-								{:else}
-									<span class="text-muted small">{$_('admin.no_roles')}</span>
-								{/if}
-							</td>
-							<td class="text-center">
-								{#if user.is_active}
-									<i class="bi bi-check-circle-fill text-success"></i>
-								{:else}
-									<i class="bi bi-x-circle-fill text-danger"></i>
-								{/if}
-							</td>
-							<td class="text-center">
-								{#if user.is_staff}
-									<i class="bi bi-shield-fill-check text-primary"></i>
-								{:else}
-									<span class="text-muted">—</span>
-								{/if}
-							</td>
-							<td>
-								<div class="d-flex gap-1">
-									{#if canEditUsers}
-										<Button
-											color="outline-secondary"
-											size="sm"
-											onclick={() => openEditUser(user)}
-										>
-											<i class="bi bi-pencil me-1"></i>{$_('admin.edit')}
-										</Button>
-									{/if}
-									{#if canDeleteUser}
-										<Button
-											color="outline-danger"
-											size="sm"
-											onclick={() => openDelete('user', user.id, user.username)}
-										>
-											<i class="bi bi-trash"></i>
-										</Button>
-									{/if}
-								</div>
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</Table>
-		</div>
+		<DataTable data={users} columns={userColumns}>
+			{#snippet cell(row, key)}
+				{#if key === 'username'}
+					<span class="fw-semibold">{row.username}</span>
+				{:else if key === 'email'}
+					<span class="text-muted">{row.email}</span>
+				{:else if key === 'groups'}
+					{#if row.groups.length}
+						<div class="d-flex flex-wrap gap-1">
+							{#each row.groups as role (role)}
+								<Badge color="secondary" pill>{role}</Badge>
+							{/each}
+						</div>
+					{:else}
+						<span class="text-muted small">{$_('admin.no_roles')}</span>
+					{/if}
+				{:else if key === 'is_active'}
+					<div class="text-center">
+						{#if row.is_active}
+							<Icon name="check-circle-fill" class="text-success" />
+						{:else}
+							<Icon name="x-circle-fill" class="text-danger" />
+						{/if}
+					</div>
+				{:else if key === 'is_staff'}
+					<div class="text-center">
+						{#if row.is_staff}
+							<Icon name="shield-fill-check" class="text-primary" />
+						{:else}
+							<span class="text-muted">—</span>
+						{/if}
+					</div>
+				{/if}
+			{/snippet}
+			{#snippet actions(row)}
+				<div class="d-flex gap-1 justify-content-end">
+					{#if canEditUsers}
+						<Button color="outline-primary" size="sm" onclick={() => openEditUser(row)}>
+							<Icon name="pencil" class="me-1" />{$_('admin.edit')}
+						</Button>
+					{/if}
+					{#if canDeleteUser}
+						<Button
+							color="outline-danger"
+							size="sm"
+							onclick={() => openDelete('user', row.id, row.username)}
+						>
+							<Icon name="trash" />
+						</Button>
+					{/if}
+				</div>
+			{/snippet}
+		</DataTable>
 	{:else}
 		{#if canManageRoles}
 			<div class="d-flex justify-content-end mb-3">
-				<Button color="primary" size="sm" onclick={() => openRoleModal(null)}>
-					<i class="bi bi-shield-plus me-1"></i>{$_('admin.new_role')}
+				<Button color="success" size="sm" onclick={() => openRoleModal(null)}>
+					<Icon name="shield-plus" class="me-1" />{$_('admin.new_role')}
 				</Button>
 			</div>
 		{/if}
-		<div class="table-responsive">
-			<Table hover class="align-middle">
-				<thead class="table-light">
-					<tr>
-						<th>{$_('admin.role_name')}</th>
-						<th>{$_('admin.permissions')}</th>
-						<th></th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each roles as role (role.id)}
-						<tr>
-							<td class="fw-semibold">
-								<i class="bi bi-shield me-2 text-secondary"></i>{role.name}
-							</td>
-							<td>
-								{#if role.permissions.length}
-									<span class="text-muted small">{role.permissions.length} Berechtigungen</span>
-								{:else}
-									<span class="text-muted small">{$_('admin.no_permissions')}</span>
-								{/if}
-							</td>
-							<td>
-								<div class="d-flex gap-1">
-									{#if canManageRoles}
-										<Button
-											color="outline-secondary"
-											size="sm"
-											onclick={() => openRoleModal(role)}
-										>
-											<i class="bi bi-pencil me-1"></i>{$_('admin.edit')}
-										</Button>
-									{/if}
-									{#if canDeleteRole}
-										<Button
-											color="outline-danger"
-											size="sm"
-											onclick={() => openDelete('role', role.id, role.name)}
-										>
-											<i class="bi bi-trash"></i>
-										</Button>
-									{/if}
-								</div>
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</Table>
-		</div>
+		<DataTable data={roles} columns={roleColumns}>
+			{#snippet cell(row, key)}
+				{#if key === 'name'}
+					<span class="fw-semibold">
+						<Icon name="shield" class="me-2 text-secondary" />{row.name}
+					</span>
+				{:else if key === 'permissions'}
+					{#if row.permissions.length}
+						<span class="text-muted small"
+							>{row.permissions.length}
+							{$_('admin.permissions').toLowerCase()}</span
+						>
+					{:else}
+						<span class="text-muted small">{$_('admin.no_permissions')}</span>
+					{/if}
+				{/if}
+			{/snippet}
+			{#snippet actions(row)}
+				<div class="d-flex gap-1 justify-content-end">
+					{#if canManageRoles}
+						<Button color="outline-primary" size="sm" onclick={() => openRoleModal(row)}>
+							<Icon name="pencil" class="me-1" />{$_('admin.edit')}
+						</Button>
+					{/if}
+					{#if canDeleteRole}
+						<Button
+							color="outline-danger"
+							size="sm"
+							onclick={() => openDelete('role', row.id, row.name)}
+						>
+							<Icon name="trash" />
+						</Button>
+					{/if}
+				</div>
+			{/snippet}
+		</DataTable>
 	{/if}
 </Container>
 
@@ -506,7 +517,7 @@
 		{/if}
 	</ModalBody>
 	<ModalFooter>
-		<Button color="primary" onclick={saveUser} disabled={saving}>
+		<Button color="success" onclick={saveUser} disabled={saving}>
 			{#if saving}
 				<Spinner size="sm" class="me-2" />{$_('admin.saving')}
 			{:else}
@@ -579,7 +590,7 @@
 		{/if}
 	</ModalBody>
 	<ModalFooter>
-		<Button color="primary" onclick={createUser} disabled={creatingUser || !newUsername || !newPassword}>
+		<Button color="success" onclick={createUser} disabled={creatingUser || !newUsername || !newPassword}>
 			{#if creatingUser}
 				<Spinner size="sm" class="me-2" />{$_('admin.saving')}
 			{:else}
@@ -612,7 +623,7 @@
 				<p class="text-muted small">{$_('admin.no_permissions')}</p>
 			{:else}
 				<div class="border rounded p-3" style="max-height: 320px; overflow-y: auto;">
-					{#each Object.entries(permsByApp) as [appLabel, perms]}
+					{#each Object.entries(permsByApp) as [appLabel, perms] (appLabel)}
 						<div class="mb-3">
 							<p class="text-muted text-uppercase small fw-semibold mb-1">{appLabel}</p>
 							<div class="d-flex flex-wrap gap-x-3">
@@ -636,7 +647,7 @@
 		</FormGroup>
 	</ModalBody>
 	<ModalFooter>
-		<Button color="primary" onclick={saveRole} disabled={savingRole || !roleName}>
+		<Button color="success" onclick={saveRole} disabled={savingRole || !roleName}>
 			{#if savingRole}
 				<Spinner size="sm" class="me-2" />{$_('admin.saving')}
 			{:else}

@@ -1,0 +1,338 @@
+import { apiClient as client } from './client';
+
+export interface Disziplin {
+	id: number;
+	name: string;
+}
+
+export interface Liga {
+	id: number;
+	name: string;
+	region_id: number;
+	region_name: string;
+	disziplin_id: number;
+	disziplin_name: string;
+	uebergeordnete_liga_id: number | null;
+	uebergeordnete_liga_name: string | null;
+	verantwortlicher_id: number | null;
+	verantwortlicher_email: string | null;
+	beschreibung: string;
+}
+
+export interface CreateLigaData {
+	name: string;
+	region_id: number;
+	disziplin_id: number;
+	uebergeordnete_liga_id?: number | null;
+	verantwortlicher_id?: number | null;
+	beschreibung?: string;
+}
+
+export interface UpdateLigaData {
+	name?: string;
+	region_id?: number;
+	disziplin_id?: number;
+	uebergeordnete_liga_id?: number | null;
+	verantwortlicher_id?: number | null;
+	beschreibung?: string;
+}
+
+export interface Veranstaltung {
+	id: number;
+	name: string;
+	sportjahr: number;
+	liga_id: number;
+	liga_name: string;
+	ligaleiter_id: number;
+	ligaleiter_email: string;
+	meldedeadline: string;
+	groesse: number;
+	phase: 1 | 2 | 3;
+}
+
+export interface CreateVeranstaltungData {
+	name: string;
+	sportjahr: number;
+	liga_id: number;
+	ligaleiter_id: number;
+	meldedeadline: string;
+	groesse: 4 | 6 | 8;
+}
+
+export interface UpdateVeranstaltungData {
+	name?: string;
+	sportjahr?: number;
+	liga_id?: number;
+	ligaleiter_id?: number;
+	meldedeadline?: string;
+	groesse?: 4 | 6 | 8;
+	phase?: 1 | 2 | 3;
+}
+
+export interface Wettkampftag {
+	id: number;
+	veranstaltung_id: number;
+	tag: number;
+	datum: string;
+	strasse: string;
+	plz: string;
+	ortsname: string;
+	ortsinfo: string;
+	beginn: string;
+	ausrichter_id: number | null;
+	ausrichter_name: string | null;
+}
+
+export interface CreateWettkampftagData {
+	veranstaltung_id: number;
+	tag: number;
+	datum: string;
+	strasse?: string;
+	plz?: string;
+	ortsname?: string;
+	ortsinfo?: string;
+	beginn?: string;
+	ausrichter_id?: number | null;
+}
+
+export interface UpdateWettkampftagData {
+	tag?: number;
+	datum?: string;
+	strasse?: string;
+	plz?: string;
+	ortsname?: string;
+	ortsinfo?: string;
+	beginn?: string;
+	ausrichter_id?: number | null;
+}
+
+export interface Mannschaft {
+	id: number;
+	verein_id: number;
+	verein_name: string;
+	sportjahr: number;
+	/** Automatisch aus Liga-Hierarchie berechnet: höchste Liga = 1 */
+	nummer: number;
+	veranstaltung_id: number | null;
+	veranstaltung_name: string | null;
+	/** 1=Geplant, 2=Laufend, 3=Abgeschlossen — null wenn noch im Pool */
+	veranstaltung_phase: number | null;
+	liga_id: number | null;
+	liga_name: string | null;
+	mitglieder_count: number;
+}
+
+export interface CreateMannschaftData {
+	verein_id: number;
+	sportjahr: number;
+}
+
+export interface AssignMannschaftData {
+	veranstaltung_id: number;
+}
+
+export interface Mannschaftsmitglied {
+	id: number;
+	mannschaft_id: number;
+	vereinsmitglied_id: number;
+	vereinsmitglied_name: string;
+	rueckennummer: number | null;
+}
+
+export interface CreateMannschaftsmitgliedData {
+	vereinsmitglied_id: number;
+	rueckennummer?: number | null;
+}
+
+// ── Durchführung ─────────────────────────────────────────────────────────────
+
+export interface Passe {
+	id: number;
+	match_id: number;
+	mannschaftsmitglied_id: number;
+	vereinsmitglied_name: string;
+	rueckennummer: number | null;
+	lfd_nr: number;
+	ringzahl_pfeil1: number | null;
+	ringzahl_pfeil2: number | null;
+}
+
+export interface WettkampfMatch {
+	id: number;
+	wettkampftag_id: number;
+	nr: number;
+	begegnung: number;
+	mannschaft_id: number | null;
+	mannschaft_name: string | null;
+	scheibennummer: number;
+	satzpunkte: number | null;
+	matchpunkte: number | null;
+	strafpunkte_satz1: number;
+	strafpunkte_satz2: number;
+	strafpunkte_satz3: number;
+	strafpunkte_satz4: number;
+	strafpunkte_satz5: number;
+	passen: Passe[];
+}
+
+export interface Begegnung {
+	nr: number;
+	begegnung: number;
+	match_home: WettkampfMatch;
+	match_away: WettkampfMatch;
+}
+
+export interface TabellenEintrag {
+	position: number;
+	mannschaft_id: number;
+	mannschaft_name: string;
+	verein_id: number;
+	verein_name: string;
+	matchpunkte: number;
+	satzpunkte_netto: number;
+	startposition: number | null;
+}
+
+export interface PasseInput {
+	mannschaftsmitglied_id: number;
+	lfd_nr: number;
+	ringzahl_pfeil1: number | null;
+	ringzahl_pfeil2: number | null;
+}
+
+export interface MatchInput {
+	id: number;
+	strafpunkte_satz1: number;
+	strafpunkte_satz2: number;
+	strafpunkte_satz3: number;
+	strafpunkte_satz4: number;
+	strafpunkte_satz5: number;
+	passen: PasseInput[];
+}
+
+export interface SchusszettelSaveData {
+	match_home: MatchInput;
+	match_away: MatchInput;
+}
+
+export const wettkampfApi = {
+	// Disziplinen
+	listDisziplinen: (token: string) =>
+		client.get<Disziplin[]>('/disziplinen', token),
+
+	// Ligen
+	listLigen: (token: string) =>
+		client.get<Liga[]>('/ligen', token),
+	getLiga: (token: string, id: number) =>
+		client.get<Liga>(`/ligen/${id}`, token),
+	createLiga: (token: string, data: CreateLigaData) =>
+		client.post<Liga>('/ligen', data, token),
+	updateLiga: (token: string, id: number, data: UpdateLigaData) =>
+		client.patch<Liga>(`/ligen/${id}`, data, token),
+	deleteLiga: (token: string, id: number) =>
+		client.delete(`/ligen/${id}`, token),
+
+	// Veranstaltungen
+	listVeranstaltungen: (token: string, sportjahr?: number) =>
+		client.get<Veranstaltung[]>(
+			sportjahr ? `/veranstaltungen?sportjahr=${sportjahr}` : '/veranstaltungen',
+			token,
+		),
+	listSportjahre: (token: string) =>
+		client.get<number[]>('/veranstaltungen/sportjahre', token),
+	getVeranstaltung: (token: string, id: number) =>
+		client.get<Veranstaltung>(`/veranstaltungen/${id}`, token),
+	createVeranstaltung: (token: string, data: CreateVeranstaltungData) =>
+		client.post<Veranstaltung>('/veranstaltungen', data, token),
+	updateVeranstaltung: (token: string, id: number, data: UpdateVeranstaltungData) =>
+		client.patch<Veranstaltung>(`/veranstaltungen/${id}`, data, token),
+	deleteVeranstaltung: (token: string, id: number) =>
+		client.delete(`/veranstaltungen/${id}`, token),
+
+	// Wettkampftage
+	listWettkampftage: (token: string, veranstaltungId: number) =>
+		client.get<Wettkampftag[]>(`/wettkampftage?veranstaltung_id=${veranstaltungId}`, token),
+	// veranstaltung_id wird im Body mitgeschickt (nicht in der URL), um den Routing-Konflikt
+	// mit PATCH /wettkampftage/{id} zu vermeiden (gleiche URL-Pattern → Django gibt 405)
+	createWettkampftag: (token: string, data: CreateWettkampftagData) =>
+		client.post<Wettkampftag>('/wettkampftage', data, token),
+	updateWettkampftag: (token: string, id: number, data: UpdateWettkampftagData) =>
+		client.patch<Wettkampftag>(`/wettkampftage/${id}`, data, token),
+	deleteWettkampftag: (token: string, id: number) =>
+		client.delete(`/wettkampftage/${id}`, token),
+
+	// Mannschaften
+	listMannschaften: (
+		token: string,
+		params: { verein_id?: number; sportjahr?: number; veranstaltung_id?: number; pool?: boolean } = {}
+	) => {
+		const q = new URLSearchParams();
+		if (params.verein_id) q.set('verein_id', String(params.verein_id));
+		if (params.sportjahr) q.set('sportjahr', String(params.sportjahr));
+		if (params.veranstaltung_id) q.set('veranstaltung_id', String(params.veranstaltung_id));
+		if (params.pool) q.set('pool', 'true');
+		const qs = q.toString();
+		return client.get<Mannschaft[]>(`/mannschaften${qs ? `?${qs}` : ''}`, token);
+	},
+	getMannschaft: (token: string, id: number) =>
+		client.get<Mannschaft>(`/mannschaften/${id}`, token),
+	createMannschaft: (token: string, data: CreateMannschaftData) =>
+		client.post<Mannschaft>('/mannschaften', data, token),
+	deleteMannschaft: (token: string, id: number) =>
+		client.delete(`/mannschaften/${id}`, token),
+	assignMannschaft: (token: string, id: number, data: AssignMannschaftData) =>
+		client.post<Mannschaft>(`/mannschaften/${id}/assign`, data, token),
+	unassignMannschaft: (token: string, id: number) =>
+		client.post<Mannschaft>(`/mannschaften/${id}/unassign`, {}, token),
+
+	// Mannschaftsmitglieder
+	listMitglieder: (token: string, mannschaftId: number) =>
+		client.get<Mannschaftsmitglied[]>(`/mannschaften/${mannschaftId}/mitglieder`, token),
+	addMitglied: (token: string, mannschaftId: number, data: CreateMannschaftsmitgliedData) =>
+		client.post<Mannschaftsmitglied>(`/mannschaften/${mannschaftId}/mitglieder`, data, token),
+	updateMitglied: (token: string, id: number, data: { rueckennummer?: number | null }) =>
+		client.patch<Mannschaftsmitglied>(`/mannschaftsmitglieder/${id}`, data, token),
+	removeMitglied: (token: string, id: number) =>
+		client.delete(`/mannschaftsmitglieder/${id}`, token),
+
+	// Tabelle & Startaufstellung
+	getTabelle: (token: string, veranstaltungId: number, beforeTag?: number) =>
+		client.get<TabellenEintrag[]>(
+			beforeTag !== undefined
+				? `/veranstaltungen/${veranstaltungId}/tabelle?before_tag=${beforeTag}`
+				: `/veranstaltungen/${veranstaltungId}/tabelle`,
+			token
+		),
+	setStartaufstellung: (token: string, veranstaltungId: number, mannschaftIds: number[]) =>
+		client.post<TabellenEintrag[]>(
+			`/veranstaltungen/${veranstaltungId}/tabelle/startaufstellung`,
+			{ mannschaft_ids: mannschaftIds },
+			token
+		),
+
+	// Spielplan
+	getSpielplan: (token: string, wettkampftagId: number) =>
+		client.get<Begegnung[]>(`/wettkampftage/${wettkampftagId}/spielplan`, token),
+	createSpielplan: (token: string, wettkampftagId: number) =>
+		client.post<Begegnung[]>(`/wettkampftage/${wettkampftagId}/spielplan`, {}, token),
+	deleteSpielplan: (token: string, wettkampftagId: number) =>
+		client.delete(`/wettkampftage/${wettkampftagId}/spielplan`, token),
+
+	// Schusszettel
+	getSchusszettel: (token: string, matchId: number) =>
+		client.get<Begegnung>(`/schusszettel/${matchId}`, token),
+	saveSchusszettel: (token: string, data: SchusszettelSaveData) =>
+		client.post<Begegnung>('/schusszettel', data, token),
+
+	// Druckdaten
+	downloadDruckdaten: (
+		token: string,
+		wettkampftagId: number,
+		dokument: 'rueckennummern' | 'lizenzen' | 'setzliste' | 'bogenkontrollliste' | 'meldezettel' | 'schusszettel'
+	) =>
+		client.downloadBlob(
+			`/wettkampftage/${wettkampftagId}/print/${dokument}`,
+			`${dokument}.pdf`,
+			token
+		),
+};

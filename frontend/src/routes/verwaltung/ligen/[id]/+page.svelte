@@ -1,0 +1,204 @@
+<script lang="ts">
+	import { _ } from 'svelte-i18n';
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/stores';
+	import { auth } from '$lib/stores/auth.svelte';
+	import { wettkampfApi, type Liga } from '$lib/api/wettkampf';
+	import { vereineApi, type Region } from '$lib/api/vereinsverwaltung';
+	import { adminApi, type AdminUser } from '$lib/api/admin';
+	import {
+		Container, Button, Spinner, Alert, Form, FormGroup, Label, Input, Icon
+	} from '@sveltestrap/sveltestrap';
+	import FormField from '$lib/components/FormField.svelte';
+	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+
+	const isNew = $derived($page.params.id === 'neu');
+	const ligaId = $derived(isNew ? null : Number($page.params.id));
+
+	const canEdit = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission(isNew ? 'wettkampf.add_liga' : 'wettkampf.change_liga'))
+	);
+
+	$effect(() => {
+		if (auth.initialized && !canEdit) goto('/verwaltung/ligen');
+	});
+
+	// form state
+	let name = $state('');
+	let regionId = $state<number | null>(null);
+	let disziplinId = $state<number | null>(null);
+	let uebergeordneteLigaId = $state<number | null>(null);
+	let verantwortlicherId = $state<number | null>(null);
+	let beschreibung = $state('');
+
+	// reference data
+	let regionen = $state<Region[]>([]);
+	let disziplinen = $state<{ id: number; name: string }[]>([]);
+	let alleligen = $state<Liga[]>([]);
+	let users = $state<AdminUser[]>([]);
+
+	let loading = $state(true);
+	let saving = $state(false);
+	let error = $state('');
+
+	const canSave = $derived(!!(name && regionId && disziplinId));
+
+	onMount(async () => {
+		if (!auth.initialized) return;
+		await loadAll();
+	});
+
+	$effect(() => {
+		if (auth.initialized && canEdit) loadAll();
+	});
+
+	async function loadAll() {
+		loading = true;
+		error = '';
+		try {
+			const [r, d, l, u] = await Promise.all([
+				vereineApi.listRegionen(auth.accessToken!),
+				wettkampfApi.listDisziplinen(auth.accessToken!),
+				wettkampfApi.listLigen(auth.accessToken!),
+				adminApi.listUsers(auth.accessToken!)
+			]);
+			regionen = r;
+			disziplinen = d;
+			alleligen = isNew ? l : l.filter((x: Liga) => x.id !== ligaId);
+			users = u;
+
+			if (!isNew && ligaId) {
+				const liga = await wettkampfApi.getLiga(auth.accessToken!, ligaId);
+				name = liga.name;
+				regionId = liga.region_id;
+				disziplinId = liga.disziplin_id;
+				uebergeordneteLigaId = liga.uebergeordnete_liga_id;
+				verantwortlicherId = liga.verantwortlicher_id;
+				beschreibung = liga.beschreibung;
+			}
+		} catch {
+			error = $_('ligen.error_load');
+		} finally {
+			loading = false;
+		}
+	}
+
+	async function save(e: Event) {
+		e.preventDefault();
+		if (!canSave) return;
+		saving = true;
+		error = '';
+		try {
+			const payload = {
+				name,
+				region_id: regionId!,
+				disziplin_id: disziplinId!,
+				uebergeordnete_liga_id: uebergeordneteLigaId,
+				verantwortlicher_id: verantwortlicherId,
+				beschreibung
+			};
+			if (isNew) {
+				await wettkampfApi.createLiga(auth.accessToken!, payload);
+			} else {
+				await wettkampfApi.updateLiga(auth.accessToken!, ligaId!, payload);
+			}
+			goto('/verwaltung/ligen');
+		} catch {
+			error = $_('ligen.error_save');
+		} finally {
+			saving = false;
+		}
+	}
+</script>
+
+<Container class="py-4" style="max-width:680px">
+	<Breadcrumb items={[
+		{ label: $_('verwaltung.title'), href: '/verwaltung' },
+		{ label: $_('ligen.title'), href: '/verwaltung/ligen' },
+		{ label: isNew ? $_('ligen.create_title') : (name || '…') }
+	]} />
+	<h1 class="h4 mb-4">{isNew ? $_('ligen.create_title') : $_('ligen.edit_title')}</h1>
+
+	{#if error}
+		<Alert color="danger" dismissible>{error}</Alert>
+	{/if}
+
+	{#if loading}
+		<div class="text-center py-5"><Spinner /></div>
+	{:else}
+		<Form onsubmit={save}>
+			<FormField
+				id="name"
+				label={$_('ligen.name')}
+				bind:value={name}
+				placeholder={$_('ligen.name_placeholder')}
+				required
+				icon="trophy"
+			/>
+
+			<FormGroup class="mb-3">
+				<Label for="region">{$_('ligen.region')}</Label>
+				<select id="region" class="form-select" bind:value={regionId} required>
+					<option value={null} disabled>— {$_('ligen.region')} wählen —</option>
+					{#each regionen as r (r.id)}
+						<option value={r.id}>{r.region_name}</option>
+					{/each}
+				</select>
+			</FormGroup>
+
+			<FormGroup class="mb-3">
+				<Label for="disziplin">{$_('ligen.disziplin')}</Label>
+				<select id="disziplin" class="form-select" bind:value={disziplinId} required>
+					<option value={null} disabled>— {$_('ligen.disziplin')} wählen —</option>
+					{#each disziplinen as d (d.id)}
+						<option value={d.id}>{d.name}</option>
+					{/each}
+				</select>
+			</FormGroup>
+
+			<FormGroup class="mb-3">
+				<Label for="uebergeordnete">{$_('ligen.uebergeordnete_liga')}</Label>
+				<select id="uebergeordnete" class="form-select" bind:value={uebergeordneteLigaId}>
+					<option value={null}>{$_('ligen.uebergeordnete_liga_none')}</option>
+					{#each alleligen as l (l.id)}
+						<option value={l.id}>{l.name}</option>
+					{/each}
+				</select>
+			</FormGroup>
+
+			<FormGroup class="mb-3">
+				<Label for="verantwortlicher">{$_('ligen.verantwortlicher')}</Label>
+				<select id="verantwortlicher" class="form-select" bind:value={verantwortlicherId}>
+					<option value={null}>{$_('ligen.verantwortlicher_none')}</option>
+					{#each users as u (u.id)}
+						<option value={u.id}>{u.username} ({u.email})</option>
+					{/each}
+				</select>
+			</FormGroup>
+
+			<FormGroup class="mb-4">
+				<Label for="beschreibung">{$_('ligen.beschreibung')}</Label>
+				<Input
+					id="beschreibung"
+					type="textarea"
+					bind:value={beschreibung}
+					placeholder={$_('ligen.beschreibung_placeholder')}
+					rows={3}
+					maxlength={500}
+				/>
+				<div class="text-end text-muted small mt-1">{beschreibung.length}/500</div>
+			</FormGroup>
+
+			<div class="d-flex gap-2">
+				<Button type="submit" color="success" disabled={saving || !canSave}>
+					{#if saving}
+						<Spinner size="sm" class="me-1" />
+					{/if}
+					{$_('vereine.save')}
+				</Button>
+				<Button color="outline-secondary" href="/verwaltung/ligen">{$_('vereine.cancel')}</Button>
+			</div>
+		</Form>
+	{/if}
+</Container>

@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 6mm 8mm;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 8pt;
+    color: #000;
+  }
+
+  .sz-page { width: 100%; page-break-after: always; }
+  .sz-page:last-child { page-break-after: auto; }
+
+  /* Exactly half an A4 (285mm usable / 2 ≈ 130mm) */
+  .sz-half {
+    width: 100%;
+    height: 130mm;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cut-line {
+    border-top: 0.5pt dashed #888;
+    text-align: center;
+    font-size: 5.5pt;
+    color: #bbb;
+    letter-spacing: 2pt;
+    padding: 2mm 0;
+    text-transform: uppercase;
+  }
+
+  /* ── Outer header (outside the box) ─────────────────────────────────────── */
+  .outer-header {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1.5mm;
+    flex-shrink: 0;
+  }
+  .outer-header td { font-size: 9pt; font-weight: bold; vertical-align: baseline; }
+  .outer-header .oh-center { text-align: center; }
+  .outer-header .oh-right  { text-align: right; }
+
+  /* ── Bordered box: takes all remaining height ────────────────────────────── */
+  .sz-box {
+    border: 1pt solid #000;
+    padding: 2mm 2.5mm 1.5mm;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* Spacer pushes footer to bottom */
+  .footer-spacer { flex: 1; }
+
+  /* ── Match header (table layout) ─────────────────────────────────────────── */
+  .match-hdr {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 2mm;
+    flex-shrink: 0;
+  }
+  .mh-nr {
+    width: 20mm;
+    font-size: 16pt;
+    font-weight: bold;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  .mh-teams { vertical-align: middle; padding: 0 3mm; }
+  .team-name { font-weight: bold; font-size: 9.5pt; }
+  .gegen { font-size: 8.5pt; color: #333; margin-left: 1mm; }
+  .mh-score { vertical-align: top; }
+
+  /* Score summary */
+  .score-summary { border-collapse: collapse; font-size: 7pt; }
+  .score-summary th {
+    border: 0.5pt solid #000;
+    text-align: center;
+    padding: 0.5mm 1.5mm;
+    font-size: 6.5pt;
+    font-weight: normal;
+    min-width: 9mm;
+    background: #f5f5f5;
+  }
+  .score-summary th.summe-col { min-width: 10mm; font-weight: bold; }
+  .score-summary th.match-col { min-width: 10mm; font-weight: bold; }
+  .score-summary td {
+    border: 0.5pt solid #000;
+    text-align: center;
+    padding: 1.5mm 0;
+    font-size: 8pt;
+    min-width: 9mm;
+    height: 7mm;
+    vertical-align: middle;
+  }
+  .score-summary td.name-cell {
+    font-size: 6pt;
+    padding: 0 1mm;
+    white-space: nowrap;
+    background: #f5f5f5;
+  }
+  .score-summary td.summe-col { min-width: 10mm; }
+  .score-summary td.match-col { min-width: 10mm; border: 1pt solid #000; }
+
+  /* ── Scoring area (table: main-table | fp-sidebar) ───────────────────────── */
+  .scoring-outer {
+    width: 100%;
+    border-collapse: collapse;
+    border: 0.5pt solid #000;
+    flex-shrink: 0;
+  }
+  .scoring-outer td { padding: 0; vertical-align: top; }
+  .scoring-outer .fp-cell { width: 18mm; border-left: 1pt solid #000; }
+
+  /* Main score table */
+  .score-table { width: 100%; border-collapse: collapse; font-size: 7pt; }
+  .score-table th {
+    border: 0.5pt solid #000;
+    text-align: center;
+    padding: 1mm 0.5mm;
+    font-size: 6.5pt;
+    font-weight: bold;
+    background: #f0f0f0;
+    line-height: 1.2;
+  }
+  .score-table th.schuetze-th { text-align: left; padding-left: 2mm; width: 20mm; }
+  .score-table th.satz-group { border-left: 1pt solid #000; border-right: 1pt solid #000; }
+  .score-table th.sub-th { font-size: 6pt; font-weight: normal; background: #f8f8f8; }
+  .score-table th.satz-left { border-left: 1pt solid #000; }
+  .score-table td {
+    border: 0.5pt solid #ccc;
+    text-align: center;
+    padding: 0;
+    font-size: 8pt;
+    vertical-align: middle;
+    height: 10mm;
+  }
+  .score-table td.schuetze-td {
+    text-align: left;
+    padding-left: 2mm;
+    border-color: #000;
+    font-size: 7.5pt;
+  }
+  .score-table td.satz-left  { border-left: 1pt solid #000; }
+  .score-table td.satz-right { border-right: 1pt solid #000; }
+  .score-table tr.summe-row td {
+    height: 7mm;
+    background: #fafafa;
+    font-size: 7pt;
+  }
+  .score-table tr.summe-row td.summe-label {
+    font-weight: bold;
+    text-align: left;
+    padding-left: 2mm;
+    border-color: #000;
+  }
+  .score-table tr.summe-row td.summe-val { border: 0.5pt solid #000; }
+
+  /* FP sidebar */
+  .fp-header {
+    background: #f0f0f0;
+    border-bottom: 0.5pt solid #000;
+    font-size: 6.5pt;
+    font-weight: bold;
+    text-align: center;
+    padding: 1mm 0.5mm;
+    line-height: 1.2;
+  }
+  .fp-table { width: 100%; border-collapse: collapse; }
+  .fp-table td {
+    border-bottom: 0.5pt solid #ccc;
+    padding: 0 1mm;
+    font-size: 6.5pt;
+    height: 10mm;
+    vertical-align: middle;
+  }
+  .fp-table tr:last-child td { border-bottom: none; }
+  .fp-val {
+    display: block;
+    border-bottom: 0.3pt solid #999;
+    text-align: center;
+    font-size: 8pt;
+    font-weight: bold;
+    margin-top: 1mm;
+  }
+
+  /* ── Footer (table: sig1 | sig2 | qr) ───────────────────────────────────── */
+  .sz-footer {
+    width: 100%;
+    border-collapse: collapse;
+    flex-shrink: 0;
+  }
+  .sz-footer td { vertical-align: bottom; padding: 0 3mm 0 0; }
+  .sz-footer td.qr-td { width: 22mm; text-align: right; padding: 0; }
+  .sig-team {
+    font-weight: bold;
+    font-size: 8.5pt;
+    display: block;
+    padding-bottom: 10mm;
+  }
+  .sig-line {
+    border-top: 0.5pt solid #555;
+    font-size: 7pt;
+    color: #444;
+    padding-top: 0.5mm;
+    width: 40mm;
+  }
+  .qr-img { width: 18mm; height: 18mm; display: block; margin-left: auto; }
+  .qr-label { font-size: 5pt; color: #aaa; text-align: center; margin-top: 0.5mm; }
+</style>
+</head>
+<body>
+
+{% for page in pages %}
+<div class="sz-page">
+
+  {% with sz=page.first %}
+  <div class="sz-half">
+
+    <table class="outer-header"><tbody><tr>
+      <td>{{ sz.team_name }}</td>
+      <td class="oh-center">{{ wettkampftag_tag }}. Wettkampf</td>
+      <td class="oh-right">Scheibe {{ sz.scheibennummer }}</td>
+    </tr></tbody></table>
+
+    <div class="sz-box">
+
+      <!-- Match header -->
+      <table class="match-hdr"><tbody><tr>
+        <td class="mh-nr">{{ sz.nr }}. Match</td>
+        <td class="mh-teams">
+          <div class="team-name">{{ sz.heim_name }}</div>
+          <div class="gegen">gegen</div>
+          <div class="team-name">{{ sz.gast_name }}</div>
+        </td>
+        <td class="mh-score">
+          <table class="score-summary">
+            <thead><tr>
+              <th style="min-width:0;width:0;border:none;background:none;"></th>
+              <th>1. Satz</th><th>2. Satz</th><th>3. Satz</th><th>4. Satz</th><th>5. Satz</th>
+              <th class="summe-col">Summe</th>
+              <th class="match-col">Match</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td class="name-cell">{{ sz.heim_name }}</td>
+                <td></td><td></td><td></td><td></td><td></td>
+                <td class="summe-col">{% if sz.heim_sp is not none %}{{ sz.heim_sp }}{% endif %}</td>
+                <td class="match-col">{% if sz.heim_mp is not none %}{{ sz.heim_mp }}{% endif %}</td>
+              </tr>
+              <tr>
+                <td class="name-cell">{{ sz.gast_name }}</td>
+                <td></td><td></td><td></td><td></td><td></td>
+                <td class="summe-col">{% if sz.gast_sp is not none %}{{ sz.gast_sp }}{% endif %}</td>
+                <td class="match-col">{% if sz.gast_mp is not none %}{{ sz.gast_mp }}{% endif %}</td>
+              </tr>
+            </tbody>
+          </table>
+        </td>
+      </tr></tbody></table>
+
+      <!-- Scoring area: score table + FP sidebar (table layout) -->
+      <table class="scoring-outer"><tbody><tr>
+        <td>
+          <table class="score-table">
+            <thead>
+              <tr>
+                <th class="schuetze-th" rowspan="2">Schütze</th>
+                <th class="satz-group" colspan="2">1. Satz/ Pfeile</th>
+                <th class="satz-group" colspan="2">2. Satz/ Pfeile</th>
+                <th class="satz-group" colspan="2">3. Satz/ Pfeile</th>
+                <th class="satz-group" colspan="2">4. Satz/ Pfeile</th>
+                <th class="satz-group" colspan="2">5. Satz/ Pfeile</th>
+              </tr>
+              <tr>
+                <th class="sub-th satz-left">Pfeil 1</th><th class="sub-th">Pfeil 2</th>
+                <th class="sub-th satz-left">Pfeil 1</th><th class="sub-th">Pfeil 2</th>
+                <th class="sub-th satz-left">Pfeil 1</th><th class="sub-th">Pfeil 2</th>
+                <th class="sub-th satz-left">Pfeil 1</th><th class="sub-th">Pfeil 2</th>
+                <th class="sub-th satz-left">Pfeil 1</th><th class="sub-th">Pfeil 2</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in sz.schuetzen %}
+              <tr>
+                <td class="schuetze-td">{% if s.rueckennummer %}#{{ s.rueckennummer }} {% endif %}{{ s.name }}</td>
+                {% for satz in s.saetze %}
+                <td class="satz-left">{{ satz.pfeil1 }}</td>
+                <td class="satz-right">{{ satz.pfeil2 }}</td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+              <tr class="summe-row">
+                <td class="summe-label">Summe</td>
+                {% for s in sz.satz_summen %}
+                <td class="summe-val satz-left">{{ s }}</td>
+                <td class="satz-right"></td>
+                {% endfor %}
+              </tr>
+            </tbody>
+          </table>
+        </td>
+        <td class="fp-cell">
+          <div class="fp-header">Fehler-<br>punkte</div>
+          <table class="fp-table"><tbody>
+            {% for fp_val in sz.fp %}
+            <tr><td>
+              <span style="color:#444; white-space:nowrap; font-size:6.5pt;">{{ forloop.counter }}. Satz</span>
+              <span class="fp-val">{{ fp_val }}</span>
+            </td></tr>
+            {% endfor %}
+          </tbody></table>
+        </td>
+      </tr></tbody></table>
+
+      <!-- Spacer pushes footer to bottom -->
+      <div class="footer-spacer"></div>
+
+      <!-- Footer -->
+      <table class="sz-footer"><tbody><tr>
+        <td>
+          <span class="sig-team">{{ sz.heim_name }}</span>
+          <div class="sig-line">Unterschrift</div>
+        </td>
+        <td>
+          <span class="sig-team">{{ sz.gast_name }}</span>
+          <div class="sig-line">Unterschrift</div>
+        </td>
+        <td class="qr-td">
+          <img class="qr-img" src="data:image/png;base64,{{ sz.qr_base64 }}" alt="QR" />
+          <div class="qr-label">Digital</div>
+        </td>
+      </tr></tbody></table>
+
+    </div><!-- .sz-box -->
+  </div><!-- .sz-half -->
+  {% endwith %}
+
+  {% if page.second %}
+  <div class="cut-line">✂ &mdash;&mdash;&mdash;&mdash;&mdash; Schnittkante &mdash;&mdash;&mdash;&mdash;&mdash;</div>
+
+  {% with sz=page.second %}
+  <div class="sz-half">
+
+    <table class="outer-header"><tbody><tr>
+      <td>{{ sz.team_name }}</td>
+      <td class="oh-center">{{ wettkampftag_tag }}. Wettkampf</td>
+      <td class="oh-right">Scheibe {{ sz.scheibennummer }}</td>
+    </tr></tbody></table>
+
+    <div class="sz-box">
+
+      <table class="match-hdr"><tbody><tr>
+        <td class="mh-nr">{{ sz.nr }}. Match</td>
+        <td class="mh-teams">
+          <div class="team-name">{{ sz.heim_name }}</div>
+          <div class="gegen">gegen</div>
+          <div class="team-name">{{ sz.gast_name }}</div>
+        </td>
+        <td class="mh-score">
+          <table class="score-summary">
+            <thead><tr>
+              <th style="min-width:0;width:0;border:none;background:none;"></th>
+              <th>1. Satz</th><th>2. Satz</th><th>3. Satz</th><th>4. Satz</th><th>5. Satz</th>
+              <th class="summe-col">Summe</th>
+              <th class="match-col">Match</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td class="name-cell">{{ sz.heim_name }}</td>
+                <td></td><td></td><td></td><td></td><td></td>
+                <td class="summe-col">{% if sz.heim_sp is not none %}{{ sz.heim_sp }}{% endif %}</td>
+                <td class="match-col">{% if sz.heim_mp is not none %}{{ sz.heim_mp }}{% endif %}</td>
+              </tr>
+              <tr>
+                <td class="name-cell">{{ sz.gast_name }}</td>
+                <td></td><td></td><td></td><td></td><td></td>
+                <td class="summe-col">{% if sz.gast_sp is not none %}{{ sz.gast_sp }}{% endif %}</td>
+                <td class="match-col">{% if sz.gast_mp is not none %}{{ sz.gast_mp }}{% endif %}</td>
+              </tr>
+            </tbody>
+          </table>
+        </td>
+      </tr></tbody></table>
+
+      <table class="scoring-outer"><tbody><tr>
+        <td>
+          <table class="score-table">
+            <thead>
+              <tr>
+                <th class="schuetze-th" rowspan="2">Schütze</th>
+                <th class="satz-group" colspan="2">1. Satz/ Pfeile</th>
+                <th class="satz-group" colspan="2">2. Satz/ Pfeile</th>
+                <th class="satz-group" colspan="2">3. Satz/ Pfeile</th>
+                <th class="satz-group" colspan="2">4. Satz/ Pfeile</th>
+                <th class="satz-group" colspan="2">5. Satz/ Pfeile</th>
+              </tr>
+              <tr>
+                <th class="sub-th satz-left">Pfeil 1</th><th class="sub-th">Pfeil 2</th>
+                <th class="sub-th satz-left">Pfeil 1</th><th class="sub-th">Pfeil 2</th>
+                <th class="sub-th satz-left">Pfeil 1</th><th class="sub-th">Pfeil 2</th>
+                <th class="sub-th satz-left">Pfeil 1</th><th class="sub-th">Pfeil 2</th>
+                <th class="sub-th satz-left">Pfeil 1</th><th class="sub-th">Pfeil 2</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in sz.schuetzen %}
+              <tr>
+                <td class="schuetze-td">{% if s.rueckennummer %}#{{ s.rueckennummer }} {% endif %}{{ s.name }}</td>
+                {% for satz in s.saetze %}
+                <td class="satz-left">{{ satz.pfeil1 }}</td>
+                <td class="satz-right">{{ satz.pfeil2 }}</td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+              <tr class="summe-row">
+                <td class="summe-label">Summe</td>
+                {% for s in sz.satz_summen %}
+                <td class="summe-val satz-left">{{ s }}</td>
+                <td class="satz-right"></td>
+                {% endfor %}
+              </tr>
+            </tbody>
+          </table>
+        </td>
+        <td class="fp-cell">
+          <div class="fp-header">Fehler-<br>punkte</div>
+          <table class="fp-table"><tbody>
+            {% for fp_val in sz.fp %}
+            <tr><td>
+              <span style="color:#444; white-space:nowrap; font-size:6.5pt;">{{ forloop.counter }}. Satz</span>
+              <span class="fp-val">{{ fp_val }}</span>
+            </td></tr>
+            {% endfor %}
+          </tbody></table>
+        </td>
+      </tr></tbody></table>
+
+      <div class="footer-spacer"></div>
+
+      <table class="sz-footer"><tbody><tr>
+        <td>
+          <span class="sig-team">{{ sz.heim_name }}</span>
+          <div class="sig-line">Unterschrift</div>
+        </td>
+        <td>
+          <span class="sig-team">{{ sz.gast_name }}</span>
+          <div class="sig-line">Unterschrift</div>
+        </td>
+        <td class="qr-td">
+          <img class="qr-img" src="data:image/png;base64,{{ sz.qr_base64 }}" alt="QR" />
+          <div class="qr-label">Digital</div>
+        </td>
+      </tr></tbody></table>
+
+    </div>
+  </div>
+  {% endwith %}
+  {% endif %}
+
+</div>
+{% endfor %}
+
+</body>
+</html>

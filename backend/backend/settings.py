@@ -25,6 +25,10 @@ INSTALLED_APPS = [
     'ninja_extra',
     'ninja_jwt',
     'accounts',
+    'user_management',
+    'vereinsverwaltung',
+    'wettkampf',
+    'einstellungen',
 ]
 
 MIDDLEWARE = [

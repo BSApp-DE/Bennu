@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 8mm 10mm;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 8pt; color: #111; }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1.5pt solid #333;
+    padding-bottom: 2mm;
+    margin-bottom: 3mm;
+  }
+  .page-header .title { font-size: 13pt; font-weight: bold; text-transform: uppercase; }
+  .page-header .meta { text-align: right; font-size: 7.5pt; color: #444; line-height: 1.4; }
+
+  .team-block {
+    margin-bottom: 6mm;
+    border: 1pt solid #333;
+  }
+  .team-header {
+    background: #333;
+    color: #fff;
+    padding: 2mm 3mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .team-header .team-name { font-size: 10pt; font-weight: bold; }
+  .team-header .team-meta { font-size: 7.5pt; color: #ddd; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th {
+    background: #eee;
+    font-size: 7pt;
+    font-weight: bold;
+    text-align: center;
+    padding: 1.5mm 1mm;
+    border: 0.5pt solid #bbb;
+    text-transform: uppercase;
+  }
+  th.name-col { text-align: left; padding-left: 2mm; width: 55mm; }
+  th.anw-col { width: 14mm; }
+  th.match-col { width: 12mm; }
+  th.bem-col { text-align: left; }
+
+  td {
+    border: 0.5pt solid #ccc;
+    padding: 1.5mm 1mm;
+    font-size: 8pt;
+    text-align: center;
+    height: 7mm;
+    vertical-align: middle;
+  }
+  td.name-col {
+    text-align: left;
+    padding-left: 2mm;
+    font-size: 8pt;
+  }
+  td.rnr { font-size: 7pt; color: #666; width: 10mm; }
+  td.checkbox { font-size: 10pt; color: #ccc; }
+  td.bem { text-align: left; }
+
+  tr:nth-child(even) td { background: #fafafa; }
+</style>
+</head>
+<body>
+<div class="page-header">
+  <div>
+    <div class="title">Bogenkontrollliste</div>
+    <div style="font-size:8.5pt; color:#555; margin-top:1mm;">{{ liga_name }} · {{ veranstaltung_name }}</div>
+  </div>
+  <div class="meta">
+    <div><strong>{{ wettkampftag_tag }}. Wettkampftag</strong></div>
+    <div>{{ wettkampftag_datum }}</div>
+    <div>{{ wettkampftag_ort }}</div>
+  </div>
+</div>
+
+{% for team in teams %}
+<div class="team-block">
+  <div class="team-header">
+    <div class="team-name">{{ team.name }}</div>
+    <div class="team-meta">{{ team.verein_name }}</div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th class="rnr-col" style="width:10mm">RNr.</th>
+        <th class="name-col">Name</th>
+        <th class="anw-col">Anw.</th>
+        <th class="anw-col">Bogen-<br>OK</th>
+        {% for nr in match_numbers %}
+        <th class="match-col">M {{ nr }}</th>
+        {% endfor %}
+        <th class="bem-col">Bemerkungen</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in team.mitglieder %}
+      <tr>
+        <td class="rnr">{% if m.rueckennummer %}{{ m.rueckennummer }}{% endif %}</td>
+        <td class="name-col">{{ m.name }}</td>
+        <td class="checkbox">☐</td>
+        <td class="checkbox">☐</td>
+        {% for nr in match_numbers %}
+        <td class="checkbox">☐</td>
+        {% endfor %}
+        <td class="bem"></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endfor %}
+</body>
+</html>

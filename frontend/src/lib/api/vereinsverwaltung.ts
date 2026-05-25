@@ -1,0 +1,105 @@
+import { apiClient } from './client';
+
+export interface Region {
+	id: number;
+	region_name: string;
+	region_kuerzel: string;
+	region_typ: string;
+	region_uebergeordnet: number | null;
+}
+
+export interface Verein {
+	id: number;
+	name: string;
+	identifier: string;
+	region_id: number;
+	region_name: string;
+	website: string;
+	description: string;
+}
+
+export interface CreateVereinData {
+	name: string;
+	identifier: string;
+	region_id: number;
+	website?: string;
+	description?: string;
+}
+
+export interface UpdateVereinData {
+	name?: string;
+	identifier?: string;
+	region_id?: number;
+	website?: string;
+	description?: string;
+}
+
+export interface Vereinsmitglied {
+	id: number;
+	vorname: string;
+	nachname: string;
+	geburtsdatum: string; // YYYY-MM-DD
+	nationalitaet: string; // ISO-2
+	mitgliedsnummer: string;
+	verein_id: number;
+	verein_name: string;
+	beitrittsdatum: string; // YYYY-MM-DD
+	user_id: number | null;
+	kampfrichter: boolean;
+}
+
+export interface CreateVereinsmitgliedData {
+	vorname: string;
+	nachname: string;
+	geburtsdatum: string;
+	nationalitaet: string;
+	mitgliedsnummer: string;
+	verein_id: number;
+	beitrittsdatum: string;
+	kampfrichter?: boolean;
+}
+
+export interface UpdateVereinsmitgliedData {
+	vorname?: string;
+	nachname?: string;
+	geburtsdatum?: string;
+	nationalitaet?: string;
+	mitgliedsnummer?: string;
+	verein_id?: number;
+	beitrittsdatum?: string;
+	kampfrichter?: boolean;
+}
+
+export const vereineApi = {
+	listRegionen: (token: string) => apiClient.get<Region[]>('/regionen', token),
+
+	listVereine: (token: string) => apiClient.get<Verein[]>('/vereine', token),
+
+	getVerein: (token: string, id: number) => apiClient.get<Verein>(`/vereine/${id}`, token),
+
+	createVerein: (token: string, data: CreateVereinData) =>
+		apiClient.post<Verein>('/vereine', data, token),
+
+	updateVerein: (token: string, id: number, data: UpdateVereinData) =>
+		apiClient.patch<Verein>(`/vereine/${id}`, data, token),
+
+	deleteVerein: (token: string, id: number) => apiClient.delete<void>(`/vereine/${id}`, token),
+
+	listMitglieder: (token: string, vereinId?: number) =>
+		apiClient.get<Vereinsmitglied[]>(
+			vereinId ? `/mitglieder?verein_id=${vereinId}` : '/mitglieder',
+			token
+		),
+
+	getMitglied: (token: string, id: number) =>
+		apiClient.get<Vereinsmitglied>(`/mitglieder/${id}`, token),
+
+	createMitglied: (token: string, data: CreateVereinsmitgliedData) =>
+		apiClient.post<Vereinsmitglied>('/mitglieder', data, token),
+
+	updateMitglied: (token: string, id: number, data: UpdateVereinsmitgliedData) =>
+		apiClient.patch<Vereinsmitglied>(`/mitglieder/${id}`, data, token),
+
+	deleteMitglied: (token: string, id: number) =>
+		apiClient.delete<void>(`/mitglieder/${id}`, token)
+};

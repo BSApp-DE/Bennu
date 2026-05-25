@@ -1,0 +1,197 @@
+from django.conf import settings
+from django.db import models
+from django.db.models import Q
+
+
+class Disziplin(models.Model):
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+class Liga(models.Model):
+    name = models.CharField(max_length=200)
+    region = models.ForeignKey(
+        'vereinsverwaltung.Region', on_delete=models.PROTECT, related_name='ligen'
+    )
+    disziplin = models.ForeignKey(Disziplin, on_delete=models.PROTECT, related_name='ligen')
+    uebergeordnete_liga = models.ForeignKey(
+        'self', null=True, blank=True, on_delete=models.SET_NULL, related_name='unterligen'
+    )
+    verantwortlicher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True, blank=True,
+        on_delete=models.SET_NULL,
+        related_name='verwaltete_ligen',
+    )
+    beschreibung = models.TextField(max_length=500, blank=True, default='')
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+class Veranstaltung(models.Model):
+    class Phase(models.IntegerChoices):
+        GEPLANT = 1, 'Geplant'
+        LAUFEND = 2, 'Laufend'
+        ABGESCHLOSSEN = 3, 'Abgeschlossen'
+
+    name = models.CharField(max_length=200)
+    sportjahr = models.PositiveIntegerField()
+    liga = models.ForeignKey(Liga, on_delete=models.PROTECT, related_name='veranstaltungen')
+    ligaleiter = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='geleitete_veranstaltungen',
+    )
+    meldedeadline = models.DateField()
+    groesse = models.IntegerField(choices=[(4, '4'), (6, '6'), (8, '8')])
+    phase = models.IntegerField(choices=Phase.choices, default=Phase.GEPLANT)
+
+    class Meta:
+        ordering = ['-sportjahr', 'name']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['liga', 'sportjahr'], name='unique_liga_sportjahr'
+            )
+        ]
+
+    def __str__(self):
+        return f'{self.name} ({self.sportjahr})'
+
+
+class Wettkampftag(models.Model):
+    veranstaltung = models.ForeignKey(
+        Veranstaltung, on_delete=models.CASCADE, related_name='wettkampftage'
+    )
+    tag = models.PositiveIntegerField()
+    datum = models.DateField()
+    strasse = models.CharField(max_length=200, blank=True, default='')
+    plz = models.CharField(max_length=10, blank=True, default='')
+    ortsname = models.CharField(max_length=200, blank=True, default='')
+    ortsinfo = models.CharField(max_length=200, blank=True, default='')
+    beginn = models.CharField(max_length=10, blank=True, default='')
+    ausrichter = models.ForeignKey(
+        'vereinsverwaltung.Verein',
+        null=True, blank=True,
+        on_delete=models.SET_NULL,
+        related_name='ausgerichtete_wettkampftage',
+    )
+
+    class Meta:
+        ordering = ['tag']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['veranstaltung', 'tag'], name='unique_veranstaltung_tag'
+            )
+        ]
+
+    def __str__(self):
+        return f'Tag {self.tag} – {self.veranstaltung}'
+
+
+class Mannschaft(models.Model):
+    verein = models.ForeignKey(
+        'vereinsverwaltung.Verein', on_delete=models.CASCADE, related_name='mannschaften'
+    )
+    sportjahr = models.PositiveIntegerField()
+    nummer = models.PositiveSmallIntegerField(default=1)
+    veranstaltung = models.ForeignKey(
+        Veranstaltung, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='mannschaften'
+    )
+    startposition = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-sportjahr', 'nummer']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['verein', 'veranstaltung'],
+                condition=Q(veranstaltung__isnull=False),
+                name='unique_mannschaft_verein_veranstaltung',
+            )
+        ]
+
+    def __str__(self):
+        return f'{self.verein.name} {self.nummer} ({self.sportjahr})'
+
+
+class Match(models.Model):
+    wettkampftag = models.ForeignKey(Wettkampftag, on_delete=models.CASCADE, related_name='matches')
+    nr = models.PositiveSmallIntegerField()
+    begegnung = models.PositiveSmallIntegerField()
+    mannschaft = models.ForeignKey(
+        Mannschaft, null=True, blank=True, on_delete=models.SET_NULL, related_name='matches'
+    )
+    scheibennummer = models.PositiveSmallIntegerField()
+    satzpunkte = models.IntegerField(null=True, blank=True)
+    matchpunkte = models.IntegerField(null=True, blank=True)
+    strafpunkte_satz1 = models.IntegerField(default=0)
+    strafpunkte_satz2 = models.IntegerField(default=0)
+    strafpunkte_satz3 = models.IntegerField(default=0)
+    strafpunkte_satz4 = models.IntegerField(default=0)
+    strafpunkte_satz5 = models.IntegerField(default=0)
+
+    class Meta:
+        ordering = ['nr', 'scheibennummer']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['wettkampftag', 'nr', 'scheibennummer'],
+                name='unique_match_scheibe',
+            )
+        ]
+
+    def __str__(self):
+        return f'Match {self.nr}/{self.begegnung} – {self.wettkampftag}'
+
+
+class Mannschaftsmitglied(models.Model):
+    mannschaft = models.ForeignKey(
+        Mannschaft, on_delete=models.CASCADE, related_name='mitglieder'
+    )
+    vereinsmitglied = models.ForeignKey(
+        'vereinsverwaltung.Vereinsmitglied', on_delete=models.PROTECT,
+        related_name='mannschaftsmitgliedschaften'
+    )
+    rueckennummer = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['rueckennummer', 'vereinsmitglied__nachname']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['mannschaft', 'vereinsmitglied'],
+                name='unique_mitglied_mannschaft',
+            )
+        ]
+
+    def __str__(self):
+        return f'{self.vereinsmitglied} → {self.mannschaft}'
+
+
+class Passe(models.Model):
+    match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name='passen')
+    mannschaftsmitglied = models.ForeignKey(
+        Mannschaftsmitglied, on_delete=models.PROTECT, related_name='passen'
+    )
+    lfd_nr = models.PositiveSmallIntegerField()
+    ringzahl_pfeil1 = models.IntegerField(null=True, blank=True)
+    ringzahl_pfeil2 = models.IntegerField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['lfd_nr']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['match', 'mannschaftsmitglied', 'lfd_nr'],
+                name='unique_passe',
+            )
+        ]
+
+    def __str__(self):
+        return f'Passe {self.lfd_nr} – {self.mannschaftsmitglied}'

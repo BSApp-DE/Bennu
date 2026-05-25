@@ -1,4 +1,7 @@
 annotated-types==0.7.0
+weasyprint==68.1
+qrcode==8.2
+Pillow==12.2.0
 gunicorn==25.3.0
 whitenoise==6.12.0
 django-cors-headers==4.9.0

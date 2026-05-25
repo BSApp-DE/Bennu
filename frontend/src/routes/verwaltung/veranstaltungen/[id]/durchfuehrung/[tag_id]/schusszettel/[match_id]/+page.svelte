@@ -1,0 +1,754 @@
+<script lang="ts">
+	import { _ } from 'svelte-i18n';
+	import { onMount } from 'svelte';
+	import { page } from '$app/stores';
+	import { auth } from '$lib/stores/auth.svelte';
+	import {
+		wettkampfApi,
+		type Mannschaftsmitglied,
+		type WettkampfMatch,
+		type PasseInput,
+		type MatchInput
+	} from '$lib/api/wettkampf';
+	import {
+		Container,
+		Button,
+		Spinner,
+		Alert,
+		Badge,
+		Icon,
+		Card,
+		CardBody,
+		CardHeader
+	} from '@sveltestrap/sveltestrap';
+	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+
+	const veranstaltungId = $derived(Number($page.params.id));
+	const wettkampftagId = $derived(Number($page.params.tag_id));
+	const matchId = $derived(Number($page.params.match_id));
+
+	// ── types ─────────────────────────────────────────────────────────────────
+
+	interface CursorPos {
+		side: 'heim' | 'gast';
+		schuetzeIdx: number; // 0–2
+		satzIdx: number; // 0–4
+		pfeilIdx: number; // 0–1
+	}
+
+	// ── state ─────────────────────────────────────────────────────────────────
+
+	let loading = $state(true);
+	let saving = $state(false);
+	let saved = $state(false);
+	let error = $state('');
+	let saveError = $state('');
+	let phase = $state<'auswahl' | 'eingabe'>('auswahl');
+
+	let heimMatchId = $state(0);
+	let gastMatchId = $state(0);
+	let heimMannschaftId = $state<number | null>(null);
+	let gastMannschaftId = $state<number | null>(null);
+	let heimMannschaftName = $state('');
+	let gastMannschaftName = $state('');
+
+	let heimMitglieder = $state<Mannschaftsmitglied[]>([]);
+	let gastMitglieder = $state<Mannschaftsmitglied[]>([]);
+	let heimSel = $state<Mannschaftsmitglied[]>([]);
+	let gastSel = $state<Mannschaftsmitglied[]>([]);
+
+	// vals[schuetzeIdx][satzIdx][pfeilIdx] = number | null
+	function emptyVals(): (number | null)[][][] {
+		return Array.from({ length: 3 }, () => Array.from({ length: 5 }, () => [null, null]));
+	}
+
+	let heimVals = $state<(number | null)[][][]>(emptyVals());
+	let gastVals = $state<(number | null)[][][]>(emptyVals());
+	let heimStraf = $state<number[]>([0, 0, 0, 0, 0]);
+	let gastStraf = $state<number[]>([0, 0, 0, 0, 0]);
+
+	// Traverse order: Heim completely, then Gast.
+	// Within a team: Satz-by-Satz — Satz1(S1P1→P2→S2P1→P2→S3P1→P2) → Satz2 → … → Satz5
+	let cursor = $state<CursorPos>({ side: 'heim', schuetzeIdx: 0, satzIdx: 0, pfeilIdx: 0 });
+	let allDone = $state(false);
+
+	// ── computed ──────────────────────────────────────────────────────────────
+
+	function calcSatzSumme(vals: (number | null)[][][], satzIdx: number, straf: number): number | null {
+		let total = 0;
+		for (let si = 0; si < 3; si++) {
+			const p1 = vals[si][satzIdx][0];
+			const p2 = vals[si][satzIdx][1];
+			if (p1 === null || p2 === null) return null;
+			total += p1 + p2;
+		}
+		return Math.max(0, total - straf);
+	}
+
+	const satzSummen = $derived(
+		Array.from({ length: 5 }, (_, satzIdx) => ({
+			heim: calcSatzSumme(heimVals, satzIdx, heimStraf[satzIdx]),
+			gast: calcSatzSumme(gastVals, satzIdx, gastStraf[satzIdx])
+		}))
+	);
+
+	const spHeim = $derived(
+		satzSummen.reduce((acc, s) => {
+			if (s.heim === null || s.gast === null) return acc;
+			return acc + (s.heim > s.gast ? 2 : s.heim === s.gast && s.heim > 0 ? 1 : 0);
+		}, 0)
+	);
+	const spGast = $derived(
+		satzSummen.reduce((acc, s) => {
+			if (s.heim === null || s.gast === null) return acc;
+			return acc + (s.gast > s.heim ? 2 : s.gast === s.heim && s.gast > 0 ? 1 : 0);
+		}, 0)
+	);
+	const mpHeim = $derived(
+		spHeim >= 6 ? 2 : spGast >= 6 ? 0 : spHeim === 5 && spGast === 5 ? 1 : null
+	);
+	const mpGast = $derived(
+		spGast >= 6 ? 2 : spHeim >= 6 ? 0 : spHeim === 5 && spGast === 5 ? 1 : null
+	);
+	const canWeiter = $derived(heimSel.length === 3 && gastSel.length === 3);
+
+	// Progress: 3 Schützen × 5 Sätze × 2 Pfeile × 2 Teams = 60 total
+	const progress = $derived(() => {
+		if (allDone) return 60;
+		const teamOffset = cursor.side === 'gast' ? 30 : 0;
+		return teamOffset + cursor.satzIdx * 6 + cursor.schuetzeIdx * 2 + cursor.pfeilIdx;
+	});
+
+	// ── lifecycle ─────────────────────────────────────────────────────────────
+
+	onMount(async () => {
+		if (!auth.initialized) return;
+		await loadData();
+	});
+
+	$effect(() => {
+		if (auth.initialized) loadData();
+	});
+
+	// Keyboard input: 0–9, + for 10, Backspace to delete
+	onMount(() => {
+		function handleKey(e: KeyboardEvent) {
+			if (phase !== 'eingabe') return;
+			// Don't intercept strafpunkte inputs
+			if (e.target instanceof HTMLInputElement) return;
+
+			if (e.key >= '0' && e.key <= '9') {
+				e.preventDefault();
+				enterValue(Number(e.key));
+			} else if (e.key === '+') {
+				e.preventDefault();
+				enterValue(10);
+			} else if (e.key === 'Backspace' || e.key === 'Delete') {
+				e.preventDefault();
+				deleteValue();
+			}
+		}
+		window.addEventListener('keydown', handleKey);
+		return () => window.removeEventListener('keydown', handleKey);
+	});
+
+	async function loadData() {
+		loading = true;
+		error = '';
+		try {
+			const beg = await wettkampfApi.getSchusszettel(auth.accessToken!, matchId);
+			heimMatchId = beg.match_home.id;
+			gastMatchId = beg.match_away.id;
+			heimMannschaftId = beg.match_home.mannschaft_id;
+			gastMannschaftId = beg.match_away.mannschaft_id;
+			heimMannschaftName = beg.match_home.mannschaft_name ?? '';
+			gastMannschaftName = beg.match_away.mannschaft_name ?? '';
+
+			const [hm, gm] = await Promise.all([
+				beg.match_home.mannschaft_id
+					? wettkampfApi.listMitglieder(auth.accessToken!, beg.match_home.mannschaft_id)
+					: Promise.resolve([] as Mannschaftsmitglied[]),
+				beg.match_away.mannschaft_id
+					? wettkampfApi.listMitglieder(auth.accessToken!, beg.match_away.mannschaft_id)
+					: Promise.resolve([] as Mannschaftsmitglied[])
+			]);
+			heimMitglieder = hm;
+			gastMitglieder = gm;
+
+			initTeamState(beg.match_home, hm, 'heim');
+			initTeamState(beg.match_away, gm, 'gast');
+
+			if (heimSel.length === 3 && gastSel.length === 3) {
+				phase = 'eingabe';
+			}
+		} catch {
+			error = $_('schusszettel.error_load');
+		} finally {
+			loading = false;
+		}
+	}
+
+	function initTeamState(
+		matchData: WettkampfMatch,
+		mitglieder: Mannschaftsmitglied[],
+		side: 'heim' | 'gast'
+	) {
+		if (matchData.passen.length === 0) return;
+		const seenIds: number[] = [];
+		for (const p of matchData.passen) {
+			if (!seenIds.includes(p.mannschaftsmitglied_id)) seenIds.push(p.mannschaftsmitglied_id);
+		}
+		const sel = seenIds
+			.map((id) => mitglieder.find((mm) => mm.id === id))
+			.filter(Boolean) as Mannschaftsmitglied[];
+		const vals = emptyVals();
+		for (const p of matchData.passen) {
+			const si = seenIds.indexOf(p.mannschaftsmitglied_id);
+			if (si >= 0 && si < 3 && p.lfd_nr >= 1 && p.lfd_nr <= 5) {
+				vals[si][p.lfd_nr - 1][0] = p.ringzahl_pfeil1;
+				vals[si][p.lfd_nr - 1][1] = p.ringzahl_pfeil2;
+			}
+		}
+		const straf = [
+			matchData.strafpunkte_satz1,
+			matchData.strafpunkte_satz2,
+			matchData.strafpunkte_satz3,
+			matchData.strafpunkte_satz4,
+			matchData.strafpunkte_satz5
+		];
+		if (side === 'heim') {
+			heimSel = sel;
+			heimVals = vals;
+			heimStraf = straf;
+		} else {
+			gastSel = sel;
+			gastVals = vals;
+			gastStraf = straf;
+		}
+	}
+
+	// ── schützenauswahl ───────────────────────────────────────────────────────
+
+	function toggleHeim(mm: Mannschaftsmitglied) {
+		const idx = heimSel.findIndex((s) => s.id === mm.id);
+		if (idx >= 0) heimSel = heimSel.filter((s) => s.id !== mm.id);
+		else if (heimSel.length < 3) heimSel = [...heimSel, mm];
+	}
+
+	function toggleGast(mm: Mannschaftsmitglied) {
+		const idx = gastSel.findIndex((s) => s.id === mm.id);
+		if (idx >= 0) gastSel = gastSel.filter((s) => s.id !== mm.id);
+		else if (gastSel.length < 3) gastSel = [...gastSel, mm];
+	}
+
+	function startEingabe() {
+		heimVals = emptyVals();
+		gastVals = emptyVals();
+		heimStraf = [0, 0, 0, 0, 0];
+		gastStraf = [0, 0, 0, 0, 0];
+		cursor = { side: 'heim', schuetzeIdx: 0, satzIdx: 0, pfeilIdx: 0 };
+		allDone = false;
+		phase = 'eingabe';
+	}
+
+	// ── keyboard input ────────────────────────────────────────────────────────
+
+	function setCurrentVal(val: number | null) {
+		const { side, schuetzeIdx, satzIdx, pfeilIdx } = cursor;
+		if (side === 'heim') heimVals[schuetzeIdx][satzIdx][pfeilIdx] = val;
+		else gastVals[schuetzeIdx][satzIdx][pfeilIdx] = val;
+	}
+
+	function enterValue(val: number) {
+		setCurrentVal(val);
+		advance();
+	}
+
+	function deleteValue() {
+		setCurrentVal(null);
+		retreat();
+	}
+
+	// Traverse: Satz-by-Satz — within each Satz all 3 Schützen, then next Satz
+	function advance() {
+		const c = cursor;
+		if (c.pfeilIdx === 0) { cursor = { ...c, pfeilIdx: 1 }; return; }
+		if (c.schuetzeIdx < 2) { cursor = { ...c, schuetzeIdx: c.schuetzeIdx + 1, pfeilIdx: 0 }; return; }
+		if (c.satzIdx < 4) { cursor = { ...c, satzIdx: c.satzIdx + 1, schuetzeIdx: 0, pfeilIdx: 0 }; return; }
+		if (c.side === 'heim') { cursor = { side: 'gast', schuetzeIdx: 0, satzIdx: 0, pfeilIdx: 0 }; return; }
+		allDone = true;
+	}
+
+	function retreat() {
+		if (allDone) {
+			allDone = false;
+			cursor = { side: 'gast', schuetzeIdx: 2, satzIdx: 4, pfeilIdx: 1 };
+			return;
+		}
+		const c = cursor;
+		if (c.pfeilIdx === 1) { cursor = { ...c, pfeilIdx: 0 }; return; }
+		if (c.schuetzeIdx > 0) { cursor = { ...c, schuetzeIdx: c.schuetzeIdx - 1, pfeilIdx: 1 }; return; }
+		if (c.satzIdx > 0) { cursor = { ...c, satzIdx: c.satzIdx - 1, schuetzeIdx: 2, pfeilIdx: 1 }; return; }
+		if (c.side === 'gast') { cursor = { side: 'heim', schuetzeIdx: 2, satzIdx: 4, pfeilIdx: 1 }; }
+		// already at the very first cell — stay put
+	}
+
+	function clickCell(
+		side: 'heim' | 'gast',
+		schuetzeIdx: number,
+		satzIdx: number,
+		pfeilIdx: number
+	) {
+		cursor = { side, schuetzeIdx, satzIdx, pfeilIdx };
+		allDone = false;
+	}
+
+	function isCursor(
+		side: 'heim' | 'gast',
+		schuetzeIdx: number,
+		satzIdx: number,
+		pfeilIdx: number
+	): boolean {
+		return (
+			!allDone &&
+			cursor.side === side &&
+			cursor.schuetzeIdx === schuetzeIdx &&
+			cursor.satzIdx === satzIdx &&
+			cursor.pfeilIdx === pfeilIdx
+		);
+	}
+
+	function displayVal(val: number | null): string {
+		if (val === null) return '—';
+		return String(val);
+	}
+
+	function satzSumClass(satzIdx: number, side: 'heim' | 'gast'): string {
+		const sh = satzSummen[satzIdx].heim;
+		const sg = satzSummen[satzIdx].gast;
+		if (sh === null || sg === null) return 'text-muted';
+		if (side === 'heim')
+			return sh > sg ? 'text-success fw-bold' : sh < sg ? 'text-danger' : sh > 0 ? 'text-warning fw-bold' : '';
+		return sg > sh ? 'text-success fw-bold' : sg < sh ? 'text-danger' : sg > 0 ? 'text-warning fw-bold' : '';
+	}
+
+	// ── save ──────────────────────────────────────────────────────────────────
+
+	function buildMatchInput(
+		id: number,
+		sel: Mannschaftsmitglied[],
+		vals: (number | null)[][][],
+		straf: number[]
+	): MatchInput {
+		const passen: PasseInput[] = [];
+		for (let si = 0; si < sel.length; si++) {
+			for (let satz = 0; satz < 5; satz++) {
+				passen.push({
+					mannschaftsmitglied_id: sel[si].id,
+					lfd_nr: satz + 1,
+					ringzahl_pfeil1: vals[si][satz][0],
+					ringzahl_pfeil2: vals[si][satz][1]
+				});
+			}
+		}
+		return {
+			id,
+			strafpunkte_satz1: straf[0],
+			strafpunkte_satz2: straf[1],
+			strafpunkte_satz3: straf[2],
+			strafpunkte_satz4: straf[3],
+			strafpunkte_satz5: straf[4],
+			passen
+		};
+	}
+
+	async function save() {
+		saving = true;
+		saved = false;
+		saveError = '';
+		try {
+			await wettkampfApi.saveSchusszettel(auth.accessToken!, {
+				match_home: buildMatchInput(heimMatchId, heimSel, heimVals, heimStraf),
+				match_away: buildMatchInput(gastMatchId, gastSel, gastVals, gastStraf)
+			});
+			saved = true;
+			setTimeout(() => (saved = false), 3000);
+		} catch (e: unknown) {
+			saveError = e instanceof Error ? e.message : $_('schusszettel.error_save');
+		} finally {
+			saving = false;
+		}
+	}
+
+	const SAETZE = [0, 1, 2, 3, 4] as const;
+	const SCHUETZEN = [0, 1, 2] as const;
+</script>
+
+<Container class="py-4" style="max-width:960px">
+	<Breadcrumb
+		items={[
+			{ label: $_('verwaltung.title'), href: '/verwaltung' },
+			{ label: $_('veranstaltungen.title'), href: '/verwaltung/veranstaltungen' },
+			{ label: '…', href: `/verwaltung/veranstaltungen/${veranstaltungId}` },
+			{
+				label: $_('durchfuehrung.title'),
+				href: `/verwaltung/veranstaltungen/${veranstaltungId}/durchfuehrung/${wettkampftagId}`
+			},
+			{ label: $_('schusszettel.title') }
+		]}
+	/>
+
+	<div class="d-flex align-items-center gap-2 mb-4 flex-wrap">
+		<h1 class="h4 mb-0">{$_('schusszettel.title')}</h1>
+		{#if !loading && heimMannschaftName && gastMannschaftName}
+			<span class="text-muted">— {heimMannschaftName} vs. {gastMannschaftName}</span>
+		{/if}
+	</div>
+
+	{#if error}
+		<Alert color="danger">{error}</Alert>
+	{/if}
+
+	{#if loading}
+		<div class="text-center py-5"><Spinner /></div>
+	{:else if phase === 'auswahl'}
+		<!-- ── Phase 1: Schützenauswahl ───────────────────────────────────────── -->
+		<div class="row g-4 mb-4">
+			<!-- Heim -->
+			<div class="col-md-6">
+				<Card class="shadow-sm border-0 h-100">
+					<CardHeader class="bg-transparent fw-semibold d-flex justify-content-between align-items-center">
+						<div class="d-flex align-items-center gap-2">
+							<Badge color="primary">{$_('schusszettel.heim')}</Badge>
+							{heimMannschaftName}
+						</div>
+						<span class="badge {heimSel.length === 3 ? 'bg-success' : 'bg-secondary'}">{heimSel.length} / 3</span>
+					</CardHeader>
+					<CardBody>
+						{#if heimMitglieder.length === 0}
+							<p class="text-muted mb-0">{$_('schusszettel.no_mitglieder')}</p>
+						{:else}
+							<div class="d-flex flex-wrap gap-2">
+								{#each heimMitglieder as mm (mm.id)}
+									{#if heimSel.some((s) => s.id === mm.id)}
+										<button class="btn btn-primary btn-sm" onclick={() => toggleHeim(mm)}>
+											{#if mm.rueckennummer !== null}<span class="me-1">#{mm.rueckennummer}</span>{/if}
+											{mm.vereinsmitglied_name}
+										</button>
+									{:else}
+										<button class="btn btn-outline-secondary btn-sm" onclick={() => toggleHeim(mm)} disabled={heimSel.length >= 3}>
+											{#if mm.rueckennummer !== null}<span class="me-1">#{mm.rueckennummer}</span>{/if}
+											{mm.vereinsmitglied_name}
+										</button>
+									{/if}
+								{/each}
+							</div>
+						{/if}
+					</CardBody>
+				</Card>
+			</div>
+			<!-- Gast -->
+			<div class="col-md-6">
+				<Card class="shadow-sm border-0 h-100">
+					<CardHeader class="bg-transparent fw-semibold d-flex justify-content-between align-items-center">
+						<div class="d-flex align-items-center gap-2">
+							<Badge color="secondary">{$_('schusszettel.gast')}</Badge>
+							{gastMannschaftName}
+						</div>
+						<span class="badge {gastSel.length === 3 ? 'bg-success' : 'bg-secondary'}">{gastSel.length} / 3</span>
+					</CardHeader>
+					<CardBody>
+						{#if gastMitglieder.length === 0}
+							<p class="text-muted mb-0">{$_('schusszettel.no_mitglieder')}</p>
+						{:else}
+							<div class="d-flex flex-wrap gap-2">
+								{#each gastMitglieder as mm (mm.id)}
+									{#if gastSel.some((s) => s.id === mm.id)}
+										<button class="btn btn-secondary btn-sm" onclick={() => toggleGast(mm)}>
+											{#if mm.rueckennummer !== null}<span class="me-1">#{mm.rueckennummer}</span>{/if}
+											{mm.vereinsmitglied_name}
+										</button>
+									{:else}
+										<button class="btn btn-outline-secondary btn-sm" onclick={() => toggleGast(mm)} disabled={gastSel.length >= 3}>
+											{#if mm.rueckennummer !== null}<span class="me-1">#{mm.rueckennummer}</span>{/if}
+											{mm.vereinsmitglied_name}
+										</button>
+									{/if}
+								{/each}
+							</div>
+						{/if}
+					</CardBody>
+				</Card>
+			</div>
+		</div>
+
+		<div class="d-flex gap-2">
+			<Button color="success" onclick={startEingabe} disabled={!canWeiter}>
+				<Icon name="arrow-right" class="me-1" />{$_('schusszettel.auswahl_weiter')}
+			</Button>
+			<Button color="outline-secondary" href="/verwaltung/veranstaltungen/{veranstaltungId}/durchfuehrung/{wettkampftagId}">
+				<Icon name="arrow-left" class="me-1" />{$_('schusszettel.back')}
+			</Button>
+		</div>
+	{:else}
+		<!-- ── Phase 2: Eingabe ───────────────────────────────────────────────── -->
+
+		<!-- Eingabe-Status -->
+		<div class="mb-3 p-3 rounded border {allDone ? 'border-success bg-success-subtle' : cursor.side === 'heim' ? 'border-primary bg-primary-subtle' : 'border-secondary bg-secondary-subtle'}">
+			{#if allDone}
+				<div class="d-flex align-items-center gap-2">
+					<Icon name="check-circle-fill" class="text-success fs-5" />
+					<span class="fw-semibold">Alle Pfeile eingegeben — Strafpunkte prüfen und speichern.</span>
+				</div>
+			{:else}
+				<div class="d-flex align-items-center gap-3 flex-wrap">
+					<div>
+						<span class="badge {cursor.side === 'heim' ? 'bg-primary' : 'bg-secondary'} me-1">
+							{cursor.side === 'heim' ? $_('schusszettel.heim') : $_('schusszettel.gast')}
+						</span>
+						<span class="fw-semibold">
+							{cursor.side === 'heim'
+								? (heimSel[cursor.schuetzeIdx]?.vereinsmitglied_name ?? '—')
+								: (gastSel[cursor.schuetzeIdx]?.vereinsmitglied_name ?? '—')}
+						</span>
+					</div>
+					<div class="text-muted">
+						Satz {cursor.satzIdx + 1} · Pfeil {cursor.pfeilIdx + 1}
+					</div>
+					<div class="ms-auto d-flex align-items-center gap-2" style="min-width:140px">
+						<div class="progress flex-grow-1" style="height:6px">
+							<div class="progress-bar" style="width:{(progress() / 60) * 100}%"></div>
+						</div>
+						<small class="text-muted text-nowrap">{progress()} / 60</small>
+					</div>
+				</div>
+			{/if}
+		</div>
+
+		<p class="text-muted small mb-3">
+			<Icon name="keyboard" class="me-1" />Numpad: <kbd>0</kbd>–<kbd>9</kbd> · <kbd>+</kbd> für 10 · <kbd>Backspace</kbd> löschen · Klick auf Zelle springt Cursor
+		</p>
+
+		<!-- Heim Tabelle -->
+		<Card class="mb-3 shadow-sm border-0">
+			<CardHeader class="bg-transparent fw-semibold d-flex align-items-center gap-2">
+				<Badge color="primary">{$_('schusszettel.heim')}</Badge>
+				{heimMannschaftName}
+			</CardHeader>
+			<CardBody class="p-0">
+				<div class="table-responsive">
+					<table class="table table-sm table-bordered align-middle mb-0">
+						<thead class="table-light">
+							<tr>
+								<th class="ps-3" style="min-width:130px">{$_('schusszettel.schuetze')}</th>
+								{#each SAETZE as satzIdx}
+									<th class="text-center" colspan="2">Satz {satzIdx + 1}</th>
+								{/each}
+							</tr>
+							<tr class="table-light">
+								<th class="ps-3"></th>
+								{#each SAETZE as _si}
+									<th class="text-center small text-muted" style="min-width:38px">P1</th>
+									<th class="text-center small text-muted" style="min-width:38px">P2</th>
+								{/each}
+							</tr>
+						</thead>
+						<tbody>
+							{#each SCHUETZEN as si}
+								<tr>
+									<td class="ps-3 text-nowrap small">
+										{#if heimSel[si]?.rueckennummer !== null && heimSel[si]?.rueckennummer !== undefined}
+											<span class="badge bg-secondary me-1">{heimSel[si].rueckennummer}</span>
+										{/if}
+										{heimSel[si]?.vereinsmitglied_name ?? '—'}
+									</td>
+									{#each SAETZE as satzIdx}
+										<td
+											class="text-center p-1 {isCursor('heim', si, satzIdx, 0) ? 'cell-active' : ''}"
+											onclick={() => clickCell('heim', si, satzIdx, 0)}
+											style="cursor:pointer"
+										>
+											{displayVal(heimVals[si][satzIdx][0])}
+										</td>
+										<td
+											class="text-center p-1 {isCursor('heim', si, satzIdx, 1) ? 'cell-active' : ''}"
+											onclick={() => clickCell('heim', si, satzIdx, 1)}
+											style="cursor:pointer"
+										>
+											{displayVal(heimVals[si][satzIdx][1])}
+										</td>
+									{/each}
+								</tr>
+							{/each}
+							<!-- Strafpunkte -->
+							<tr class="table-light">
+								<td class="ps-3 small text-muted">{$_('schusszettel.strafpunkte')}</td>
+								{#each SAETZE as satzIdx}
+									<td colspan="2" class="text-center p-1">
+										<input
+											type="number"
+											min="0"
+											class="form-control form-control-sm text-center p-0"
+											style="width:52px;margin:auto"
+											bind:value={heimStraf[satzIdx]}
+										/>
+									</td>
+								{/each}
+							</tr>
+							<!-- Satzsummen -->
+							<tr class="fw-semibold">
+								<td class="ps-3 small">Σ</td>
+								{#each SAETZE as satzIdx}
+									<td colspan="2" class="text-center {satzSumClass(satzIdx, 'heim')}">
+										{satzSummen[satzIdx].heim !== null ? satzSummen[satzIdx].heim : '—'}
+									</td>
+								{/each}
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</CardBody>
+		</Card>
+
+		<!-- Gast Tabelle -->
+		<Card class="mb-3 shadow-sm border-0">
+			<CardHeader class="bg-transparent fw-semibold d-flex align-items-center gap-2">
+				<Badge color="secondary">{$_('schusszettel.gast')}</Badge>
+				{gastMannschaftName}
+			</CardHeader>
+			<CardBody class="p-0">
+				<div class="table-responsive">
+					<table class="table table-sm table-bordered align-middle mb-0">
+						<thead class="table-light">
+							<tr>
+								<th class="ps-3" style="min-width:130px">{$_('schusszettel.schuetze')}</th>
+								{#each SAETZE as satzIdx}
+									<th class="text-center" colspan="2">Satz {satzIdx + 1}</th>
+								{/each}
+							</tr>
+							<tr class="table-light">
+								<th class="ps-3"></th>
+								{#each SAETZE as _si}
+									<th class="text-center small text-muted" style="min-width:38px">P1</th>
+									<th class="text-center small text-muted" style="min-width:38px">P2</th>
+								{/each}
+							</tr>
+						</thead>
+						<tbody>
+							{#each SCHUETZEN as si}
+								<tr>
+									<td class="ps-3 text-nowrap small">
+										{#if gastSel[si]?.rueckennummer !== null && gastSel[si]?.rueckennummer !== undefined}
+											<span class="badge bg-secondary me-1">{gastSel[si].rueckennummer}</span>
+										{/if}
+										{gastSel[si]?.vereinsmitglied_name ?? '—'}
+									</td>
+									{#each SAETZE as satzIdx}
+										<td
+											class="text-center p-1 {isCursor('gast', si, satzIdx, 0) ? 'cell-active' : ''}"
+											onclick={() => clickCell('gast', si, satzIdx, 0)}
+											style="cursor:pointer"
+										>
+											{displayVal(gastVals[si][satzIdx][0])}
+										</td>
+										<td
+											class="text-center p-1 {isCursor('gast', si, satzIdx, 1) ? 'cell-active' : ''}"
+											onclick={() => clickCell('gast', si, satzIdx, 1)}
+											style="cursor:pointer"
+										>
+											{displayVal(gastVals[si][satzIdx][1])}
+										</td>
+									{/each}
+								</tr>
+							{/each}
+							<!-- Strafpunkte -->
+							<tr class="table-light">
+								<td class="ps-3 small text-muted">{$_('schusszettel.strafpunkte')}</td>
+								{#each SAETZE as satzIdx}
+									<td colspan="2" class="text-center p-1">
+										<input
+											type="number"
+											min="0"
+											class="form-control form-control-sm text-center p-0"
+											style="width:52px;margin:auto"
+											bind:value={gastStraf[satzIdx]}
+										/>
+									</td>
+								{/each}
+							</tr>
+							<!-- Satzsummen -->
+							<tr class="fw-semibold">
+								<td class="ps-3 small">Σ</td>
+								{#each SAETZE as satzIdx}
+									<td colspan="2" class="text-center {satzSumClass(satzIdx, 'gast')}">
+										{satzSummen[satzIdx].gast !== null ? satzSummen[satzIdx].gast : '—'}
+									</td>
+								{/each}
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</CardBody>
+		</Card>
+
+		<!-- Ergebniszusammenfassung -->
+		<Card class="mb-3 shadow-sm border-0">
+			<CardBody>
+				<div class="row text-center g-3 align-items-center">
+					<div class="col-4">
+						<div class="text-muted small mb-1">{heimMannschaftName}</div>
+						<div class="display-6 fw-bold">{spHeim}</div>
+						<div class="text-muted small">{$_('schusszettel.satzpunkte')}</div>
+					</div>
+					<div class="col-4">
+						{#if mpHeim !== null && mpGast !== null}
+							<Badge color={mpHeim === 2 ? 'success' : mpGast === 2 ? 'danger' : 'warning'} class="px-3 py-2 fs-6">
+								{mpHeim} : {mpGast} MP
+							</Badge>
+						{:else}
+							<span class="badge bg-light text-muted border fs-6">— : — MP</span>
+						{/if}
+					</div>
+					<div class="col-4">
+						<div class="text-muted small mb-1">{gastMannschaftName}</div>
+						<div class="display-6 fw-bold">{spGast}</div>
+						<div class="text-muted small">{$_('schusszettel.satzpunkte')}</div>
+					</div>
+				</div>
+			</CardBody>
+		</Card>
+
+		<!-- Aktionen -->
+		{#if saveError}
+			<Alert color="danger" class="mb-3">{saveError}</Alert>
+		{/if}
+		<div class="d-flex gap-2 align-items-center flex-wrap">
+			<Button color="success" onclick={save} disabled={saving}>
+				{#if saving}
+					<Spinner size="sm" class="me-1" />{$_('schusszettel.saving')}
+				{:else}
+					<Icon name="floppy" class="me-1" />{$_('schusszettel.save')}
+				{/if}
+			</Button>
+			<Button color="outline-secondary" onclick={() => (phase = 'auswahl')}>
+				<Icon name="people" class="me-1" />{$_('schusszettel.zurueck_auswahl')}
+			</Button>
+			<Button color="outline-secondary" href="/verwaltung/veranstaltungen/{veranstaltungId}/durchfuehrung/{wettkampftagId}">
+				<Icon name="arrow-left" class="me-1" />{$_('schusszettel.back')}
+			</Button>
+			{#if saved}
+				<span class="text-success ms-2">
+					<Icon name="check-circle" class="me-1" />{$_('schusszettel.saved')}
+				</span>
+			{/if}
+		</div>
+	{/if}
+</Container>
+
+<style>
+	:global(.cell-active) {
+		background-color: #fff3cd !important;
+		outline: 2px solid #fd7e14 !important;
+		outline-offset: -2px;
+	}
+</style>

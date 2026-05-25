@@ -1,11 +1,14 @@
 <script lang="ts">
 	import 'bootstrap/dist/css/bootstrap.min.css';
 	import 'bootstrap-icons/font/bootstrap-icons.css';
+	import '../app.css';
 	import { _, locale } from 'svelte-i18n';
 	import { setLocale, languages } from '$lib/i18n';
 	import favicon from '$lib/assets/favicon.svg';
+	import logo from '$lib/assets/BL-Logo-Right-Color.svg';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { appConfig } from '$lib/stores/config.svelte';
+	import { einstellungen } from '$lib/stores/einstellungen.svelte';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import {
@@ -25,17 +28,23 @@
 	let { children } = $props();
 	let isNavOpen = $state(false);
 
-	const showAdminLink = $derived(
+	const showVerwaltungLink = $derived(
 		!!(
 			auth.user?.is_staff ||
 			auth.hasPermission('auth.view_user') ||
-			auth.hasPermission('auth.view_group')
+			auth.hasPermission('auth.view_group') ||
+			auth.hasPermission('vereinsverwaltung.view_verein') ||
+			auth.hasPermission('vereinsverwaltung.view_vereinsmitglied') ||
+			auth.hasPermission('wettkampf.view_liga') ||
+			auth.hasPermission('wettkampf.view_veranstaltung')
 		)
 	);
 
-	onMount(() => {
-		auth.init();
+	onMount(async () => {
+		await auth.init();
 		appConfig.load();
+		// Einstellungen laden sobald Auth bekannt ist (Token ggf. vorhanden)
+		if (auth.accessToken) einstellungen.load(auth.accessToken);
 	});
 
 	function logout() {
@@ -54,11 +63,19 @@
 </svelte:head>
 
 <Navbar color="white" light expand="md" class="border-bottom px-3 px-md-4">
-	<NavbarBrand href="/">WebApp</NavbarBrand>
+	<NavbarBrand href="/" class="d-flex align-items-center gap-2">
+		<img src={logo} alt="BSApp-Liga Logo" height="38" />
+		<span class="fw-semibold">BSApp-Liga</span>
+	</NavbarBrand>
 	<NavbarToggler onclick={() => (isNavOpen = !isNavOpen)} />
 	<div class="collapse navbar-collapse" class:show={isNavOpen}>
 		<Nav class="ms-md-auto align-items-md-center gap-md-2 py-2 py-md-0" navbar>
 			{#if auth.isAuthenticated}
+				{#if showVerwaltungLink}
+					<NavItem>
+						<NavLink href="/verwaltung" onclick={closeNav}>{$_('nav.verwaltung')}</NavLink>
+					</NavItem>
+				{/if}
 				<NavItem>
 					<Dropdown>
 						<DropdownToggle color="outline-secondary" size="sm" caret>
@@ -68,9 +85,9 @@
 							<DropdownItem href="/profile" onclick={closeNav}>
 								<Icon name="person-gear" class="me-2" />{$_('nav.profile')}
 							</DropdownItem>
-							{#if showAdminLink}
-								<DropdownItem href="/admin" onclick={closeNav}>
-									<Icon name="shield-lock" class="me-2" />{$_('nav.admin')}
+							{#if showVerwaltungLink}
+								<DropdownItem href="/verwaltung" onclick={closeNav}>
+									<Icon name="gear" class="me-2" />{$_('nav.verwaltung')}
 								</DropdownItem>
 							{/if}
 							<li><hr class="dropdown-divider" /></li>
