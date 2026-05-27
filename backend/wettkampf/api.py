@@ -13,11 +13,11 @@ from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.models import Region, Verein, Vereinsmitglied
 from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids
-from .models import Disziplin, Liga, Veranstaltung, Wettkampftag, Mannschaft, Mannschaftsmitglied, Match, Passe
+from .models import Disziplin, Liga, LigaDatei, Veranstaltung, Wettkampftag, Mannschaft, Mannschaftsmitglied, Match, Passe
 from . import print_views
 from .schemas import (
     CreateLigaSchema, CreateVeranstaltungSchema, CreateWettkampftagSchema,
-    DisziplinSchema, LigaSchema, UpdateLigaSchema,
+    DisziplinSchema, LigaSchema, LigaDateiSchema, UpdateLigaSchema,
     UpdateVeranstaltungSchema, UpdateWettkampftagSchema,
     VeranstaltungSchema, WettkampftagSchema,
     MannschaftSchema, CreateMannschaftSchema, AssignMannschaftSchema,
@@ -31,7 +31,20 @@ User = get_user_model()
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
+def _datei_out(d: LigaDatei) -> dict:
+    return {
+        'id': d.id,
+        'name': d.name,
+        'url': d.datei.url,
+        'uploaded_at': d.uploaded_at,
+    }
+
+
 def _liga_out(l: Liga) -> dict:
+    if hasattr(l, '_prefetched_objects_cache') and 'dateien' in l._prefetched_objects_cache:
+        dateien = [_datei_out(d) for d in l.dateien.all()]
+    else:
+        dateien = []
     return {
         'id': l.id,
         'name': l.name,
@@ -45,6 +58,7 @@ def _liga_out(l: Liga) -> dict:
         'verantwortlicher_email': l.verantwortlicher.email if l.verantwortlicher else None,
         'beschreibung': l.beschreibung,
         'logo_url': l.logo.url if l.logo else None,
+        'dateien': dateien,
     }
 
 
@@ -123,7 +137,8 @@ class LigaController:
         if not _can(request.user, 'wettkampf.view_liga'):
             raise HttpError(403, 'Forbidden')
         l = get_object_or_404(
-            Liga.objects.select_related('region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher'),
+            Liga.objects.select_related('region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher')
+                .prefetch_related('dateien'),
             id=liga_id,
         )
         return _liga_out(l)
@@ -224,6 +239,29 @@ class LigaController:
             l.logo.delete(save=False)
             l.logo = None
             l.save(update_fields=['logo'])
+        return 204, None
+
+    @route.post('/{liga_id}/dateien', response=LigaDateiSchema)
+    def upload_datei(self, request, liga_id: int, name: str, datei: UploadedFile = File(...)):
+        if not _can(request.user, 'wettkampf.change_liga'):
+            raise HttpError(403, 'Forbidden')
+        l = get_object_or_404(Liga, id=liga_id)
+        allowed = {
+            'application/pdf', 'image/jpeg', 'image/png', 'image/webp',
+            'image/svg+xml', 'image/gif',
+        }
+        if datei.content_type not in allowed:
+            raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: PDF, JPG, PNG, WebP, SVG, GIF')
+        d = LigaDatei.objects.create(liga=l, name=name, datei=datei)
+        return _datei_out(d)
+
+    @route.delete('/{liga_id}/dateien/{datei_id}', response={204: None})
+    def delete_datei(self, request, liga_id: int, datei_id: int):
+        if not _can(request.user, 'wettkampf.change_liga'):
+            raise HttpError(403, 'Forbidden')
+        d = get_object_or_404(LigaDatei, id=datei_id, liga_id=liga_id)
+        d.datei.delete(save=False)
+        d.delete()
         return 204, None
 
 

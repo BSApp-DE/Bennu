@@ -8,7 +8,7 @@ from ninja_extra import api_controller, route
 
 from einstellungen.models import AppSetting
 from .api import _get_tabelle, _calc_satz_summe
-from .models import Liga, Veranstaltung, Wettkampftag, Match, Passe, Mannschaft
+from .models import Liga, LigaDatei, Veranstaltung, Wettkampftag, Match, Passe, Mannschaft
 from .schemas import TabellenEintragSchema
 
 
@@ -54,6 +54,12 @@ class PublicVeranstaltungDetailSchema(Schema):
     wettkampftage: list[PublicWettkampftagDetailSchema]
 
 
+class PublicLigaDateiSchema(Schema):
+    id: int
+    name: str
+    url: str
+
+
 class PublicLigaDetailSchema(Schema):
     id: int
     name: str
@@ -63,6 +69,7 @@ class PublicLigaDetailSchema(Schema):
     uebergeordnete_liga_id: Optional[int]
     uebergeordnete_liga_name: Optional[str]
     logo_url: Optional[str]
+    dateien: list[PublicLigaDateiSchema]
     aktuelle_veranstaltung: Optional[PublicVeranstaltungDetailSchema]
 
 
@@ -223,7 +230,8 @@ class PublicController:
     @route.get('/ligen/{liga_id}', response=PublicLigaDetailSchema)
     def get_liga(self, request, liga_id: int):
         l = get_object_or_404(
-            Liga.objects.select_related('disziplin', 'region', 'uebergeordnete_liga'),
+            Liga.objects.select_related('disziplin', 'region', 'uebergeordnete_liga')
+                .prefetch_related('dateien'),
             id=liga_id,
         )
 
@@ -275,6 +283,7 @@ class PublicController:
             'uebergeordnete_liga_id': l.uebergeordnete_liga_id,
             'uebergeordnete_liga_name': l.uebergeordnete_liga.name if l.uebergeordnete_liga else None,
             'logo_url': l.logo.url if l.logo else None,
+            'dateien': [{'id': d.id, 'name': d.name, 'url': d.datei.url} for d in l.dateien.all()],
             'aktuelle_veranstaltung': aktuelle_veranstaltung,
         }
 

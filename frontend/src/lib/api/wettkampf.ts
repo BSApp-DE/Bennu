@@ -5,6 +5,13 @@ export interface Disziplin {
 	name: string;
 }
 
+export interface LigaDatei {
+	id: number;
+	name: string;
+	url: string;
+	uploaded_at: string;
+}
+
 export interface Liga {
 	id: number;
 	name: string;
@@ -18,6 +25,9 @@ export interface Liga {
 	verantwortlicher_email: string | null;
 	beschreibung: string;
 	logo_url: string | null;
+	dateien: LigaDatei[];
+	total_matches: number;
+	scored_matches: number;
 }
 
 export interface CreateLigaData {
@@ -243,6 +253,14 @@ export const wettkampfApi = {
 	},
 	deleteLigaLogo: (token: string, ligaId: number) =>
 		client.delete<void>(`/ligen/${ligaId}/logo`, token),
+	uploadLigaDatei: (token: string, ligaId: number, name: string, file: File) => {
+		const fd = new FormData();
+		fd.append('name', name);
+		fd.append('datei', file);
+		return client.uploadFile<LigaDatei>(`/ligen/${ligaId}/dateien`, fd, token);
+	},
+	deleteLigaDatei: (token: string, ligaId: number, dateiId: number) =>
+		client.delete<void>(`/ligen/${ligaId}/dateien/${dateiId}`, token),
 
 	// Veranstaltungen
 	listVeranstaltungen: (token: string, sportjahr?: number) =>

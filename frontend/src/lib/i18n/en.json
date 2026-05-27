@@ -36,6 +36,7 @@
 		"geplant": "Planned",
 		"keine_wettkampftage": "No competition days have been entered yet.",
 		"keine_aktuelle_saison": "No event is planned for the current sports year.",
+		"dateien": "Documents & Files",
 		"zur_tabelle": "To Table",
 		"zur_tabelle_lang": "Open League Table",
 		"tab_uebersicht": "Overview",
@@ -290,7 +291,15 @@
 		"logo_delete": "Remove logo",
 		"logo_hint": "JPG, PNG, WebP, SVG or GIF – max. 5 MB",
 		"logo_error_upload": "Failed to upload logo.",
-		"logo_error_delete": "Failed to remove logo."
+		"logo_error_delete": "Failed to remove logo.",
+		"dateien_title": "Documents & Files",
+		"dateien_empty": "No files uploaded yet.",
+		"dateien_name_label": "Label (optional)",
+		"dateien_name_placeholder": "e.g. Announcement 2025",
+		"dateien_upload": "Upload file",
+		"dateien_hint": "PDF, JPG, PNG, WebP, SVG or GIF",
+		"datei_error_upload": "Failed to upload file.",
+		"datei_error_delete": "Failed to remove file."
 	},
 	"veranstaltungen": {
 		"title": "Events",

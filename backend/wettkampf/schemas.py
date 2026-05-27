@@ -1,6 +1,6 @@
 from ninja import Schema
 from typing import Optional
-from datetime import date
+from datetime import date, datetime
 from pydantic import field_validator
 
 
@@ -10,6 +10,13 @@ class DisziplinSchema(Schema):
 
 
 # ── Liga ────────────────────────────────────────────────────────────────────
+
+
+class LigaDateiSchema(Schema):
+    id: int
+    name: str
+    url: str
+    uploaded_at: datetime
 
 
 class LigaSchema(Schema):
@@ -25,6 +32,7 @@ class LigaSchema(Schema):
     verantwortlicher_email: Optional[str] = None
     beschreibung: str
     logo_url: Optional[str] = None
+    dateien: list[LigaDateiSchema] = []
 
 
 class CreateLigaSchema(Schema):

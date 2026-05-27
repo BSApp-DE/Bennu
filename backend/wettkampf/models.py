@@ -28,8 +28,21 @@ class Liga(models.Model):
         on_delete=models.SET_NULL,
         related_name='verwaltete_ligen',
     )
-    beschreibung = models.TextField(max_length=500, blank=True, default='')
+    beschreibung = models.TextField(blank=True, default='')
     logo = models.ImageField(upload_to='liga_logos/', null=True, blank=True)
+
+
+class LigaDatei(models.Model):
+    liga = models.ForeignKey(Liga, on_delete=models.CASCADE, related_name='dateien')
+    name = models.CharField(max_length=200)
+    datei = models.FileField(upload_to='liga_dateien/')
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return f'{self.liga.name} — {self.name}'
 
     class Meta:
         ordering = ['name']

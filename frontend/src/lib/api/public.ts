@@ -31,6 +31,12 @@ export interface PublicVeranstaltungDetail {
 	wettkampftage: PublicWettkampftagDetail[];
 }
 
+export interface PublicLigaDatei {
+	id: number;
+	name: string;
+	url: string;
+}
+
 export interface PublicLigaDetail {
 	id: number;
 	name: string;
@@ -40,6 +46,7 @@ export interface PublicLigaDetail {
 	uebergeordnete_liga_id: number | null;
 	uebergeordnete_liga_name: string | null;
 	logo_url: string | null;
+	dateien: PublicLigaDatei[];
 	aktuelle_veranstaltung: PublicVeranstaltungDetail | null;
 }
 

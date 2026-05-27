@@ -233,7 +233,31 @@
 						<h2 class="h6 fw-semibold mb-2">
 							<Icon name="info-circle" class="me-1" />{$_('liga_detail.beschreibung')}
 						</h2>
-						<p class="mb-0 text-body" style="white-space: pre-line">{liga.beschreibung}</p>
+						<div class="rich-content">{@html liga.beschreibung}</div>
+					</div>
+				</div>
+			{/if}
+
+			<!-- Dateien -->
+			{#if liga.dateien && liga.dateien.length > 0}
+				<div class="card shadow-sm border-0 mb-4">
+					<div class="card-body">
+						<h2 class="h6 fw-semibold mb-3">
+							<Icon name="paperclip" class="me-1" />{$_('liga_detail.dateien')}
+						</h2>
+						<div class="d-flex flex-wrap gap-2">
+							{#each liga.dateien as d (d.id)}
+								<a
+									href={d.url}
+									target="_blank"
+									rel="noopener"
+									class="btn btn-outline-primary btn-sm"
+								>
+									<Icon name={d.url.endsWith('.pdf') ? 'file-earmark-pdf' : 'file-earmark-image'} class="me-1" />
+									{d.name}
+								</a>
+							{/each}
+						</div>
 					</div>
 				</div>
 			{/if}
@@ -290,5 +314,29 @@
 	}
 	.min-w-0 {
 		min-width: 0;
+	}
+
+	.rich-content :global(h2) {
+		font-size: 1.15rem;
+		font-weight: 600;
+		margin-top: 1rem;
+		margin-bottom: 0.4rem;
+	}
+	.rich-content :global(h3) {
+		font-size: 1rem;
+		font-weight: 600;
+		margin-top: 0.75rem;
+		margin-bottom: 0.25rem;
+	}
+	.rich-content :global(ul),
+	.rich-content :global(ol) {
+		padding-left: 1.4rem;
+		margin-bottom: 0.5rem;
+	}
+	.rich-content :global(p) {
+		margin-bottom: 0.4rem;
+	}
+	.rich-content :global(p:last-child) {
+		margin-bottom: 0;
 	}
 </style>

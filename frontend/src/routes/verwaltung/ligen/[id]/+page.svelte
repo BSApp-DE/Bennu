@@ -4,14 +4,15 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { auth } from '$lib/stores/auth.svelte';
-	import { wettkampfApi, type Liga } from '$lib/api/wettkampf';
+	import { wettkampfApi, type Liga, type LigaDatei } from '$lib/api/wettkampf';
 	import { vereineApi, type Region } from '$lib/api/vereinsverwaltung';
 	import { adminApi, type AdminUser } from '$lib/api/admin';
 	import {
-		Container, Button, Spinner, Alert, Form, FormGroup, Label, Input, Icon
+		Container, Button, Spinner, Alert, Form, FormGroup, Label, Icon
 	} from '@sveltestrap/sveltestrap';
 	import FormField from '$lib/components/FormField.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 
 	const isNew = $derived($page.params.id === 'neu');
 	const ligaId = $derived(isNew ? null : Number($page.params.id));
@@ -41,6 +42,46 @@
 	let loading = $state(true);
 	let saving = $state(false);
 	let error = $state('');
+
+	// ── Dateien ───────────────────────────────────────────────────────────────
+	let dateien = $state<LigaDatei[]>([]);
+	let dateiFileInput = $state<HTMLInputElement | null>(null);
+	let dateiName = $state('');
+	let uploadingDatei = $state(false);
+	let deletingDateiId = $state<number | null>(null);
+	let dateiError = $state('');
+
+	async function onDateiFileSelected(e: Event) {
+		const file = (e.target as HTMLInputElement).files?.[0];
+		if (!file || !ligaId) return;
+		const name = dateiName.trim() || file.name;
+		uploadingDatei = true;
+		dateiError = '';
+		try {
+			const d = await wettkampfApi.uploadLigaDatei(auth.accessToken!, ligaId, name, file);
+			dateien = [...dateien, d];
+			dateiName = '';
+		} catch {
+			dateiError = $_('ligen.datei_error_upload');
+		} finally {
+			uploadingDatei = false;
+			if (dateiFileInput) dateiFileInput.value = '';
+		}
+	}
+
+	async function removeDatei(dateiId: number) {
+		if (!ligaId) return;
+		deletingDateiId = dateiId;
+		dateiError = '';
+		try {
+			await wettkampfApi.deleteLigaDatei(auth.accessToken!, ligaId, dateiId);
+			dateien = dateien.filter((d) => d.id !== dateiId);
+		} catch {
+			dateiError = $_('ligen.datei_error_delete');
+		} finally {
+			deletingDateiId = null;
+		}
+	}
 
 	// ── Logo ─────────────────────────────────────────────────────────────────
 	let logoUrl = $state<string | null>(null);
@@ -114,6 +155,7 @@
 				verantwortlicherId = liga.verantwortlicher_id;
 				beschreibung = liga.beschreibung;
 				logoUrl = liga.logo_url;
+				dateien = liga.dateien ?? [];
 			}
 		} catch {
 			error = $_('ligen.error_load');
@@ -225,15 +267,7 @@
 
 			<FormGroup class="mb-4">
 				<Label for="beschreibung">{$_('ligen.beschreibung')}</Label>
-				<Input
-					id="beschreibung"
-					type="textarea"
-					bind:value={beschreibung}
-					placeholder={$_('ligen.beschreibung_placeholder')}
-					rows={3}
-					maxlength={500}
-				/>
-				<div class="text-end text-muted small mt-1">{beschreibung.length}/500</div>
+				<RichTextEditor bind:value={beschreibung} />
 			</FormGroup>
 
 			<div class="d-flex gap-2">
@@ -298,6 +332,66 @@
 					</div>
 				</div>
 			</div>
+
+		<!-- ── Dateien ───────────────────────────────────────────────── -->
+		<div class="card border-0 shadow-sm mt-4">
+			<div class="card-header bg-transparent fw-semibold">
+				<Icon name="paperclip" class="me-1" />{$_('ligen.dateien_title')}
+			</div>
+			<div class="card-body">
+				{#if dateiError}
+					<Alert color="danger" class="py-2">{dateiError}</Alert>
+				{/if}
+
+				{#if dateien.length > 0}
+					<ul class="list-group list-group-flush mb-3">
+						{#each dateien as d (d.id)}
+							<li class="list-group-item d-flex align-items-center gap-2 px-0">
+								<Icon name={d.url.endsWith('.pdf') ? 'file-earmark-pdf' : 'file-earmark-image'} class="text-muted flex-shrink-0" />
+								<a href={d.url} target="_blank" rel="noopener" class="flex-grow-1 text-truncate">{d.name}</a>
+								<Button color="danger" size="sm" disabled={deletingDateiId === d.id} onclick={() => removeDatei(d.id)}>
+									{#if deletingDateiId === d.id}
+										<Spinner size="sm" />
+									{:else}
+										<Icon name="trash" />
+									{/if}
+								</Button>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="text-muted small mb-3">{$_('ligen.dateien_empty')}</p>
+				{/if}
+
+				<div class="d-flex gap-2 align-items-end flex-wrap">
+					<div class="flex-grow-1" style="min-width:180px">
+						<label class="form-label small mb-1">{$_('ligen.dateien_name_label')}</label>
+						<input
+							type="text"
+							class="form-control form-control-sm"
+							placeholder={$_('ligen.dateien_name_placeholder')}
+							bind:value={dateiName}
+						/>
+					</div>
+					<label class="btn btn-success btn-sm mb-0" class:disabled={uploadingDatei}>
+						{#if uploadingDatei}
+							<Spinner size="sm" class="me-1" />
+						{:else}
+							<Icon name="upload" class="me-1" />
+						{/if}
+						{$_('ligen.dateien_upload')}
+						<input
+							type="file"
+							accept="application/pdf,image/jpeg,image/png,image/webp,image/svg+xml,image/gif"
+							class="d-none"
+							bind:this={dateiFileInput}
+							onchange={onDateiFileSelected}
+						/>
+					</label>
+				</div>
+				<div class="text-muted small mt-1">{$_('ligen.dateien_hint')}</div>
+			</div>
+		</div>
 		{/if}
 	{/if}
 </Container>
