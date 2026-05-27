@@ -1,0 +1,97 @@
+import { apiClient } from './client';
+import type { TabellenEintrag } from './wettkampf';
+
+export type { TabellenEintrag };
+
+export interface PublicLiga {
+	id: number;
+	name: string;
+	disziplin_name: string;
+	region_name: string;
+	uebergeordnete_liga_id: number | null;
+}
+
+export interface PublicWettkampftagDetail {
+	id: number;
+	tag: number;
+	datum: string;
+	ortsname: string;
+	strasse: string;
+	plz: string;
+	ortsinfo: string;
+	beginn: string;
+	ausrichter_name: string | null;
+}
+
+export interface PublicVeranstaltungDetail {
+	id: number;
+	sportjahr: number;
+	phase: number;
+	wettkampftage: PublicWettkampftagDetail[];
+}
+
+export interface PublicLigaDetail {
+	id: number;
+	name: string;
+	beschreibung: string;
+	disziplin_name: string;
+	region_name: string;
+	uebergeordnete_liga_id: number | null;
+	uebergeordnete_liga_name: string | null;
+	aktuelle_veranstaltung: PublicVeranstaltungDetail | null;
+}
+
+export interface PublicVeranstaltung {
+	id: number;
+	sportjahr: number;
+	phase: number;
+}
+
+export interface PublicWettkampftag {
+	id: number;
+	tag: number;
+	datum: string;
+}
+
+export interface BegegnungErgebnis {
+	nr: number;
+	begegnung: number;
+	mannschaft_id: number | null;
+	mannschaft_name: string | null;
+	satz1: number | null;
+	satz2: number | null;
+	satz3: number | null;
+	satz4: number | null;
+	satz5: number | null;
+	gegner_id: number | null;
+	gegner_name: string | null;
+	gegner_satz1: number | null;
+	gegner_satz2: number | null;
+	gegner_satz3: number | null;
+	gegner_satz4: number | null;
+	gegner_satz5: number | null;
+	satzpunkte_heim: number | null;
+	satzpunkte_gast: number | null;
+	matchpunkte_heim: number | null;
+	matchpunkte_gast: number | null;
+}
+
+export const publicApi = {
+	listLigen: () => apiClient.get<PublicLiga[]>('/public/ligen'),
+
+	getLiga: (ligaId: number) => apiClient.get<PublicLigaDetail>(`/public/ligen/${ligaId}`),
+
+	listVeranstaltungen: (ligaId: number) =>
+		apiClient.get<PublicVeranstaltung[]>(`/public/veranstaltungen?liga_id=${ligaId}`),
+
+	listWettkampftage: (veranstaltungId: number) =>
+		apiClient.get<PublicWettkampftag[]>(`/public/wettkampftage?veranstaltung_id=${veranstaltungId}`),
+
+	getTabelle: (veranstaltungId: number, beforeTag?: number) =>
+		apiClient.get<TabellenEintrag[]>(
+			`/public/tabelle/${veranstaltungId}${beforeTag !== undefined ? `?before_tag=${beforeTag}` : ''}`
+		),
+
+	getErgebnisse: (wettkampftagId: number) =>
+		apiClient.get<BegegnungErgebnis[]>(`/public/ergebnisse/${wettkampftagId}`)
+};

@@ -1,0 +1,298 @@
+<script lang="ts">
+	import { _ } from 'svelte-i18n';
+	import { onMount } from 'svelte';
+	import { page } from '$app/stores';
+	import { goto } from '$app/navigation';
+	import { publicApi, type PublicLigaDetail } from '$lib/api/public';
+	import { selectedLiga } from '$lib/stores/selectedLiga.svelte';
+	import { Container, Spinner, Alert, Icon } from '@sveltestrap/sveltestrap';
+	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import PublicTabelle from '$lib/components/PublicTabelle.svelte';
+	import PublicErgebnisse from '$lib/components/PublicErgebnisse.svelte';
+
+	const PHASE_LABELS: Record<number, string> = { 1: 'Geplant', 2: 'Laufend', 3: 'Abgeschlossen' };
+
+	let ligaId = $derived(Number($page.params.liga_id));
+	let liga = $state<PublicLigaDetail | null>(null);
+	let loading = $state(true);
+	let error = $state('');
+
+	const activeTab = $derived($page.url.searchParams.get('tab') ?? 'uebersicht');
+
+	let tabNav = $state<HTMLElement | null>(null);
+
+	function setTab(tab: string) {
+		goto(`?tab=${tab}`, { replaceState: true, noScroll: true, keepFocus: true });
+	}
+
+	// Aktiven Tab beim Wechsel ins Sichtfeld scrollen (Mobile)
+	$effect(() => {
+		const _tab = activeTab;
+		if (!tabNav) return;
+		const active = tabNav.querySelector<HTMLElement>('.nav-link.active');
+		active?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+	});
+
+	onMount(async () => {
+		loading = true;
+		try {
+			liga = await publicApi.getLiga(ligaId);
+			selectedLiga.set(ligaId, liga.name);
+		} catch {
+			error = $_('liga_detail.error_load');
+		} finally {
+			loading = false;
+		}
+	});
+</script>
+
+<Container class="py-4" style="max-width:900px">
+	{#if loading}
+		<div class="text-center py-5"><Spinner /></div>
+	{:else if error}
+		<Alert color="danger">{error}</Alert>
+	{:else if liga}
+		<Breadcrumb
+			items={[
+				{ label: $_('ligen_uebersicht.title'), href: '/ligen' },
+				{ label: liga.name }
+			]}
+		/>
+
+		<!-- ── Header ─────────────────────────────────────────────────────── -->
+		<div class="mb-4">
+			<h1 class="h3 mb-1">{liga.name}</h1>
+			<div class="text-muted small">
+				<Icon name="geo-alt" class="me-1" />{liga.region_name}
+				<span class="mx-2">·</span>
+				<Icon name="bullseye" class="me-1" />{liga.disziplin_name}
+				{#if liga.uebergeordnete_liga_name}
+					<span class="mx-2">·</span>
+					<Icon name="diagram-3" class="me-1" />
+					<a href="/ligen/{liga.uebergeordnete_liga_id}" class="text-muted">
+						{liga.uebergeordnete_liga_name}
+					</a>
+				{/if}
+			</div>
+		</div>
+
+		<!-- ── Tab-Navigation ─────────────────────────────────────────────── -->
+		<ul class="nav nav-tabs tab-scroll mb-4" bind:this={tabNav}>
+			<li class="nav-item">
+				<button
+					type="button"
+					class="nav-link"
+					class:active={activeTab === 'uebersicht'}
+					onclick={() => setTab('uebersicht')}
+				>
+					<Icon name="house" class="me-1" />{$_('liga_detail.tab_uebersicht')}
+				</button>
+			</li>
+			<li class="nav-item">
+				<button
+					type="button"
+					class="nav-link"
+					class:active={activeTab === 'tabelle'}
+					onclick={() => setTab('tabelle')}
+				>
+					<Icon name="bar-chart-line" class="me-1" />{$_('liga_detail.tab_tabelle')}
+				</button>
+			</li>
+			<li class="nav-item">
+				<button
+					type="button"
+					class="nav-link"
+					class:active={activeTab === 'ergebnisse'}
+					onclick={() => setTab('ergebnisse')}
+				>
+					<Icon name="list-ol" class="me-1" />{$_('liga_detail.tab_ergebnisse')}
+				</button>
+			</li>
+			<li class="nav-item">
+				<button
+					type="button"
+					class="nav-link"
+					class:active={activeTab === 'statistiken'}
+					onclick={() => setTab('statistiken')}
+				>
+					<Icon name="graph-up" class="me-1" />{$_('liga_detail.tab_statistiken')}
+				</button>
+			</li>
+		</ul>
+
+		<!-- ── Tab-Inhalte ────────────────────────────────────────────────── -->
+		{#if activeTab === 'uebersicht'}
+			<!-- Beschreibung -->
+			{#if liga.beschreibung}
+				<div class="card shadow-sm border-0 mb-4">
+					<div class="card-body">
+						<h2 class="h6 fw-semibold mb-2">
+							<Icon name="info-circle" class="me-1" />{$_('liga_detail.beschreibung')}
+						</h2>
+						<p class="mb-0 text-body" style="white-space: pre-line">{liga.beschreibung}</p>
+					</div>
+				</div>
+			{/if}
+
+			<!-- Aktuelle Saison / Wettkampftage -->
+			{#if liga.aktuelle_veranstaltung}
+				{@const va = liga.aktuelle_veranstaltung}
+				<div class="card shadow-sm border-0 mb-4">
+					<div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+						<span class="fw-semibold">
+							<Icon name="calendar3" class="me-2" />{$_('liga_detail.saison')}
+							{va.sportjahr}/{va.sportjahr + 1}
+						</span>
+						<span
+							class="badge"
+							class:bg-success={va.phase === 2}
+							class:bg-secondary={va.phase !== 2}
+						>
+							{PHASE_LABELS[va.phase] ?? ''}
+						</span>
+					</div>
+
+					{#if va.wettkampftage.length === 0}
+						<div class="card-body text-muted text-center py-4">
+							{$_('liga_detail.keine_wettkampftage')}
+						</div>
+					{:else}
+						<div class="list-group list-group-flush">
+							{#each va.wettkampftage as wt (wt.id)}
+								{@const isPast = new Date(wt.datum) < new Date()}
+								<div class="list-group-item px-3 py-3">
+									<div class="d-flex align-items-start gap-3">
+										<!-- Tag-Badge -->
+										<div
+											class="tag-badge flex-shrink-0 rounded-3 text-center"
+											class:tag-badge--past={isPast}
+											class:tag-badge--future={!isPast}
+										>
+											<div class="tag-nr fw-bold">{wt.tag}</div>
+											<div class="tag-label">{$_('liga_detail.tag')}</div>
+										</div>
+
+										<!-- Details -->
+										<div class="flex-grow-1 min-w-0">
+											<div class="d-flex flex-wrap align-items-baseline gap-2 mb-1">
+												<span class="fw-semibold">
+													{new Date(wt.datum).toLocaleDateString('de-DE', {
+														weekday: 'short',
+														day: '2-digit',
+														month: '2-digit',
+														year: 'numeric'
+													})}
+												</span>
+												{#if wt.beginn}
+													<span class="text-muted small">
+														<Icon name="clock" class="me-1" />{wt.beginn} Uhr
+													</span>
+												{/if}
+											</div>
+											{#if wt.ortsname}
+												<div class="text-muted small">
+													<Icon name="geo-alt" class="me-1" />
+													{wt.ortsname}
+													{#if wt.strasse}· {wt.strasse}{/if}
+													{#if wt.plz}· {wt.plz}{/if}
+												</div>
+											{/if}
+											{#if wt.ortsinfo}
+												<div class="text-muted small mt-1">
+													<Icon name="info-circle" class="me-1" />{wt.ortsinfo}
+												</div>
+											{/if}
+											{#if wt.ausrichter_name}
+												<div class="text-muted small">
+													<Icon name="house" class="me-1" />{$_('liga_detail.ausrichter')}:
+													{wt.ausrichter_name}
+												</div>
+											{/if}
+										</div>
+
+										<!-- Status-Chip -->
+										<div class="flex-shrink-0 d-none d-sm-block">
+											{#if isPast}
+												<span class="badge bg-light text-secondary border">
+													{$_('liga_detail.durchgefuehrt')}
+												</span>
+											{:else}
+												<span
+													class="badge bg-success-subtle text-success border border-success-subtle"
+												>
+													{$_('liga_detail.geplant')}
+												</span>
+											{/if}
+										</div>
+									</div>
+								</div>
+							{/each}
+						</div>
+					{/if}
+				</div>
+			{:else}
+				<div class="card shadow-sm border-0 mb-4">
+					<div class="card-body text-muted text-center py-5">
+						<Icon name="calendar-x" class="d-block mx-auto mb-2 fs-3" />
+						{$_('liga_detail.keine_aktuelle_saison')}
+					</div>
+				</div>
+			{/if}
+
+		{:else if activeTab === 'tabelle'}
+			<PublicTabelle ligaId={liga.id} />
+
+		{:else if activeTab === 'ergebnisse'}
+			<PublicErgebnisse ligaId={liga.id} />
+
+		{:else if activeTab === 'statistiken'}
+			<div class="text-center py-5 text-muted">
+				<Icon name="graph-up" class="d-block mx-auto mb-2 fs-2" />
+				<p class="mb-0">{$_('liga_detail.tab_coming_soon')}</p>
+			</div>
+		{/if}
+	{/if}
+</Container>
+
+<style>
+	/* Horizontal scrollbare Tab-Leiste — kein Umbruch auf Mobile */
+	.tab-scroll {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		scrollbar-width: none;
+	}
+	.tab-scroll::-webkit-scrollbar {
+		display: none;
+	}
+	.tab-scroll :global(.nav-link) {
+		white-space: nowrap;
+	}
+
+	.tag-badge {
+		width: 44px;
+		min-width: 44px;
+		padding: 6px 4px;
+		font-size: 0.7rem;
+	}
+	.tag-badge--past {
+		background: rgba(0, 0, 0, 0.06);
+		color: #6c757d;
+	}
+	.tag-badge--future {
+		background: rgba(var(--bs-success-rgb), 0.12);
+		color: var(--bs-success);
+	}
+	.tag-nr {
+		font-size: 1.15rem;
+		line-height: 1;
+	}
+	.tag-label {
+		font-size: 0.65rem;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	.min-w-0 {
+		min-width: 0;
+	}
+</style>

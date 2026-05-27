@@ -5,7 +5,67 @@
 		"register": "Registrieren",
 		"profile": "Profil",
 		"admin": "Administration",
-		"verwaltung": "Verwaltung"
+		"verwaltung": "Verwaltung",
+		"durchfuehrung": "Durchführung",
+		"tabelle": "Tabelle",
+		"ligen": "Ligaübersicht"
+	},
+	"ligen_uebersicht": {
+		"title": "Ligaübersicht",
+		"subtitle": "Alle Ligen auf einen Blick – klicke auf eine Liga für Details oder direkt zur Tabelle",
+		"expand": "Aufklappen",
+		"collapse": "Zuklappen",
+		"details": "Details",
+		"zur_tabelle": "Tabelle",
+		"liga_vergessen": "Liga vergessen",
+		"empty": "Keine Ligen vorhanden.",
+		"error_load": "Fehler beim Laden der Ligen."
+	},
+	"liga_detail": {
+		"error_load": "Fehler beim Laden der Liga.",
+		"beschreibung": "Beschreibung",
+		"saison": "Saison",
+		"tag": "Tag",
+		"ausrichter": "Ausrichter",
+		"durchgefuehrt": "Durchgeführt",
+		"geplant": "Geplant",
+		"keine_wettkampftage": "Noch keine Wettkampftage eingetragen.",
+		"keine_aktuelle_saison": "Für das aktuelle Sportjahr ist noch keine Veranstaltung geplant.",
+		"zur_tabelle": "Zur Tabelle",
+		"zur_tabelle_lang": "Ligatabelle öffnen",
+		"tab_uebersicht": "Überblick",
+		"tab_tabelle": "Tabelle",
+		"tab_ergebnisse": "Ergebnisse",
+		"tab_statistiken": "Statistiken",
+		"tab_coming_soon": "Dieser Bereich ist in Kürze verfügbar."
+	},
+	"tabelle": {
+		"title": "Ligatabelle",
+		"subtitle": "Aktuelle und historische Tabellenstände",
+		"liga_select": "Liga auswählen…",
+		"sportjahr_label": "Saison",
+		"stand_label": "Stand",
+		"gesamtwertung": "Gesamtwertung",
+		"stand_nach_tag": "Stand nach Tag {n}",
+		"no_liga": "Bitte eine Liga auswählen.",
+		"no_veranstaltung": "Für diese Liga gibt es keine aktiven oder abgeschlossenen Veranstaltungen.",
+		"error_load": "Fehler beim Laden der Daten."
+	},
+	"ergebnisse": {
+		"error_load": "Fehler beim Laden der Ergebnisse.",
+		"no_veranstaltung": "Für diese Liga sind keine Ergebnisse verfügbar.",
+		"keine_ergebnisse": "Für diesen Wettkampftag sind noch keine Ergebnisse eingetragen.",
+		"sportjahr_label": "Saison",
+		"tab_tag": "Tag {n}",
+		"col_match": "Match",
+		"col_mannschaft": "Mannschaft",
+		"col_satz1": "S1",
+		"col_satz2": "S2",
+		"col_satz3": "S3",
+		"col_satz4": "S4",
+		"col_satz5": "S5",
+		"col_satzpunkte": "SP",
+		"col_matchpunkte": "MP"
 	},
 	"datatable": {
 		"filter_placeholder": "Suchen…",
@@ -288,7 +348,9 @@
 		"capacity_hint": "{count} / {max} Teams gemeldet"
 	},
 	"durchfuehrung": {
+		"nav": "Durchführung",
 		"title": "Durchführung",
+		"overview_subtitle": "Übersicht aller Wettkampftage",
 		"back": "Zurück zur Veranstaltung",
 		"tabelle": "Tabelle",
 		"tabelle_pos": "Pos.",

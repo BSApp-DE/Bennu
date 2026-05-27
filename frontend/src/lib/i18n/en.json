@@ -5,7 +5,67 @@
 		"register": "Register",
 		"profile": "Profile",
 		"admin": "Administration",
-		"verwaltung": "Administration"
+		"verwaltung": "Administration",
+		"durchfuehrung": "Competition",
+		"tabelle": "Table",
+		"ligen": "League Overview"
+	},
+	"ligen_uebersicht": {
+		"title": "League Overview",
+		"subtitle": "All leagues at a glance – click a league for details or go directly to the table",
+		"expand": "Expand",
+		"collapse": "Collapse",
+		"details": "Details",
+		"zur_tabelle": "Table",
+		"liga_vergessen": "Clear league",
+		"empty": "No leagues available.",
+		"error_load": "Failed to load leagues."
+	},
+	"liga_detail": {
+		"error_load": "Failed to load league.",
+		"beschreibung": "Description",
+		"saison": "Season",
+		"tag": "Day",
+		"ausrichter": "Organizer",
+		"durchgefuehrt": "Completed",
+		"geplant": "Planned",
+		"keine_wettkampftage": "No competition days have been entered yet.",
+		"keine_aktuelle_saison": "No event is planned for the current sports year.",
+		"zur_tabelle": "To Table",
+		"zur_tabelle_lang": "Open League Table",
+		"tab_uebersicht": "Overview",
+		"tab_tabelle": "Table",
+		"tab_ergebnisse": "Results",
+		"tab_statistiken": "Statistics",
+		"tab_coming_soon": "This section will be available soon."
+	},
+	"tabelle": {
+		"title": "League Table",
+		"subtitle": "Current and historical standings",
+		"liga_select": "Select league…",
+		"sportjahr_label": "Season",
+		"stand_label": "Standings as of",
+		"gesamtwertung": "Overall standings",
+		"stand_nach_tag": "After day {n}",
+		"no_liga": "Please select a league.",
+		"no_veranstaltung": "No active or completed events found for this league.",
+		"error_load": "Failed to load data."
+	},
+	"ergebnisse": {
+		"error_load": "Failed to load results.",
+		"no_veranstaltung": "No results available for this league.",
+		"keine_ergebnisse": "No results have been entered for this competition day yet.",
+		"sportjahr_label": "Season",
+		"tab_tag": "Day {n}",
+		"col_match": "Match",
+		"col_mannschaft": "Team",
+		"col_satz1": "E1",
+		"col_satz2": "E2",
+		"col_satz3": "E3",
+		"col_satz4": "E4",
+		"col_satz5": "E5",
+		"col_satzpunkte": "SP",
+		"col_matchpunkte": "MP"
 	},
 	"datatable": {
 		"filter_placeholder": "Search…",
@@ -287,7 +347,9 @@
 		"capacity_hint": "{count} / {max} teams registered"
 	},
 	"durchfuehrung": {
+		"nav": "Competition",
 		"title": "Competition Day",
+		"overview_subtitle": "Overview of all competition days",
 		"back": "Back to event",
 		"tabelle": "Standings",
 		"tabelle_pos": "Pos.",

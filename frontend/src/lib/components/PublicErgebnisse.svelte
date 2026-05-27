@@ -1,0 +1,217 @@
+<script lang="ts">
+	import { _ } from 'svelte-i18n';
+	import { onMount } from 'svelte';
+	import {
+		publicApi,
+		type BegegnungErgebnis,
+		type PublicVeranstaltung,
+		type PublicWettkampftag
+	} from '$lib/api/public';
+	import { Spinner, Alert } from '@sveltestrap/sveltestrap';
+
+	interface Props {
+		ligaId: number;
+	}
+	let { ligaId }: Props = $props();
+
+	let veranstaltungen = $state<PublicVeranstaltung[]>([]);
+	let wettkampftage = $state<PublicWettkampftag[]>([]);
+	let ergebnisse = $state<BegegnungErgebnis[]>([]);
+	let selectedVaId = $state<number | null>(null);
+	let selectedTagId = $state<number | null>(null);
+	let loadingVa = $state(true);
+	let loadingErgebnisse = $state(false);
+	let error = $state('');
+
+	const selectedVa = $derived(veranstaltungen.find((v) => v.id === selectedVaId) ?? null);
+	const sportjahre = $derived(
+		[...new Set(veranstaltungen.map((v) => v.sportjahr))].sort((a, b) => b - a)
+	);
+
+	onMount(async () => {
+		loadingVa = true;
+		try {
+			const va = await publicApi.listVeranstaltungen(ligaId);
+			veranstaltungen = va;
+			if (!va.length) return;
+			const laufend = va.find((v) => v.phase === 2);
+			const startVa = laufend ?? va[0];
+			selectedVaId = startVa.id;
+			await loadForVeranstaltung(startVa.id);
+		} catch {
+			error = $_('ergebnisse.error_load');
+		} finally {
+			loadingVa = false;
+		}
+	});
+
+	async function loadForVeranstaltung(vaId: number) {
+		const wt = await publicApi.listWettkampftage(vaId);
+		wettkampftage = wt;
+		if (wt.length > 0) {
+			selectedTagId = wt[0].id;
+			await loadErgebnisse(wt[0].id);
+		} else {
+			selectedTagId = null;
+			ergebnisse = [];
+		}
+	}
+
+	async function loadErgebnisse(tagId: number) {
+		loadingErgebnisse = true;
+		error = '';
+		try {
+			ergebnisse = await publicApi.getErgebnisse(tagId);
+		} catch {
+			error = $_('ergebnisse.error_load');
+		} finally {
+			loadingErgebnisse = false;
+		}
+	}
+
+	async function onSportjahrChange(e: Event) {
+		const sj = Number((e.target as HTMLSelectElement).value);
+		const va = veranstaltungen.find((v) => v.sportjahr === sj);
+		if (!va || va.id === selectedVaId) return;
+		selectedVaId = va.id;
+		loadingVa = true;
+		try {
+			await loadForVeranstaltung(va.id);
+		} catch {
+			error = $_('ergebnisse.error_load');
+		} finally {
+			loadingVa = false;
+		}
+	}
+
+	async function selectTag(tagId: number) {
+		if (tagId === selectedTagId) return;
+		selectedTagId = tagId;
+		await loadErgebnisse(tagId);
+	}
+
+	function val(n: number | null): string {
+		return n !== null ? String(n) : '–';
+	}
+</script>
+
+{#if error}
+	<Alert color="danger">{error}</Alert>
+{/if}
+
+{#if loadingVa}
+	<div class="text-center py-5"><Spinner /></div>
+{:else if veranstaltungen.length === 0}
+	<p class="text-muted text-center py-5">{$_('ergebnisse.no_veranstaltung')}</p>
+{:else}
+	<!-- Filter-Zeile -->
+	<div class="d-flex flex-wrap gap-3 align-items-end mb-4">
+		{#if sportjahre.length > 1}
+			<div>
+				<label class="form-label fw-semibold mb-1" for="erg-sj-select">
+					{$_('ergebnisse.sportjahr_label')}
+				</label>
+				<select
+					id="erg-sj-select"
+					class="form-select form-select-sm"
+					style="width:auto"
+					value={selectedVa?.sportjahr ?? ''}
+					onchange={onSportjahrChange}
+				>
+					{#each sportjahre as sj (sj)}
+						<option value={sj}>{sj}/{sj + 1}</option>
+					{/each}
+				</select>
+			</div>
+		{:else if selectedVa}
+			<span class="fw-semibold">{selectedVa.sportjahr}/{selectedVa.sportjahr + 1}</span>
+		{/if}
+	</div>
+
+	<!-- Wettkampftag-Tabs -->
+	{#if wettkampftage.length > 0}
+		<ul class="nav nav-pills flex-wrap gap-1 mb-4">
+			{#each wettkampftage as wt (wt.id)}
+				<li class="nav-item">
+					<button
+						type="button"
+						class="nav-link"
+						class:active={selectedTagId === wt.id}
+						onclick={() => selectTag(wt.id)}
+					>
+						{$_('ergebnisse.tab_tag', { values: { n: wt.tag } })}
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+
+	<!-- Ergebnistabelle -->
+	{#if loadingErgebnisse}
+		<div class="text-center py-5"><Spinner /></div>
+	{:else if ergebnisse.length === 0}
+		<p class="text-muted text-center py-4">{$_('ergebnisse.keine_ergebnisse')}</p>
+	{:else}
+		<div class="card shadow-sm border-0">
+			<div class="card-body p-0">
+				<div class="table-responsive">
+					<table class="table table-striped table-hover align-middle mb-0 ergebnisse-table">
+						<thead class="table-light">
+							<tr>
+								<th class="text-center">{$_('ergebnisse.col_match')}</th>
+								<th>{$_('ergebnisse.col_mannschaft')}</th>
+								<th class="text-end score-col">{$_('ergebnisse.col_satz1')}</th>
+								<th class="text-end score-col">{$_('ergebnisse.col_satz2')}</th>
+								<th class="text-end score-col">{$_('ergebnisse.col_satz3')}</th>
+								<th class="text-end score-col">{$_('ergebnisse.col_satz4')}</th>
+								<th class="text-end score-col">{$_('ergebnisse.col_satz5')}</th>
+								<th>{$_('ergebnisse.col_mannschaft')}</th>
+								<th class="text-end score-col">{$_('ergebnisse.col_satz1')}</th>
+								<th class="text-end score-col">{$_('ergebnisse.col_satz2')}</th>
+								<th class="text-end score-col">{$_('ergebnisse.col_satz3')}</th>
+								<th class="text-end score-col">{$_('ergebnisse.col_satz4')}</th>
+								<th class="text-end score-col">{$_('ergebnisse.col_satz5')}</th>
+								<th class="text-center points-col">{$_('ergebnisse.col_satzpunkte')}</th>
+								<th class="text-center points-col">{$_('ergebnisse.col_matchpunkte')}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each ergebnisse as row (`${row.nr}-${row.begegnung}`)}
+								<tr>
+									<td class="text-center fw-bold">{row.nr}</td>
+									<td class="fw-semibold">{row.mannschaft_name ?? '–'}</td>
+									<td class="text-end">{val(row.satz1)}</td>
+									<td class="text-end">{val(row.satz2)}</td>
+									<td class="text-end">{val(row.satz3)}</td>
+									<td class="text-end text-muted">{val(row.satz4)}</td>
+									<td class="text-end text-muted">{val(row.satz5)}</td>
+									<td class="fw-semibold">{row.gegner_name ?? '–'}</td>
+									<td class="text-end">{val(row.gegner_satz1)}</td>
+									<td class="text-end">{val(row.gegner_satz2)}</td>
+									<td class="text-end">{val(row.gegner_satz3)}</td>
+									<td class="text-end text-muted">{val(row.gegner_satz4)}</td>
+									<td class="text-end text-muted">{val(row.gegner_satz5)}</td>
+									<td class="text-center fw-semibold">
+										{val(row.satzpunkte_heim)}:{val(row.satzpunkte_gast)}
+									</td>
+									<td class="text-center fw-bold">
+										{val(row.matchpunkte_heim)}:{val(row.matchpunkte_gast)}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+	{/if}
+{/if}
+
+<style>
+	.ergebnisse-table .score-col {
+		min-width: 44px;
+	}
+	.ergebnisse-table .points-col {
+		min-width: 56px;
+	}
+</style>
