@@ -42,6 +42,43 @@
 	let saving = $state(false);
 	let error = $state('');
 
+	// ── Logo ─────────────────────────────────────────────────────────────────
+	let logoUrl = $state<string | null>(null);
+	let uploadingLogo = $state(false);
+	let deletingLogo = $state(false);
+	let logoError = $state('');
+	let fileInput = $state<HTMLInputElement | null>(null);
+
+	async function onLogoFileSelected(e: Event) {
+		const file = (e.target as HTMLInputElement).files?.[0];
+		if (!file || !ligaId) return;
+		uploadingLogo = true;
+		logoError = '';
+		try {
+			const updated = await wettkampfApi.uploadLigaLogo(auth.accessToken!, ligaId, file);
+			logoUrl = updated.logo_url;
+		} catch {
+			logoError = $_('ligen.logo_error_upload');
+		} finally {
+			uploadingLogo = false;
+			if (fileInput) fileInput.value = '';
+		}
+	}
+
+	async function removeLogo() {
+		if (!ligaId) return;
+		deletingLogo = true;
+		logoError = '';
+		try {
+			await wettkampfApi.deleteLigaLogo(auth.accessToken!, ligaId);
+			logoUrl = null;
+		} catch {
+			logoError = $_('ligen.logo_error_delete');
+		} finally {
+			deletingLogo = false;
+		}
+	}
+
 	const canSave = $derived(!!(name && regionId && disziplinId));
 
 	onMount(async () => {
@@ -76,6 +113,7 @@
 				uebergeordneteLigaId = liga.uebergeordnete_liga_id;
 				verantwortlicherId = liga.verantwortlicher_id;
 				beschreibung = liga.beschreibung;
+				logoUrl = liga.logo_url;
 			}
 		} catch {
 			error = $_('ligen.error_load');
@@ -208,5 +246,58 @@
 				<Button color="outline-secondary" href="/verwaltung/ligen">{$_('vereine.cancel')}</Button>
 			</div>
 		</Form>
+
+		{#if !isNew && ligaId}
+			<!-- ── Logo ──────────────────────────────────────────────────── -->
+			<div class="card border-0 shadow-sm mt-4">
+				<div class="card-header bg-transparent fw-semibold">
+					<Icon name="image" class="me-1" />{$_('ligen.logo_title')}
+				</div>
+				<div class="card-body">
+					{#if logoError}
+						<Alert color="danger" class="py-2">{logoError}</Alert>
+					{/if}
+					<div class="d-flex align-items-center gap-4 flex-wrap">
+						{#if logoUrl}
+							<img src={logoUrl} alt={name} style="width:100px;height:100px;object-fit:contain;" />
+						{:else}
+							<div class="text-muted" style="width:100px;height:100px;display:flex;align-items:center;justify-content:center;border:2px dashed #dee2e6;border-radius:8px;">
+								<Icon name="trophy" style="font-size:2.5rem;" />
+							</div>
+						{/if}
+						<div>
+							<p class="text-muted small mb-2">{$_('ligen.logo_hint')}</p>
+							<div class="d-flex gap-2 flex-wrap">
+								<label class="btn btn-success btn-sm mb-0" class:disabled={uploadingLogo}>
+									{#if uploadingLogo}
+										<Spinner size="sm" class="me-1" />
+									{:else}
+										<Icon name="upload" class="me-1" />
+									{/if}
+									{$_('ligen.logo_upload')}
+									<input
+										type="file"
+										accept="image/jpeg,image/png,image/webp,image/svg+xml,image/gif"
+										class="d-none"
+										bind:this={fileInput}
+										onchange={onLogoFileSelected}
+									/>
+								</label>
+								{#if logoUrl}
+									<Button color="danger" size="sm" disabled={deletingLogo} onclick={removeLogo}>
+										{#if deletingLogo}
+											<Spinner size="sm" class="me-1" />
+										{:else}
+											<Icon name="trash" class="me-1" />
+										{/if}
+										{$_('ligen.logo_delete')}
+									</Button>
+								{/if}
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		{/if}
 	{/if}
 </Container>

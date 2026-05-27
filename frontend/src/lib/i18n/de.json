@@ -13,14 +13,18 @@
 	},
 	"ligen_uebersicht": {
 		"title": "Ligaübersicht",
-		"subtitle": "Alle Ligen auf einen Blick – klicke auf eine Liga für Details oder direkt zur Tabelle",
+		"subtitle": "Wähle eine Liga – oder suche direkt nach Name oder Region",
 		"expand": "Aufklappen",
 		"collapse": "Zuklappen",
 		"details": "Details",
 		"zur_tabelle": "Tabelle",
 		"liga_vergessen": "Liga vergessen",
 		"empty": "Keine Ligen vorhanden.",
-		"error_load": "Fehler beim Laden der Ligen."
+		"error_load": "Fehler beim Laden der Ligen.",
+		"search_placeholder": "Liga oder Region suchen …",
+		"no_results": "Keine Ergebnisse.",
+		"zurueck": "Zurück",
+		"alle_ligen": "Alle Ligen"
 	},
 	"liga_detail": {
 		"error_load": "Fehler beim Laden der Liga.",
@@ -260,7 +264,13 @@
 		"confirm_delete": "\"{name}\" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
 		"error_load": "Daten konnten nicht geladen werden.",
 		"error_save": "Speichern fehlgeschlagen.",
-		"error_delete": "Löschen fehlgeschlagen."
+		"error_delete": "Löschen fehlgeschlagen.",
+		"logo_title": "Logo / Wappen",
+		"logo_upload": "Logo hochladen",
+		"logo_delete": "Logo entfernen",
+		"logo_hint": "JPG, PNG, WebP, SVG oder GIF – max. 5 MB",
+		"logo_error_upload": "Logo konnte nicht hochgeladen werden.",
+		"logo_error_delete": "Logo konnte nicht gelöscht werden."
 	},
 	"veranstaltungen": {
 		"title": "Veranstaltungen",
@@ -459,6 +469,8 @@
 		"search_region": "Region suchen …",
 		"search_club": "Verein suchen …",
 		"no_results": "Keine Ergebnisse.",
+		"section_regionen": "Regionen",
+		"section_vereine": "Vereine",
 		"logo_title": "Vereinslogo / Wappen",
 		"logo_upload": "Logo hochladen",
 		"logo_delete": "Logo entfernen",

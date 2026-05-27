@@ -17,6 +17,7 @@ export interface Liga {
 	verantwortlicher_id: number | null;
 	verantwortlicher_email: string | null;
 	beschreibung: string;
+	logo_url: string | null;
 }
 
 export interface CreateLigaData {
@@ -233,6 +234,13 @@ export const wettkampfApi = {
 		client.patch<Liga>(`/ligen/${id}`, data, token),
 	deleteLiga: (token: string, id: number) =>
 		client.delete(`/ligen/${id}`, token),
+	uploadLigaLogo: (token: string, ligaId: number, file: File) => {
+		const fd = new FormData();
+		fd.append('logo', file);
+		return client.uploadFile<Liga>(`/ligen/${ligaId}/logo`, fd, token);
+	},
+	deleteLigaLogo: (token: string, ligaId: number) =>
+		client.delete<void>(`/ligen/${ligaId}/logo`, token),
 
 	// Veranstaltungen
 	listVeranstaltungen: (token: string, sportjahr?: number) =>

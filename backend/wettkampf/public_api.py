@@ -18,6 +18,7 @@ class PublicLigaSchema(Schema):
     disziplin_name: str
     region_name: str
     uebergeordnete_liga_id: Optional[int]
+    logo_url: Optional[str]
 
 
 class PublicVeranstaltungSchema(Schema):
@@ -61,6 +62,7 @@ class PublicLigaDetailSchema(Schema):
     region_name: str
     uebergeordnete_liga_id: Optional[int]
     uebergeordnete_liga_name: Optional[str]
+    logo_url: Optional[str]
     aktuelle_veranstaltung: Optional[PublicVeranstaltungDetailSchema]
 
 
@@ -180,6 +182,7 @@ class PublicController:
                 'disziplin_name': l.disziplin.name,
                 'region_name': l.region.region_name,
                 'uebergeordnete_liga_id': l.uebergeordnete_liga_id,
+                'logo_url': l.logo.url if l.logo else None,
             }
             for l in Liga.objects.select_related('disziplin', 'region').order_by(
                 'region__region_name', 'name'
@@ -240,6 +243,7 @@ class PublicController:
             'region_name': l.region.region_name,
             'uebergeordnete_liga_id': l.uebergeordnete_liga_id,
             'uebergeordnete_liga_name': l.uebergeordnete_liga.name if l.uebergeordnete_liga else None,
+            'logo_url': l.logo.url if l.logo else None,
             'aktuelle_veranstaltung': aktuelle_veranstaltung,
         }
 

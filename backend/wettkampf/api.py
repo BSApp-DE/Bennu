@@ -6,6 +6,8 @@ from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
+from ninja.files import UploadedFile
+from ninja import File
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
@@ -42,6 +44,7 @@ def _liga_out(l: Liga) -> dict:
         'verantwortlicher_id': l.verantwortlicher_id,
         'verantwortlicher_email': l.verantwortlicher.email if l.verantwortlicher else None,
         'beschreibung': l.beschreibung,
+        'logo_url': l.logo.url if l.logo else None,
     }
 
 
@@ -186,6 +189,34 @@ class LigaController:
             l.delete()
         except Exception:
             raise HttpError(409, 'Liga wird noch verwendet')
+        return 204, None
+
+    @route.patch('/{liga_id}/logo', response=LigaSchema)
+    def upload_logo(self, request, liga_id: int, logo: UploadedFile = File(...)):
+        if not _can(request.user, 'wettkampf.change_liga'):
+            raise HttpError(403, 'Forbidden')
+        l = get_object_or_404(
+            Liga.objects.select_related('region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher'),
+            id=liga_id,
+        )
+        allowed = {'image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'}
+        if logo.content_type not in allowed:
+            raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: JPG, PNG, WebP, SVG, GIF')
+        if l.logo:
+            l.logo.delete(save=False)
+        l.logo = logo
+        l.save(update_fields=['logo'])
+        return _liga_out(l)
+
+    @route.delete('/{liga_id}/logo', response={204: None})
+    def delete_logo(self, request, liga_id: int):
+        if not _can(request.user, 'wettkampf.change_liga'):
+            raise HttpError(403, 'Forbidden')
+        l = get_object_or_404(Liga, id=liga_id)
+        if l.logo:
+            l.logo.delete(save=False)
+            l.logo = None
+            l.save(update_fields=['logo'])
         return 204, None
 
 

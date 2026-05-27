@@ -9,6 +9,7 @@ export interface PublicLiga {
 	disziplin_name: string;
 	region_name: string;
 	uebergeordnete_liga_id: number | null;
+	logo_url: string | null;
 }
 
 export interface PublicWettkampftagDetail {
@@ -38,6 +39,7 @@ export interface PublicLigaDetail {
 	region_name: string;
 	uebergeordnete_liga_id: number | null;
 	uebergeordnete_liga_name: string | null;
+	logo_url: string | null;
 	aktuelle_veranstaltung: PublicVeranstaltungDetail | null;
 }
 

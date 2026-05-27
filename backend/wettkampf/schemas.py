@@ -24,6 +24,7 @@ class LigaSchema(Schema):
     verantwortlicher_id: Optional[int] = None
     verantwortlicher_email: Optional[str] = None
     beschreibung: str
+    logo_url: Optional[str] = None
 
 
 class CreateLigaSchema(Schema):

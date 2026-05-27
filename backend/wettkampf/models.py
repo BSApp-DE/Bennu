@@ -29,6 +29,7 @@ class Liga(models.Model):
         related_name='verwaltete_ligen',
     )
     beschreibung = models.TextField(max_length=500, blank=True, default='')
+    logo = models.ImageField(upload_to='liga_logos/', null=True, blank=True)
 
     class Meta:
         ordering = ['name']

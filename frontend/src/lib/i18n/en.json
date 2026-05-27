@@ -13,14 +13,18 @@
 	},
 	"ligen_uebersicht": {
 		"title": "League Overview",
-		"subtitle": "All leagues at a glance – click a league for details or go directly to the table",
+		"subtitle": "Select a league – or search by name or region",
 		"expand": "Expand",
 		"collapse": "Collapse",
 		"details": "Details",
 		"zur_tabelle": "Table",
 		"liga_vergessen": "Clear league",
 		"empty": "No leagues available.",
-		"error_load": "Failed to load leagues."
+		"error_load": "Failed to load leagues.",
+		"search_placeholder": "Search league or region …",
+		"no_results": "No results.",
+		"zurueck": "Back",
+		"alle_ligen": "All Leagues"
 	},
 	"liga_detail": {
 		"error_load": "Failed to load league.",
@@ -259,7 +263,13 @@
 		"confirm_delete": "Really delete \"{name}\"? This action cannot be undone.",
 		"error_load": "Failed to load data.",
 		"error_save": "Failed to save.",
-		"error_delete": "Failed to delete."
+		"error_delete": "Failed to delete.",
+		"logo_title": "Logo / Crest",
+		"logo_upload": "Upload logo",
+		"logo_delete": "Remove logo",
+		"logo_hint": "JPG, PNG, WebP, SVG or GIF – max. 5 MB",
+		"logo_error_upload": "Failed to upload logo.",
+		"logo_error_delete": "Failed to remove logo."
 	},
 	"veranstaltungen": {
 		"title": "Events",
@@ -458,6 +468,8 @@
 		"search_region": "Search region …",
 		"search_club": "Search club …",
 		"no_results": "No results.",
+		"section_regionen": "Regions",
+		"section_vereine": "Clubs",
 		"logo_title": "Club Logo / Crest",
 		"logo_upload": "Upload logo",
 		"logo_delete": "Remove logo",

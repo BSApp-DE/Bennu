@@ -102,13 +102,26 @@
 
 	const visibleRegionen = $derived(() => {
 		const q = regionSearch.trim().toLowerCase();
-		if (q) {
-			// Suche über alle Regionen
-			return allRegionen.filter((r) => r.name.toLowerCase().includes(q));
-		}
-		// Nur aktuelle Ebene
+		if (q) return [];
 		return allRegionen.filter((r) => r.parent_id === currentParentId);
 	});
+
+	// Suchtrefferliste für Suche ohne Regionsauswahl (zwei Abschnitte)
+	const searchResultRegionen = $derived(() => {
+		const q = regionSearch.trim().toLowerCase();
+		if (!q) return [];
+		return allRegionen.filter((r) => r.name.toLowerCase().includes(q));
+	});
+
+	const searchResultVereine = $derived(() => {
+		const q = regionSearch.trim().toLowerCase();
+		if (!q) return [];
+		return allVereine
+			.filter((v) => v.name.toLowerCase().includes(q))
+			.sort((a, b) => a.name.localeCompare(b.name));
+	});
+
+	const isSearching = $derived(() => regionSearch.trim().length > 0);
 
 	const visibleVereine = $derived(() => {
 		if (!selectedRegion) return [];
@@ -187,8 +200,77 @@
 				</div>
 			</div>
 
-			<!-- Karten -->
-			{#if visibleRegionen().length === 0}
+			<!-- Karten / Suchergebnisse -->
+			{#if isSearching()}
+				<!-- Suchergebnis: zwei Abschnitte -->
+				{#if searchResultRegionen().length === 0 && searchResultVereine().length === 0}
+					<p class="text-muted text-center py-4">{$_('vereine.no_results')}</p>
+				{/if}
+				{#if searchResultRegionen().length > 0}
+					<h6 class="text-muted text-uppercase small mb-2">{$_('vereine.section_regionen')}</h6>
+					<div class="row g-3 mb-4">
+						{#each searchResultRegionen() as region (region.id)}
+							{@const count = clubCount(region.id)}
+							{@const sub = hasChildren(region.id)}
+							<div class="col-6 col-sm-4 col-md-3 col-xl-2">
+								<button
+									type="button"
+									class="wizard-card card border-0 shadow-sm h-100 w-100 p-0"
+									onclick={() => selectRegion(region)}
+									disabled={count === 0}
+								>
+									<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
+										{#if region.logo_url}
+											<img src={region.logo_url} alt={region.name} class="entity-logo" />
+										{:else}
+											<div class="entity-logo-placeholder text-secondary">
+												<Icon name="geo-alt" style="font-size: 2.2rem;" />
+											</div>
+										{/if}
+										<span class="fw-semibold small text-center lh-sm">{region.name}</span>
+										<div class="d-flex align-items-center gap-1 mt-auto">
+											{#if sub}
+												<span class="badge bg-secondary-subtle text-secondary-emphasis small">
+													<Icon name="diagram-3" />
+												</span>
+											{/if}
+											<span class="badge bg-primary-subtle text-primary-emphasis small">
+												{count} {$_('vereine.count_label')}
+											</span>
+										</div>
+									</div>
+								</button>
+							</div>
+						{/each}
+					</div>
+				{/if}
+				{#if searchResultVereine().length > 0}
+					<h6 class="text-muted text-uppercase small mb-2">{$_('vereine.section_vereine')}</h6>
+					<div class="row g-3">
+						{#each searchResultVereine() as v (v.id)}
+							<div class="col-6 col-sm-4 col-md-3 col-xl-2">
+								<button
+									type="button"
+									class="wizard-card card border-0 shadow-sm h-100 w-100 p-0"
+									onclick={() => goto(`/vereine/${v.id}`)}
+								>
+									<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
+										{#if v.logo_url}
+											<img src={v.logo_url} alt={v.name} class="entity-logo" />
+										{:else}
+											<div class="entity-logo-placeholder text-secondary">
+												<Icon name="shield" style="font-size: 2.2rem;" />
+											</div>
+										{/if}
+										<span class="fw-semibold small text-center lh-sm">{v.name}</span>
+										<span class="badge bg-secondary-subtle text-secondary-emphasis small">{v.region}</span>
+									</div>
+								</button>
+							</div>
+						{/each}
+					</div>
+				{/if}
+			{:else if visibleRegionen().length === 0}
 				<p class="text-muted text-center py-4">{$_('vereine.no_results')}</p>
 			{:else}
 				<div class="row g-3">
