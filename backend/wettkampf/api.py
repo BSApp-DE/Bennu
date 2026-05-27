@@ -7,7 +7,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
-from ninja import File
+from ninja import File, Form
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
@@ -241,8 +241,8 @@ class LigaController:
             l.save(update_fields=['logo'])
         return 204, None
 
-    @route.post('/{liga_id}/dateien', response=LigaDateiSchema)
-    def upload_datei(self, request, liga_id: int, name: str, datei: UploadedFile = File(...)):
+    @route.patch('/{liga_id}/dateien', response=LigaDateiSchema)
+    def upload_datei(self, request, liga_id: int, name: str = Form(...), datei: UploadedFile = File(...)):
         if not _can(request.user, 'wettkampf.change_liga'):
             raise HttpError(403, 'Forbidden')
         l = get_object_or_404(Liga, id=liga_id)
