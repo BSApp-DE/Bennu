@@ -9,6 +9,7 @@
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PublicTabelle from '$lib/components/PublicTabelle.svelte';
 	import PublicErgebnisse from '$lib/components/PublicErgebnisse.svelte';
+	import PublicStatistiken from '$lib/components/PublicStatistiken.svelte';
 
 	const PHASE_LABELS: Record<number, string> = { 1: 'Geplant', 2: 'Laufend', 3: 'Abgeschlossen' };
 
@@ -246,10 +247,7 @@
 			<PublicErgebnisse ligaId={liga.id} />
 
 		{:else if activeTab === 'statistiken'}
-			<div class="text-center py-5 text-muted">
-				<Icon name="graph-up" class="d-block mx-auto mb-2 fs-2" />
-				<p class="mb-0">{$_('liga_detail.tab_coming_soon')}</p>
-			</div>
+			<PublicStatistiken ligaId={liga.id} />
 		{/if}
 	{/if}
 </Container>

@@ -53,6 +53,19 @@ export interface PublicWettkampftag {
 	datum: string;
 }
 
+export interface PublicMannschaft {
+	id: number;
+	name: string;
+}
+
+export interface SchuetzeSchnitt {
+	vereinsmitglied_id: number;
+	name: string;
+	rueckennummer: number | null;
+	tag_schnitte: (number | null)[];
+	saison_schnitt: number | null;
+}
+
 export interface BegegnungErgebnis {
 	nr: number;
 	begegnung: number;
@@ -93,5 +106,13 @@ export const publicApi = {
 		),
 
 	getErgebnisse: (wettkampftagId: number) =>
-		apiClient.get<BegegnungErgebnis[]>(`/public/ergebnisse/${wettkampftagId}`)
+		apiClient.get<BegegnungErgebnis[]>(`/public/ergebnisse/${wettkampftagId}`),
+
+	listMannschaften: (veranstaltungId: number) =>
+		apiClient.get<PublicMannschaft[]>(`/public/mannschaften?veranstaltung_id=${veranstaltungId}`),
+
+	getStatistikSchnitte: (veranstaltungId: number, mannschaftId: number) =>
+		apiClient.get<SchuetzeSchnitt[]>(
+			`/public/statistik/schnitte?veranstaltung_id=${veranstaltungId}&mannschaft_id=${mannschaftId}`
+		)
 };

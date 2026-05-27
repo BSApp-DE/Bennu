@@ -8,7 +8,7 @@ from ninja_extra import api_controller, route
 
 from einstellungen.models import AppSetting
 from .api import _get_tabelle, _calc_satz_summe
-from .models import Liga, Veranstaltung, Wettkampftag, Match, Passe
+from .models import Liga, Veranstaltung, Wettkampftag, Match, Passe, Mannschaft
 from .schemas import TabellenEintragSchema
 
 
@@ -62,6 +62,19 @@ class PublicLigaDetailSchema(Schema):
     uebergeordnete_liga_id: Optional[int]
     uebergeordnete_liga_name: Optional[str]
     aktuelle_veranstaltung: Optional[PublicVeranstaltungDetailSchema]
+
+
+class PublicMannschaftSchema(Schema):
+    id: int
+    name: str
+
+
+class SchuetzeSchnittSchema(Schema):
+    vereinsmitglied_id: int
+    name: str
+    rueckennummer: Optional[int]
+    tag_schnitte: list[Optional[float]]
+    saison_schnitt: Optional[float]
 
 
 class BegegnungErgebnisSchema(Schema):
@@ -184,6 +197,83 @@ class PublicController:
     def get_tabelle_public(self, request, veranstaltung_id: int, before_tag: Optional[int] = None):
         v = get_object_or_404(Veranstaltung, id=veranstaltung_id, phase__in=[2, 3])
         return _get_tabelle(v, before_tag=before_tag)
+
+    @route.get('/mannschaften', response=list[PublicMannschaftSchema])
+    def list_mannschaften(self, request, veranstaltung_id: int):
+        va = get_object_or_404(Veranstaltung, id=veranstaltung_id, phase__in=[2, 3])
+        return [
+            {'id': m.id, 'name': f'{m.verein.name} {m.nummer}'}
+            for m in Mannschaft.objects
+            .filter(veranstaltung=va)
+            .select_related('verein')
+            .order_by('verein__name', 'nummer')
+        ]
+
+    @route.get('/statistik/schnitte', response=list[SchuetzeSchnittSchema])
+    def get_statistik_schnitte(self, request, veranstaltung_id: int, mannschaft_id: int):
+        from django.db.models import Sum, Count, F
+
+        va = get_object_or_404(Veranstaltung, id=veranstaltung_id, phase__in=[2, 3])
+        mannschaft = get_object_or_404(Mannschaft, id=mannschaft_id, veranstaltung=va)
+
+        wettkampftage = list(
+            Wettkampftag.objects.filter(veranstaltung=va).order_by('tag')
+        )
+        tag_numbers = [wt.tag for wt in wettkampftage]
+
+        passen_agg = (
+            Passe.objects
+            .filter(
+                match__wettkampftag__veranstaltung=va,
+                mannschaftsmitglied__mannschaft=mannschaft,
+                ringzahl_pfeil1__isnull=False,
+                ringzahl_pfeil2__isnull=False,
+            )
+            .values(
+                'mannschaftsmitglied__vereinsmitglied_id',
+                'mannschaftsmitglied__vereinsmitglied__vorname',
+                'mannschaftsmitglied__vereinsmitglied__nachname',
+                'mannschaftsmitglied__rueckennummer',
+                'match__wettkampftag__tag',
+            )
+            .annotate(
+                total=Sum(F('ringzahl_pfeil1') + F('ringzahl_pfeil2')),
+                count=Count('id'),
+            )
+        )
+
+        shooters: dict = {}
+        data: dict = {}
+        for row in passen_agg:
+            vm_id = row['mannschaftsmitglied__vereinsmitglied_id']
+            tag = row['match__wettkampftag__tag']
+            if vm_id not in shooters:
+                shooters[vm_id] = {
+                    'name': f"{row['mannschaftsmitglied__vereinsmitglied__vorname']} {row['mannschaftsmitglied__vereinsmitglied__nachname']}",
+                    'rueckennummer': row['mannschaftsmitglied__rueckennummer'],
+                }
+            data[(vm_id, tag)] = (row['total'], row['count'])
+
+        result = []
+        for vm_id, info in sorted(shooters.items(), key=lambda x: (x[1]['rueckennummer'] or 999, x[0])):
+            tag_schnitte = []
+            total_all, count_all = 0, 0
+            for tag_nr in tag_numbers:
+                if (vm_id, tag_nr) in data:
+                    total, count = data[(vm_id, tag_nr)]
+                    tag_schnitte.append(round(total / (count * 2), 2))
+                    total_all += total
+                    count_all += count
+                else:
+                    tag_schnitte.append(None)
+            result.append({
+                'vereinsmitglied_id': vm_id,
+                'name': info['name'],
+                'rueckennummer': info['rueckennummer'],
+                'tag_schnitte': tag_schnitte,
+                'saison_schnitt': round(total_all / (count_all * 2), 2) if count_all else None,
+            })
+        return result
 
     @route.get('/ergebnisse/{wettkampftag_id}', response=list[BegegnungErgebnisSchema])
     def get_ergebnisse(self, request, wettkampftag_id: int):

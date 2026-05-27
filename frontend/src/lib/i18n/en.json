@@ -67,6 +67,18 @@
 		"col_satzpunkte": "SP",
 		"col_matchpunkte": "MP"
 	},
+	"statistiken": {
+		"error_load": "Failed to load statistics.",
+		"no_veranstaltung": "No statistics available for this league.",
+		"keine_statistiken": "No statistics available for this team yet.",
+		"sportjahr_label": "Season",
+		"mannschaft_label": "Team",
+		"col_rueckennummer": "#",
+		"col_name": "Archer",
+		"col_tag": "Day {n}",
+		"col_saisonschnitt": "Season",
+		"hinweis": "Average in rings per arrow (mean over all ends of the competition day)"
+	},
 	"datatable": {
 		"filter_placeholder": "Search…",
 		"per_page": "per page",

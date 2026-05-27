@@ -67,6 +67,18 @@
 		"col_satzpunkte": "SP",
 		"col_matchpunkte": "MP"
 	},
+	"statistiken": {
+		"error_load": "Fehler beim Laden der Statistiken.",
+		"no_veranstaltung": "Für diese Liga sind keine Statistiken verfügbar.",
+		"keine_statistiken": "Für diese Mannschaft sind noch keine Statistiken vorhanden.",
+		"sportjahr_label": "Saison",
+		"mannschaft_label": "Mannschaft",
+		"col_rueckennummer": "#",
+		"col_name": "Schütze",
+		"col_tag": "Tag {n}",
+		"col_saisonschnitt": "Saison",
+		"hinweis": "Schnitt in Ringen pro Pfeil (Durchschnitt über alle Passen des Wettkampftages)"
+	},
 	"datatable": {
 		"filter_placeholder": "Suchen…",
 		"per_page": "pro Seite",
