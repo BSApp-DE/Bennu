@@ -32,7 +32,20 @@
       "Bash(/home/gero/PycharmProjects/bsapp-liga/.venv/bin/python manage.py seed_testdata)",
       "Bash(/home/gero/PycharmProjects/bsapp-liga/.venv/bin/python *)",
       "Bash(git add *)",
-      "Bash(git commit *)"
+      "Bash(git commit *)",
+      "Bash(DJANGO_SETTINGS_MODULE=backend.settings PYTHONPATH=backend .venv/bin/python *)",
+      "Bash(DJANGO_SETTINGS_MODULE=backend.settings PYTHONPATH=backend /home/gero/PycharmProjects/bsapp-liga/.venv/bin/python *)",
+      "Bash(.venv/bin/python backend/manage.py runserver --noreload)",
+      "Bash(curl -s http://localhost:8000/api/public/vereine)",
+      "Bash(curl -s \"http://localhost:8000/api/public/vereine/1/schuetzen-schnitt\")",
+      "Bash(curl -s \"http://localhost:8000/api/public/vereine/1/tabellenverlauf\")",
+      "Bash(curl -s \"http://localhost:8000/api/public/vereine\")",
+      "Bash(curl -s \"http://localhost:8000/api/public/vereine/5/schuetzen-schnitt\")",
+      "Bash(curl -s \"http://localhost:8000/api/public/vereine/5/tabellenverlauf\")",
+      "Bash(git -C /home/gero/PycharmProjects/bsapp-liga add frontend/src/routes/vereine/+page.svelte frontend/src/lib/i18n/de.json frontend/src/lib/i18n/en.json)",
+      "Bash(git -C /home/gero/PycharmProjects/bsapp-liga commit -m ' *)",
+      "Bash(.venv/bin/python *)",
+      "Bash(.venv/bin/python3 backend/manage.py check)"
     ]
   }
 }

@@ -2,9 +2,11 @@
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
+	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
 	import {
 		wettkampfApi,
+		type Begegnung,
 		type Mannschaftsmitglied,
 		type WettkampfMatch,
 		type PasseInput,
@@ -43,6 +45,8 @@
 	let error = $state('');
 	let saveError = $state('');
 	let phase = $state<'auswahl' | 'eingabe'>('auswahl');
+	let isDirty = $state(false);
+	let spielplan = $state<Begegnung[]>([]);
 
 	let heimMatchId = $state(0);
 	let gastMatchId = $state(0);
@@ -111,6 +115,22 @@
 	);
 	const canWeiter = $derived(heimSel.length === 3 && gastSel.length === 3);
 
+	// ── Spielplan-Navigation ──────────────────────────────────────────────────
+	const sortedBegegnungen = $derived(
+		[...spielplan].sort((a, b) => a.nr !== b.nr ? a.nr - b.nr : a.begegnung - b.begegnung)
+	);
+	const currentNavIndex = $derived(
+		sortedBegegnungen.findIndex((b) => b.match_home.id === matchId)
+	);
+	const prevMatchId = $derived(
+		currentNavIndex > 0 ? sortedBegegnungen[currentNavIndex - 1].match_home.id : null
+	);
+	const nextMatchId = $derived(
+		currentNavIndex >= 0 && currentNavIndex < sortedBegegnungen.length - 1
+			? sortedBegegnungen[currentNavIndex + 1].match_home.id
+			: null
+	);
+
 	// Progress: 3 Schützen × 5 Sätze × 2 Pfeile × 2 Teams = 60 total
 	const progress = $derived(() => {
 		if (allDone) return 60;
@@ -126,7 +146,7 @@
 	});
 
 	$effect(() => {
-		if (auth.initialized) loadData();
+		if (auth.initialized && matchId) loadData();
 	});
 
 	// Keyboard input: 0–9, + for 10, Backspace to delete
@@ -151,10 +171,15 @@
 	});
 
 	async function loadData() {
+		isDirty = false;
 		loading = true;
 		error = '';
 		try {
-			const beg = await wettkampfApi.getSchusszettel(auth.accessToken!, matchId);
+			const [beg, sp] = await Promise.all([
+				wettkampfApi.getSchusszettel(auth.accessToken!, matchId),
+				wettkampfApi.getSpielplan(auth.accessToken!, wettkampftagId)
+			]);
+			spielplan = sp;
 			heimMatchId = beg.match_home.id;
 			gastMatchId = beg.match_away.id;
 			heimMannschaftId = beg.match_home.mannschaft_id;
@@ -258,11 +283,13 @@
 	}
 
 	function enterValue(val: number) {
+		isDirty = true;
 		setCurrentVal(val);
 		advance();
 	}
 
 	function deleteValue() {
+		isDirty = true;
 		setCurrentVal(null);
 		retreat();
 	}
@@ -368,6 +395,7 @@
 				match_home: buildMatchInput(heimMatchId, heimSel, heimVals, heimStraf),
 				match_away: buildMatchInput(gastMatchId, gastSel, gastVals, gastStraf)
 			});
+			isDirty = false;
 			saved = true;
 			setTimeout(() => (saved = false), 3000);
 		} catch (e: unknown) {
@@ -375,6 +403,11 @@
 		} finally {
 			saving = false;
 		}
+	}
+
+	function navigateToMatch(newMatchId: number) {
+		if (isDirty && !window.confirm($_('schusszettel.nav_unsaved_warning'))) return;
+		goto(`/durchfuehrung/${wettkampftagId}/schusszettel/${newMatchId}`);
 	}
 
 	const SAETZE = [0, 1, 2, 3, 4] as const;
@@ -394,6 +427,11 @@
 		<h1 class="h4 mb-0">{$_('schusszettel.title')}</h1>
 		{#if !loading && heimMannschaftName && gastMannschaftName}
 			<span class="text-muted">— {heimMannschaftName} vs. {gastMannschaftName}</span>
+		{/if}
+		{#if sortedBegegnungen.length > 0 && currentNavIndex >= 0}
+			<span class="badge bg-secondary-subtle text-secondary-emphasis ms-auto">
+				{$_('schusszettel.nav_position', { values: { current: currentNavIndex + 1, total: sortedBegegnungen.length } })}
+			</span>
 		{/if}
 	</div>
 
@@ -474,13 +512,21 @@
 			</div>
 		</div>
 
-		<div class="d-flex gap-2">
+		<div class="d-flex gap-2 flex-wrap">
 			<Button color="success" onclick={startEingabe} disabled={!canWeiter}>
 				<Icon name="arrow-right" class="me-1" />{$_('schusszettel.auswahl_weiter')}
 			</Button>
 			<Button color="outline-secondary" href="/durchfuehrung/{wettkampftagId}">
 				<Icon name="arrow-left" class="me-1" />{$_('schusszettel.back')}
 			</Button>
+			<div class="ms-auto d-flex gap-2">
+				<Button color="outline-primary" size="sm" disabled={!prevMatchId} onclick={() => prevMatchId && navigateToMatch(prevMatchId)}>
+					<Icon name="chevron-left" class="me-1" />{$_('schusszettel.nav_prev')}
+				</Button>
+				<Button color="outline-primary" size="sm" disabled={!nextMatchId} onclick={() => nextMatchId && navigateToMatch(nextMatchId)}>
+					{$_('schusszettel.nav_next')}<Icon name="chevron-right" class="ms-1" />
+				</Button>
+			</div>
 		</div>
 	{:else}
 		<!-- ── Phase 2: Eingabe ───────────────────────────────────────────────── -->
@@ -732,6 +778,14 @@
 					<Icon name="check-circle" class="me-1" />{$_('schusszettel.saved')}
 				</span>
 			{/if}
+			<div class="ms-auto d-flex gap-2">
+				<Button color="outline-primary" size="sm" disabled={!prevMatchId} onclick={() => prevMatchId && navigateToMatch(prevMatchId)}>
+					<Icon name="chevron-left" class="me-1" />{$_('schusszettel.nav_prev')}
+				</Button>
+				<Button color="outline-primary" size="sm" disabled={!nextMatchId} onclick={() => nextMatchId && navigateToMatch(nextMatchId)}>
+					{$_('schusszettel.nav_next')}<Icon name="chevron-right" class="ms-1" />
+				</Button>
+			</div>
 		</div>
 	{/if}
 </Container>

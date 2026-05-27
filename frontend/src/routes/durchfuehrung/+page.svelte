@@ -43,6 +43,15 @@
 		}
 	}
 
+	type MatchStatus = 'kein_spielplan' | 'offen' | 'teilweise' | 'fertig';
+
+	function matchStatus(t: Wettkampftag): MatchStatus {
+		if (t.total_matches === 0) return 'kein_spielplan';
+		if (t.scored_matches === 0) return 'offen';
+		if (t.scored_matches < t.total_matches) return 'teilweise';
+		return 'fertig';
+	}
+
 	// Gruppiere nach Veranstaltung
 	const grouped = $derived(() => {
 		const map = new Map<number, { name: string; tage: Wettkampftag[] }>();
@@ -83,17 +92,41 @@
 								<th>{$_('veranstaltungen.wettkampftag_ortsname')}</th>
 								<th>{$_('veranstaltungen.wettkampftag_beginn')}</th>
 								<th>{$_('veranstaltungen.wettkampftag_ausrichter')}</th>
+								<th>{$_('durchfuehrung.spielplan')}</th>
 								<th class="text-end">{$_('datatable.actions')}</th>
 							</tr>
 						</thead>
 						<tbody>
 							{#each group.tage as t (t.id)}
+								{@const status = matchStatus(t)}
 								<tr>
 									<td class="fw-semibold">Tag {t.tag}</td>
 									<td>{t.datum || '—'}</td>
 									<td>{t.ortsname || '—'}</td>
 									<td>{t.beginn || '—'}</td>
 									<td class="text-muted small">{t.ausrichter_name || '—'}</td>
+									<td>
+										{#if status === 'kein_spielplan'}
+											<span class="badge bg-secondary-subtle text-secondary-emphasis">
+												{$_('durchfuehrung.status_kein_spielplan')}
+											</span>
+										{:else if status === 'offen'}
+											<span class="badge bg-danger-subtle text-danger-emphasis">
+												<Icon name="circle" class="me-1" style="font-size:0.6rem;" />
+												{$_('durchfuehrung.status_offen')}
+											</span>
+										{:else if status === 'teilweise'}
+											<span class="badge bg-warning-subtle text-warning-emphasis">
+												<Icon name="circle-half" class="me-1" style="font-size:0.6rem;" />
+												{$_('durchfuehrung.status_teilweise', { values: { done: t.scored_matches / 2, total: t.total_matches / 2 } })}
+											</span>
+										{:else}
+											<span class="badge bg-success-subtle text-success-emphasis">
+												<Icon name="check-circle-fill" class="me-1" style="font-size:0.6rem;" />
+												{$_('durchfuehrung.status_fertig')}
+											</span>
+										{/if}
+									</td>
 									<td class="text-end">
 										<Button color="primary" size="sm" href="/durchfuehrung/{t.id}">
 											<Icon name="play-fill" class="me-1" />{$_('durchfuehrung.nav')}

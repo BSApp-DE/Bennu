@@ -438,7 +438,11 @@
 		"dok_rueckennummern": "Bib Numbers",
 		"dok_lizenzen": "Licenses",
 		"error_download": "Download failed.",
-		"generating": "is being generated…"
+		"generating": "is being generated…",
+		"status_kein_spielplan": "No schedule",
+		"status_offen": "Open",
+		"status_teilweise": "{done}/{total} encounters",
+		"status_fertig": "Done"
 	},
 	"schusszettel": {
 		"title": "Score Sheet",
@@ -462,7 +466,11 @@
 		"satz": "Set",
 		"pfeil": "Arrow",
 		"error_load": "Failed to load score sheet.",
-		"error_save": "Failed to save."
+		"error_save": "Failed to save.",
+		"nav_prev": "Previous",
+		"nav_next": "Next",
+		"nav_position": "Match {current} of {total}",
+		"nav_unsaved_warning": "You have unsaved entries. If you navigate away now, they will be lost. Continue anyway?"
 	},
 	"regionen": {
 		"title": "Regions",

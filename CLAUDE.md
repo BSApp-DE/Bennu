@@ -77,6 +77,7 @@ API docs (Swagger UI): `http://localhost:8000/api/docs`
 ### Frontend layout
 - `src/lib/api/client.ts` — low-level `HTTPClient`; throws `APIError` on non-2xx
 - `src/lib/api/auth.ts` — typed wrappers: `login`, `register`, `me`, `refresh`
+- `src/lib/api/public.ts` — public API wrappers (no auth token); all types for public-facing data
 - `src/lib/stores/auth.svelte.ts` — `AuthStore` (Svelte 5 runes); persists tokens to `localStorage`, exposes `login`, `register`, `logout`, `refresh`
 - `src/lib/config.ts` — reads `PUBLIC_API_URL` and `PUBLIC_ALLOW_REGISTRATION` from env
 - `src/routes/` — file-based routing; `+layout.svelte` initializes auth state and renders navbar
@@ -113,6 +114,8 @@ Copy `.env.example` to `.env` in the repo root. Key variables:
 - `CORS_ALLOWED_ORIGINS` — add frontend origin in production
 
 In Docker the frontend API URL is hardcoded to `/api` (same origin); the Vite dev server proxies `/api` → `http://localhost:8000` locally so no env var is needed in dev either.
+
+**Vite dev proxy** (`frontend/vite.config.ts`): Proxies both `/api` and `/media` to `http://localhost:8000`. The `/media` proxy is essential for uploaded logo images (Django `MEDIA_URL=/media/`) to load in development.
 
 ## RBAC / Berechtigungen
 
@@ -156,13 +159,21 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 - `DELETE /api/groups/{id}` — Rolle löschen (`auth.delete_group` oder is_staff)
 - `GET /api/permissions` — alle vergabbaren Berechtigungen auflisten (`auth.add_group` oder `auth.change_group` oder is_staff); interne Apps (admin, contenttypes, sessions) werden gefiltert
 
-### Frontend-Seiten
+### Frontend-Seiten (öffentlich, kein Login)
+- `/ligen` — Kaskadierender Card-Picker durch die Liga-Hierarchie; Suche über Name + Region
+- `/ligen/[liga_id]` — Liga-Hub: Tabs für Überblick, Tabelle, Ergebnisse, Statistiken
+- `/ligen/[liga_id]/match/[match_id]` — Match-Detailseite: Pfeilwerte beider Teams je Satz + Schnitt
+- `/vereine` — Wizard: Region-Auswahl → Vereinsliste; Freitext-Suche zeigt Regionen + Vereine
+- `/vereine/[id]` — Vereins-Detailseite (Schützen-Schnitt-Tabelle, Tabellenverlauf)
+
+### Frontend-Seiten (Login erforderlich)
 - `/profile` — E-Mail + Passwort ändern, Gruppen anzeigen
 - `/verwaltung` — Übersichtsseite mit Kacheln für alle Verwaltungsbereiche (Stammdaten)
   - `/verwaltung/benutzer` — Benutzerverwaltung (Tabelle + Edit-Modal), Gruppenübersicht
   - `/verwaltung/vereine` — Vereinsübersicht und Formular (`/verwaltung/vereine/[id]`, `/verwaltung/vereine/neu`)
   - `/verwaltung/mitglieder` — Vereinsmitglieder-Übersicht und Formular (`/verwaltung/mitglieder/[id]`, `/verwaltung/mitglieder/neu`)
-  - `/verwaltung/ligen` — Liga-Übersicht und Formular (`/verwaltung/ligen/[id]`, `/verwaltung/ligen/neu`)
+  - `/verwaltung/ligen` — Liga-Übersicht und Formular (`/verwaltung/ligen/[id]`, `/verwaltung/ligen/neu`); inkl. Logo-Upload
+  - `/verwaltung/regionen` — Logo-Verwaltung für Regionen (Staff + Ligaleiter)
   - `/verwaltung/veranstaltungen` — Veranstaltungs-Übersicht mit Sportjahr-Filter; Detailseite mit Wettkampftage-Verwaltung und Mannschafts-Zuordnung
 - `/durchfuehrung` — Übersicht aller Wettkampftage (Wettkampfbetrieb, sichtbar für Ligaleiter + Ausrichter)
   - `/durchfuehrung/[tag_id]` — Wettkampftag-Durchführung: Startaufstellung per Drag & Drop, Spielplan generieren, PDFs drucken

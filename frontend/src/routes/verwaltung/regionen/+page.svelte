@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
+	import { goto } from '$app/navigation';
 	import { vereineApi, type Region } from '$lib/api/vereinsverwaltung';
 	import { Spinner, Alert, Button, Icon } from '@sveltestrap/sveltestrap';
+	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 
 	// Only Ligaleiter (upload_region_logo) or Admin
 	const canAccess = $derived(!!(auth.user?.is_staff || auth.hasGroup('Ligaleiter')));
@@ -72,14 +73,13 @@
 </svelte:head>
 
 <div class="container py-4">
-	<div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
-		<Button color="secondary" size="sm" onclick={() => goto('/verwaltung')}>
-			<Icon name="arrow-left" class="me-1" />{$_('regionen.back')}
-		</Button>
-		<div>
-			<h1 class="h3 mb-0">{$_('regionen.title')}</h1>
-			<p class="text-muted small mb-0">{$_('regionen.subtitle')}</p>
-		</div>
+	<Breadcrumb items={[
+		{ label: $_('verwaltung.title'), href: '/verwaltung' },
+		{ label: $_('regionen.title') }
+	]} />
+	<div class="mb-4">
+		<h1 class="h3 mb-0">{$_('regionen.title')}</h1>
+		<p class="text-muted small mb-0">{$_('regionen.subtitle')}</p>
 	</div>
 
 	{#if error}
@@ -107,8 +107,8 @@
 										<Icon name="geo-alt" style="font-size: 2rem;" />
 									</div>
 								{/if}
-								<div class="min-w-0">
-									<div class="fw-semibold text-truncate">{region.region_name}</div>
+								<div class="flex-grow-1 overflow-hidden">
+									<div class="fw-semibold region-name">{region.region_name}</div>
 									{#if region.region_kuerzel}
 										<div class="text-muted small">{region.region_kuerzel}</div>
 									{/if}
@@ -178,5 +178,9 @@
 		align-items: center;
 		justify-content: center;
 		flex-shrink: 0;
+	}
+	.region-name {
+		word-break: break-word;
+		overflow-wrap: break-word;
 	}
 </style>

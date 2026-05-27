@@ -64,6 +64,11 @@ def _veranstaltung_out(v: Veranstaltung) -> dict:
 
 
 def _wettkampftag_out(w: Wettkampftag) -> dict:
+    total = getattr(w, '_total_matches', None)
+    scored = getattr(w, '_scored_matches', None)
+    if total is None:
+        total = w.matches.count()
+        scored = w.matches.filter(matchpunkte__isnull=False).count()
     return {
         'id': w.id,
         'veranstaltung_id': w.veranstaltung_id,
@@ -78,6 +83,8 @@ def _wettkampftag_out(w: Wettkampftag) -> dict:
         'beginn': w.beginn,
         'ausrichter_id': w.ausrichter_id,
         'ausrichter_name': w.ausrichter.name if w.ausrichter else None,
+        'total_matches': total,
+        'scored_matches': scored,
     }
 
 
@@ -319,6 +326,7 @@ class WettkampftagController:
 
     @route.get('', response=list[WettkampftagSchema])
     def list_wettkampftage(self, request, veranstaltung_id: int | None = None):
+        from django.db.models import Q
         if not _can(request.user, 'wettkampf.view_wettkampftag'):
             raise HttpError(403, 'Forbidden')
         qs = Wettkampftag.objects.select_related('veranstaltung', 'ausrichter')
@@ -327,6 +335,10 @@ class WettkampftagController:
         elif not request.user.is_staff and request.user.has_perm('wettkampf.change_wettkampftag'):
             # Ligaleiter sehen nur Wettkampftage ihrer eigenen Veranstaltungen
             qs = qs.filter(veranstaltung__ligaleiter=request.user)
+        qs = qs.annotate(
+            _total_matches=Count('matches', distinct=True),
+            _scored_matches=Count('matches', filter=Q(matches__matchpunkte__isnull=False), distinct=True),
+        )
         return [_wettkampftag_out(w) for w in qs.order_by('datum', 'id')]
 
     @route.get('/{wettkampftag_id}', response=WettkampftagSchema)

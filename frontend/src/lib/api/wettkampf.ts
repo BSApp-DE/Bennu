@@ -84,6 +84,8 @@ export interface Wettkampftag {
 	beginn: string;
 	ausrichter_id: number | null;
 	ausrichter_name: string | null;
+	total_matches: number;
+	scored_matches: number;
 }
 
 export interface CreateWettkampftagData {

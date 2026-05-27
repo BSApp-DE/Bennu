@@ -93,11 +93,9 @@ Neue Permissions bei neuen Features → **immer in `seed_roles.py` ergänzen**.
 Sie nutzen ausschließlich die Public-API (`/api/public/...`, `auth=None`).
 
 ### Navigation (öffentlich)
-- **Navbar**: nur „Ligaübersicht" als öffentlicher Link (links). Rechts: Auth-Links + Sprachwechsler.
-- **Brand-Text** wechselt dynamisch: Wenn eine Liga ausgewählt ist, zeigt der Navbar-Brand-Bereich den Liga-Namen statt „BSApp-Liga". Quelle: `selectedLiga`-Store (`src/lib/stores/selectedLiga.svelte.ts`).
-- **localStorage key `tabelle_liga_id`**: speichert die zuletzt ausgewählte Liga-ID. Wird von `/`, `/ligen`, `/ligen/[id]` und `/tabelle` gelesen/geschrieben.
-- **`/` (Startseite)**: Wenn eine Liga gespeichert ist → Redirect auf `/ligen/[id]` (Liga-spezifische Startseite). Sonst: allgemeine Willkommensseite.
-- **`/tabelle`**: Redirect auf `/ligen/[id]?tab=tabelle` (oder `/ligen` wenn keine Liga gespeichert). Alte Bookmarks bleiben funktionsfähig.
+- **Navbar**: „Ligaübersicht" und „Vereine" als öffentliche Links (links). Rechts: Auth-Links + Sprachwechsler.
+- **Brand-Text**: zeigt immer „BSApp-Liga" — kein dynamischer Liga-Name mehr.
+- **`/` (Startseite)**: Allgemeine Willkommensseite — kein Redirect, kein localStorage.
 
 ### Liga-Hub `/ligen/[liga_id]`
 Zentraler Anlaufpunkt für alle liga-spezifischen Informationen. Aufgebaut als **Tab-Interface**:
@@ -106,15 +104,31 @@ Zentraler Anlaufpunkt für alle liga-spezifischen Informationen. Aufgebaut als *
 |---|---|---|
 | Überblick | `uebersicht` (default) | Beschreibung der Liga + Wettkampftage des aktuellen Sportjahrs |
 | Tabelle | `tabelle` | Ligatabelle mit Saison- und Tagstand-Auswahl |
-| Ergebnisse | `ergebnisse` | Match-Ergebnisse nach Tag (⏳ in Entwicklung) |
-| Statistiken | `statistiken` | Tabellenverlauf, Pfeildurchschnitte (⏳ in Entwicklung) |
+| Ergebnisse | `ergebnisse` | Match-Ergebnisse nach Tag; Match-Nr klickbar → Detailseite |
+| Statistiken | `statistiken` | Schützen-Schnitt-Tabelle + Pfeilwerte pro Wettkampftag |
 
 - Tab-URL: `?tab=tabelle` → Deep-Linking möglich, Browser-History nicht verschmutzt (`replaceState`)
 - Mobile: Tabs sind **horizontal scrollbar** (kein Umbruch), aktiver Tab scrollt automatisch ins Sichtfeld
 
+### Match-Detailseite `/ligen/[liga_id]/match/[match_id]`
+Zeigt vollständige Pfeilwerte beider Teams für eine Begegnung:
+- Ergebnis-Übersichtskarte: alle 5 Sätze, Satzpunkte, Matchpunkte (grün/rot/grau je Ergebnis)
+- Zwei Schützen-Tabellen (Heim / Gast): Rückennummer, Name, P1+P2 je Satz, Schnitt
+- Endpunkt: `GET /api/public/matches/{match_id}` — findet Heim-Match (ungerade Scheibennummer) und Gast-Match (gerade Scheibennummer) über `(nr, begegnung, wettkampftag)`
+
 ### Ligaübersicht `/ligen`
-Baumansicht aller Ligen (Hierarchie via `uebergeordnete_liga_id`). Aufgebaut client-seitig aus flacher API-Liste.
-Zeigt „Liga vergessen"-Button wenn eine Liga im localStorage gespeichert ist.
+**Kaskadierender Card-Picker** (3 Ebenen immer sichtbar):
+- Zeigt Liga-Hierarchie als Karten-Spalten; gewählte Karte erhält blauen Rahmen
+- Breadcrumb mit Logo-Chips für Navigation zurück
+- Jede Karte hat einen „Details"-Button für den direkten Sprung zur Liga-Detailseite
+- Suche filtert über Name + Region; bei Leaf-Liga → direkt zur Detailseite
+
+### Vereine `/vereine`
+**2-stufiger Wizard**:
+- Schritt 1: Regions-Hierarchie als Karten (Unter-Regionen haben Diagramm-Icon + Vereins-Anzahl)
+- Schritt 2: Vereine der ausgewählten Region (inkl. Sub-Regionen)
+- **Suche (ohne Region)**: zeigt zwei Abschnitte — „Regionen" + „Vereine" (cross-cutting)
+- **Suche (Region gewählt)**: zeigt nur Vereine der Region
 
 ---
 
@@ -122,10 +136,10 @@ Zeigt „Liga vergessen"-Button wenn eine Liga im localStorage gespeichert ist.
 
 | Feature | Status | Quelle |
 |---|---|---|
-| Ergebnisse-Tab (Match-Details pro Tag, Schützen-Pfeilwerte) | ⏳ offen | Tab-Rahmen vorhanden, Inhalt fehlt |
-| Statistiken-Tab (Tabellenverlauf-Chart, Pfeildurchschnitte) | ⏳ offen | Tab-Rahmen vorhanden, Inhalt fehlt |
-| Match-Detail-Seite `/ligen/[id]/match/[match_id]` | ⏳ offen | Schützen-Zeilen mit Pfeilwerten je Satz |
-| Schützen-Profil-Seite (persönliche Statistiken) | ⏳ offen | Von Match-Detail verlinkbar |
+| Ergebnisse-Tab (Match-Ergebnisse pro Tag) | ✅ fertig | `PublicErgebnisse.svelte` |
+| Statistiken-Tab (Schützen-Schnitt, Pfeilwerte) | ✅ fertig | `PublicStatistiken.svelte` |
+| Match-Detail-Seite `/ligen/[liga_id]/match/[match_id]` | ✅ fertig | Pfeilwerte je Satz + Schnitt |
+| Schützen-Profil-Seite (persönliche Statistiken über mehrere Jahre) | ⏳ offen | Von Match-Detail verlinkbar |
 | Pfeil-Tracking (Trefferaufnahme) | ⏳ offen | docs.bsapp.de → OLD/ |
 | SMTP-Versand | ⏳ offen | Einstellungen-Infrastruktur vorhanden |
 

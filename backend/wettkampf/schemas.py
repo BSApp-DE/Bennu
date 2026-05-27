@@ -118,6 +118,8 @@ class WettkampftagSchema(Schema):
     beginn: str
     ausrichter_id: Optional[int] = None
     ausrichter_name: Optional[str] = None
+    total_matches: int = 0
+    scored_matches: int = 0
 
 
 class CreateWettkampftagSchema(Schema):
