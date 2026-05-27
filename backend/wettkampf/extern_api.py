@@ -35,7 +35,7 @@ from ninja.security import HttpBearer
 from ninja_extra import api_controller, route
 
 from .models import WettkampftagToken, Wettkampftag, Match, Passe, Mannschaftsmitglied
-from .api import _calc_und_speichere_punkte
+from .api import _calc_und_speichere_punkte, _get_tabelle
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
@@ -139,6 +139,16 @@ class ExternMatchDetailSchema(Schema):
     matchpunkte: Optional[int]
     mitglieder: list[ExternMannschaftsmitgliedSchema]
     passen: list[ExternPasseSchema]
+
+
+class ExternTabellenEintragSchema(Schema):
+    position: int
+    mannschaft_id: int
+    mannschaft_name: str
+    verein_id: int
+    verein_name: str
+    matchpunkte: int
+    satzpunkte_netto: int
 
 
 class ExternPasseInputSchema(Schema):
@@ -358,6 +368,18 @@ class ExternController:
             'mitglieder': mitglieder,
             'passen': passen,
         }
+
+    @route.get(
+        '/tabelle',
+        response=list[ExternTabellenEintragSchema],
+        auth=ExternTokenAuth(),
+        summary='Aktuelle Tabelle abrufen',
+        description='Gibt die aktuelle Gesamttabelle der Veranstaltung zurück.',
+    )
+    def get_tabelle(self, request):
+        wt_token: WettkampftagToken = request.auth
+        wt = Wettkampftag.objects.select_related('veranstaltung').get(id=wt_token.wettkampftag_id)
+        return _get_tabelle(wt.veranstaltung)
 
     @route.patch(
         '/matches/{match_id}',
