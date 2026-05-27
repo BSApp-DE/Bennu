@@ -7,7 +7,8 @@
 		type PublicVeranstaltung,
 		type PublicWettkampftag,
 		type SchuetzeSchnitt,
-		type SchuetzePfeile
+		type SchuetzePfeile,
+		type SchuetzePfeilwerteMatch
 	} from '$lib/api/public';
 	import { Spinner, Alert } from '@sveltestrap/sveltestrap';
 
@@ -21,11 +22,13 @@
 	let mannschaften = $state<PublicMannschaft[]>([]);
 	let schnitte = $state<SchuetzeSchnitt[]>([]);
 	let pfeile = $state<SchuetzePfeile[]>([]);
+	let pfeilwerte = $state<SchuetzePfeilwerteMatch[]>([]);
 	let selectedVaId = $state<number | null>(null);
 	let selectedMannschaftId = $state<number | null>(null);
+	let selectedPfeilwerteTagId = $state<number | null>(null);
 	let loadingVa = $state(true);
-	let loadingSchnitte = $state(false);
-	let loadingPfeile = $state(false);
+	let loadingSammlung = $state(false);
+	let loadingPfeilwerte = $state(false);
 	let error = $state('');
 
 	const selectedVa = $derived(veranstaltungen.find((v) => v.id === selectedVaId) ?? null);
@@ -59,17 +62,23 @@
 		mannschaften = ms;
 		schnitte = [];
 		pfeile = [];
+		pfeilwerte = [];
 		if (ms.length > 0) {
 			selectedMannschaftId = ms[0].id;
-			await loadStatistiken(vaId, ms[0].id);
+			const tagId = wt.length > 0 ? wt[0].id : null;
+			selectedPfeilwerteTagId = tagId;
+			await Promise.all([
+				loadSammlung(vaId, ms[0].id),
+				tagId ? loadPfeilwerte(vaId, ms[0].id, tagId) : Promise.resolve()
+			]);
 		} else {
 			selectedMannschaftId = null;
+			selectedPfeilwerteTagId = null;
 		}
 	}
 
-	async function loadStatistiken(vaId: number, mannschaftId: number) {
-		loadingSchnitte = true;
-		loadingPfeile = true;
+	async function loadSammlung(vaId: number, mannschaftId: number) {
+		loadingSammlung = true;
 		error = '';
 		try {
 			[schnitte, pfeile] = await Promise.all([
@@ -79,8 +88,18 @@
 		} catch {
 			error = $_('statistiken.error_load');
 		} finally {
-			loadingSchnitte = false;
-			loadingPfeile = false;
+			loadingSammlung = false;
+		}
+	}
+
+	async function loadPfeilwerte(vaId: number, mannschaftId: number, tagId: number) {
+		loadingPfeilwerte = true;
+		try {
+			pfeilwerte = await publicApi.getStatistikPfeilwerte(vaId, mannschaftId, tagId);
+		} catch {
+			pfeilwerte = [];
+		} finally {
+			loadingPfeilwerte = false;
 		}
 	}
 
@@ -103,11 +122,26 @@
 		const id = Number((e.target as HTMLSelectElement).value);
 		if (!id || !selectedVaId || id === selectedMannschaftId) return;
 		selectedMannschaftId = id;
-		await loadStatistiken(selectedVaId, id);
+		await Promise.all([
+			loadSammlung(selectedVaId, id),
+			selectedPfeilwerteTagId
+				? loadPfeilwerte(selectedVaId, id, selectedPfeilwerteTagId)
+				: Promise.resolve()
+		]);
+	}
+
+	async function selectPfeilwerteTag(tagId: number) {
+		if (!selectedVaId || !selectedMannschaftId || tagId === selectedPfeilwerteTagId) return;
+		selectedPfeilwerteTagId = tagId;
+		await loadPfeilwerte(selectedVaId, selectedMannschaftId, tagId);
 	}
 
 	function fmt(n: number | null): string {
 		return n !== null ? n.toFixed(2) : '–';
+	}
+
+	function val(n: number | null): string {
+		return n !== null ? String(n) : '–';
 	}
 </script>
 
@@ -163,9 +197,9 @@
 		{/if}
 	</div>
 
-	<!-- Pfeilpunkteschnitt -->
+	<!-- ── Pfeilpunkteschnitt ──────────────────────────────────────────────── -->
 	<h6 class="fw-semibold mb-2">{$_('statistiken.section_schnitt')}</h6>
-	{#if loadingSchnitte}
+	{#if loadingSammlung}
 		<div class="text-center py-4"><Spinner /></div>
 	{:else if schnitte.length === 0}
 		<p class="text-muted text-center py-3">{$_('statistiken.keine_statistiken')}</p>
@@ -205,9 +239,9 @@
 		<p class="text-muted small mb-4">{$_('statistiken.hinweis_schnitt')}</p>
 	{/if}
 
-	<!-- Geschossene Pfeile -->
+	<!-- ── Geschossene Pfeile ─────────────────────────────────────────────── -->
 	<h6 class="fw-semibold mb-2 mt-2">{$_('statistiken.section_pfeile')}</h6>
-	{#if loadingPfeile}
+	{#if loadingSammlung}
 		<div class="text-center py-4"><Spinner /></div>
 	{:else if pfeile.length === 0}
 		<p class="text-muted text-center py-3">{$_('statistiken.keine_statistiken')}</p>
@@ -244,12 +278,96 @@
 				</div>
 			</div>
 		</div>
-		<p class="text-muted small">{$_('statistiken.hinweis_pfeile')}</p>
+		<p class="text-muted small mb-4">{$_('statistiken.hinweis_pfeile')}</p>
+	{/if}
+
+	<!-- ── Pfeilwerte pro Match ───────────────────────────────────────────── -->
+	<h6 class="fw-semibold mb-2 mt-2">{$_('statistiken.section_pfeilwerte')}</h6>
+
+	{#if wettkampftage.length > 0}
+		<ul class="nav nav-pills flex-wrap gap-1 mb-3">
+			{#each wettkampftage as wt (wt.id)}
+				<li class="nav-item">
+					<button
+						type="button"
+						class="nav-link"
+						class:active={selectedPfeilwerteTagId === wt.id}
+						onclick={() => selectPfeilwerteTag(wt.id)}
+					>
+						{$_('statistiken.col_tag', { values: { n: wt.tag } })}
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+
+	{#if loadingPfeilwerte}
+		<div class="text-center py-4"><Spinner /></div>
+	{:else if pfeilwerte.length === 0}
+		<p class="text-muted text-center py-3">{$_('statistiken.keine_pfeilwerte')}</p>
+	{:else}
+		<div class="card shadow-sm border-0 mb-2">
+			<div class="card-body p-0">
+				<div class="table-responsive">
+					<table class="table table-striped table-hover align-middle mb-0 pfeilwerte-table">
+						<thead class="table-light">
+							<tr>
+								<th rowspan="2" style="width:44px">{$_('statistiken.col_rueckennummer')}</th>
+								<th rowspan="2">{$_('statistiken.col_name')}</th>
+								<th rowspan="2" class="text-center match-col">{$_('statistiken.col_match')}</th>
+								{#each [1, 2, 3, 4, 5] as n}
+									<th colspan="2" class="text-center satz-header border-start">
+										{$_('statistiken.col_satz', { values: { n } })}
+									</th>
+								{/each}
+								<th rowspan="2" class="text-end schnitt-col fw-bold">
+									{$_('statistiken.col_schnitt_match')}
+								</th>
+							</tr>
+							<tr>
+								{#each [1, 2, 3, 4, 5] as satzIdx (satzIdx)}
+									<th class="text-end pfeil-col border-start">{$_('statistiken.col_pfeil1')}</th>
+									<th class="text-end pfeil-col">{$_('statistiken.col_pfeil2')}</th>
+								{/each}
+							</tr>
+						</thead>
+						<tbody>
+							{#each pfeilwerte as row (`${row.vereinsmitglied_id}-${row.match_nr}`)}
+								<tr>
+									<td class="text-center text-muted small">{row.rueckennummer ?? '–'}</td>
+									<td class="fw-semibold">{row.name}</td>
+									<td class="text-center">{row.match_nr}</td>
+									{#each row.saetze as satz, i}
+										<td class="text-end border-start" class:text-muted={satz.pfeil1 === null}>
+											{val(satz.pfeil1)}
+										</td>
+										<td class="text-end" class:text-muted={satz.pfeil2 === null}>
+											{val(satz.pfeil2)}
+										</td>
+									{/each}
+									<td class="text-end fw-bold">{fmt(row.schnitt)}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+		<p class="text-muted small">{$_('statistiken.hinweis_pfeilwerte')}</p>
 	{/if}
 {/if}
 
 <style>
 	.schnitt-col {
 		min-width: 64px;
+	}
+	.match-col {
+		min-width: 48px;
+	}
+	.pfeil-col {
+		min-width: 36px;
+	}
+	.satz-header {
+		min-width: 72px;
 	}
 </style>

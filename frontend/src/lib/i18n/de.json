@@ -81,7 +81,15 @@
 		"section_schnitt": "Pfeilpunkteschnitt",
 		"section_pfeile": "Geschossene Pfeile",
 		"hinweis_schnitt": "Schnitt in Ringen pro Pfeil (Durchschnitt über alle Passen des Wettkampftages)",
-		"hinweis_pfeile": "Anzahl geschossener Pfeile pro Wettkampftag (nur gewertete Passen)"
+		"hinweis_pfeile": "Anzahl geschossener Pfeile pro Wettkampftag (nur gewertete Passen)",
+		"section_pfeilwerte": "Pfeilwerte pro Match",
+		"col_match": "Match",
+		"col_satz": "Satz {n}",
+		"col_pfeil1": "P1",
+		"col_pfeil2": "P2",
+		"col_schnitt_match": "Ø",
+		"keine_pfeilwerte": "Für diesen Wettkampftag sind noch keine Pfeilwerte eingetragen.",
+		"hinweis_pfeilwerte": "Ø = Durchschnitt der Ringzahlen pro Pfeil über alle Sätze des Matches"
 	},
 	"datatable": {
 		"filter_placeholder": "Suchen…",

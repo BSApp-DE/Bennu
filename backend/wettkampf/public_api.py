@@ -85,6 +85,20 @@ class SchuetzePfeileSchema(Schema):
     gesamt_pfeile: int
 
 
+class PfeilwertSatzSchema(Schema):
+    pfeil1: Optional[int]
+    pfeil2: Optional[int]
+
+
+class SchuetzePfeilwerteMatchSchema(Schema):
+    vereinsmitglied_id: int
+    name: str
+    rueckennummer: Optional[int]
+    match_nr: int
+    saetze: list[PfeilwertSatzSchema]
+    schnitt: Optional[float]
+
+
 class BegegnungErgebnisSchema(Schema):
     nr: int
     begegnung: int
@@ -339,6 +353,66 @@ class PublicController:
                 'rueckennummer': info['rueckennummer'],
                 'tag_pfeile': tag_pfeile,
                 'gesamt_pfeile': gesamt,
+            })
+        return result
+
+    @route.get('/statistik/pfeilwerte', response=list[SchuetzePfeilwerteMatchSchema])
+    def get_statistik_pfeilwerte(self, request, veranstaltung_id: int, mannschaft_id: int, wettkampftag_id: int):
+        va = get_object_or_404(Veranstaltung, id=veranstaltung_id, phase__in=[2, 3])
+        mannschaft = get_object_or_404(Mannschaft, id=mannschaft_id, veranstaltung=va)
+        wt = get_object_or_404(Wettkampftag, id=wettkampftag_id, veranstaltung=va)
+
+        passen = list(
+            Passe.objects
+            .filter(
+                match__wettkampftag=wt,
+                mannschaftsmitglied__mannschaft=mannschaft,
+            )
+            .select_related('match', 'mannschaftsmitglied__vereinsmitglied')
+            .order_by(
+                'mannschaftsmitglied__rueckennummer',
+                'mannschaftsmitglied__vereinsmitglied_id',
+                'match__nr',
+                'lfd_nr',
+            )
+        )
+
+        key_data: dict = {}
+        for p in passen:
+            vm_id = p.mannschaftsmitglied.vereinsmitglied_id
+            match_nr = p.match.nr
+            key = (vm_id, match_nr)
+            if key not in key_data:
+                vm = p.mannschaftsmitglied.vereinsmitglied
+                key_data[key] = {
+                    'vereinsmitglied_id': vm_id,
+                    'name': f'{vm.vorname} {vm.nachname}',
+                    'rueckennummer': p.mannschaftsmitglied.rueckennummer,
+                    'saetze': {},
+                }
+            key_data[key]['saetze'][p.lfd_nr] = (p.ringzahl_pfeil1, p.ringzahl_pfeil2)
+
+        result = []
+        for (vm_id, match_nr), data in sorted(
+            key_data.items(),
+            key=lambda x: (x[1]['rueckennummer'] or 999, x[0][0], x[0][1]),
+        ):
+            saetze_dict = data['saetze']
+            saetze = []
+            total, count = 0, 0
+            for i in range(1, 6):
+                p1, p2 = saetze_dict.get(i, (None, None))
+                saetze.append({'pfeil1': p1, 'pfeil2': p2})
+                if p1 is not None and p2 is not None:
+                    total += p1 + p2
+                    count += 1
+            result.append({
+                'vereinsmitglied_id': vm_id,
+                'name': data['name'],
+                'rueckennummer': data['rueckennummer'],
+                'match_nr': match_nr,
+                'saetze': saetze,
+                'schnitt': round(total / (count * 2), 2) if count else None,
             })
         return result
 

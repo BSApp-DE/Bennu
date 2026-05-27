@@ -74,6 +74,20 @@ export interface SchuetzePfeile {
 	gesamt_pfeile: number;
 }
 
+export interface PfeilwertSatz {
+	pfeil1: number | null;
+	pfeil2: number | null;
+}
+
+export interface SchuetzePfeilwerteMatch {
+	vereinsmitglied_id: number;
+	name: string;
+	rueckennummer: number | null;
+	match_nr: number;
+	saetze: PfeilwertSatz[];
+	schnitt: number | null;
+}
+
 export interface BegegnungErgebnis {
 	nr: number;
 	begegnung: number;
@@ -127,5 +141,10 @@ export const publicApi = {
 	getStatistikPfeile: (veranstaltungId: number, mannschaftId: number) =>
 		apiClient.get<SchuetzePfeile[]>(
 			`/public/statistik/pfeile?veranstaltung_id=${veranstaltungId}&mannschaft_id=${mannschaftId}`
+		),
+
+	getStatistikPfeilwerte: (veranstaltungId: number, mannschaftId: number, wettkampftagId: number) =>
+		apiClient.get<SchuetzePfeilwerteMatch[]>(
+			`/public/statistik/pfeilwerte?veranstaltung_id=${veranstaltungId}&mannschaft_id=${mannschaftId}&wettkampftag_id=${wettkampftagId}`
 		)
 };

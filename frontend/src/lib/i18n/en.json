@@ -81,7 +81,15 @@
 		"section_schnitt": "Arrow Points Average",
 		"section_pfeile": "Arrows Shot",
 		"hinweis_schnitt": "Average in rings per arrow (mean over all ends of the competition day)",
-		"hinweis_pfeile": "Number of arrows shot per competition day (scored ends only)"
+		"hinweis_pfeile": "Number of arrows shot per competition day (scored ends only)",
+		"section_pfeilwerte": "Arrow Values per Match",
+		"col_match": "Match",
+		"col_satz": "End {n}",
+		"col_pfeil1": "A1",
+		"col_pfeil2": "A2",
+		"col_schnitt_match": "Avg",
+		"keine_pfeilwerte": "No arrow values have been entered for this competition day yet.",
+		"hinweis_pfeilwerte": "Avg = average rings per arrow across all ends of the match"
 	},
 	"datatable": {
 		"filter_placeholder": "Search…",
