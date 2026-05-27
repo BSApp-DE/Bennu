@@ -455,7 +455,7 @@
 		"logo_error_upload": "Failed to upload logo.",
 		"logo_error_delete": "Failed to remove logo."
 	},
-	"vereine": {
+	"vereine_hub": {
 		"title": "Club Statistics",
 		"subtitle": "First select a region, then you can browse clubs.",
 		"label_regionen": "Regions",

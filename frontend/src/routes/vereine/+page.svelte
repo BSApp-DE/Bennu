@@ -37,7 +37,7 @@
 				publicApi.listVereine()
 			]);
 		} catch {
-			error = $_('vereine.error_load');
+			error = $_('vereine_hub.error_load');
 		} finally {
 			loading = false;
 		}
@@ -134,12 +134,12 @@
 </script>
 
 <svelte:head>
-	<title>{$_('vereine.title')} – BSApp-Liga</title>
+	<title>{$_('vereine_hub.title')} – BSApp-Liga</title>
 </svelte:head>
 
 <div class="container py-4">
-	<h1 class="mb-1">{$_('vereine.title')}</h1>
-	<p class="text-muted mb-4">{$_('vereine.subtitle')}</p>
+	<h1 class="mb-1">{$_('vereine_hub.title')}</h1>
+	<p class="text-muted mb-4">{$_('vereine_hub.subtitle')}</p>
 
 	{#if error}
 		<Alert color="danger">{error}</Alert>
@@ -154,7 +154,7 @@
 			{#if regionPath.length > 0}
 				<div class="d-flex align-items-center gap-2 mb-3">
 					<Button color="outline-secondary" size="sm" onclick={goBack}>
-						<Icon name="arrow-left" class="me-1" />{$_('vereine.zurueck')}
+						<Icon name="arrow-left" class="me-1" />{$_('vereine_hub.zurueck')}
 					</Button>
 					<nav aria-label="breadcrumb" class="mb-0">
 						<ol class="breadcrumb mb-0 small">
@@ -164,7 +164,7 @@
 									class="btn btn-link btn-sm p-0 text-decoration-none"
 									onclick={() => { regionPath = []; regionSearch = ''; }}
 								>
-									{$_('vereine.alle_regionen')}
+									{$_('vereine_hub.alle_regionen')}
 								</button>
 							</li>
 							{#each regionPath as crumb, i (crumb.id)}
@@ -194,7 +194,7 @@
 					<input
 						type="search"
 						class="form-control"
-						placeholder={$_('vereine.search_region')}
+						placeholder={$_('vereine_hub.search_region')}
 						bind:value={regionSearch}
 					/>
 				</div>
@@ -204,10 +204,10 @@
 			{#if isSearching()}
 				<!-- Suchergebnis: zwei Abschnitte -->
 				{#if searchResultRegionen().length === 0 && searchResultVereine().length === 0}
-					<p class="text-muted text-center py-4">{$_('vereine.no_results')}</p>
+					<p class="text-muted text-center py-4">{$_('vereine_hub.no_results')}</p>
 				{/if}
 				{#if searchResultRegionen().length > 0}
-					<h6 class="text-muted text-uppercase small mb-2">{$_('vereine.section_regionen')}</h6>
+					<h6 class="text-muted text-uppercase small mb-2">{$_('vereine_hub.section_regionen')}</h6>
 					<div class="row g-3 mb-4">
 						{#each searchResultRegionen() as region (region.id)}
 							{@const count = clubCount(region.id)}
@@ -235,7 +235,7 @@
 												</span>
 											{/if}
 											<span class="badge bg-primary-subtle text-primary-emphasis small">
-												{count} {$_('vereine.count_label')}
+												{count} {$_('vereine_hub.count_label')}
 											</span>
 										</div>
 									</div>
@@ -245,7 +245,7 @@
 					</div>
 				{/if}
 				{#if searchResultVereine().length > 0}
-					<h6 class="text-muted text-uppercase small mb-2">{$_('vereine.section_vereine')}</h6>
+					<h6 class="text-muted text-uppercase small mb-2">{$_('vereine_hub.section_vereine')}</h6>
 					<div class="row g-3">
 						{#each searchResultVereine() as v (v.id)}
 							<div class="col-6 col-sm-4 col-md-3 col-xl-2">
@@ -271,7 +271,7 @@
 					</div>
 				{/if}
 			{:else if visibleRegionen().length === 0}
-				<p class="text-muted text-center py-4">{$_('vereine.no_results')}</p>
+				<p class="text-muted text-center py-4">{$_('vereine_hub.no_results')}</p>
 			{:else}
 				<div class="row g-3">
 					{#each visibleRegionen() as region (region.id)}
@@ -300,7 +300,7 @@
 											</span>
 										{/if}
 										<span class="badge bg-primary-subtle text-primary-emphasis small">
-											{count} {$_('vereine.count_label')}
+											{count} {$_('vereine_hub.count_label')}
 										</span>
 									</div>
 								</div>
@@ -316,11 +316,11 @@
 			<!-- Zurück + Header -->
 			<div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
 				<Button color="outline-secondary" size="sm" onclick={goBack}>
-					<Icon name="arrow-left" class="me-1" />{$_('vereine.zurueck')}
+					<Icon name="arrow-left" class="me-1" />{$_('vereine_hub.zurueck')}
 				</Button>
 				<div>
 					<h4 class="mb-0 fw-semibold">{selectedRegion?.name}</h4>
-					<span class="text-muted small">{visibleVereine().length} {$_('vereine.count_label')}</span>
+					<span class="text-muted small">{visibleVereine().length} {$_('vereine_hub.count_label')}</span>
 				</div>
 			</div>
 
@@ -331,14 +331,14 @@
 					<input
 						type="search"
 						class="form-control"
-						placeholder={$_('vereine.search_club')}
+						placeholder={$_('vereine_hub.search_club')}
 						bind:value={clubSearch}
 					/>
 				</div>
 			</div>
 
 			{#if visibleVereine().length === 0}
-				<p class="text-muted text-center py-4">{$_('vereine.no_results')}</p>
+				<p class="text-muted text-center py-4">{$_('vereine_hub.no_results')}</p>
 			{:else}
 				<div class="row g-3">
 					{#each visibleVereine() as v (v.id)}

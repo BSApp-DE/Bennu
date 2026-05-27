@@ -456,7 +456,7 @@
 		"logo_error_upload": "Logo konnte nicht hochgeladen werden.",
 		"logo_error_delete": "Logo konnte nicht gelöscht werden."
 	},
-	"vereine": {
+	"vereine_hub": {
 		"title": "Vereinsstatistiken",
 		"subtitle": "Wähle zuerst eine Region, dann siehst du die Vereine.",
 		"label_regionen": "Regionen",
