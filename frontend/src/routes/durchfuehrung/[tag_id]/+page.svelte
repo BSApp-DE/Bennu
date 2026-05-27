@@ -569,6 +569,20 @@
 									{/if}
 								</div>
 							</div>
+							{#if appToken.app_link}
+								<div class="d-flex align-items-start gap-2 mb-3 p-2 bg-light rounded border">
+									<Icon name="qr-code" class="text-primary mt-1 flex-shrink-0" />
+									<div class="small text-break">
+										<div class="fw-semibold text-muted mb-1">{$_('durchfuehrung.app_zugangscode_qr_link')}</div>
+										<span class="font-monospace">{appToken.app_link}</span>
+									</div>
+								</div>
+							{:else}
+								<div class="d-flex align-items-center gap-2 mb-3 text-muted small">
+									<Icon name="qr-code" />
+									{$_('durchfuehrung.app_zugangscode_qr_none')}
+								</div>
+							{/if}
 							<div class="d-flex gap-2 flex-wrap">
 								<Button
 									color="outline-warning"

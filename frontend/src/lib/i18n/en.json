@@ -471,7 +471,9 @@
 		"app_zugangscode_valid_until": "Valid until {date}",
 		"app_zugangscode_error_load": "Could not load access code.",
 		"app_zugangscode_error_generate": "Could not generate code.",
-		"app_zugangscode_error_delete": "Could not revoke code."
+		"app_zugangscode_error_delete": "Could not revoke code.",
+		"app_zugangscode_qr_link": "QR code link (set by external app)",
+		"app_zugangscode_qr_none": "No QR code link set — QR code will not appear on the score sheet."
 	},
 	"schusszettel": {
 		"title": "Score Sheet",

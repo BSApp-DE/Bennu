@@ -202,6 +202,11 @@ class ExternMatchSaveSchema(Schema):
     passen: list[ExternPasseInputSchema]
 
 
+class ExternAppLinkSchema(Schema):
+    """Link der externen App, der im QR-Code des Schusszettels erscheint."""
+    app_link: Optional[str] = None
+
+
 # ── Controller ────────────────────────────────────────────────────────────────
 
 @api_controller('/extern', tags=['Externe App (Treffererfassung)'])
@@ -485,3 +490,20 @@ class ExternController:
             match.refresh_from_db()
 
         return self.get_match(request, match_id)
+
+    @route.patch(
+        '/app-link',
+        response=ExternAppLinkSchema,
+        auth=ExternTokenAuth(),
+        summary='App-Link setzen oder löschen',
+        description=(
+            'Setzt den Deep-Link der externen App, der im QR-Code der Schusszettel-PDFs '
+            'eingetragen wird. Mit ``null`` wird der Link entfernt und der QR-Code '
+            'erscheint nicht mehr auf zukünftigen PDF-Ausdrucken.'
+        ),
+    )
+    def set_app_link(self, request, data: ExternAppLinkSchema):
+        wt_token: WettkampftagToken = request.auth
+        wt_token.app_link = data.app_link
+        wt_token.save(update_fields=['app_link'])
+        return {'app_link': wt_token.app_link}

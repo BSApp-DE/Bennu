@@ -234,6 +234,7 @@ class WettkampftagToken(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.SET_NULL, related_name='+'
     )
+    app_link = models.URLField(max_length=500, blank=True, null=True)
 
     @classmethod
     def create_for(cls, wettkampftag: 'Wettkampftag', user) -> 'WettkampftagToken':

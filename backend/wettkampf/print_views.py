@@ -325,6 +325,11 @@ def build_schusszettel(wtag: Wettkampftag, base_url: str) -> HttpResponse:
     ctx = _load_wtag_context(wtag)
     matches = _load_matches(wtag)
 
+    try:
+        app_link = wtag.access_token.app_link or None
+    except Exception:
+        app_link = None
+
     SAETZE = list(range(1, 6))
 
     # Build passen lookup: match_id → list[Passe]
@@ -382,7 +387,7 @@ def build_schusszettel(wtag: Wettkampftag, base_url: str) -> HttpResponse:
                 totals.append('')
         return totals
 
-    def _make_sz(m: Match, heim_name: str, gast_name: str, qr_base64: str) -> dict:
+    def _make_sz(m: Match, heim_name: str, gast_name: str, qr_base64: str | None) -> dict:
         team_name = f'{m.mannschaft.verein.name} {m.mannschaft.nummer}' if m.mannschaft else '—'
         return {
             'team_name': team_name,
@@ -413,14 +418,11 @@ def build_schusszettel(wtag: Wettkampftag, base_url: str) -> HttpResponse:
         away = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
         all_matches.extend([home, away])
 
-    # Generate QR codes sequentially (fast: ~0.01s each, PIL not thread-safe)
-    qr_by_match_id = {
-        m.id: _qr_base64(
-            f'{base_url}/verwaltung/veranstaltungen/{wtag.veranstaltung_id}'
-            f'/durchfuehrung/{wtag.id}/schusszettel/{m.id}'
-        )
-        for m in all_matches
-    }
+    # QR-Code nur wenn die externe App einen Link hinterlegt hat
+    if app_link:
+        qr_by_match_id = {m.id: _qr_base64(app_link) for m in all_matches}
+    else:
+        qr_by_match_id = {m.id: None for m in all_matches}
 
     # Build one Schusszettel per Match, paired (home+away on same page)
     sz_entries: list[dict] = []

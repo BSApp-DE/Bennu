@@ -264,6 +264,7 @@ class WettkampftagTokenSchema(Schema):
     code: str
     expires_at: datetime
     is_valid: bool
+    app_link: str | None = None
 
 
 # ── Schusszettel speichern ───────────────────────────────────────────────────

@@ -102,6 +102,7 @@ export interface WettkampftagToken {
 	code: string;
 	expires_at: string;
 	is_valid: boolean;
+	app_link: string | null;
 }
 
 export interface CreateWettkampftagData {

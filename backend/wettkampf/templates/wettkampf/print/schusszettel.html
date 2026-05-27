@@ -333,10 +333,12 @@
           <span class="sig-team">{{ sz.gast_name }}</span>
           <div class="sig-line">Unterschrift</div>
         </td>
+        {% if sz.qr_base64 %}
         <td class="qr-td">
           <img class="qr-img" src="data:image/png;base64,{{ sz.qr_base64 }}" alt="QR" />
           <div class="qr-label">Digital</div>
         </td>
+        {% endif %}
       </tr></tbody></table>
 
     </div><!-- .sz-box -->
@@ -454,10 +456,12 @@
           <span class="sig-team">{{ sz.gast_name }}</span>
           <div class="sig-line">Unterschrift</div>
         </td>
+        {% if sz.qr_base64 %}
         <td class="qr-td">
           <img class="qr-img" src="data:image/png;base64,{{ sz.qr_base64 }}" alt="QR" />
           <div class="qr-label">Digital</div>
         </td>
+        {% endif %}
       </tr></tbody></table>
 
     </div>

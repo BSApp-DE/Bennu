@@ -508,7 +508,7 @@ class WettkampftagController:
         WettkampftagToken.objects.filter(wettkampftag=w).delete()
         token = WettkampftagToken.create_for(w, request.user)
         token.save()
-        return {'code': token.code, 'expires_at': token.expires_at, 'is_valid': token.is_valid}
+        return {'code': token.code, 'expires_at': token.expires_at, 'is_valid': token.is_valid, 'app_link': token.app_link}
 
     @route.get('/{wettkampftag_id}/token', response=WettkampftagTokenSchema, tags=['Wettkampftage'])
     def get_token(self, request, wettkampftag_id: int):
@@ -519,7 +519,7 @@ class WettkampftagController:
             token = WettkampftagToken.objects.get(wettkampftag_id=wettkampftag_id)
         except WettkampftagToken.DoesNotExist:
             raise HttpError(404, 'Kein Token vorhanden')
-        return {'code': token.code, 'expires_at': token.expires_at, 'is_valid': token.is_valid}
+        return {'code': token.code, 'expires_at': token.expires_at, 'is_valid': token.is_valid, 'app_link': token.app_link}
 
     @route.delete('/{wettkampftag_id}/token', response={204: None}, tags=['Wettkampftage'])
     def delete_token(self, request, wettkampftag_id: int):
