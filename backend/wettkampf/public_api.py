@@ -77,14 +77,6 @@ class SchuetzeSchnittSchema(Schema):
     saison_schnitt: Optional[float]
 
 
-class SchuetzePfeileSchema(Schema):
-    vereinsmitglied_id: int
-    name: str
-    rueckennummer: Optional[int]
-    tag_pfeile: list[int]
-    gesamt_pfeile: int
-
-
 class PfeilwertSatzSchema(Schema):
     pfeil1: Optional[int]
     pfeil2: Optional[int]
@@ -294,65 +286,6 @@ class PublicController:
                 'rueckennummer': info['rueckennummer'],
                 'tag_schnitte': tag_schnitte,
                 'saison_schnitt': round(total_all / (count_all * 2), 2) if count_all else None,
-            })
-        return result
-
-    @route.get('/statistik/pfeile', response=list[SchuetzePfeileSchema])
-    def get_statistik_pfeile(self, request, veranstaltung_id: int, mannschaft_id: int):
-        from django.db.models import Count
-
-        va = get_object_or_404(Veranstaltung, id=veranstaltung_id, phase__in=[2, 3])
-        mannschaft = get_object_or_404(Mannschaft, id=mannschaft_id, veranstaltung=va)
-
-        wettkampftage = list(
-            Wettkampftag.objects.filter(veranstaltung=va).order_by('tag')
-        )
-        tag_numbers = [wt.tag for wt in wettkampftage]
-
-        passen_agg = (
-            Passe.objects
-            .filter(
-                match__wettkampftag__veranstaltung=va,
-                mannschaftsmitglied__mannschaft=mannschaft,
-                ringzahl_pfeil1__isnull=False,
-                ringzahl_pfeil2__isnull=False,
-            )
-            .values(
-                'mannschaftsmitglied__vereinsmitglied_id',
-                'mannschaftsmitglied__vereinsmitglied__vorname',
-                'mannschaftsmitglied__vereinsmitglied__nachname',
-                'mannschaftsmitglied__rueckennummer',
-                'match__wettkampftag__tag',
-            )
-            .annotate(count=Count('id'))
-        )
-
-        shooters: dict = {}
-        data: dict = {}
-        for row in passen_agg:
-            vm_id = row['mannschaftsmitglied__vereinsmitglied_id']
-            tag = row['match__wettkampftag__tag']
-            if vm_id not in shooters:
-                shooters[vm_id] = {
-                    'name': f"{row['mannschaftsmitglied__vereinsmitglied__vorname']} {row['mannschaftsmitglied__vereinsmitglied__nachname']}",
-                    'rueckennummer': row['mannschaftsmitglied__rueckennummer'],
-                }
-            data[(vm_id, tag)] = row['count']
-
-        result = []
-        for vm_id, info in sorted(shooters.items(), key=lambda x: (x[1]['rueckennummer'] or 999, x[0])):
-            tag_pfeile = []
-            gesamt = 0
-            for tag_nr in tag_numbers:
-                count = data.get((vm_id, tag_nr), 0)
-                tag_pfeile.append(count * 2)
-                gesamt += count * 2
-            result.append({
-                'vereinsmitglied_id': vm_id,
-                'name': info['name'],
-                'rueckennummer': info['rueckennummer'],
-                'tag_pfeile': tag_pfeile,
-                'gesamt_pfeile': gesamt,
             })
         return result
 
