@@ -472,8 +472,8 @@
 		"app_zugangscode_error_load": "Could not load access code.",
 		"app_zugangscode_error_generate": "Could not generate code.",
 		"app_zugangscode_error_delete": "Could not revoke code.",
-		"app_zugangscode_qr_link": "QR code link (set by external app)",
-		"app_zugangscode_qr_none": "No QR code link set — QR code will not appear on the score sheet."
+		"app_zugangscode_qr_link": "QR code template (set by external app, {match_id} is replaced per score sheet)",
+		"app_zugangscode_qr_none": "No QR code template set — QR code will not appear on the score sheet."
 	},
 	"schusszettel": {
 		"title": "Score Sheet",

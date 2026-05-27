@@ -473,8 +473,8 @@
 		"app_zugangscode_error_load": "Zugangscode konnte nicht geladen werden.",
 		"app_zugangscode_error_generate": "Code konnte nicht generiert werden.",
 		"app_zugangscode_error_delete": "Code konnte nicht widerrufen werden.",
-		"app_zugangscode_qr_link": "QR-Code-Link (von externer App gesetzt)",
-		"app_zugangscode_qr_none": "Kein QR-Code-Link gesetzt — QR-Code erscheint nicht auf dem Schusszettel."
+		"app_zugangscode_qr_link": "QR-Code-Template (von externer App gesetzt, {match_id} wird pro Schusszettel ersetzt)",
+		"app_zugangscode_qr_none": "Kein QR-Code-Template gesetzt — QR-Code erscheint nicht auf dem Schusszettel."
 	},
 	"schusszettel": {
 		"title": "Schusszettel",

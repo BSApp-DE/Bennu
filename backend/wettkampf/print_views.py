@@ -418,9 +418,13 @@ def build_schusszettel(wtag: Wettkampftag, base_url: str) -> HttpResponse:
         away = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
         all_matches.extend([home, away])
 
-    # QR-Code nur wenn die externe App einen Link hinterlegt hat
+    # QR-Code nur wenn die externe App ein Link-Template hinterlegt hat.
+    # {match_id} wird pro Match durch die echte Match-ID ersetzt.
     if app_link:
-        qr_by_match_id = {m.id: _qr_base64(app_link) for m in all_matches}
+        qr_by_match_id = {
+            m.id: _qr_base64(app_link.replace('{match_id}', str(m.id)))
+            for m in all_matches
+        }
     else:
         qr_by_match_id = {m.id: None for m in all_matches}
 

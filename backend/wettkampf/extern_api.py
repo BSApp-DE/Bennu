@@ -203,7 +203,16 @@ class ExternMatchSaveSchema(Schema):
 
 
 class ExternAppLinkSchema(Schema):
-    """Link der externen App, der im QR-Code des Schusszettels erscheint."""
+    """
+    URL-Template für den QR-Code auf dem Schusszettel.
+
+    Verwende ``{match_id}`` als Platzhalter — er wird pro Schusszettel durch die
+    tatsächliche Match-ID ersetzt. Beispiel::
+
+        https://myapp.example.com/match/{match_id}
+
+    Mit ``null`` wird das Template entfernt und kein QR-Code gedruckt.
+    """
     app_link: Optional[str] = None
 
 
@@ -495,11 +504,13 @@ class ExternController:
         '/app-link',
         response=ExternAppLinkSchema,
         auth=ExternTokenAuth(),
-        summary='App-Link setzen oder löschen',
+        summary='App-Link-Template setzen oder löschen',
         description=(
-            'Setzt den Deep-Link der externen App, der im QR-Code der Schusszettel-PDFs '
-            'eingetragen wird. Mit ``null`` wird der Link entfernt und der QR-Code '
-            'erscheint nicht mehr auf zukünftigen PDF-Ausdrucken.'
+            'Setzt das URL-Template für die QR-Codes auf den Schusszettel-PDFs. '
+            '``{match_id}`` im Template wird pro Schusszettel durch die jeweilige Match-ID ersetzt, '
+            'sodass jeder QR-Code auf den passenden Deep-Link in der App zeigt. '
+            'Beispiel: ``https://myapp.example.com/match/{match_id}``. '
+            'Mit ``null`` wird das Template entfernt und kein QR-Code gedruckt.'
         ),
     )
     def set_app_link(self, request, data: ExternAppLinkSchema):
