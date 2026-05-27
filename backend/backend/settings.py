@@ -127,6 +127,8 @@ CACHES = {
 CORS_ALLOWED_ORIGINS = [
     o for o in os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:5173').split(',') if o
 ]
+# Nötig damit HttpOnly-Cookies (Refresh-Token) cross-origin gesetzt/gesendet werden (Dev)
+CORS_ALLOW_CREDENTIALS = True
 
 # JWT
 NINJA_JWT = {

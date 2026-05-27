@@ -18,7 +18,7 @@ async function request<T>(
 	if (token) headers['Authorization'] = `Bearer ${token}`;
 	Object.assign(headers, options.headers ?? {});
 
-	const res = await fetch(`${API_URL}${endpoint}`, { ...options, headers });
+	const res = await fetch(`${API_URL}${endpoint}`, { credentials: 'include', ...options, headers });
 
 	if (!res.ok) {
 		const data = await res.json().catch(() => ({}));

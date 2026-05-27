@@ -1,18 +1,73 @@
 from django.conf import settings
-from django.contrib.auth import get_user_model
+from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.http import HttpResponse
+from ninja import Schema
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
+from ninja_jwt.tokens import RefreshToken, TokenError
 
 from .schemas import ChangePasswordSchema, RegisterSchema, UpdateProfileSchema, UserSchema
 
 User = get_user_model()
 
+_REFRESH_COOKIE = 'refresh_token'
+_COOKIE_PATH = '/api/auth/'
+_COOKIE_MAX_AGE = 7 * 24 * 3600  # 7 Tage
+
+
+def _cookie_kwargs(request) -> dict:
+    return {
+        'httponly': True,
+        'secure': not settings.DEBUG,
+        'samesite': 'Lax',
+        'max_age': _COOKIE_MAX_AGE,
+        'path': _COOKIE_PATH,
+    }
+
+
+class LoginSchema(Schema):
+    username: str
+    password: str
+
+
+class AccessTokenResponse(Schema):
+    access: str
+
 
 @api_controller('/auth', tags=['Auth'])
 class AuthController:
+
+    @route.post('/login', response=AccessTokenResponse, auth=None)
+    def login(self, request, data: LoginSchema, response: HttpResponse):
+        user = authenticate(request, username=data.username, password=data.password)
+        if user is None or not user.is_active:
+            raise HttpError(401, 'Ungültige Anmeldedaten')
+        refresh = RefreshToken.for_user(user)
+        response.set_cookie(_REFRESH_COOKIE, str(refresh), **_cookie_kwargs(request))
+        return {'access': str(refresh.access_token)}
+
+    @route.post('/token-refresh', response=AccessTokenResponse, auth=None)
+    def token_refresh(self, request, response: HttpResponse):
+        token_str = request.COOKIES.get(_REFRESH_COOKIE)
+        if not token_str:
+            raise HttpError(401, 'Kein Refresh-Token vorhanden')
+        try:
+            old_refresh = RefreshToken(token_str)
+            user = User.objects.get(pk=old_refresh['user_id'])
+        except (TokenError, User.DoesNotExist):
+            response.delete_cookie(_REFRESH_COOKIE, path=_COOKIE_PATH)
+            raise HttpError(401, 'Refresh-Token ungültig oder abgelaufen')
+        new_refresh = RefreshToken.for_user(user)
+        response.set_cookie(_REFRESH_COOKIE, str(new_refresh), **_cookie_kwargs(request))
+        return {'access': str(new_refresh.access_token)}
+
+    @route.post('/token-logout', response={204: None}, auth=None)
+    def token_logout(self, request, response: HttpResponse):
+        response.delete_cookie(_REFRESH_COOKIE, path=_COOKIE_PATH)
+        return 204, None
 
     @route.post('/register', response=UserSchema, auth=None)
     def register(self, request, data: RegisterSchema):

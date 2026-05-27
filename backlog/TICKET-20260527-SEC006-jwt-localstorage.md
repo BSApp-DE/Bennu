@@ -3,30 +3,40 @@
 **Datum:** 2026-05-27
 **Typ:** Security
 **Priorität:** Niedrig
-**Status:** Open
+**Status:** Done
 
 ## Beschreibung
 
-Access- und Refresh-Token werden in `localStorage` gespeichert:
-
-```typescript
-// frontend/src/lib/stores/auth.svelte.ts:53, 68-69
-localStorage.setItem('access_token', access);
-localStorage.setItem('refresh_token', tokens.refresh);
-```
-
-`localStorage` ist für jedes JavaScript auf der gleichen Origin lesbar. Sollte eine XSS-Lücke in der Anwendung ausgenutzt werden (z.B. via SEC-001), kann ein Angreifer die Tokens direkt auslesen und Requests im Namen des eingeloggten Nutzers stellen — auch nachdem die XSS-Lücke geschlossen wurde, solange der Token noch gültig ist (Access: 15 min, Refresh: 7 Tage).
-
-**Hinweis:** Dieses Ticket hat nur dann praktische Relevanz, wenn eine XSS-Lücke vorhanden ist. Mit Behebung von SEC-001 sinkt die Dringlichkeit. Der Vollständigkeit halber dokumentiert.
+Access- und Refresh-Token wurden in `localStorage` gespeichert und waren damit für jedes JavaScript auf der gleichen Origin lesbar.
 
 ## Akzeptanzkriterien
 
 - Tokens werden in `HttpOnly`-Cookies gespeichert (nicht via JavaScript lesbar)
-- Die Backend-API akzeptiert den Token aus dem Cookie alternativ zum `Authorization`-Header
 - Token-Refresh funktioniert weiterhin automatisch
-
-**Alternativ (leichter umzusetzen):** Nur den Refresh-Token in einem HttpOnly-Cookie speichern; Access-Token bleibt im Memory (kein localStorage), geht beim Reload verloren und wird via Refresh erneuert.
 
 ---
 ## Claude's Notizen / Ausführung
-*(Claude, bitte dokumentiere hier deine Lösungsansätze und ändere den Status oben auf 'In Progress' und am Ende auf 'Done')*
+
+**Gewählte Lösung:** Refresh-Token in `HttpOnly`-Cookie, Access-Token nur im Memory.
+
+**Backend `accounts/api.py`:**
+- Drei neue Endpunkte:
+  - `POST /auth/login`: Authentifiziert via `authenticate()`, setzt `refresh_token`-Cookie, gibt `{access}` zurück
+  - `POST /auth/token-refresh`: Liest Cookie, validiert via `RefreshToken(token_str)`, rotiert Cookie, gibt neues `{access}` zurück
+  - `POST /auth/token-logout`: Löscht Cookie (204)
+- Cookie-Attribute: `HttpOnly=True`, `Secure=True` (prod), `SameSite=Lax`, `Path=/api/auth/`, `Max-Age=7d`
+- `response: HttpResponse` wird von Django Ninja als Spezialparameter injiziert → `response.set_cookie()` möglich ohne HttpResponse direkt zurückzugeben
+- Django-ninja-jwt `NinjaJWTDefaultController` bleibt für Swagger-Kompatibilität registriert, Frontend nutzt ihn nicht mehr
+
+**Backend `settings.py`:**
+- `CORS_ALLOW_CREDENTIALS = True` — nötig damit der Browser HttpOnly-Cookies cross-origin (Dev: :5173 → :8000) setzt/sendet
+
+**Frontend `auth.ts`:** `login`, `cookieRefresh`, `cookieLogout` auf neue Endpunkte umgestellt; `TokenPair`-Interface entfernt
+
+**Frontend `client.ts`:** `credentials: 'include'` global gesetzt — Cookie wird durch `Path=/api/auth/` automatisch nur an Auth-Endpunkte gesendet
+
+**Frontend `auth.svelte.ts`:**
+- `refreshToken`-State entfernt
+- `localStorage`-Zugriffe komplett entfernt
+- `init()` ruft immer `tryRefresh()` auf (Access-Token lebt nur im Memory, wird bei jedem Seitenaufruf per Cookie erneuert)
+- `logout()` ruft `cookieLogout()` auf (löscht Cookie serverseitig)

@@ -1,10 +1,5 @@
 import { apiClient } from './client';
 
-export interface TokenPair {
-	access: string;
-	refresh: string;
-}
-
 export interface User {
 	id: number;
 	username: string;
@@ -16,10 +11,13 @@ export interface User {
 
 export const authApi = {
 	login: (username: string, password: string) =>
-		apiClient.post<TokenPair>('/token/pair', { username, password }),
+		apiClient.post<{ access: string }>('/auth/login', { username, password }),
 
-	refresh: (refreshToken: string) =>
-		apiClient.post<Pick<TokenPair, 'access'>>('/token/refresh', { refresh: refreshToken }),
+	cookieRefresh: () =>
+		apiClient.post<{ access: string }>('/auth/token-refresh', {}),
+
+	cookieLogout: () =>
+		apiClient.post<void>('/auth/token-logout', {}),
 
 	register: (username: string, email: string, password: string, password_confirm: string) =>
 		apiClient.post<User>('/auth/register', { username, email, password, password_confirm }),
