@@ -26,6 +26,7 @@
 
 	let ligen = $state<Liga[]>([]);
 	let loading = $state(true);
+	let loaded = $state(false);
 	let error = $state('');
 	let deleteTarget = $state<Liga | null>(null);
 	let deleting = $state(false);
@@ -43,7 +44,7 @@
 	});
 
 	$effect(() => {
-		if (auth.initialized && canView && ligen.length === 0 && !error) load();
+		if (auth.initialized && canView && !loaded) load();
 	});
 
 	async function load() {
@@ -51,6 +52,7 @@
 		error = '';
 		try {
 			ligen = await wettkampfApi.listLigen(auth.accessToken!);
+			loaded = true;
 		} catch {
 			error = $_('ligen.error_load');
 		} finally {

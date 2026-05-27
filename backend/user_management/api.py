@@ -50,13 +50,15 @@ def _group_to_dict(group) -> dict:
 class UserController:
 
     @route.get('', response=list[UserAdminSchema], auth=JWTAuth())
-    def list_users(self, request):
-        if not (request.user.is_staff or request.user.has_perm('auth.view_user')):
+    def list_users(self, request, group: str | None = None):
+        can_list_all = request.user.is_staff or request.user.has_perm('auth.view_user')
+        can_list_by_group = request.user.has_perm('wettkampf.change_veranstaltung')
+        if not can_list_all and not (can_list_by_group and group):
             raise HttpError(403, 'Forbidden')
-        return [
-            _user_to_dict(u)
-            for u in User.objects.prefetch_related('groups').order_by('username')
-        ]
+        qs = User.objects.prefetch_related('groups').order_by('username')
+        if group:
+            qs = qs.filter(groups__name=group)
+        return [_user_to_dict(u) for u in qs]
 
     @route.post('', response=UserAdminSchema, auth=JWTAuth())
     def create_user(self, request, data: CreateUserSchema):

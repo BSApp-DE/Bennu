@@ -27,7 +27,12 @@
       "Bash(grep '$effect\\\\|effect')",
       "Bash(grep *)",
       "Bash(python manage.py makemigrations wettkampf --name remove_disziplin_from_wettkampftag)",
-      "Bash(python *)"
+      "Bash(python *)",
+      "Bash(/home/gero/PycharmProjects/bsapp-liga/.venv/bin/python manage.py check)",
+      "Bash(/home/gero/PycharmProjects/bsapp-liga/.venv/bin/python manage.py seed_testdata)",
+      "Bash(/home/gero/PycharmProjects/bsapp-liga/.venv/bin/python *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
     ]
   }
 }

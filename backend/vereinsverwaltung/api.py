@@ -3,6 +3,7 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from .models import Region, Verein, Vereinsmitglied
+from .utils import is_ligaleiter, ligaleiter_region_ids
 from .schemas import (
     CreateVereinSchema,
     CreateVereinsmitgliedSchema,
@@ -31,6 +32,10 @@ class RegionController:
 
     @route.get('', response=list[RegionSchema], auth=JWTAuth())
     def list_regionen(self, request):
+        qs = Region.objects.all()
+        if is_ligaleiter(request.user):
+            region_ids = ligaleiter_region_ids(request.user)
+            qs = qs.filter(id__in=region_ids)
         return [
             {
                 'id': r.id,
@@ -39,7 +44,7 @@ class RegionController:
                 'region_typ': r.region_typ,
                 'region_uebergeordnet': r.region_uebergeordnet_id,
             }
-            for r in Region.objects.all()
+            for r in qs
         ]
 
 
@@ -50,10 +55,11 @@ class VereinController:
     def list_vereine(self, request):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.view_verein')):
             raise HttpError(403, 'Forbidden')
-        return [
-            _verein_to_dict(v)
-            for v in Verein.objects.select_related('region').all()
-        ]
+        qs = Verein.objects.select_related('region').all()
+        if is_ligaleiter(request.user):
+            region_ids = ligaleiter_region_ids(request.user)
+            qs = qs.filter(region_id__in=region_ids)
+        return [_verein_to_dict(v) for v in qs]
 
     @route.post('', response=VereinSchema, auth=JWTAuth())
     def create_verein(self, request, data: CreateVereinSchema):
@@ -83,6 +89,9 @@ class VereinController:
             v = Verein.objects.select_related('region').get(pk=verein_id)
         except Verein.DoesNotExist:
             raise HttpError(404, 'Verein not found')
+        if is_ligaleiter(request.user):
+            if v.region_id not in ligaleiter_region_ids(request.user):
+                raise HttpError(403, 'Forbidden')
         return _verein_to_dict(v)
 
     @route.patch('/{verein_id}', response=VereinSchema, auth=JWTAuth())
@@ -149,6 +158,9 @@ class VereinsmigliedController:
         qs = Vereinsmitglied.objects.select_related('verein').all()
         if verein_id:
             qs = qs.filter(verein_id=verein_id)
+        if is_ligaleiter(request.user):
+            region_ids = ligaleiter_region_ids(request.user)
+            qs = qs.filter(verein__region_id__in=region_ids)
         return [_mitglied_to_dict(m) for m in qs]
 
     @route.post('', response=VereinsmigliedSchema, auth=JWTAuth())
@@ -184,6 +196,9 @@ class VereinsmigliedController:
             m = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
         except Vereinsmitglied.DoesNotExist:
             raise HttpError(404, 'Mitglied not found')
+        if is_ligaleiter(request.user):
+            if m.verein.region_id not in ligaleiter_region_ids(request.user):
+                raise HttpError(403, 'Forbidden')
         return _mitglied_to_dict(m)
 
     @route.patch('/{mitglied_id}', response=VereinsmigliedSchema, auth=JWTAuth())

@@ -11,8 +11,8 @@
 		type CreateWettkampftagData,
 		type Mannschaft
 	} from '$lib/api/wettkampf';
-	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
 	import { adminApi, type AdminUser } from '$lib/api/admin';
+	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
 	import { APIError } from '$lib/api/client';
 	import {
 		Container, Button, Spinner, Alert, Badge, Icon, Form, FormGroup, Label, Input,
@@ -112,7 +112,7 @@
 		try {
 			const [l, u, v] = await Promise.all([
 				wettkampfApi.listLigen(auth.accessToken!),
-				adminApi.listUsers(auth.accessToken!),
+				adminApi.listUsers(auth.accessToken!).catch(() => [] as AdminUser[]),
 				vereineApi.listVereine(auth.accessToken!)
 			]);
 			ligen = l;
@@ -138,8 +138,7 @@
 				await loadMannschaften(va.sportjahr);
 			} else {
 				// pre-fill ligaleiter with current user
-				const me = users.find((u) => u.id === auth.user?.id);
-				if (me) ligaleiterId = me.id;
+				ligaleiterId = auth.user?.id ?? null;
 			}
 		} catch {
 			error = $_('veranstaltungen.error_load');
@@ -406,12 +405,20 @@
 
 					<FormGroup class="mb-4">
 						<Label for="ligaleiter">{$_('veranstaltungen.ligaleiter')}</Label>
-						<select id="ligaleiter" class="form-select" bind:value={ligaleiterId} required disabled={isLocked}>
-							<option value={null} disabled>— Ligaleiter wählen —</option>
-							{#each users as u (u.id)}
-								<option value={u.id}>{u.username} ({u.email})</option>
-							{/each}
-						</select>
+						{#if users.length > 0}
+							<select id="ligaleiter" class="form-select" bind:value={ligaleiterId} required disabled={isLocked}>
+								<option value={null} disabled>— Ligaleiter wählen —</option>
+								{#each users as u (u.id)}
+									<option value={u.id}>{u.username} ({u.email})</option>
+								{/each}
+							</select>
+						{:else}
+							<input
+								class="form-control"
+								value={veranstaltung?.ligaleiter_email ?? auth.user?.email ?? '—'}
+								disabled
+							/>
+						{/if}
 					</FormGroup>
 
 					{#if !isLocked}
@@ -606,7 +613,7 @@
 														<Button
 															color="primary"
 															size="sm"
-															href="/verwaltung/veranstaltungen/{veranstaltungId}/durchfuehrung/{w.id}"
+															href="/durchfuehrung/{w.id}"
 															class="me-1"
 														>
 															<Icon name="play-fill" class="me-1" />Durchführen

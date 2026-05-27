@@ -61,7 +61,7 @@
 				vereineApi.listRegionen(auth.accessToken!),
 				wettkampfApi.listDisziplinen(auth.accessToken!),
 				wettkampfApi.listLigen(auth.accessToken!),
-				adminApi.listUsers(auth.accessToken!)
+				adminApi.listUsers(auth.accessToken!).catch(() => [] as typeof users)
 			]);
 			regionen = r;
 			disziplinen = d;
@@ -169,12 +169,20 @@
 
 			<FormGroup class="mb-3">
 				<Label for="verantwortlicher">{$_('ligen.verantwortlicher')}</Label>
-				<select id="verantwortlicher" class="form-select" bind:value={verantwortlicherId}>
-					<option value={null}>{$_('ligen.verantwortlicher_none')}</option>
-					{#each users as u (u.id)}
-						<option value={u.id}>{u.username} ({u.email})</option>
-					{/each}
-				</select>
+				{#if users.length > 0}
+					<select id="verantwortlicher" class="form-select" bind:value={verantwortlicherId}>
+						<option value={null}>{$_('ligen.verantwortlicher_none')}</option>
+						{#each users as u (u.id)}
+							<option value={u.id}>{u.username} ({u.email})</option>
+						{/each}
+					</select>
+				{:else}
+					<input
+						class="form-control"
+						value={auth.user?.username ?? '—'}
+						disabled
+					/>
+				{/if}
 			</FormGroup>
 
 			<FormGroup class="mb-4">

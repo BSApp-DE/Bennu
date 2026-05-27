@@ -10,6 +10,7 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.models import Region, Verein, Vereinsmitglied
+from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids
 from .models import Disziplin, Liga, Veranstaltung, Wettkampftag, Mannschaft, Mannschaftsmitglied, Match, Passe
 from . import print_views
 from .schemas import (
@@ -63,6 +64,8 @@ def _wettkampftag_out(w: Wettkampftag) -> dict:
     return {
         'id': w.id,
         'veranstaltung_id': w.veranstaltung_id,
+        'veranstaltung_name': w.veranstaltung.name,
+        'veranstaltung_phase': w.veranstaltung.phase,
         'tag': w.tag,
         'datum': w.datum,
         'strasse': w.strasse,
@@ -101,6 +104,8 @@ class LigaController:
         qs = Liga.objects.select_related(
             'region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher'
         )
+        if not request.user.is_staff and request.user.has_perm('wettkampf.change_liga'):
+            qs = qs.filter(verantwortlicher=request.user)
         return [_liga_out(l) for l in qs]
 
     @route.get('/{liga_id}', response=LigaSchema)
@@ -117,6 +122,8 @@ class LigaController:
     def create_liga(self, request, data: CreateLigaSchema):
         if not _can(request.user, 'wettkampf.add_liga'):
             raise HttpError(403, 'Forbidden')
+        if is_ligaleiter(request.user) and data.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Region nicht erlaubt')
         region = get_object_or_404(Region, id=data.region_id)
         disziplin = get_object_or_404(Disziplin, id=data.disziplin_id)
         uebergeordnete = (
@@ -148,6 +155,8 @@ class LigaController:
         if data.name is not None:
             l.name = data.name
         if data.region_id is not None:
+            if is_ligaleiter(request.user) and data.region_id not in ligaleiter_region_ids(request.user):
+                raise HttpError(403, 'Region nicht erlaubt')
             l.region = get_object_or_404(Region, id=data.region_id)
         if data.disziplin_id is not None:
             l.disziplin = get_object_or_404(Disziplin, id=data.disziplin_id)
@@ -192,8 +201,7 @@ class VeranstaltungController:
         qs = Veranstaltung.objects.select_related('liga', 'ligaleiter')
         if sportjahr:
             qs = qs.filter(sportjahr=sportjahr)
-        # Ligaleiter sehen nur ihre eigenen Veranstaltungen
-        if not request.user.is_staff and not request.user.has_perm('wettkampf.view_veranstaltung'):
+        if not request.user.is_staff and request.user.has_perm('wettkampf.change_veranstaltung'):
             qs = qs.filter(ligaleiter=request.user)
         return [_veranstaltung_out(v) for v in qs]
 
@@ -201,10 +209,10 @@ class VeranstaltungController:
     def list_sportjahre(self, request):
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
             raise HttpError(403, 'Forbidden')
-        return sorted(
-            Veranstaltung.objects.values_list('sportjahr', flat=True).distinct(),
-            reverse=True,
-        )
+        qs = Veranstaltung.objects
+        if not request.user.is_staff and request.user.has_perm('wettkampf.change_veranstaltung'):
+            qs = qs.filter(ligaleiter=request.user)
+        return sorted(qs.values_list('sportjahr', flat=True).distinct(), reverse=True)
 
     @route.get('/{veranstaltung_id}', response=VeranstaltungSchema)
     def get_veranstaltung(self, request, veranstaltung_id: int):
@@ -279,13 +287,26 @@ class VeranstaltungController:
 class WettkampftagController:
 
     @route.get('', response=list[WettkampftagSchema])
-    def list_wettkampftage(self, request, veranstaltung_id: int):
+    def list_wettkampftage(self, request, veranstaltung_id: int | None = None):
         if not _can(request.user, 'wettkampf.view_wettkampftag'):
             raise HttpError(403, 'Forbidden')
-        qs = Wettkampftag.objects.select_related('ausrichter').filter(
-            veranstaltung_id=veranstaltung_id
+        qs = Wettkampftag.objects.select_related('veranstaltung', 'ausrichter')
+        if veranstaltung_id is not None:
+            qs = qs.filter(veranstaltung_id=veranstaltung_id)
+        elif not request.user.is_staff and request.user.has_perm('wettkampf.change_wettkampftag'):
+            # Ligaleiter sehen nur Wettkampftage ihrer eigenen Veranstaltungen
+            qs = qs.filter(veranstaltung__ligaleiter=request.user)
+        return [_wettkampftag_out(w) for w in qs.order_by('datum', 'id')]
+
+    @route.get('/{wettkampftag_id}', response=WettkampftagSchema)
+    def get_wettkampftag(self, request, wettkampftag_id: int):
+        if not _can(request.user, 'wettkampf.view_wettkampftag'):
+            raise HttpError(403, 'Forbidden')
+        w = get_object_or_404(
+            Wettkampftag.objects.select_related('veranstaltung', 'ausrichter'),
+            id=wettkampftag_id,
         )
-        return [_wettkampftag_out(w) for w in qs]
+        return _wettkampftag_out(w)
 
     @route.post('', response=WettkampftagSchema)
     def create_wettkampftag(self, request, data: CreateWettkampftagSchema):
@@ -312,7 +333,7 @@ class WettkampftagController:
             ausrichter=ausrichter,
         )
         return _wettkampftag_out(
-            Wettkampftag.objects.select_related('ausrichter').get(id=w.id)
+            Wettkampftag.objects.select_related('veranstaltung', 'ausrichter').get(id=w.id)
         )
 
     @route.patch('/{wettkampftag_id}', response=WettkampftagSchema)
@@ -345,7 +366,7 @@ class WettkampftagController:
             w.ausrichter = get_object_or_404(Verein, id=data.ausrichter_id) if data.ausrichter_id else None
         w.save()
         return _wettkampftag_out(
-            Wettkampftag.objects.select_related('ausrichter').get(id=w.id)
+            Wettkampftag.objects.select_related('veranstaltung', 'ausrichter').get(id=w.id)
         )
 
     @route.delete('/{wettkampftag_id}', response={204: None})

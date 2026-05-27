@@ -16,7 +16,6 @@
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import LigaTabelle from '$lib/components/LigaTabelle.svelte';
 
-	const veranstaltungId = $derived(Number($page.params.id));
 	const wettkampftagId = $derived(Number($page.params.tag_id));
 
 	// ── data ─────────────────────────────────────────────────────────────────
@@ -50,7 +49,6 @@
 	let downloadProgress = $state(0);
 	let downloadError = $state('');
 
-	// Schusszettel braucht länger wegen QR-Codes; andere Dokumente sind schneller
 	const DOK_DURATION: Record<Dokument, number> = {
 		schusszettel: 5000,
 		lizenzen: 4000,
@@ -65,7 +63,6 @@
 		downloadProgress = 0;
 		downloadError = '';
 
-		// Animate 0 → 85% over the estimated duration (ease-out)
 		const duration = DOK_DURATION[dok];
 		const start = Date.now();
 		const timer = setInterval(() => {
@@ -131,20 +128,19 @@
 		loading = true;
 		error = '';
 		try {
-			const [va, tage] = await Promise.all([
-				wettkampfApi.getVeranstaltung(auth.accessToken!, veranstaltungId),
-				wettkampfApi.listWettkampftage(auth.accessToken!, veranstaltungId)
-			]);
-			veranstaltung = va;
-			const wt = tage.find((t) => t.id === wettkampftagId) ?? null;
-			wettkampftag = wt;
-
-			const [tab, beg] = await Promise.all([
-				wettkampfApi.getTabelle(auth.accessToken!, veranstaltungId, wt?.tag),
+			const [wt, beg] = await Promise.all([
+				wettkampfApi.getWettkampftag(auth.accessToken!, wettkampftagId),
 				wettkampfApi.getSpielplan(auth.accessToken!, wettkampftagId)
 			]);
-			tabelle = tab;
+			wettkampftag = wt;
 			begegnungen = beg;
+
+			const [va, tab] = await Promise.all([
+				wettkampfApi.getVeranstaltung(auth.accessToken!, wt.veranstaltung_id),
+				wettkampfApi.getTabelle(auth.accessToken!, wt.veranstaltung_id, wt.tag)
+			]);
+			veranstaltung = va;
+			tabelle = tab;
 		} catch {
 			error = $_('durchfuehrung.error_load');
 		} finally {
@@ -183,13 +179,14 @@
 	}
 
 	async function saveStartaufstellung() {
+		if (!veranstaltung) return;
 		savingStartaufstellung = true;
 		startaufstellungSaved = false;
 		error = '';
 		try {
 			tabelle = await wettkampfApi.setStartaufstellung(
 				auth.accessToken!,
-				veranstaltungId,
+				veranstaltung.id,
 				tabelle.map((e) => e.mannschaft_id)
 			);
 			startaufstellungSaved = true;
@@ -217,16 +214,16 @@
 	}
 
 	async function deleteSpielplan() {
+		if (!veranstaltung) return;
 		deletingSpielplan = true;
 		spielplanError = '';
 		try {
 			await wettkampfApi.deleteSpielplan(auth.accessToken!, wettkampftagId);
 			begegnungen = [];
 			confirmDeleteSpielplan = false;
-			// Reload tabelle (positions may change)
 			tabelle = await wettkampfApi.getTabelle(
 				auth.accessToken!,
-				veranstaltungId,
+				veranstaltung.id,
 				wettkampftag?.tag
 			);
 		} catch {
@@ -241,13 +238,8 @@
 <Container class="py-4" style="max-width:900px">
 	<Breadcrumb
 		items={[
-			{ label: $_('verwaltung.title'), href: '/verwaltung' },
-			{ label: $_('veranstaltungen.title'), href: '/verwaltung/veranstaltungen' },
-			{
-				label: veranstaltung?.name ?? '…',
-				href: `/verwaltung/veranstaltungen/${veranstaltungId}`
-			},
-			{ label: wettkampftag ? `Tag ${wettkampftag.tag}` : '…' }
+			{ label: $_('durchfuehrung.nav'), href: '/durchfuehrung' },
+			{ label: wettkampftag ? `${wettkampftag.veranstaltung_name} — Tag ${wettkampftag.tag}` : '…' }
 		]}
 	/>
 
@@ -261,6 +253,9 @@
 				{/if}
 			{/if}
 		</h1>
+		{#if wettkampftag}
+			<span class="text-muted small">{wettkampftag.veranstaltung_name}</span>
+		{/if}
 	</div>
 
 	{#if error}
@@ -272,10 +267,8 @@
 	{:else}
 		<!-- ── Tabelle / Startaufstellung ───────────────────────────────────── -->
 		{#if spielplanExists}
-			<!-- Live-Tabelle: alle bisher gespielten Ergebnisse -->
-			<LigaTabelle {veranstaltungId} token={auth.accessToken!} />
+			<LigaTabelle veranstaltungId={veranstaltung?.id ?? 0} token={auth.accessToken!} />
 		{:else}
-			<!-- Startaufstellung: per Drag & Drop sortieren -->
 			<Card class="mb-4 shadow-sm border-0">
 				<CardHeader class="bg-transparent d-flex justify-content-between align-items-center">
 					<span class="fw-semibold">{$_('durchfuehrung.startaufstellung')}</span>
@@ -400,39 +393,31 @@
 												<td style="width:36px" class="text-muted ps-3">
 													<small>#{beg.begegnung}</small>
 												</td>
-												<!-- Home team -->
 												<td class="text-end fw-semibold">
 													{beg.match_home.mannschaft_name ?? '—'}
 												</td>
-												<!-- Score -->
 												<td class="text-center" style="width:120px">
 													{#if beg.match_home.satzpunkte !== null && beg.match_away.satzpunkte !== null}
-														<span
-															class="badge {beg.match_home.matchpunkte === 2 ? 'bg-success' : beg.match_home.matchpunkte === 0 ? 'bg-danger' : 'bg-secondary'} me-1"
-														>
+														<span class="badge {beg.match_home.matchpunkte === 2 ? 'bg-success' : beg.match_home.matchpunkte === 0 ? 'bg-danger' : 'bg-secondary'} me-1">
 															{beg.match_home.satzpunkte}
 														</span>
 														<span class="text-muted">:</span>
-														<span
-															class="badge {beg.match_away.matchpunkte === 2 ? 'bg-success' : beg.match_away.matchpunkte === 0 ? 'bg-danger' : 'bg-secondary'} ms-1"
-														>
+														<span class="badge {beg.match_away.matchpunkte === 2 ? 'bg-success' : beg.match_away.matchpunkte === 0 ? 'bg-danger' : 'bg-secondary'} ms-1">
 															{beg.match_away.satzpunkte}
 														</span>
 													{:else}
 														<span class="text-muted">— : —</span>
 													{/if}
 												</td>
-												<!-- Away team -->
 												<td class="fw-semibold">
 													{beg.match_away.mannschaft_name ?? '—'}
 												</td>
-												<!-- Link to Schusszettel -->
 												{#if canEnterResults}
 													<td class="text-end pe-3">
 														<Button
 															color="outline-primary"
 															size="sm"
-															href="/verwaltung/veranstaltungen/{veranstaltungId}/durchfuehrung/{wettkampftagId}/schusszettel/{beg.match_home.id}"
+															href="/durchfuehrung/{wettkampftagId}/schusszettel/{beg.match_home.id}"
 														>
 															<Icon name="pencil-square" class="me-1" />{$_('durchfuehrung.schusszettel')}
 														</Button>

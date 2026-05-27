@@ -5,7 +5,8 @@
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
 	import { einstellungenApi, type AppSettingItem, type BulkUpdateItem } from '$lib/api/einstellungen';
 	import {
-		Container, Card, CardBody, CardHeader, Button, Spinner, Alert, Icon
+		Container, Card, CardBody, CardHeader, CardFooter,
+		Button, Spinner, Alert, Icon
 	} from '@sveltestrap/sveltestrap';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 
@@ -22,6 +23,7 @@
 		placeholder?: string;
 	}
 	interface SectionDef {
+		id: string;
 		titleKey: string;
 		hintKey: string;
 		icon: string;
@@ -30,6 +32,7 @@
 
 	const SECTIONS: SectionDef[] = [
 		{
+			id: 'sportjahr',
 			titleKey: 'einstellungen.sportjahr_section',
 			hintKey: 'einstellungen.sportjahr_hint',
 			icon: 'calendar3',
@@ -44,12 +47,13 @@
 			],
 		},
 		{
+			id: 'smtp',
 			titleKey: 'einstellungen.smtp_section',
 			hintKey: 'einstellungen.smtp_hint',
 			icon: 'envelope',
 			fields: [
 				{ key: 'smtp_host', labelKey: 'einstellungen.smtp_host', type: 'text', is_secret: false, placeholder: 'smtp.beispiel.de' },
-				{ key: 'smtp_port', labelKey: 'einstellungen.smtp_port', type: 'number', is_secret: false, placeholder: '587' },
+				{ key: 'smtp_port', labelKey: 'einstellungen.smtp_port', type: 'text', is_secret: false, placeholder: '587' },
 				{ key: 'smtp_user', labelKey: 'einstellungen.smtp_user', type: 'text', is_secret: false },
 				{ key: 'smtp_password', labelKey: 'einstellungen.smtp_password', type: 'password', is_secret: true },
 				{ key: 'smtp_from', labelKey: 'einstellungen.smtp_from', type: 'email', is_secret: false, placeholder: 'noreply@beispiel.de' },
@@ -58,25 +62,24 @@
 	];
 
 	// ── State ─────────────────────────────────────────────────────────────────
-	/** Aktuell eingelesene DB-Werte (key → AppSettingItem) */
 	let dbValues = $state<Map<string, AppSettingItem>>(new Map());
-	/** Formularwerte (key → string) */
 	let formValues = $state<Record<string, string>>({});
-
 	let loading = $state(true);
-	let saving = $state(false);
-	let success = $state(false);
-	let error = $state('');
+	let loadError = $state('');
+
+	// Pro-Sektion: Speicherstatus
+	let sectionSaving = $state<Record<string, boolean>>({});
+	let sectionSuccess = $state<Record<string, boolean>>({});
+	let sectionError = $state<Record<string, string>>({});
 
 	// ── Laden ─────────────────────────────────────────────────────────────────
 	async function load() {
 		loading = true;
-		error = '';
+		loadError = '';
 		try {
 			const items = await einstellungenApi.listAll(auth.accessToken!);
 			const map = new Map(items.map((i) => [i.key, i]));
 			dbValues = map;
-			// Formularwerte mit DB-Werten vorbelegen (Secrets bleiben leer)
 			const initial: Record<string, string> = {};
 			for (const section of SECTIONS) {
 				for (const field of section.fields) {
@@ -86,7 +89,7 @@
 			}
 			formValues = initial;
 		} catch {
-			error = $_('einstellungen.error_load');
+			loadError = $_('einstellungen.error_load');
 		} finally {
 			loading = false;
 		}
@@ -96,37 +99,49 @@
 		if (auth.initialized && auth.user?.is_staff) load();
 	});
 
-	// ── Speichern ─────────────────────────────────────────────────────────────
-	async function save(e: Event) {
+	// ── NaN-sichere Konvertierung für number-Inputs ───────────────────────────
+	function toSafeString(val: unknown): string {
+		if (val == null) return '';
+		if (typeof val === 'number') return isNaN(val) ? '' : String(val);
+		return String(val);
+	}
+
+	// ── Sektion speichern ─────────────────────────────────────────────────────
+	async function saveSection(e: Event, section: SectionDef) {
 		e.preventDefault();
-		saving = true;
-		success = false;
-		error = '';
+		sectionSaving[section.id] = true;
+		sectionSuccess[section.id] = false;
+		sectionError[section.id] = '';
 		try {
-			const payload: BulkUpdateItem[] = SECTIONS.flatMap((s) =>
-				s.fields.map((f) => ({
-					key: f.key,
-					value: formValues[f.key] ?? '',
-					is_secret: f.is_secret,
-				}))
-			);
+			const payload: BulkUpdateItem[] = section.fields.map((f) => ({
+				key: f.key,
+				value: toSafeString(formValues[f.key]),
+				is_secret: f.is_secret,
+			}));
 			const updated = await einstellungenApi.updateAll(auth.accessToken!, payload);
-			// DB-Werte aktualisieren
-			dbValues = new Map(updated.map((i) => [i.key, i]));
-			// Secret-Felder nach dem Speichern leeren (Wert nie anzeigen)
-			for (const section of SECTIONS) {
-				for (const field of section.fields) {
-					if (field.is_secret) formValues[field.key] = '';
-				}
+			// Nur betroffene Keys im Cache aktualisieren
+			const updatedMap = new Map(updated.map((i) => [i.key, i]));
+			dbValues = new Map([...dbValues, ...updatedMap]);
+			// Secret-Felder leeren
+			for (const field of section.fields) {
+				if (field.is_secret) formValues[field.key] = '';
 			}
-			// Globalen Store synchronisieren
 			await einstellungen.load(auth.accessToken!);
-			success = true;
+			sectionSuccess[section.id] = true;
+			setTimeout(() => { sectionSuccess[section.id] = false; }, 4000);
 		} catch {
-			error = $_('einstellungen.error_save');
+			sectionError[section.id] = $_('einstellungen.error_save');
 		} finally {
-			saving = false;
+			sectionSaving[section.id] = false;
 		}
+	}
+
+	// ── Sportjahr-Anzeige ─────────────────────────────────────────────────────
+	function getSaisonLabel(key: string): string | null {
+		if (key !== 'aktuelles_sportjahr') return null;
+		const year = Number(formValues[key]);
+		if (!year || isNaN(year) || year < 1900 || year > 2100) return null;
+		return `${year}/${year + 1}`;
 	}
 </script>
 
@@ -137,18 +152,15 @@
 	]} />
 	<h1 class="h4 mb-4">{$_('einstellungen.title')}</h1>
 
-	{#if error}
-		<Alert color="danger" dismissible>{error}</Alert>
-	{/if}
-	{#if success}
-		<Alert color="success" dismissible>{$_('einstellungen.saved')}</Alert>
+	{#if loadError}
+		<Alert color="danger">{loadError}</Alert>
 	{/if}
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else}
-		<form onsubmit={save}>
-			{#each SECTIONS as section}
+		{#each SECTIONS as section (section.id)}
+			<form onsubmit={(e) => saveSection(e, section)}>
 				<Card class="shadow-sm border-0 mb-4">
 					<CardHeader class="bg-transparent fw-semibold">
 						<Icon name={section.icon} class="me-2" />{$_(section.titleKey)}
@@ -158,6 +170,7 @@
 						<div class="row g-3">
 							{#each section.fields as field}
 								{@const item = dbValues.get(field.key)}
+								{@const saisonLabel = getSaisonLabel(field.key)}
 								<div class="col-12">
 									<label class="form-label fw-semibold small" for={field.key}>
 										{$_(field.labelKey)}
@@ -176,23 +189,39 @@
 											? (item?.is_set ? $_('einstellungen.secret_set') : $_('einstellungen.secret_not_set'))
 											: (field.placeholder ?? '')}
 									/>
+									{#if saisonLabel}
+										<div class="form-text fw-semibold text-primary">
+											<Icon name="calendar3" class="me-1" />Saison: {saisonLabel}
+										</div>
+									{/if}
 								</div>
 							{/each}
 						</div>
 					</CardBody>
+					<CardFooter class="bg-transparent d-flex justify-content-between align-items-center py-3">
+						<div>
+							{#if sectionSuccess[section.id]}
+								<span class="text-success small fw-semibold">
+									<Icon name="check-circle-fill" class="me-1" />{$_('einstellungen.saved')}
+								</span>
+							{/if}
+							{#if sectionError[section.id]}
+								<span class="text-danger small fw-semibold">
+									<Icon name="exclamation-circle-fill" class="me-1" />{sectionError[section.id]}
+								</span>
+							{/if}
+						</div>
+						<Button type="submit" color="success" size="sm" disabled={sectionSaving[section.id]}>
+							{#if sectionSaving[section.id]}
+								<Spinner size="sm" class="me-1" />
+							{:else}
+								<Icon name="floppy" class="me-1" />
+							{/if}
+							{$_(sectionSaving[section.id] ? 'einstellungen.saving' : 'einstellungen.save')}
+						</Button>
+					</CardFooter>
 				</Card>
-			{/each}
-
-			<div class="d-flex justify-content-end">
-				<Button type="submit" color="success" disabled={saving}>
-					{#if saving}
-						<Spinner size="sm" class="me-1" />
-					{:else}
-						<Icon name="floppy" class="me-1" />
-					{/if}
-					{$_(saving ? 'einstellungen.saving' : 'einstellungen.save')}
-				</Button>
-			</div>
-		</form>
+			</form>
+		{/each}
 	{/if}
 </Container>

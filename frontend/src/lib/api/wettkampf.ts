@@ -72,6 +72,8 @@ export interface UpdateVeranstaltungData {
 export interface Wettkampftag {
 	id: number;
 	veranstaltung_id: number;
+	veranstaltung_name: string;
+	veranstaltung_phase: number;
 	tag: number;
 	datum: string;
 	strasse: string;
@@ -252,6 +254,10 @@ export const wettkampfApi = {
 	// Wettkampftage
 	listWettkampftage: (token: string, veranstaltungId: number) =>
 		client.get<Wettkampftag[]>(`/wettkampftage?veranstaltung_id=${veranstaltungId}`, token),
+	listAlleWettkampftage: (token: string) =>
+		client.get<Wettkampftag[]>('/wettkampftage', token),
+	getWettkampftag: (token: string, id: number) =>
+		client.get<Wettkampftag>(`/wettkampftage/${id}`, token),
 	// veranstaltung_id wird im Body mitgeschickt (nicht in der URL), um den Routing-Konflikt
 	// mit PATCH /wettkampftage/{id} zu vermeiden (gleiche URL-Pattern → Django gibt 405)
 	createWettkampftag: (token: string, data: CreateWettkampftagData) =>

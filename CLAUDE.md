@@ -158,12 +158,15 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 
 ### Frontend-Seiten
 - `/profile` — E-Mail + Passwort ändern, Gruppen anzeigen
-- `/verwaltung` — Übersichtsseite mit Kacheln für alle Verwaltungsbereiche
+- `/verwaltung` — Übersichtsseite mit Kacheln für alle Verwaltungsbereiche (Stammdaten)
   - `/verwaltung/benutzer` — Benutzerverwaltung (Tabelle + Edit-Modal), Gruppenübersicht
   - `/verwaltung/vereine` — Vereinsübersicht und Formular (`/verwaltung/vereine/[id]`, `/verwaltung/vereine/neu`)
   - `/verwaltung/mitglieder` — Vereinsmitglieder-Übersicht und Formular (`/verwaltung/mitglieder/[id]`, `/verwaltung/mitglieder/neu`)
   - `/verwaltung/ligen` — Liga-Übersicht und Formular (`/verwaltung/ligen/[id]`, `/verwaltung/ligen/neu`)
-  - `/verwaltung/veranstaltungen` — Veranstaltungs-Übersicht mit Sportjahr-Filter; Detailseite mit Wettkampftage-Inline-Verwaltung
+  - `/verwaltung/veranstaltungen` — Veranstaltungs-Übersicht mit Sportjahr-Filter; Detailseite mit Wettkampftage-Verwaltung und Mannschafts-Zuordnung
+- `/durchfuehrung` — Übersicht aller Wettkampftage (Wettkampfbetrieb, sichtbar für Ligaleiter + Ausrichter)
+  - `/durchfuehrung/[tag_id]` — Wettkampftag-Durchführung: Startaufstellung per Drag & Drop, Spielplan generieren, PDFs drucken
+  - `/durchfuehrung/[tag_id]/schusszettel/[match_id]` — Pfeilwerte für eine Begegnung eingeben
 
 ### Frontend-Store
 - `auth.hasPermission('app.codename')` — prüft ein einzelnes Recht

@@ -1,0 +1,213 @@
+<script lang="ts">
+	import { _ } from 'svelte-i18n';
+	import { onMount } from 'svelte';
+	import {
+		publicApi,
+		type PublicVeranstaltung,
+		type PublicWettkampftag,
+		type TabellenEintrag
+	} from '$lib/api/public';
+	import { Spinner, Alert, Icon } from '@sveltestrap/sveltestrap';
+
+	const PHASE_LABELS: Record<number, string> = { 1: 'Geplant', 2: 'Laufend', 3: 'Abgeschlossen' };
+	const LS_SPORTJAHR = 'tabelle_sportjahr';
+
+	interface Props {
+		ligaId: number;
+	}
+	let { ligaId }: Props = $props();
+
+	let veranstaltungen = $state<PublicVeranstaltung[]>([]);
+	let wettkampftage = $state<PublicWettkampftag[]>([]);
+	let tabelle = $state<TabellenEintrag[]>([]);
+	let selectedVaId = $state<number | null>(null);
+	let beforeTag = $state<number | undefined>(undefined);
+	let loadingVa = $state(true);
+	let loadingTabelle = $state(false);
+	let error = $state('');
+
+	const selectedVa = $derived(veranstaltungen.find((v) => v.id === selectedVaId) ?? null);
+	const sportjahre = $derived(
+		[...new Set(veranstaltungen.map((v) => v.sportjahr))].sort((a, b) => b - a)
+	);
+
+	onMount(async () => {
+		loadingVa = true;
+		try {
+			const va = await publicApi.listVeranstaltungen(ligaId);
+			veranstaltungen = va;
+			if (!va.length) return;
+
+			const storedSj = localStorage.getItem(LS_SPORTJAHR);
+			const storedVa = storedSj ? va.find((v) => v.sportjahr === Number(storedSj)) : undefined;
+			const laufend = va.find((v) => v.phase === 2);
+			selectedVaId = (storedVa ?? laufend ?? va[0]).id;
+		} catch {
+			error = $_('tabelle.error_load');
+		} finally {
+			loadingVa = false;
+		}
+	});
+
+	$effect(() => {
+		const vaId = selectedVaId;
+		if (!vaId) {
+			wettkampftage = [];
+			tabelle = [];
+			return;
+		}
+		loadAll(vaId);
+	});
+
+	async function loadAll(vaId: number) {
+		beforeTag = undefined;
+		loadingTabelle = true;
+		error = '';
+		try {
+			const [wt, tab] = await Promise.all([
+				publicApi.listWettkampftage(vaId),
+				publicApi.getTabelle(vaId)
+			]);
+			wettkampftage = wt;
+			tabelle = tab;
+		} catch {
+			error = $_('tabelle.error_load');
+		} finally {
+			loadingTabelle = false;
+		}
+	}
+
+	function onSportjahrChange(e: Event) {
+		const sj = Number((e.target as HTMLSelectElement).value);
+		localStorage.setItem(LS_SPORTJAHR, String(sj));
+		const va = veranstaltungen.find((v) => v.sportjahr === sj);
+		if (va) selectedVaId = va.id;
+	}
+
+	async function onBeforeTagChange(e: Event) {
+		const val = (e.target as HTMLSelectElement).value;
+		beforeTag = val === '' ? undefined : Number(val);
+		if (!selectedVaId) return;
+		loadingTabelle = true;
+		error = '';
+		try {
+			tabelle = await publicApi.getTabelle(selectedVaId, beforeTag);
+		} catch {
+			error = $_('tabelle.error_load');
+		} finally {
+			loadingTabelle = false;
+		}
+	}
+</script>
+
+{#if error}
+	<Alert color="danger">{error}</Alert>
+{/if}
+
+{#if loadingVa}
+	<div class="text-center py-5"><Spinner /></div>
+{:else if veranstaltungen.length === 0}
+	<p class="text-muted text-center py-5">
+		<Icon name="calendar-x" class="d-block mx-auto mb-2 fs-3" />
+		{$_('tabelle.no_veranstaltung')}
+	</p>
+{:else}
+	<!-- Filter-Zeile -->
+	<div class="d-flex flex-wrap gap-3 align-items-end mb-4">
+		{#if sportjahre.length > 1}
+			<div>
+				<label class="form-label fw-semibold mb-1" for="sj-select">
+					{$_('tabelle.sportjahr_label')}
+				</label>
+				<select
+					id="sj-select"
+					class="form-select form-select-sm"
+					style="width:auto"
+					value={selectedVa?.sportjahr ?? ''}
+					onchange={onSportjahrChange}
+				>
+					{#each sportjahre as sj (sj)}
+						<option value={sj}>{sj}/{sj + 1}</option>
+					{/each}
+				</select>
+			</div>
+		{:else if selectedVa}
+			<span class="fw-semibold">{selectedVa.sportjahr}/{selectedVa.sportjahr + 1}</span>
+		{/if}
+
+		{#if selectedVa}
+			<span
+				class="badge"
+				class:bg-success={selectedVa.phase === 2}
+				class:bg-secondary={selectedVa.phase !== 2}
+			>
+				{PHASE_LABELS[selectedVa.phase] ?? ''}
+			</span>
+		{/if}
+
+		{#if wettkampftage.length > 0}
+			<div class="ms-auto">
+				<label class="form-label fw-semibold mb-1" for="tag-select">
+					{$_('tabelle.stand_label')}
+				</label>
+				<select
+					id="tag-select"
+					class="form-select form-select-sm"
+					style="width:auto"
+					value={beforeTag ?? ''}
+					onchange={onBeforeTagChange}
+				>
+					<option value="">{$_('tabelle.gesamtwertung')}</option>
+					{#each wettkampftage as wt (wt.id)}
+						<option value={wt.tag + 1}>
+							{$_('tabelle.stand_nach_tag', { values: { n: wt.tag } })}
+						</option>
+					{/each}
+				</select>
+			</div>
+		{/if}
+	</div>
+
+	<!-- Tabelle -->
+	{#if loadingTabelle}
+		<div class="text-center py-5"><Spinner /></div>
+	{:else if tabelle.length === 0}
+		<p class="text-muted text-center py-4">{$_('datatable.empty')}</p>
+	{:else}
+		<div class="card shadow-sm border-0">
+			<div class="card-body p-0">
+				<div class="table-responsive">
+					<table class="table table-striped table-hover align-middle mb-0">
+						<thead class="table-light">
+							<tr>
+								<th style="width:50px">{$_('durchfuehrung.tabelle_pos')}</th>
+								<th>{$_('durchfuehrung.tabelle_mannschaft')}</th>
+								<th class="text-end">{$_('durchfuehrung.tabelle_mp')}</th>
+								<th class="text-end">{$_('durchfuehrung.tabelle_sp')}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each tabelle as eintrag, i (eintrag.mannschaft_id)}
+								<tr>
+									<td class="fw-bold ps-3">{i + 1}</td>
+									<td>
+										<span>{eintrag.mannschaft_name}</span>
+										<span class="text-muted small ms-1">({eintrag.verein_name})</span>
+									</td>
+									<td class="text-end fw-semibold">{eintrag.matchpunkte}</td>
+									<td
+										class="text-end"
+										class:text-success={eintrag.satzpunkte_netto >= 0}
+										class:text-danger={eintrag.satzpunkte_netto < 0}
+									>
+										{eintrag.satzpunkte_netto >= 0 ? '+' : ''}{eintrag.satzpunkte_netto}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+	{/if}
+{/if}

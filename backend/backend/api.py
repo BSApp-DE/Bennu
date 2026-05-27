@@ -12,6 +12,7 @@ from wettkampf.api import (
     TabelleController, SpielplanController, SchusszettelController,
     DruckdatenController,
 )
+from wettkampf.public_api import PublicController
 
 api = NinjaExtraAPI(
     title='BSApp-Liga API',
@@ -38,8 +39,15 @@ api.register_controllers(SpielplanController)
 api.register_controllers(SchusszettelController)
 api.register_controllers(DruckdatenController)
 api.register_controllers(EinstellungenController)
+api.register_controllers(PublicController)
 
 
 @api.get('/config', auth=None, tags=['Config'])
 def get_config(request):
-    return {'allow_registration': getattr(settings, 'ALLOW_REGISTRATION', False)}
+    import datetime
+    from einstellungen.models import AppSetting
+    year_default = str(datetime.date.today().year)
+    return {
+        'allow_registration': getattr(settings, 'ALLOW_REGISTRATION', False),
+        'aktuelles_sportjahr': int(AppSetting.get('aktuelles_sportjahr', year_default)),
+    }

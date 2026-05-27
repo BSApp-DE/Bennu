@@ -106,6 +106,8 @@ class UpdateVeranstaltungSchema(Schema):
 class WettkampftagSchema(Schema):
     id: int
     veranstaltung_id: int
+    veranstaltung_name: str
+    veranstaltung_phase: int
     tag: int
     datum: date
     strasse: str

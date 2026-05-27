@@ -87,11 +87,46 @@ Neue Permissions bei neuen Features → **immer in `seed_roles.py` ergänzen**.
 
 ---
 
+## Öffentliche Seiten (kein Login erforderlich)
+
+Öffentliche Seiten sind für Besucher ohne Konto — Fans, Schützen, Vereinsmitglieder ohne App-Account.
+Sie nutzen ausschließlich die Public-API (`/api/public/...`, `auth=None`).
+
+### Navigation (öffentlich)
+- **Navbar**: nur „Ligaübersicht" als öffentlicher Link (links). Rechts: Auth-Links + Sprachwechsler.
+- **Brand-Text** wechselt dynamisch: Wenn eine Liga ausgewählt ist, zeigt der Navbar-Brand-Bereich den Liga-Namen statt „BSApp-Liga". Quelle: `selectedLiga`-Store (`src/lib/stores/selectedLiga.svelte.ts`).
+- **localStorage key `tabelle_liga_id`**: speichert die zuletzt ausgewählte Liga-ID. Wird von `/`, `/ligen`, `/ligen/[id]` und `/tabelle` gelesen/geschrieben.
+- **`/` (Startseite)**: Wenn eine Liga gespeichert ist → Redirect auf `/ligen/[id]` (Liga-spezifische Startseite). Sonst: allgemeine Willkommensseite.
+- **`/tabelle`**: Redirect auf `/ligen/[id]?tab=tabelle` (oder `/ligen` wenn keine Liga gespeichert). Alte Bookmarks bleiben funktionsfähig.
+
+### Liga-Hub `/ligen/[liga_id]`
+Zentraler Anlaufpunkt für alle liga-spezifischen Informationen. Aufgebaut als **Tab-Interface**:
+
+| Tab | Key (`?tab=`) | Inhalt |
+|---|---|---|
+| Überblick | `uebersicht` (default) | Beschreibung der Liga + Wettkampftage des aktuellen Sportjahrs |
+| Tabelle | `tabelle` | Ligatabelle mit Saison- und Tagstand-Auswahl |
+| Ergebnisse | `ergebnisse` | Match-Ergebnisse nach Tag (⏳ in Entwicklung) |
+| Statistiken | `statistiken` | Tabellenverlauf, Pfeildurchschnitte (⏳ in Entwicklung) |
+
+- Tab-URL: `?tab=tabelle` → Deep-Linking möglich, Browser-History nicht verschmutzt (`replaceState`)
+- Mobile: Tabs sind **horizontal scrollbar** (kein Umbruch), aktiver Tab scrollt automatisch ins Sichtfeld
+
+### Ligaübersicht `/ligen`
+Baumansicht aller Ligen (Hierarchie via `uebergeordnete_liga_id`). Aufgebaut client-seitig aus flacher API-Liste.
+Zeigt „Liga vergessen"-Button wenn eine Liga im localStorage gespeichert ist.
+
+---
+
 ## Offene Feature-Migrationen
 
 | Feature | Status | Quelle |
 |---|---|---|
-| Pfeil-Tracking | ⏳ offen | docs.bsapp.de → OLD/ |
+| Ergebnisse-Tab (Match-Details pro Tag, Schützen-Pfeilwerte) | ⏳ offen | Tab-Rahmen vorhanden, Inhalt fehlt |
+| Statistiken-Tab (Tabellenverlauf-Chart, Pfeildurchschnitte) | ⏳ offen | Tab-Rahmen vorhanden, Inhalt fehlt |
+| Match-Detail-Seite `/ligen/[id]/match/[match_id]` | ⏳ offen | Schützen-Zeilen mit Pfeilwerten je Satz |
+| Schützen-Profil-Seite (persönliche Statistiken) | ⏳ offen | Von Match-Detail verlinkbar |
+| Pfeil-Tracking (Trefferaufnahme) | ⏳ offen | docs.bsapp.de → OLD/ |
 | SMTP-Versand | ⏳ offen | Einstellungen-Infrastruktur vorhanden |
 
 ---

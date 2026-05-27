@@ -9,6 +9,7 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { appConfig } from '$lib/stores/config.svelte';
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
+	import { selectedLiga } from '$lib/stores/selectedLiga.svelte';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import {
@@ -40,11 +41,20 @@
 		)
 	);
 
+	const showDurchfuehrungLink = $derived(
+		!!(
+			auth.user?.is_staff ||
+			auth.hasPermission('wettkampf.view_wettkampftag') ||
+			auth.hasPermission('wettkampf.change_wettkampftag') ||
+			auth.hasPermission('wettkampf.add_passe')
+		)
+	);
+
 	onMount(async () => {
 		await auth.init();
 		appConfig.load();
-		// Einstellungen laden sobald Auth bekannt ist (Token ggf. vorhanden)
 		if (auth.accessToken) einstellungen.load(auth.accessToken);
+		selectedLiga.init();
 	});
 
 	function logout() {
@@ -65,15 +75,30 @@
 <Navbar color="white" light expand="md" class="border-bottom px-3 px-md-4">
 	<NavbarBrand href="/" class="d-flex align-items-center gap-2">
 		<img src={logo} alt="BSApp-Liga Logo" height="38" />
-		<span class="fw-semibold">BSApp-Liga</span>
+		<span class="fw-semibold">{selectedLiga.name ?? 'BSApp-Liga'}</span>
 	</NavbarBrand>
 	<NavbarToggler onclick={() => (isNavOpen = !isNavOpen)} />
 	<div class="collapse navbar-collapse" class:show={isNavOpen}>
-		<Nav class="ms-md-auto align-items-md-center gap-md-2 py-2 py-md-0" navbar>
+		<!-- Öffentliche Links — linke Seite -->
+		<Nav class="me-auto align-items-md-center gap-md-1 py-2 py-md-0" navbar>
+			<NavItem>
+				<NavLink href="/ligen" onclick={closeNav}>
+					<Icon name="diagram-3" class="me-1" />{$_('nav.ligen')}
+				</NavLink>
+			</NavItem>
+		</Nav>
+
+		<!-- Eingeloggte Links + Sprachwechsler — rechte Seite -->
+		<Nav class="align-items-md-center gap-md-2 py-2 py-md-0" navbar>
 			{#if auth.isAuthenticated}
 				{#if showVerwaltungLink}
 					<NavItem>
 						<NavLink href="/verwaltung" onclick={closeNav}>{$_('nav.verwaltung')}</NavLink>
+					</NavItem>
+				{/if}
+				{#if showDurchfuehrungLink}
+					<NavItem>
+						<NavLink href="/durchfuehrung" onclick={closeNav}>{$_('nav.durchfuehrung')}</NavLink>
 					</NavItem>
 				{/if}
 				<NavItem>

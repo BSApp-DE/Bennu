@@ -50,6 +50,9 @@ export interface UpdateRoleData {
 export const adminApi = {
 	listUsers: (token: string) => apiClient.get<AdminUser[]>('/users', token),
 
+	listUsersByGroup: (token: string, group: string) =>
+		apiClient.get<AdminUser[]>(`/users?group=${encodeURIComponent(group)}`, token),
+
 	createUser: (token: string, data: CreateUserData) =>
 		apiClient.post<AdminUser>('/users', data, token),
 

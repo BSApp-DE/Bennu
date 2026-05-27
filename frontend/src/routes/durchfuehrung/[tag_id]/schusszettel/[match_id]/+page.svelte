@@ -23,7 +23,6 @@
 	} from '@sveltestrap/sveltestrap';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 
-	const veranstaltungId = $derived(Number($page.params.id));
 	const wettkampftagId = $derived(Number($page.params.tag_id));
 	const matchId = $derived(Number($page.params.match_id));
 
@@ -134,7 +133,6 @@
 	onMount(() => {
 		function handleKey(e: KeyboardEvent) {
 			if (phase !== 'eingabe') return;
-			// Don't intercept strafpunkte inputs
 			if (e.target instanceof HTMLInputElement) return;
 
 			if (e.key >= '0' && e.key <= '9') {
@@ -290,7 +288,6 @@
 		if (c.schuetzeIdx > 0) { cursor = { ...c, schuetzeIdx: c.schuetzeIdx - 1, pfeilIdx: 1 }; return; }
 		if (c.satzIdx > 0) { cursor = { ...c, satzIdx: c.satzIdx - 1, schuetzeIdx: 2, pfeilIdx: 1 }; return; }
 		if (c.side === 'gast') { cursor = { side: 'heim', schuetzeIdx: 2, satzIdx: 4, pfeilIdx: 1 }; }
-		// already at the very first cell — stay put
 	}
 
 	function clickCell(
@@ -387,13 +384,8 @@
 <Container class="py-4" style="max-width:960px">
 	<Breadcrumb
 		items={[
-			{ label: $_('verwaltung.title'), href: '/verwaltung' },
-			{ label: $_('veranstaltungen.title'), href: '/verwaltung/veranstaltungen' },
-			{ label: '…', href: `/verwaltung/veranstaltungen/${veranstaltungId}` },
-			{
-				label: $_('durchfuehrung.title'),
-				href: `/verwaltung/veranstaltungen/${veranstaltungId}/durchfuehrung/${wettkampftagId}`
-			},
+			{ label: $_('durchfuehrung.nav'), href: '/durchfuehrung' },
+			{ label: $_('durchfuehrung.title'), href: `/durchfuehrung/${wettkampftagId}` },
 			{ label: $_('schusszettel.title') }
 		]}
 	/>
@@ -486,14 +478,13 @@
 			<Button color="success" onclick={startEingabe} disabled={!canWeiter}>
 				<Icon name="arrow-right" class="me-1" />{$_('schusszettel.auswahl_weiter')}
 			</Button>
-			<Button color="outline-secondary" href="/verwaltung/veranstaltungen/{veranstaltungId}/durchfuehrung/{wettkampftagId}">
+			<Button color="outline-secondary" href="/durchfuehrung/{wettkampftagId}">
 				<Icon name="arrow-left" class="me-1" />{$_('schusszettel.back')}
 			</Button>
 		</div>
 	{:else}
 		<!-- ── Phase 2: Eingabe ───────────────────────────────────────────────── -->
 
-		<!-- Eingabe-Status -->
 		<div class="mb-3 p-3 rounded border {allDone ? 'border-success bg-success-subtle' : cursor.side === 'heim' ? 'border-primary bg-primary-subtle' : 'border-secondary bg-secondary-subtle'}">
 			{#if allDone}
 				<div class="d-flex align-items-center gap-2">
@@ -733,7 +724,7 @@
 			<Button color="outline-secondary" onclick={() => (phase = 'auswahl')}>
 				<Icon name="people" class="me-1" />{$_('schusszettel.zurueck_auswahl')}
 			</Button>
-			<Button color="outline-secondary" href="/verwaltung/veranstaltungen/{veranstaltungId}/durchfuehrung/{wettkampftagId}">
+			<Button color="outline-secondary" href="/durchfuehrung/{wettkampftagId}">
 				<Icon name="arrow-left" class="me-1" />{$_('schusszettel.back')}
 			</Button>
 			{#if saved}
