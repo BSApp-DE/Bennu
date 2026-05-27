@@ -5,129 +5,103 @@
 <style>
   @page {
     size: A4 portrait;
-    margin: 12mm 14mm 14mm 14mm;
+    margin: 8mm 10mm;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 8pt; color: #111; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #111; }
 
   .page-title {
     text-align: center;
-    margin-bottom: 5mm;
+    margin-bottom: 3mm;
+    border-bottom: 1pt solid #333;
+    padding-bottom: 2mm;
   }
-  .page-title h1 {
-    font-size: 14pt;
-    font-weight: bold;
-  }
-  .page-title h2 {
-    font-size: 10pt;
-    font-weight: normal;
-    color: #444;
-    margin-top: 1mm;
-  }
+  .page-title h1 { font-size: 12pt; font-weight: bold; }
+  .page-title h2 { font-size: 9pt; font-weight: normal; color: #444; margin-top: 0.5mm; }
 
   /* ── Ergebnistabelle ───────────────────────────────────────────────────── */
   table.ergebnisse {
     width: 100%;
     border-collapse: collapse;
-    margin-bottom: 6mm;
+    margin-bottom: 3mm;
   }
-  table.ergebnisse thead tr th {
+  table.ergebnisse thead th {
     background: #333;
+    color: #fff;
+    font-size: 6.5pt;
+    font-weight: bold;
+    text-align: center;
+    padding: 1mm 0.8mm;
+    text-transform: uppercase;
+    letter-spacing: 0.2pt;
+  }
+  table.ergebnisse thead th.name-col {
+    text-align: left;
+    padding-left: 1.5mm;
+    width: 26%;
+  }
+  table.ergebnisse thead th.pts-col { min-width: 13mm; }
+
+  table.ergebnisse tr.match-header td {
+    background: #555;
     color: #fff;
     font-size: 7pt;
     font-weight: bold;
     text-align: center;
-    padding: 1.5mm 1mm;
-    text-transform: uppercase;
-    letter-spacing: 0.2pt;
-  }
-  table.ergebnisse thead tr th.name-col {
-    text-align: left;
-    padding-left: 2mm;
-    width: 28%;
-  }
-  table.ergebnisse thead tr th.pts-col {
-    min-width: 14mm;
-  }
-  table.ergebnisse tr.match-header td {
-    background: #555;
-    color: #fff;
-    font-size: 8pt;
-    font-weight: bold;
-    text-align: center;
-    padding: 1.5mm 2mm;
-    letter-spacing: 0.5pt;
+    padding: 0.8mm 1.5mm;
+    letter-spacing: 0.4pt;
     text-transform: uppercase;
   }
   table.ergebnisse tbody tr.data-row td {
-    border-bottom: 0.4pt solid #ddd;
-    padding: 1.5mm 1mm;
-    font-size: 7.5pt;
+    border-bottom: 0.3pt solid #e0e0e0;
+    padding: 0.8mm 0.8mm;
+    font-size: 7pt;
     vertical-align: middle;
     text-align: center;
   }
   table.ergebnisse tbody tr.data-row td.name-col {
     text-align: left;
-    padding-left: 2mm;
+    padding-left: 1.5mm;
     font-weight: bold;
   }
-  table.ergebnisse tbody tr.data-row:nth-child(even) {
-    background: #f8f8f8;
-  }
-  table.ergebnisse td.satz-null {
-    color: #bbb;
-  }
-  table.ergebnisse td.pts {
-    font-weight: bold;
-  }
+  table.ergebnisse tbody tr.data-row:nth-child(even) { background: #f6f6f6; }
+  table.ergebnisse td.satz-null { color: #ccc; }
+  table.ergebnisse td.pts { font-weight: bold; white-space: nowrap; }
 
   /* ── Tabelle ───────────────────────────────────────────────────────────── */
-  .tabelle-section {
-    margin-top: 4mm;
-  }
+  .tabelle-section { margin-top: 3mm; }
   .tabelle-section h3 {
-    font-size: 11pt;
+    font-size: 9pt;
     font-weight: bold;
     text-align: center;
-    margin-bottom: 3mm;
+    margin-bottom: 2mm;
   }
   table.tabelle {
-    width: 60%;
+    width: 55%;
     margin: 0 auto;
     border-collapse: collapse;
   }
   table.tabelle thead th {
     background: #333;
     color: #fff;
-    font-size: 7.5pt;
+    font-size: 6.5pt;
     font-weight: bold;
     text-align: center;
-    padding: 1.5mm 2mm;
+    padding: 1mm 1.5mm;
     text-transform: uppercase;
   }
-  table.tabelle thead th.pos-col { width: 8mm; }
-  table.tabelle thead th.name-col { text-align: left; padding-left: 2mm; }
-  table.tabelle thead th.pts-col { width: 22mm; }
+  table.tabelle thead th.pos-col { width: 7mm; }
+  table.tabelle thead th.name-col { text-align: left; padding-left: 1.5mm; }
+  table.tabelle thead th.pts-col { width: 20mm; }
   table.tabelle tbody td {
-    border-bottom: 0.4pt solid #ddd;
-    padding: 1.5mm 2mm;
-    font-size: 8pt;
+    border-bottom: 0.3pt solid #e0e0e0;
+    padding: 0.8mm 1.5mm;
+    font-size: 7.5pt;
     text-align: center;
     vertical-align: middle;
   }
-  table.tabelle tbody td.name-col {
-    text-align: left;
-    font-weight: bold;
-  }
-  table.tabelle tbody tr:nth-child(even) { background: #f8f8f8; }
-
-  /* ── Footer ────────────────────────────────────────────────────────────── */
-  .footer {
-    margin-top: 6mm;
-    font-size: 7pt;
-    color: #999;
-    text-align: center;
-  }
+  table.tabelle tbody td.name-col { text-align: left; font-weight: bold; }
+  table.tabelle tbody tr:nth-child(even) { background: #f6f6f6; }
 </style>
 </head>
 <body>
@@ -190,8 +164,6 @@
     </tbody>
   </table>
 </div>
-
-<div class="footer">Unterstützt durch www.Bogenliga.DE &nbsp;·&nbsp; Gedruckt: {{ print_date }}</div>
 
 </body>
 </html>
