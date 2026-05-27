@@ -255,6 +255,14 @@ class BegegnungSchema(Schema):
     match_away: MatchSchema
 
 
+# ── WettkampftagToken ────────────────────────────────────────────────────────
+
+class WettkampftagTokenSchema(Schema):
+    code: str
+    expires_at: datetime
+    is_valid: bool
+
+
 # ── Schusszettel speichern ───────────────────────────────────────────────────
 
 class PasseInputSchema(Schema):

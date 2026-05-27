@@ -1,6 +1,10 @@
+import datetime
+import secrets
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 
 class Disziplin(models.Model):
@@ -31,6 +35,12 @@ class Liga(models.Model):
     beschreibung = models.TextField(blank=True, default='')
     logo = models.ImageField(upload_to='liga_logos/', null=True, blank=True)
 
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
 
 class LigaDatei(models.Model):
     liga = models.ForeignKey(Liga, on_delete=models.CASCADE, related_name='dateien')
@@ -43,12 +53,6 @@ class LigaDatei(models.Model):
 
     def __str__(self):
         return f'{self.liga.name} — {self.name}'
-
-    class Meta:
-        ordering = ['name']
-
-    def __str__(self):
-        return self.name
 
 
 class Veranstaltung(models.Model):
@@ -209,3 +213,47 @@ class Passe(models.Model):
 
     def __str__(self):
         return f'Passe {self.lfd_nr} – {self.mannschaftsmitglied}'
+
+
+class WettkampftagToken(models.Model):
+    """
+    Zugangscode für externe Apps (digitale Treffererfassung).
+
+    Ein 6-stelliger Anzeigescode wird mit dem Ligaleiter geteilt;
+    die externe App tauscht ihn gegen einen langlebigen Bearer-Token,
+    der bis 23:59 Uhr des Tages nach dem Wettkampftag gültig ist.
+    """
+    wettkampftag = models.OneToOneField(
+        Wettkampftag, on_delete=models.CASCADE, related_name='access_token'
+    )
+    code = models.CharField(max_length=8, unique=True)
+    token = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='+'
+    )
+
+    @classmethod
+    def create_for(cls, wettkampftag: 'Wettkampftag', user) -> 'WettkampftagToken':
+        expiry_date = wettkampftag.datum + datetime.timedelta(days=1)
+        expires_at = timezone.make_aware(
+            datetime.datetime.combine(expiry_date, datetime.time(23, 59, 59))
+        )
+        code = ''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
+        token = secrets.token_urlsafe(32)
+        return cls(
+            wettkampftag=wettkampftag,
+            code=code,
+            token=token,
+            expires_at=expires_at,
+            created_by=user,
+        )
+
+    @property
+    def is_valid(self) -> bool:
+        return timezone.now() <= self.expires_at
+
+    def __str__(self):
+        return f'Token {self.code} für {self.wettkampftag}'

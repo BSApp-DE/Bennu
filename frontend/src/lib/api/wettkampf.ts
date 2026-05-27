@@ -98,6 +98,12 @@ export interface Wettkampftag {
 	scored_matches: number;
 }
 
+export interface WettkampftagToken {
+	code: string;
+	expires_at: string;
+	is_valid: boolean;
+}
+
 export interface CreateWettkampftagData {
 	veranstaltung_id: number;
 	tag: number;
@@ -294,6 +300,12 @@ export const wettkampfApi = {
 		client.patch<Wettkampftag>(`/wettkampftage/${id}`, data, token),
 	deleteWettkampftag: (token: string, id: number) =>
 		client.delete(`/wettkampftage/${id}`, token),
+	getWettkampftagToken: (token: string, id: number) =>
+		client.get<WettkampftagToken>(`/wettkampftage/${id}/token`, token),
+	generateWettkampftagToken: (token: string, id: number) =>
+		client.post<WettkampftagToken>(`/wettkampftage/${id}/token`, {}, token),
+	deleteWettkampftagToken: (token: string, id: number) =>
+		client.delete(`/wettkampftage/${id}/token`, token),
 
 	// Mannschaften
 	listMannschaften: (

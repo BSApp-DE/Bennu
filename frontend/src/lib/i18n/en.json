@@ -451,7 +451,18 @@
 		"status_kein_spielplan": "No schedule",
 		"status_offen": "Open",
 		"status_teilweise": "{done}/{total} encounters",
-		"status_fertig": "Done"
+		"status_fertig": "Done",
+		"app_zugangscode": "App Access Code",
+		"app_zugangscode_hint": "Enter this code in the digital score entry app. The code is valid until 11:59 PM on the day after the competition.",
+		"app_zugangscode_generate": "Generate code",
+		"app_zugangscode_regenerate": "Regenerate",
+		"app_zugangscode_delete": "Revoke code",
+		"app_zugangscode_none": "No access code generated for this competition day yet.",
+		"app_zugangscode_expired": "Expired",
+		"app_zugangscode_valid_until": "Valid until {date}",
+		"app_zugangscode_error_load": "Could not load access code.",
+		"app_zugangscode_error_generate": "Could not generate code.",
+		"app_zugangscode_error_delete": "Could not revoke code."
 	},
 	"schusszettel": {
 		"title": "Score Sheet",

@@ -13,7 +13,7 @@ from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.models import Region, Verein, Vereinsmitglied
 from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids
-from .models import Disziplin, Liga, LigaDatei, Veranstaltung, Wettkampftag, Mannschaft, Mannschaftsmitglied, Match, Passe
+from .models import Disziplin, Liga, LigaDatei, Veranstaltung, Wettkampftag, WettkampftagToken, Mannschaft, Mannschaftsmitglied, Match, Passe
 from . import print_views
 from .schemas import (
     CreateLigaSchema, CreateVeranstaltungSchema, CreateWettkampftagSchema,
@@ -24,6 +24,7 @@ from .schemas import (
     MannschaftsmitgliedSchema, CreateMannschaftsmitgliedSchema, UpdateMannschaftsmitgliedSchema,
     TabellenEintragSchema, StartaufstellungSchema,
     MatchSchema, BegegnungSchema, SchusszettelSaveSchema,
+    WettkampftagTokenSchema,
 )
 
 User = get_user_model()
@@ -459,6 +460,41 @@ class WettkampftagController:
         if w.veranstaltung.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
             raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht mehr bearbeitet werden')
         w.delete()
+        return 204, None
+
+    @route.post('/{wettkampftag_id}/token', response=WettkampftagTokenSchema, tags=['Wettkampftage'])
+    def generate_token(self, request, wettkampftag_id: int):
+        """Erstellt oder erneuert den Zugangscode für einen Wettkampftag."""
+        w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
+        is_own = w.veranstaltung.ligaleiter_id == request.user.id
+        if not request.user.is_staff and not request.user.has_perm('wettkampf.change_wettkampftag') and not is_own:
+            raise HttpError(403, 'Forbidden')
+        WettkampftagToken.objects.filter(wettkampftag=w).delete()
+        token = WettkampftagToken.create_for(w, request.user)
+        token.save()
+        return {'code': token.code, 'expires_at': token.expires_at, 'is_valid': token.is_valid}
+
+    @route.get('/{wettkampftag_id}/token', response=WettkampftagTokenSchema, tags=['Wettkampftage'])
+    def get_token(self, request, wettkampftag_id: int):
+        """Gibt den aktuellen Zugangscode zurück."""
+        if not _can(request.user, 'wettkampf.view_wettkampftag'):
+            raise HttpError(403, 'Forbidden')
+        try:
+            token = WettkampftagToken.objects.get(wettkampftag_id=wettkampftag_id)
+        except WettkampftagToken.DoesNotExist:
+            raise HttpError(404, 'Kein Token vorhanden')
+        return {'code': token.code, 'expires_at': token.expires_at, 'is_valid': token.is_valid}
+
+    @route.delete('/{wettkampftag_id}/token', response={204: None}, tags=['Wettkampftage'])
+    def delete_token(self, request, wettkampftag_id: int):
+        """Widerruft den Zugangscode."""
+        w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
+        is_own = w.veranstaltung.ligaleiter_id == request.user.id
+        if not request.user.is_staff and not request.user.has_perm('wettkampf.change_wettkampftag') and not is_own:
+            raise HttpError(403, 'Forbidden')
+        deleted, _ = WettkampftagToken.objects.filter(wettkampftag=w).delete()
+        if not deleted:
+            raise HttpError(404, 'Kein Token vorhanden')
         return 204, None
 
 

@@ -8,6 +8,7 @@
 		wettkampfApi,
 		type Veranstaltung,
 		type Wettkampftag,
+		type WettkampftagToken,
 		type TabellenEintrag,
 		type Begegnung
 	} from '$lib/api/wettkampf';
@@ -84,6 +85,53 @@
 		}
 	}
 
+	// ── app token ────────────────────────────────────────────────────────────
+
+	let appToken = $state<WettkampftagToken | null>(null);
+	let appTokenLoaded = $state(false);
+	let appTokenLoading = $state(false);
+	let appTokenError = $state('');
+	let generatingToken = $state(false);
+	let deletingToken = $state(false);
+
+	async function loadAppToken() {
+		appTokenLoading = true;
+		appTokenError = '';
+		try {
+			appToken = await wettkampfApi.getWettkampftagToken(auth.accessToken!, wettkampftagId);
+		} catch {
+			appToken = null;
+		} finally {
+			appTokenLoaded = true;
+			appTokenLoading = false;
+		}
+	}
+
+	async function generateAppToken() {
+		generatingToken = true;
+		appTokenError = '';
+		try {
+			appToken = await wettkampfApi.generateWettkampftagToken(auth.accessToken!, wettkampftagId);
+		} catch {
+			appTokenError = $_('durchfuehrung.app_zugangscode_error_generate');
+		} finally {
+			generatingToken = false;
+		}
+	}
+
+	async function deleteAppToken() {
+		deletingToken = true;
+		appTokenError = '';
+		try {
+			await wettkampfApi.deleteWettkampftagToken(auth.accessToken!, wettkampftagId);
+			appToken = null;
+		} catch {
+			appTokenError = $_('durchfuehrung.app_zugangscode_error_delete');
+		} finally {
+			deletingToken = false;
+		}
+	}
+
 	// ── permissions ──────────────────────────────────────────────────────────
 
 	const canManage = $derived(
@@ -127,6 +175,7 @@
 	async function loadAll() {
 		loading = true;
 		error = '';
+		appTokenLoaded = false;
 		try {
 			const [wt, beg] = await Promise.all([
 				wettkampfApi.getWettkampftag(auth.accessToken!, wettkampftagId),
@@ -146,6 +195,7 @@
 		} finally {
 			loading = false;
 		}
+		if (canManage) loadAppToken();
 	}
 
 	// ── drag & drop ───────────────────────────────────────────────────────────
@@ -484,6 +534,77 @@
 				{/if}
 			</CardBody>
 		</Card>
+		<!-- ── App-Zugangscode ──────────────────────────────────────────────── -->
+		{#if canManage}
+			<Card class="shadow-sm border-0 mt-4">
+				<CardHeader class="bg-transparent">
+					<span class="fw-semibold"><Icon name="phone" class="me-2" />{$_('durchfuehrung.app_zugangscode')}</span>
+				</CardHeader>
+				<CardBody>
+					{#if appTokenError}
+						<Alert color="danger" class="mb-3" dismissible>{appTokenError}</Alert>
+					{/if}
+
+					{#if appTokenLoading}
+						<div class="text-center py-3"><Spinner size="sm" /></div>
+					{:else if appTokenLoaded}
+						{#if appToken}
+							<div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+								<span
+									class="font-monospace fw-bold fs-3 letter-spacing-wide border rounded px-3 py-2 bg-light user-select-all"
+									style="letter-spacing: 0.25em;"
+								>
+									{appToken.code}
+								</span>
+								<div class="text-muted small">
+									{#if appToken.is_valid}
+										<Icon name="check-circle-fill" class="text-success me-1" />
+										{$_('durchfuehrung.app_zugangscode_valid_until', {
+											values: { date: new Date(appToken.expires_at).toLocaleString('de-DE') }
+										})}
+									{:else}
+										<Icon name="x-circle-fill" class="text-danger me-1" />
+										{$_('durchfuehrung.app_zugangscode_expired')}
+									{/if}
+								</div>
+							</div>
+							<div class="d-flex gap-2 flex-wrap">
+								<Button
+									color="outline-warning"
+									size="sm"
+									onclick={generateAppToken}
+									disabled={generatingToken || deletingToken}
+								>
+									{#if generatingToken}<Spinner size="sm" class="me-1" />{/if}
+									<Icon name="arrow-repeat" class="me-1" />{$_('durchfuehrung.app_zugangscode_regenerate')}
+								</Button>
+								<Button
+									color="outline-danger"
+									size="sm"
+									onclick={deleteAppToken}
+									disabled={deletingToken || generatingToken}
+								>
+									{#if deletingToken}<Spinner size="sm" class="me-1" />{/if}
+									<Icon name="trash" class="me-1" />{$_('durchfuehrung.app_zugangscode_delete')}
+								</Button>
+							</div>
+						{:else}
+							<p class="text-muted mb-3">{$_('durchfuehrung.app_zugangscode_none')}</p>
+							<p class="text-muted small mb-3">{$_('durchfuehrung.app_zugangscode_hint')}</p>
+							<Button
+								color="success"
+								size="sm"
+								onclick={generateAppToken}
+								disabled={generatingToken}
+							>
+								{#if generatingToken}<Spinner size="sm" class="me-1" />{/if}
+								<Icon name="plus-lg" class="me-1" />{$_('durchfuehrung.app_zugangscode_generate')}
+							</Button>
+						{/if}
+					{/if}
+				</CardBody>
+			</Card>
+		{/if}
 	{/if}
 </Container>
 

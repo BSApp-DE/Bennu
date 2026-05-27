@@ -13,6 +13,7 @@ from wettkampf.api import (
     DruckdatenController,
 )
 from wettkampf.public_api import PublicController
+from wettkampf.extern_api import ExternController
 
 api = NinjaExtraAPI(
     title='BSApp-Liga API',
@@ -40,6 +41,7 @@ api.register_controllers(SchusszettelController)
 api.register_controllers(DruckdatenController)
 api.register_controllers(EinstellungenController)
 api.register_controllers(PublicController)
+api.register_controllers(ExternController)
 
 
 @api.get('/config', auth=None, tags=['Config'])

@@ -452,7 +452,18 @@
 		"status_kein_spielplan": "Kein Spielplan",
 		"status_offen": "Offen",
 		"status_teilweise": "{done}/{total} Begegnungen",
-		"status_fertig": "Fertig"
+		"status_fertig": "Fertig",
+		"app_zugangscode": "App-Zugangscode",
+		"app_zugangscode_hint": "Gib diesen Code in der digitalen Treffererfassungs-App ein. Der Code ist bis 23:59 Uhr des Folgetages gültig.",
+		"app_zugangscode_generate": "Code generieren",
+		"app_zugangscode_regenerate": "Neu generieren",
+		"app_zugangscode_delete": "Code widerrufen",
+		"app_zugangscode_none": "Noch kein Zugangscode für diesen Wettkampftag generiert.",
+		"app_zugangscode_expired": "Abgelaufen",
+		"app_zugangscode_valid_until": "Gültig bis {date}",
+		"app_zugangscode_error_load": "Zugangscode konnte nicht geladen werden.",
+		"app_zugangscode_error_generate": "Code konnte nicht generiert werden.",
+		"app_zugangscode_error_delete": "Code konnte nicht widerrufen werden."
 	},
 	"schusszettel": {
 		"title": "Schusszettel",
