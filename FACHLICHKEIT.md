@@ -166,6 +166,46 @@ Die Schusszettel-Seite (`/durchfuehrung/[tag_id]/schusszettel/[match_id]`) läuf
 
 ---
 
+## Externe App-API (`/api/extern/...`)
+
+Die Externe App ist eine eigenständige Anwendung (z.B. Smartphone-App) zur digitalen Treffererfassung vor Ort.
+
+### Authentifizierungsablauf
+1. Ligaleiter generiert einen **6-stelligen Zugangscode** für einen Wettkampftag (`POST /api/wettkampftage/{id}/token`)
+2. Code wird an Ausrichter vor Ort weitergegeben (Messenger / QR-Code)
+3. App tauscht Code gegen **Bearer-Token**: `POST /api/extern/auth`
+4. Alle weiteren Requests senden `Authorization: Bearer <token>`
+5. Token läuft um **23:59:59 Uhr des Folgetages** ab
+
+### Zugangscode-Token-Modell (`WettkampftagToken`)
+| Feld | Beschreibung |
+|---|---|
+| `code` | 6-stelliger Anzeigescode (Zeichensatz: `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`) |
+| `token` | 64-Zeichen Bearer-Token (secrets.token_urlsafe) |
+| `expires_at` | 23:59:59 des Folgetages |
+| `app_link` | URL-Template für QR-Code (nullable) — `{match_id}` wird pro Schusszettel ersetzt |
+
+### QR-Code auf dem Schusszettel
+- Der QR-Code erscheint **nur**, wenn die externe App via `PATCH /extern/app-link` ein URL-Template hinterlegt hat
+- Template-Beispiel: `https://myapp.example.com/match/{match_id}`
+- `{match_id}` wird beim PDF-Druck pro Begegnung durch die echte Match-ID ersetzt → jeder QR-Code zeigt auf den richtigen Deep-Link in der App
+- Ohne gesetztes Template: kein QR-Code auf dem Schusszettel (sauberes Papierformular)
+
+### Verfügbare Extern-Endpunkte
+- `POST /extern/auth` — Code einlösen → Bearer-Token
+- `GET /extern/wettkampftag` — Wettkampftag-Details
+- `GET /extern/spielplan` — alle Begegnungen mit Match-IDs
+- `GET /extern/matches/{match_id}` — Match-Details + aktuelle Passen
+- `PATCH /extern/matches/{match_id}` — Pfeilwerte + Strafpunkte speichern
+- `GET /extern/tabelle` — aktuelle Ligatabelle
+- `PATCH /extern/app-link` — URL-Template für QR-Codes setzen/löschen
+
+### Brute-Force-Schutz
+- `POST /extern/auth` ist durch IP-Rate-Limiting geschützt: 100 Fehlversuche / 15 Minuten → HTTP 429
+- Schwellwert bewusst hoch gewählt: viele legitime Nutzer kommen bei Wettkampftagen von derselben NAT-IP
+
+---
+
 ## Offene Feature-Migrationen
 
 | Feature | Status | Quelle |

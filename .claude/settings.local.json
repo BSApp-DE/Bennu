@@ -45,7 +45,10 @@
       "Bash(git -C /home/gero/PycharmProjects/bsapp-liga add frontend/src/routes/vereine/+page.svelte frontend/src/lib/i18n/de.json frontend/src/lib/i18n/en.json)",
       "Bash(git -C /home/gero/PycharmProjects/bsapp-liga commit -m ' *)",
       "Bash(.venv/bin/python *)",
-      "Bash(.venv/bin/python3 backend/manage.py check)"
+      "Bash(.venv/bin/python3 backend/manage.py check)",
+      "Bash(node *)",
+      "Bash(curl -s http://localhost:8000/api/public/ligen/3)",
+      "Bash(curl -s http://localhost:8000/api/ligen/3/dateien -X PATCH -H \"Content-Type: multipart/form-data\")"
     ]
   }
 }

@@ -77,15 +77,15 @@ API docs (Swagger UI): `http://localhost:8000/api/docs`
 **Django Admin vs. Frontend:** Django Admin (`/admin/`) ist nur für reine Admin-Stammdaten gedacht, die ausschließlich von der Rolle „Admin" gepflegt werden und kein eigenes Frontend brauchen (z. B. `Region`). Alle anderen Modelle — also alles was normale Benutzer, Vereinsverantwortliche oder andere Rollen verwalten — müssen vollständig über das SvelteKit-Frontend verwaltbar sein. Kein „ich mach das schnell im Admin" als Ersatz für fehlendes Frontend.
 
 ### Frontend layout
-- `src/lib/api/client.ts` — low-level `HTTPClient`; throws `APIError` on non-2xx
-- `src/lib/api/auth.ts` — typed wrappers: `login`, `register`, `me`, `refresh`
+- `src/lib/api/client.ts` — low-level `HTTPClient`; throws `APIError` on non-2xx; setzt `credentials: 'include'` global (für HttpOnly-Cookie)
+- `src/lib/api/auth.ts` — typed wrappers: `login`, `cookieRefresh`, `cookieLogout`, `me`, `register`
 - `src/lib/api/public.ts` — public API wrappers (no auth token); all types for public-facing data
-- `src/lib/stores/auth.svelte.ts` — `AuthStore` (Svelte 5 runes); persists tokens to `localStorage`, exposes `login`, `register`, `logout`, `refresh`
+- `src/lib/stores/auth.svelte.ts` — `AuthStore` (Svelte 5 runes); Access-Token nur im Memory (`$state`), kein `localStorage`; `init()` holt Token immer via Cookie-Refresh
 - `src/lib/config.ts` — reads `PUBLIC_API_URL` and `PUBLIC_ALLOW_REGISTRATION` from env
 - `src/routes/` — file-based routing; `+layout.svelte` initializes auth state and renders navbar
 
 ### Auth flow
-Login/register → `authApi` → Django Ninja endpoint → JWT token pair → stored in `AuthStore` → attached as `Authorization: Bearer <token>` on subsequent requests via `HTTPClient`.
+Login → `POST /auth/login` → Access-Token in Memory + Refresh-Token als HttpOnly-Cookie (Path `/api/auth/`, 7 Tage). Bei jedem Seitenaufruf holt `AuthStore.init()` einen frischen Access-Token via `POST /auth/token-refresh` (Cookie wird automatisch mitgesendet). Logout: `POST /auth/token-logout` löscht Cookie serverseitig.
 
 **SvelteKit — `goto()` innerhalb derselben Route:** Wenn `goto()` nur einen URL-Parameter wechselt (z.B. `[match_id]`), wird die Komponente **nicht** neu gemountet — `onMount` läuft nicht, alle `$state`-Variablen behalten ihre Werte. Daher muss `loadData()` am Anfang **alle** relevanten State-Variablen explizit zurücksetzen (phase, selections, vals, etc.) bevor die neuen Daten geladen werden.
 
@@ -112,10 +112,11 @@ docker compose up --build
 ## Environment
 
 Copy `.env.example` to `.env` in the repo root. Key variables:
-- `SECRET_KEY` — Django secret key
-- `DEBUG` — `True` in dev, `False` in prod
+- `SECRET_KEY` — Django secret key (**Pflicht** — fehlt er, startet Django nicht)
+- `DEBUG` — `True` in dev, `False` in prod (Default: `False`)
 - `ALLOW_REGISTRATION` — set to `False` to disable public sign-up
 - `CORS_ALLOWED_ORIGINS` — add frontend origin in production
+- `CACHE_BACKEND` / `CACHE_LOCATION` — optional; Default: `LocMemCache`. In Prod mit mehreren Gunicorn-Workern Redis/Memcached empfohlen (Rate-Limiter zählt sonst pro Prozess)
 
 In Docker the frontend API URL is hardcoded to `/api` (same origin); the Vite dev server proxies `/api` → `http://localhost:8000` locally so no env var is needed in dev either.
 
@@ -149,6 +150,10 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 ### Backend-Endpoints
 
 **accounts:**
+- `POST /api/auth/login` — Login; setzt HttpOnly Refresh-Cookie, gibt `{access}` zurück (auth=None)
+- `POST /api/auth/token-refresh` — Refresh via Cookie; gibt neues `{access}` zurück + rotiert Cookie (auth=None)
+- `POST /api/auth/token-logout` — löscht Refresh-Cookie (204, auth=None)
+- `GET /api/auth/me` — eingeloggten User abrufen (JWTAuth)
 - `PATCH /api/auth/profile` — E-Mail ändern (JWTAuth)
 - `POST /api/auth/change-password` — Passwort ändern (JWTAuth, benötigt `current_password`)
 
@@ -212,6 +217,49 @@ $effect(() => {
   }
 });
 ```
+
+## Sicherheitskonventionen
+
+### HTML-Sanitierung (WYSIWYG-Inhalte)
+- **Backend:** `nh3.clean(html, tags=_ALLOWED_HTML_TAGS)` vor dem Speichern (Allowlist: `p, br, strong, em, h2, h3, ul, ol, li`)
+- **Frontend:** `{@html DOMPurify.sanitize(value)}` — niemals `{@html value}` direkt auf User-generierten Inhalten
+
+### Datei-Uploads
+- **Größenlimits:** Logos max. 2 MB, Dateien max. 10 MB — im Backend per `file.size`-Check + im Frontend vor dem API-Call
+- **SVG-Logos:** werden serverseitig via `cairosvg` zu PNG gerendert (`unsafe=False`, max. 1000px) — kein Script-Execution-Risiko
+- **SVG in Datei-Uploads:** verboten (aus Allowlist entfernt)
+- **Datei-Downloads:** immer über `/api/ligen/{id}/dateien/{id}/download` (setzt `Content-Disposition: attachment`), nie direkt über `/media/`-URL
+
+### Django Ninja — Response-Cookies setzen
+```python
+from django.http import HttpResponse
+
+@route.post('/endpoint', response=MySchema, auth=None)
+def my_view(self, request, data: MySchema, response: HttpResponse):
+    response.set_cookie('name', value, httponly=True, secure=not settings.DEBUG, samesite='Lax')
+    return {...}
+```
+`response: HttpResponse` wird von Django Ninja als Spezialparameter injiziert.
+
+### Rate-Limiting (Django Cache)
+```python
+from django.core.cache import cache
+
+def _check_rate_limit(request, key_prefix, max_attempts, window_seconds):
+    ip = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR')
+    key = f'{key_prefix}:{ip}'
+    if cache.get(key, 0) >= max_attempts:
+        raise HttpError(429, 'Zu viele Versuche.')
+
+def _record_failure(request, key_prefix, window_seconds):
+    ip = ...
+    key = f'{key_prefix}:{ip}'
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=window_seconds)
+```
+Cache via `settings.CACHES` konfigurierbar (LocMemCache default, Redis/Memcached in Prod).
 
 ## Working with Claude Code
 
