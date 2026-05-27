@@ -86,6 +86,11 @@
 					<Icon name="diagram-3" class="me-1" />{$_('nav.ligen')}
 				</NavLink>
 			</NavItem>
+			<NavItem>
+				<NavLink href="/vereine" onclick={closeNav}>
+					<Icon name="people" class="me-1" />{$_('nav.vereine')}
+				</NavLink>
+			</NavItem>
 		</Nav>
 
 		<!-- Eingeloggte Links + Sprachwechsler — rechte Seite -->

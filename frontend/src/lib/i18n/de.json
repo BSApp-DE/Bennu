@@ -8,7 +8,8 @@
 		"verwaltung": "Verwaltung",
 		"durchfuehrung": "Durchführung",
 		"tabelle": "Tabelle",
-		"ligen": "Ligaübersicht"
+		"ligen": "Ligaübersicht",
+		"vereine": "Vereine"
 	},
 	"ligen_uebersicht": {
 		"title": "Ligaübersicht",
@@ -430,6 +431,27 @@
 		"pfeil": "Pfeil",
 		"error_load": "Schusszettel konnte nicht geladen werden.",
 		"error_save": "Speichern fehlgeschlagen."
+	},
+	"vereine": {
+		"title": "Vereinsübersicht",
+		"search_placeholder": "Verein oder Region suchen…",
+		"no_results": "Keine Vereine gefunden.",
+		"error_load": "Vereine konnten nicht geladen werden."
+	},
+	"verein": {
+		"loading": "Laden…",
+		"tab_schuetzen": "Schützen",
+		"tab_verlauf": "Tabellenverlauf",
+		"error_load": "Daten konnten nicht geladen werden.",
+		"col_name": "Name",
+		"col_gesamt": "Gesamt ⌀",
+		"keine_schuetzen": "Noch keine Schützendaten vorhanden.",
+		"schuetzen_hinweis": "⌀ Pfeilpunkte pro Pfeil über alle Wettkampftage der jeweiligen Saison.",
+		"keine_verlauf": "Noch keine Verlaufsdaten vorhanden.",
+		"verlauf_x_achse": "Wettkampftag",
+		"verlauf_y_achse": "Tabellenplatz",
+		"verlauf_platz": "Platz {n}",
+		"verlauf_hinweis": "Tabellenplatz nach jedem Wettkampftag – je niedriger, desto besser."
 	},
 	"einstellungen": {
 		"title": "Einstellungen",

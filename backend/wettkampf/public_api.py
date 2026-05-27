@@ -91,6 +91,48 @@ class SchuetzePfeilwerteMatchSchema(Schema):
     schnitt: Optional[float]
 
 
+# ── Verein-Statistik-Schemas ─────────────────────────────────────────────────
+
+class PublicVereinListSchema(Schema):
+    id: int
+    name: str
+    region: str
+
+
+class PublicVereinDetailSchema(Schema):
+    id: int
+    name: str
+    region: str
+
+
+class VereinSchuetzeSchnittSchema(Schema):
+    vereinsmitglied_id: int
+    name: str
+    schnitte: dict  # {sportjahr(int): schnitt(float)} – JSON keys become strings
+
+
+class VereinSchuetzenSchnittResponseSchema(Schema):
+    sportjahre: list[int]
+    schuetzen: list[VereinSchuetzeSchnittSchema]
+
+
+class VereinTabellenverlaufPunktSchema(Schema):
+    tag: int
+    platz: int
+
+
+class VereinTabellenverlaufSerieSchema(Schema):
+    sportjahr: int
+    label: str
+    punkte: list[VereinTabellenverlaufPunktSchema]
+
+
+class VereinTabellenverlaufLigaSchema(Schema):
+    liga_id: int
+    liga_name: str
+    serien: list[VereinTabellenverlaufSerieSchema]
+
+
 class BegegnungErgebnisSchema(Schema):
     nr: int
     begegnung: int
@@ -357,6 +399,141 @@ class PublicController:
         if wt.veranstaltung.phase not in (2, 3):
             raise HttpError(404, 'Not found')
         return print_views.build_ergebnisliste(wt)
+
+    # ── Verein-Statistiken ────────────────────────────────────────────────────
+
+    @route.get('/vereine', response=list[PublicVereinListSchema])
+    def list_vereine_public(self, request):
+        from vereinsverwaltung.models import Verein
+        return [
+            {'id': v.id, 'name': v.name, 'region': v.region.region_name}
+            for v in Verein.objects.select_related('region').all()
+        ]
+
+    @route.get('/vereine/{verein_id}', response=PublicVereinDetailSchema)
+    def get_verein_public(self, request, verein_id: int):
+        from vereinsverwaltung.models import Verein
+        v = get_object_or_404(Verein.objects.select_related('region'), id=verein_id)
+        return {'id': v.id, 'name': v.name, 'region': v.region.region_name}
+
+    @route.get('/vereine/{verein_id}/schuetzen-schnitt', response=VereinSchuetzenSchnittResponseSchema)
+    def get_verein_schuetzen_schnitt(self, request, verein_id: int):
+        from django.db.models import Sum, Count, F
+        from vereinsverwaltung.models import Verein
+        get_object_or_404(Verein, id=verein_id)
+
+        rows = list(
+            Passe.objects
+            .filter(
+                mannschaftsmitglied__vereinsmitglied__verein_id=verein_id,
+                ringzahl_pfeil1__isnull=False,
+                ringzahl_pfeil2__isnull=False,
+                match__wettkampftag__veranstaltung__phase__in=[2, 3],
+            )
+            .values(
+                vm_id=F('mannschaftsmitglied__vereinsmitglied_id'),
+                vorname=F('mannschaftsmitglied__vereinsmitglied__vorname'),
+                nachname=F('mannschaftsmitglied__vereinsmitglied__nachname'),
+                sportjahr=F('match__wettkampftag__veranstaltung__sportjahr'),
+            )
+            .annotate(
+                total=Sum(F('ringzahl_pfeil1') + F('ringzahl_pfeil2')),
+                cnt=Count('id'),
+            )
+            .order_by('nachname', 'vorname', 'sportjahr')
+        )
+
+        by_vm: dict = {}
+        all_sportjahre: set = set()
+        for row in rows:
+            vm_id = row['vm_id']
+            sj = row['sportjahr']
+            if sj is None:
+                continue
+            all_sportjahre.add(sj)
+            schnitt = round(row['total'] / (row['cnt'] * 2), 2)
+            if vm_id not in by_vm:
+                by_vm[vm_id] = {
+                    'vereinsmitglied_id': vm_id,
+                    'name': f"{row['vorname']} {row['nachname']}",
+                    'schnitte': {},
+                }
+            by_vm[vm_id]['schnitte'][sj] = schnitt
+
+        return {
+            'sportjahre': sorted(all_sportjahre),
+            'schuetzen': sorted(by_vm.values(), key=lambda s: s['name']),
+        }
+
+    @route.get('/vereine/{verein_id}/tabellenverlauf', response=list[VereinTabellenverlaufLigaSchema])
+    def get_verein_tabellenverlauf(self, request, verein_id: int):
+        from vereinsverwaltung.models import Verein
+        get_object_or_404(Verein, id=verein_id)
+
+        mannschaften = list(
+            Mannschaft.objects
+            .filter(
+                verein_id=verein_id,
+                veranstaltung__isnull=False,
+                veranstaltung__phase__in=[2, 3],
+            )
+            .select_related('veranstaltung__liga')
+            .order_by('veranstaltung__liga_id', 'veranstaltung__sportjahr')
+        )
+
+        # Wettkampftage mit mindestens einem gewerteten Match
+        wtage_with_results = set(
+            Match.objects
+            .filter(
+                wettkampftag__veranstaltung__mannschaften__verein_id=verein_id,
+                wettkampftag__veranstaltung__phase__in=[2, 3],
+                matchpunkte__isnull=False,
+            )
+            .values_list('wettkampftag_id', flat=True)
+            .distinct()
+        )
+
+        by_liga: dict = {}
+        for m in mannschaften:
+            va = m.veranstaltung
+            liga = va.liga
+            liga_id = liga.id
+
+            if liga_id not in by_liga:
+                by_liga[liga_id] = {'liga_id': liga_id, 'liga_name': liga.name, 'serien': {}}
+
+            sj = va.sportjahr
+            wtage = list(
+                Wettkampftag.objects
+                .filter(veranstaltung=va, id__in=wtage_with_results)
+                .order_by('tag')
+            )
+
+            punkte = []
+            for wt in wtage:
+                tabelle = _get_tabelle(va, before_tag=wt.tag + 1)
+                for entry in tabelle:
+                    if entry['verein_id'] == verein_id:
+                        punkte.append({'tag': wt.tag, 'platz': entry['position']})
+                        break
+
+            if punkte:
+                by_liga[liga_id]['serien'][sj] = {
+                    'sportjahr': sj,
+                    'label': f'{sj}/{sj + 1}',
+                    'punkte': punkte,
+                }
+
+        result = []
+        for liga_data in by_liga.values():
+            serien = sorted(liga_data['serien'].values(), key=lambda s: s['sportjahr'])
+            if serien:
+                result.append({
+                    'liga_id': liga_data['liga_id'],
+                    'liga_name': liga_data['liga_name'],
+                    'serien': serien,
+                })
+        return result
 
     @route.get('/ergebnisse/{wettkampftag_id}', response=list[BegegnungErgebnisSchema])
     def get_ergebnisse(self, request, wettkampftag_id: int):

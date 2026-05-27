@@ -103,6 +103,42 @@ export interface BegegnungErgebnis {
 	matchpunkte_gast: number | null;
 }
 
+// ── Verein-Statistik-Types ────────────────────────────────────────────────────
+
+export interface PublicVerein {
+	id: number;
+	name: string;
+	region: string;
+}
+
+export interface VereinSchuetzeSchnitt {
+	vereinsmitglied_id: number;
+	name: string;
+	schnitte: Record<string, number>; // keys: sportjahr as string, e.g. "2025"
+}
+
+export interface VereinSchuetzenSchnittResponse {
+	sportjahre: number[];
+	schuetzen: VereinSchuetzeSchnitt[];
+}
+
+export interface VereinTabellenverlaufPunkt {
+	tag: number;
+	platz: number;
+}
+
+export interface VereinTabellenverlaufSerie {
+	sportjahr: number;
+	label: string;
+	punkte: VereinTabellenverlaufPunkt[];
+}
+
+export interface VereinTabellenverlaufLiga {
+	liga_id: number;
+	liga_name: string;
+	serien: VereinTabellenverlaufSerie[];
+}
+
 export const publicApi = {
 	listLigen: () => apiClient.get<PublicLiga[]>('/public/ligen'),
 
@@ -136,5 +172,15 @@ export const publicApi = {
 		),
 
 	downloadErgebnisliste: (wettkampftagId: number, tagNr: number) =>
-		apiClient.downloadBlob(`/public/ergebnisliste/${wettkampftagId}`, `ergebnisliste_tag${tagNr}.pdf`)
+		apiClient.downloadBlob(`/public/ergebnisliste/${wettkampftagId}`, `ergebnisliste_tag${tagNr}.pdf`),
+
+	listVereine: () => apiClient.get<PublicVerein[]>('/public/vereine'),
+
+	getVerein: (vereinId: number) => apiClient.get<PublicVerein>(`/public/vereine/${vereinId}`),
+
+	getVereinSchuetzenSchnitt: (vereinId: number) =>
+		apiClient.get<VereinSchuetzenSchnittResponse>(`/public/vereine/${vereinId}/schuetzen-schnitt`),
+
+	getVereinTabellenverlauf: (vereinId: number) =>
+		apiClient.get<VereinTabellenverlaufLiga[]>(`/public/vereine/${vereinId}/tabellenverlauf`)
 };

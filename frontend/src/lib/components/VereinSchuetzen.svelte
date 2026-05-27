@@ -1,0 +1,77 @@
+<script lang="ts">
+	import { _ } from 'svelte-i18n';
+	import { onMount } from 'svelte';
+	import { publicApi, type VereinSchuetzenSchnittResponse } from '$lib/api/public';
+	import { Spinner, Alert } from '@sveltestrap/sveltestrap';
+
+	interface Props {
+		vereinId: number;
+	}
+	let { vereinId }: Props = $props();
+
+	let data = $state<VereinSchuetzenSchnittResponse | null>(null);
+	let loading = $state(true);
+	let error = $state('');
+
+	onMount(async () => {
+		loading = true;
+		error = '';
+		try {
+			data = await publicApi.getVereinSchuetzenSchnitt(vereinId);
+		} catch {
+			error = $_('verein.error_load');
+		} finally {
+			loading = false;
+		}
+	});
+
+	function fmt(schnitte: Record<string, number>, sj: number): string {
+		const v = schnitte[String(sj)];
+		return v !== undefined ? v.toFixed(2) : '–';
+	}
+
+	function gesamt(schnitte: Record<string, number>): string {
+		const vals = Object.values(schnitte);
+		if (!vals.length) return '–';
+		const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+		return avg.toFixed(2);
+	}
+</script>
+
+{#if error}
+	<Alert color="danger">{error}</Alert>
+{:else if loading}
+	<div class="text-center py-5"><Spinner /></div>
+{:else if !data || data.schuetzen.length === 0}
+	<p class="text-muted text-center py-4">{$_('verein.keine_schuetzen')}</p>
+{:else}
+	<div class="card shadow-sm border-0">
+		<div class="card-body p-0">
+			<div class="table-responsive">
+				<table class="table table-striped table-hover align-middle mb-0">
+					<thead class="table-dark">
+						<tr>
+							<th>{$_('verein.col_name')}</th>
+							{#each data.sportjahre as sj (sj)}
+								<th class="text-center">{sj}/{sj + 1}</th>
+							{/each}
+							<th class="text-center fw-bold">{$_('verein.col_gesamt')}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.schuetzen as s (s.vereinsmitglied_id)}
+							<tr>
+								<td class="fw-semibold">{s.name}</td>
+								{#each data.sportjahre as sj (sj)}
+									<td class="text-center">{fmt(s.schnitte, sj)}</td>
+								{/each}
+								<td class="text-center fw-bold">{gesamt(s.schnitte)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+	<p class="text-muted small mt-2 mb-0">{$_('verein.schuetzen_hinweis')}</p>
+{/if}

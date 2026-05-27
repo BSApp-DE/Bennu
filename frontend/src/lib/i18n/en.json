@@ -8,7 +8,8 @@
 		"verwaltung": "Administration",
 		"durchfuehrung": "Competition",
 		"tabelle": "Table",
-		"ligen": "League Overview"
+		"ligen": "League Overview",
+		"vereine": "Clubs"
 	},
 	"ligen_uebersicht": {
 		"title": "League Overview",
@@ -429,6 +430,27 @@
 		"pfeil": "Arrow",
 		"error_load": "Failed to load score sheet.",
 		"error_save": "Failed to save."
+	},
+	"vereine": {
+		"title": "Clubs",
+		"search_placeholder": "Search club or region…",
+		"no_results": "No clubs found.",
+		"error_load": "Clubs could not be loaded."
+	},
+	"verein": {
+		"loading": "Loading…",
+		"tab_schuetzen": "Archers",
+		"tab_verlauf": "Standings History",
+		"error_load": "Data could not be loaded.",
+		"col_name": "Name",
+		"col_gesamt": "Overall avg.",
+		"keine_schuetzen": "No archer data available yet.",
+		"schuetzen_hinweis": "⌀ arrow score per arrow across all match days of the respective season.",
+		"keine_verlauf": "No standings history available yet.",
+		"verlauf_x_achse": "Match Day",
+		"verlauf_y_achse": "Position",
+		"verlauf_platz": "Position {n}",
+		"verlauf_hinweis": "Position after each match day – lower is better."
 	},
 	"einstellungen": {
 		"title": "Settings",
