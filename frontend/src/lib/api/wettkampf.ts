@@ -210,7 +210,10 @@ export interface TabellenEintrag {
 	verein_id: number;
 	verein_name: string;
 	matchpunkte: number;
+	matchpunkte_neg: number;
 	satzpunkte_netto: number;
+	satzpunkte_pos: number;
+	satzpunkte_neg: number;
 	startposition: number | null;
 }
 

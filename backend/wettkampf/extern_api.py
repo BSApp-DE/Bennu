@@ -148,7 +148,10 @@ class ExternTabellenEintragSchema(Schema):
     verein_id: int
     verein_name: str
     matchpunkte: int
+    matchpunkte_neg: int
     satzpunkte_netto: int
+    satzpunkte_pos: int
+    satzpunkte_neg: int
 
 
 class ExternPasseInputSchema(Schema):

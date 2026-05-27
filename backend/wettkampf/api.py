@@ -910,7 +910,7 @@ def _get_tabelle(veranstaltung: Veranstaltung, before_tag: int | None = None) ->
     )
 
     stats: dict[int, dict] = {
-        m.id: {'mp': 0, 'sp_net': 0, 'startposition': m.startposition}
+        m.id: {'mp': 0, 'mp_neg': 0, 'sp_pos': 0, 'sp_neg': 0, 'sp_net': 0, 'startposition': m.startposition}
         for m in mannschaften
     }
     head_to_head: dict[tuple, tuple] = {}
@@ -935,9 +935,15 @@ def _get_tabelle(veranstaltung: Veranstaltung, before_tag: int | None = None) ->
         sp2 = m2.satzpunkte or 0
         if mid1 in stats:
             stats[mid1]['mp'] += m1.matchpunkte or 0
+            stats[mid1]['mp_neg'] += m2.matchpunkte or 0
+            stats[mid1]['sp_pos'] += sp1
+            stats[mid1]['sp_neg'] += sp2
             stats[mid1]['sp_net'] += sp1 - sp2
         if mid2 in stats:
             stats[mid2]['mp'] += m2.matchpunkte or 0
+            stats[mid2]['mp_neg'] += m1.matchpunkte or 0
+            stats[mid2]['sp_pos'] += sp2
+            stats[mid2]['sp_neg'] += sp1
             stats[mid2]['sp_net'] += sp2 - sp1
         # Direktvergleich-Daten sammeln
         if mid1 in stats and mid2 in stats:
@@ -970,7 +976,10 @@ def _get_tabelle(veranstaltung: Veranstaltung, before_tag: int | None = None) ->
             'verein_id': m.verein_id,
             'verein_name': m.verein.name,
             'matchpunkte': stats[m.id]['mp'],
+            'matchpunkte_neg': stats[m.id]['mp_neg'],
             'satzpunkte_netto': stats[m.id]['sp_net'],
+            'satzpunkte_pos': stats[m.id]['sp_pos'],
+            'satzpunkte_neg': stats[m.id]['sp_neg'],
             'startposition': m.startposition,
         }
         for pos, m in enumerate(mannschaften, 1)

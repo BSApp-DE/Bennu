@@ -209,7 +209,10 @@ class TabellenEintragSchema(Schema):
     verein_id: int
     verein_name: str
     matchpunkte: int
+    matchpunkte_neg: int
     satzpunkte_netto: int
+    satzpunkte_pos: int
+    satzpunkte_neg: int
     startposition: Optional[int] = None
 
 

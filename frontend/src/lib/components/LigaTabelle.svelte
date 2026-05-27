@@ -106,12 +106,8 @@
 							<tr>
 								<td class="fw-bold ps-3">{i + 1}</td>
 								<td>{eintrag.mannschaft_name}</td>
-								<td class="text-end">{eintrag.matchpunkte}</td>
-								<td class="text-end">
-									{eintrag.satzpunkte_netto >= 0
-										? '+' + eintrag.satzpunkte_netto
-										: eintrag.satzpunkte_netto}
-								</td>
+								<td class="text-end text-nowrap">{eintrag.matchpunkte}:{eintrag.matchpunkte_neg}</td>
+								<td class="text-end text-nowrap">{eintrag.satzpunkte_pos}:{eintrag.satzpunkte_neg}</td>
 							</tr>
 						{/each}
 					</tbody>
