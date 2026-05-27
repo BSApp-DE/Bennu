@@ -306,7 +306,7 @@
 		"dateien_name_label": "Bezeichnung (optional)",
 		"dateien_name_placeholder": "z. B. Ausschreibung 2025",
 		"dateien_upload": "Datei hochladen",
-		"dateien_hint": "PDF, JPG, PNG, WebP, SVG oder GIF – max. 10 MB",
+		"dateien_hint": "PDF, JPG, PNG, WebP oder GIF – max. 10 MB",
 		"datei_error_upload": "Datei konnte nicht hochgeladen werden.",
 		"datei_error_delete": "Datei konnte nicht gelöscht werden.",
 		"datei_error_size": "Datei ist zu groß. Maximal 10 MB erlaubt."

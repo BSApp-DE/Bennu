@@ -249,9 +249,7 @@
 						<div class="d-flex flex-wrap gap-2">
 							{#each liga.dateien as d (d.id)}
 								<a
-									href={d.url}
-									target="_blank"
-									rel="noopener"
+									href={`/api/ligen/${ligaId}/dateien/${d.id}/download`}
 									class="btn btn-outline-primary btn-sm"
 								>
 									<Icon name={d.url.endsWith('.pdf') ? 'file-earmark-pdf' : 'file-earmark-image'} class="me-1" />

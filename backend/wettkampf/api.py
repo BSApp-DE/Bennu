@@ -1,17 +1,35 @@
 import functools
+import io
 from collections import defaultdict
 
+import cairosvg
 import nh3
+from django.core.files.uploadedfile import InMemoryUploadedFile
 
 _ALLOWED_HTML_TAGS = {'p', 'br', 'strong', 'em', 'h2', 'h3', 'ul', 'ol', 'li'}
+_SVG_MAX_DIMENSION = 1000
 
 
 def _sanitize_html(raw: str) -> str:
     return nh3.clean(raw, tags=_ALLOWED_HTML_TAGS)
 
+
+def _svg_to_png(upload: 'UploadedFile') -> 'InMemoryUploadedFile':
+    """Render SVG to PNG (max 1000px, no external refs). Returns an InMemoryUploadedFile."""
+    png_bytes = cairosvg.svg2png(
+        file_obj=upload,
+        unsafe=False,
+        output_width=_SVG_MAX_DIMENSION,
+        output_height=_SVG_MAX_DIMENSION,
+    )
+    buf = io.BytesIO(png_bytes)
+    base_name = upload.name.rsplit('.', 1)[0] if '.' in upload.name else upload.name
+    return InMemoryUploadedFile(buf, 'logo', f'{base_name}.png', 'image/png', len(png_bytes), None)
+
+
 from django.contrib.auth import get_user_model
 from django.db.models import Count
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
@@ -235,6 +253,8 @@ class LigaController:
             raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: JPG, PNG, WebP, SVG, GIF')
         if logo.size > 2 * 1024 * 1024:
             raise HttpError(400, 'Logo darf maximal 2 MB groß sein')
+        if logo.content_type == 'image/svg+xml':
+            logo = _svg_to_png(logo)
         if l.logo:
             l.logo.delete(save=False)
         l.logo = logo
@@ -257,16 +277,20 @@ class LigaController:
         if not _can(request.user, 'wettkampf.change_liga'):
             raise HttpError(403, 'Forbidden')
         l = get_object_or_404(Liga, id=liga_id)
-        allowed = {
-            'application/pdf', 'image/jpeg', 'image/png', 'image/webp',
-            'image/svg+xml', 'image/gif',
-        }
+        allowed = {'application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif'}
         if datei.content_type not in allowed:
-            raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: PDF, JPG, PNG, WebP, SVG, GIF')
+            raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: PDF, JPG, PNG, WebP, GIF')
         if datei.size > 10 * 1024 * 1024:
             raise HttpError(400, 'Datei darf maximal 10 MB groß sein')
         d = LigaDatei.objects.create(liga=l, name=name, datei=datei)
         return _datei_out(d)
+
+    @route.get('/{liga_id}/dateien/{datei_id}/download', auth=None)
+    def download_datei(self, request, liga_id: int, datei_id: int):
+        d = get_object_or_404(LigaDatei, id=datei_id, liga_id=liga_id)
+        file_path = d.datei.path
+        response = FileResponse(open(file_path, 'rb'), as_attachment=True, filename=d.datei.name.split('/')[-1])
+        return response
 
     @route.delete('/{liga_id}/dateien/{datei_id}', response={204: None})
     def delete_datei(self, request, liga_id: int, datei_id: int):

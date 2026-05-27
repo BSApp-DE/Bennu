@@ -1,4 +1,7 @@
 annotated-types==0.7.0
+cairocffi==1.7.1
+cairosvg==2.9.0
+defusedxml==0.7.1
 nh3==0.3.5
 psycopg2-binary==2.9.10
 weasyprint==68.1

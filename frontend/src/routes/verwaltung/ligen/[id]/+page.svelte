@@ -358,7 +358,7 @@
 						{#each dateien as d (d.id)}
 							<li class="list-group-item d-flex align-items-center gap-2 px-0">
 								<Icon name={d.url.endsWith('.pdf') ? 'file-earmark-pdf' : 'file-earmark-image'} class="text-muted flex-shrink-0" />
-								<a href={d.url} target="_blank" rel="noopener" class="flex-grow-1 text-truncate">{d.name}</a>
+								<a href={`/api/ligen/${ligaId}/dateien/${d.id}/download`} class="flex-grow-1 text-truncate">{d.name}</a>
 								<Button color="danger" size="sm" disabled={deletingDateiId === d.id} onclick={() => removeDatei(d.id)}>
 									{#if deletingDateiId === d.id}
 										<Spinner size="sm" />
@@ -392,7 +392,7 @@
 						{$_('ligen.dateien_upload')}
 						<input
 							type="file"
-							accept="application/pdf,image/jpeg,image/png,image/webp,image/svg+xml,image/gif"
+							accept="application/pdf,image/jpeg,image/png,image/webp,image/gif"
 							class="d-none"
 							bind:this={dateiFileInput}
 							onchange={onDateiFileSelected}

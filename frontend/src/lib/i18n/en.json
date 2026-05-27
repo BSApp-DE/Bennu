@@ -305,7 +305,7 @@
 		"dateien_name_label": "Label (optional)",
 		"dateien_name_placeholder": "e.g. Announcement 2025",
 		"dateien_upload": "Upload file",
-		"dateien_hint": "PDF, JPG, PNG, WebP, SVG or GIF – max. 10 MB",
+		"dateien_hint": "PDF, JPG, PNG, WebP or GIF – max. 10 MB",
 		"datei_error_upload": "Failed to upload file.",
 		"datei_error_delete": "Failed to remove file.",
 		"datei_error_size": "File is too large. Maximum 10 MB allowed."
