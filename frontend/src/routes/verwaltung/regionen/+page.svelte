@@ -40,6 +40,11 @@
 	async function onLogoFileSelected(e: Event, regionId: number) {
 		const file = (e.target as HTMLInputElement).files?.[0];
 		if (!file) return;
+		if (file.size > 2 * 1024 * 1024) {
+			logoErrors = { ...logoErrors, [regionId]: $_('regionen.logo_error_size') };
+			(e.target as HTMLInputElement).value = '';
+			return;
+		}
 		uploading = { ...uploading, [regionId]: true };
 		logoErrors = { ...logoErrors, [regionId]: '' };
 		try {

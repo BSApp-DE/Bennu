@@ -64,6 +64,11 @@
 	async function onLogoFileSelected(e: Event) {
 		const file = (e.target as HTMLInputElement).files?.[0];
 		if (!file || !vereinId) return;
+		if (file.size > 2 * 1024 * 1024) {
+			logoError = $_('vereine.logo_error_size');
+			if (fileInput) fileInput.value = '';
+			return;
+		}
 		uploadingLogo = true;
 		logoError = '';
 		try {

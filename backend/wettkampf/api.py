@@ -233,6 +233,8 @@ class LigaController:
         allowed = {'image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'}
         if logo.content_type not in allowed:
             raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: JPG, PNG, WebP, SVG, GIF')
+        if logo.size > 2 * 1024 * 1024:
+            raise HttpError(400, 'Logo darf maximal 2 MB groß sein')
         if l.logo:
             l.logo.delete(save=False)
         l.logo = logo
@@ -261,6 +263,8 @@ class LigaController:
         }
         if datei.content_type not in allowed:
             raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: PDF, JPG, PNG, WebP, SVG, GIF')
+        if datei.size > 10 * 1024 * 1024:
+            raise HttpError(400, 'Datei darf maximal 10 MB groß sein')
         d = LigaDatei.objects.create(liga=l, name=name, datei=datei)
         return _datei_out(d)
 

@@ -264,7 +264,14 @@
 		"error_save": "Speichern fehlgeschlagen.",
 		"error_delete": "Löschen fehlgeschlagen.",
 		"error_duplicate": "Diese Vereinsnummer ist bereits vergeben.",
-		"no_vereine": "Noch keine Vereine vorhanden."
+		"no_vereine": "Noch keine Vereine vorhanden.",
+		"logo_title": "Vereinslogo / Wappen",
+		"logo_upload": "Logo hochladen",
+		"logo_delete": "Logo entfernen",
+		"logo_hint": "JPG, PNG, WebP, SVG oder GIF – max. 2 MB",
+		"logo_error_upload": "Logo konnte nicht hochgeladen werden.",
+		"logo_error_delete": "Logo konnte nicht gelöscht werden.",
+		"logo_error_size": "Logo ist zu groß. Maximal 2 MB erlaubt."
 	},
 	"ligen": {
 		"title": "Ligen",
@@ -290,17 +297,19 @@
 		"logo_title": "Logo / Wappen",
 		"logo_upload": "Logo hochladen",
 		"logo_delete": "Logo entfernen",
-		"logo_hint": "JPG, PNG, WebP, SVG oder GIF – max. 5 MB",
+		"logo_hint": "JPG, PNG, WebP, SVG oder GIF – max. 2 MB",
 		"logo_error_upload": "Logo konnte nicht hochgeladen werden.",
 		"logo_error_delete": "Logo konnte nicht gelöscht werden.",
+		"logo_error_size": "Logo ist zu groß. Maximal 2 MB erlaubt.",
 		"dateien_title": "Dokumente & Dateien",
 		"dateien_empty": "Noch keine Dateien hochgeladen.",
 		"dateien_name_label": "Bezeichnung (optional)",
 		"dateien_name_placeholder": "z. B. Ausschreibung 2025",
 		"dateien_upload": "Datei hochladen",
-		"dateien_hint": "PDF, JPG, PNG, WebP, SVG oder GIF",
+		"dateien_hint": "PDF, JPG, PNG, WebP, SVG oder GIF – max. 10 MB",
 		"datei_error_upload": "Datei konnte nicht hochgeladen werden.",
-		"datei_error_delete": "Datei konnte nicht gelöscht werden."
+		"datei_error_delete": "Datei konnte nicht gelöscht werden.",
+		"datei_error_size": "Datei ist zu groß. Maximal 10 MB erlaubt."
 	},
 	"veranstaltungen": {
 		"title": "Veranstaltungen",
@@ -502,9 +511,10 @@
 		"error_load": "Daten konnten nicht geladen werden.",
 		"logo_upload": "Logo hochladen",
 		"logo_delete": "Logo entfernen",
-		"logo_hint": "JPG, PNG, WebP, SVG oder GIF",
+		"logo_hint": "JPG, PNG, WebP, SVG oder GIF – max. 2 MB",
 		"logo_error_upload": "Logo konnte nicht hochgeladen werden.",
-		"logo_error_delete": "Logo konnte nicht gelöscht werden."
+		"logo_error_delete": "Logo konnte nicht gelöscht werden.",
+		"logo_error_size": "Logo ist zu groß. Maximal 2 MB erlaubt."
 	},
 	"vereine_hub": {
 		"title": "Vereinsstatistiken",
@@ -524,9 +534,10 @@
 		"logo_title": "Vereinslogo / Wappen",
 		"logo_upload": "Logo hochladen",
 		"logo_delete": "Logo entfernen",
-		"logo_hint": "JPG, PNG, WebP, SVG oder GIF – max. 5 MB",
+		"logo_hint": "JPG, PNG, WebP, SVG oder GIF – max. 2 MB",
 		"logo_error_upload": "Logo konnte nicht hochgeladen werden.",
-		"logo_error_delete": "Logo konnte nicht gelöscht werden."
+		"logo_error_delete": "Logo konnte nicht gelöscht werden.",
+		"logo_error_size": "Logo ist zu groß. Maximal 2 MB erlaubt."
 	},
 	"verein": {
 		"loading": "Laden…",

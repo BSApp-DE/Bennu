@@ -3,7 +3,7 @@
 **Datum:** 2026-05-27
 **Typ:** Security
 **Priorität:** Mittel
-**Status:** Open
+**Status:** Done
 
 ## Beschreibung
 
@@ -22,10 +22,6 @@ l.save()
 # Analog — kein file.size-Check
 ```
 
-Ein Benutzer mit `wettkampf.change_liga`-Berechtigung kann beliebig große Dateien hochladen und damit den Festplattenspeicher des Servers erschöpfen. Dies gilt besonders für PDFs (`upload_datei`), für die keine obere Grenze besteht.
-
-Auch Django's Standard-`DATA_UPLOAD_MAX_MEMORY_SIZE` (2,5 MB) greift hier nicht zuverlässig, da `UploadedFile` bei größeren Dateien auf Disk ausgelagert wird.
-
 ## Akzeptanzkriterien
 
 - Logo-Upload: max. 2 MB
@@ -35,4 +31,17 @@ Auch Django's Standard-`DATA_UPLOAD_MAX_MEMORY_SIZE` (2,5 MB) greift hier nicht 
 
 ---
 ## Claude's Notizen / Ausführung
-*(Claude, bitte dokumentiere hier deine Lösungsansätze und ändere den Status oben auf 'In Progress' und am Ende auf 'Done')*
+
+**Backend** — `file.size`-Check nach Content-Type-Check in allen 4 Upload-Endpunkten:
+- `wettkampf/api.py`: `upload_logo` (≤ 2 MB), `upload_datei` (≤ 10 MB)
+- `vereinsverwaltung/api.py`: `upload_region_logo` (≤ 2 MB), `upload_logo` für Verein (≤ 2 MB)
+- Überschreitung → HTTP 400 mit Klartextmeldung
+
+**Frontend** — Client-seitige Prüfung vor dem API-Call in allen 3 Verwaltungsseiten:
+- `verwaltung/ligen/[id]/+page.svelte`: Logo + Datei
+- `verwaltung/regionen/+page.svelte`: Logo
+- `verwaltung/vereine/[id]/+page.svelte`: Logo
+
+**i18n**: Neue Keys `logo_error_size` und `datei_error_size` in DE + EN eingetragen; Hint-Texte auf korrekte Limits aktualisiert (2 MB / 10 MB).
+
+Nebenbefund behoben: `vereine.logo_*`-Keys fehlten komplett in der `vereine`-Sektion der i18n-Dateien (Logo-Labels auf der Vereins-Detailseite waren leer).

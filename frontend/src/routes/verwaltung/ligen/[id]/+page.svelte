@@ -54,6 +54,11 @@
 	async function onDateiFileSelected(e: Event) {
 		const file = (e.target as HTMLInputElement).files?.[0];
 		if (!file || !ligaId) return;
+		if (file.size > 10 * 1024 * 1024) {
+			dateiError = $_('ligen.datei_error_size');
+			if (dateiFileInput) dateiFileInput.value = '';
+			return;
+		}
 		const name = dateiName.trim() || file.name;
 		uploadingDatei = true;
 		dateiError = '';
@@ -93,6 +98,11 @@
 	async function onLogoFileSelected(e: Event) {
 		const file = (e.target as HTMLInputElement).files?.[0];
 		if (!file || !ligaId) return;
+		if (file.size > 2 * 1024 * 1024) {
+			logoError = $_('ligen.logo_error_size');
+			if (fileInput) fileInput.value = '';
+			return;
+		}
 		uploadingLogo = true;
 		logoError = '';
 		try {

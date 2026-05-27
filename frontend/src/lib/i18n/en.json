@@ -263,7 +263,14 @@
 		"error_save": "Failed to save.",
 		"error_delete": "Failed to delete.",
 		"error_duplicate": "This club number is already taken.",
-		"no_vereine": "No clubs yet."
+		"no_vereine": "No clubs yet.",
+		"logo_title": "Club Logo / Crest",
+		"logo_upload": "Upload logo",
+		"logo_delete": "Remove logo",
+		"logo_hint": "JPG, PNG, WebP, SVG or GIF – max. 2 MB",
+		"logo_error_upload": "Failed to upload logo.",
+		"logo_error_delete": "Failed to remove logo.",
+		"logo_error_size": "Logo is too large. Maximum 2 MB allowed."
 	},
 	"ligen": {
 		"title": "Leagues",
@@ -289,17 +296,19 @@
 		"logo_title": "Logo / Crest",
 		"logo_upload": "Upload logo",
 		"logo_delete": "Remove logo",
-		"logo_hint": "JPG, PNG, WebP, SVG or GIF – max. 5 MB",
+		"logo_hint": "JPG, PNG, WebP, SVG or GIF – max. 2 MB",
 		"logo_error_upload": "Failed to upload logo.",
 		"logo_error_delete": "Failed to remove logo.",
+		"logo_error_size": "Logo is too large. Maximum 2 MB allowed.",
 		"dateien_title": "Documents & Files",
 		"dateien_empty": "No files uploaded yet.",
 		"dateien_name_label": "Label (optional)",
 		"dateien_name_placeholder": "e.g. Announcement 2025",
 		"dateien_upload": "Upload file",
-		"dateien_hint": "PDF, JPG, PNG, WebP, SVG or GIF",
+		"dateien_hint": "PDF, JPG, PNG, WebP, SVG or GIF – max. 10 MB",
 		"datei_error_upload": "Failed to upload file.",
-		"datei_error_delete": "Failed to remove file."
+		"datei_error_delete": "Failed to remove file.",
+		"datei_error_size": "File is too large. Maximum 10 MB allowed."
 	},
 	"veranstaltungen": {
 		"title": "Events",
@@ -501,9 +510,10 @@
 		"error_load": "Data could not be loaded.",
 		"logo_upload": "Upload logo",
 		"logo_delete": "Remove logo",
-		"logo_hint": "JPG, PNG, WebP, SVG or GIF",
+		"logo_hint": "JPG, PNG, WebP, SVG or GIF – max. 2 MB",
 		"logo_error_upload": "Failed to upload logo.",
-		"logo_error_delete": "Failed to remove logo."
+		"logo_error_delete": "Failed to remove logo.",
+		"logo_error_size": "Logo is too large. Maximum 2 MB allowed."
 	},
 	"vereine_hub": {
 		"title": "Club Statistics",
@@ -523,9 +533,10 @@
 		"logo_title": "Club Logo / Crest",
 		"logo_upload": "Upload logo",
 		"logo_delete": "Remove logo",
-		"logo_hint": "JPG, PNG, WebP, SVG or GIF – max. 5 MB",
+		"logo_hint": "JPG, PNG, WebP, SVG or GIF – max. 2 MB",
 		"logo_error_upload": "Failed to upload logo.",
-		"logo_error_delete": "Failed to remove logo."
+		"logo_error_delete": "Failed to remove logo.",
+		"logo_error_size": "Logo is too large. Maximum 2 MB allowed."
 	},
 	"verein": {
 		"loading": "Loading…",

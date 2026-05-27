@@ -75,6 +75,8 @@ class RegionController:
         allowed = {'image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'}
         if logo.content_type not in allowed:
             raise HttpError(400, 'Ungültiges Dateiformat')
+        if logo.size > 2 * 1024 * 1024:
+            raise HttpError(400, 'Logo darf maximal 2 MB groß sein')
         if region.logo:
             region.logo.delete(save=False)
         region.logo = logo
@@ -185,6 +187,8 @@ class VereinController:
         allowed = {'image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'}
         if logo.content_type not in allowed:
             raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: JPG, PNG, WebP, SVG, GIF')
+        if logo.size > 2 * 1024 * 1024:
+            raise HttpError(400, 'Logo darf maximal 2 MB groß sein')
         if verein.logo:
             verein.logo.delete(save=False)
         verein.logo = logo
