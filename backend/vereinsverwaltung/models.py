@@ -9,6 +9,7 @@ class Region(models.Model):
     region_uebergeordnet = models.ForeignKey(
         'self', null=True, blank=True, on_delete=models.SET_NULL, related_name='subregionen'
     )
+    logo = models.ImageField(upload_to='region_logos/', null=True, blank=True)
 
     class Meta:
         ordering = ['region_name']

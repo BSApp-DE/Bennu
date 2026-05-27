@@ -6,6 +6,7 @@ export interface Region {
 	region_kuerzel: string;
 	region_typ: string;
 	region_uebergeordnet: number | null;
+	logo_url: string | null;
 }
 
 export interface Verein {
@@ -103,6 +104,15 @@ export const vereineApi = {
 
 	deleteMitglied: (token: string, id: number) =>
 		apiClient.delete<void>(`/mitglieder/${id}`, token),
+
+	uploadRegionLogo: (token: string, regionId: number, file: File) => {
+		const fd = new FormData();
+		fd.append('logo', file);
+		return apiClient.uploadFile<Region>(`/regionen/${regionId}/logo`, fd, token);
+	},
+
+	deleteRegionLogo: (token: string, regionId: number) =>
+		apiClient.delete<void>(`/regionen/${regionId}/logo`, token),
 
 	uploadLogo: (token: string, vereinId: number, file: File) => {
 		const fd = new FormData();

@@ -110,6 +110,7 @@ export interface PublicRegion {
 	name: string;
 	kuerzel: string;
 	parent_id: number | null;
+	logo_url: string | null;
 }
 
 export interface PublicVerein {

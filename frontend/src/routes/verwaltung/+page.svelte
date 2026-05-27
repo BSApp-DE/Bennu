@@ -4,6 +4,9 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { Container, Card, CardBody, Icon } from '@sveltestrap/sveltestrap';
 
+	const canSeeRegionen = $derived(
+		!!(auth.user?.is_staff || auth.hasGroup('Ligaleiter'))
+	);
 	const canSeeVereine = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('vereinsverwaltung.view_verein'))
 	);
@@ -27,7 +30,7 @@
 	const isAdmin = $derived(!!auth.user?.is_staff);
 
 	const canAccessAny = $derived(
-		canSeeVereine || canSeeMitglieder || canSeeBenutzer || canSeeLigen || canSeeVeranstaltungen || isAdmin
+		canSeeRegionen || canSeeVereine || canSeeMitglieder || canSeeBenutzer || canSeeLigen || canSeeVeranstaltungen || isAdmin
 	);
 
 	$effect(() => {
@@ -56,6 +59,13 @@
 					label: $_('verwaltung.group_vereinsverwaltung'),
 					color: 'success',
 					tiles: [
+						{
+							title: $_('verwaltung.regionen_title'),
+							desc: $_('verwaltung.regionen_desc'),
+							icon: 'geo-alt',
+							href: '/verwaltung/regionen',
+							visible: canSeeRegionen
+						},
 						{
 							title: $_('verwaltung.vereine_title'),
 							desc: $_('verwaltung.vereine_desc'),

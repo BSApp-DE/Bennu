@@ -98,6 +98,7 @@ class PublicRegionSchema(Schema):
     name: str
     kuerzel: str
     parent_id: Optional[int]
+    logo_url: Optional[str]
 
 
 class PublicVereinListSchema(Schema):
@@ -418,7 +419,8 @@ class PublicController:
         from vereinsverwaltung.models import Region
         return [
             {'id': r.id, 'name': r.region_name, 'kuerzel': r.region_kuerzel,
-             'parent_id': r.region_uebergeordnet_id}
+             'parent_id': r.region_uebergeordnet_id,
+             'logo_url': r.logo.url if r.logo else None}
             for r in Region.objects.all()
         ]
 

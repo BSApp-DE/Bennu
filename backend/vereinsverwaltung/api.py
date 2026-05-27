@@ -17,6 +17,17 @@ from .schemas import (
 )
 
 
+def _region_to_dict(r: Region) -> dict:
+    return {
+        'id': r.id,
+        'region_name': r.region_name,
+        'region_kuerzel': r.region_kuerzel,
+        'region_typ': r.region_typ,
+        'region_uebergeordnet': r.region_uebergeordnet_id,
+        'logo_url': r.logo.url if r.logo else None,
+    }
+
+
 def _verein_to_dict(v: Verein) -> dict:
     return {
         'id': v.id,
@@ -52,16 +63,36 @@ class RegionController:
         if is_ligaleiter(request.user):
             region_ids = ligaleiter_region_ids(request.user)
             qs = qs.filter(id__in=region_ids)
-        return [
-            {
-                'id': r.id,
-                'region_name': r.region_name,
-                'region_kuerzel': r.region_kuerzel,
-                'region_typ': r.region_typ,
-                'region_uebergeordnet': r.region_uebergeordnet_id,
-            }
-            for r in qs
-        ]
+        return [_region_to_dict(r) for r in qs]
+
+    @route.patch('/{region_id}/logo', response=RegionSchema, auth=JWTAuth())
+    def upload_region_logo(self, request, region_id: int, logo: UploadedFile = File(...)):
+        region = Region.objects.get(pk=region_id)
+        if not request.user.is_staff:
+            allowed_ids = ligaleiter_region_ids(request.user) if is_ligaleiter(request.user) else set()
+            if region_id not in allowed_ids:
+                raise HttpError(403, 'Forbidden')
+        allowed = {'image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'}
+        if logo.content_type not in allowed:
+            raise HttpError(400, 'Ungültiges Dateiformat')
+        if region.logo:
+            region.logo.delete(save=False)
+        region.logo = logo
+        region.save(update_fields=['logo'])
+        return _region_to_dict(region)
+
+    @route.delete('/{region_id}/logo', response={204: None}, auth=JWTAuth())
+    def delete_region_logo(self, request, region_id: int):
+        region = Region.objects.get(pk=region_id)
+        if not request.user.is_staff:
+            allowed_ids = ligaleiter_region_ids(request.user) if is_ligaleiter(request.user) else set()
+            if region_id not in allowed_ids:
+                raise HttpError(403, 'Forbidden')
+        if region.logo:
+            region.logo.delete(save=False)
+            region.logo = None
+            region.save(update_fields=['logo'])
+        return 204, None
 
 
 @api_controller('/vereine', tags=['Vereine'])

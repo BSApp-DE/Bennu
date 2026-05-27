@@ -8,6 +8,7 @@ class RegionSchema(BaseModel):
     region_kuerzel: str
     region_typ: str
     region_uebergeordnet: int | None = None
+    logo_url: str | None = None
 
 
 class VereinSchema(BaseModel):
