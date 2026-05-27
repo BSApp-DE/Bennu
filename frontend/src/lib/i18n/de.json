@@ -491,7 +491,8 @@
 		"nav_prev": "Vorheriger",
 		"nav_next": "Nächster",
 		"nav_position": "Match {current} von {total}",
-		"nav_unsaved_warning": "Es gibt ungespeicherte Eingaben. Wenn du jetzt navigierst, gehen sie verloren. Trotzdem fortfahren?"
+		"nav_unsaved_warning": "Es gibt ungespeicherte Eingaben. Wenn du jetzt navigierst, gehen sie verloren. Trotzdem fortfahren?",
+		"nr_eingabe": "Nr.:"
 	},
 	"regionen": {
 		"title": "Regionen",

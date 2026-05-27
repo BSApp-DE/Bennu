@@ -490,7 +490,8 @@
 		"nav_prev": "Previous",
 		"nav_next": "Next",
 		"nav_position": "Match {current} of {total}",
-		"nav_unsaved_warning": "You have unsaved entries. If you navigate away now, they will be lost. Continue anyway?"
+		"nav_unsaved_warning": "You have unsaved entries. If you navigate away now, they will be lost. Continue anyway?",
+		"nr_eingabe": "No.:"
 	},
 	"regionen": {
 		"title": "Regions",

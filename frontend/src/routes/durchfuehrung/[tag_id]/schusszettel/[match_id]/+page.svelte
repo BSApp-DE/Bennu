@@ -265,6 +265,9 @@
 
 	// ── schützenauswahl ───────────────────────────────────────────────────────
 
+	let heimNrInput = $state('');
+	let gastNrInput = $state('');
+
 	function toggleHeim(mm: Mannschaftsmitglied) {
 		const idx = heimSel.findIndex((s) => s.id === mm.id);
 		if (idx >= 0) heimSel = heimSel.filter((s) => s.id !== mm.id);
@@ -275,6 +278,21 @@
 		const idx = gastSel.findIndex((s) => s.id === mm.id);
 		if (idx >= 0) gastSel = gastSel.filter((s) => s.id !== mm.id);
 		else if (gastSel.length < 3) gastSel = [...gastSel, mm];
+	}
+
+	function selectByNummer(input: string, side: 'heim' | 'gast') {
+		const nr = parseInt(input, 10);
+		if (isNaN(nr)) return;
+		const mitglieder = side === 'heim' ? heimMitglieder : gastMitglieder;
+		const mm = mitglieder.find((m) => m.rueckennummer === nr);
+		if (!mm) return;
+		if (side === 'heim') {
+			toggleHeim(mm);
+			heimNrInput = '';
+		} else {
+			toggleGast(mm);
+			gastNrInput = '';
+		}
 	}
 
 	function selectionChanged(): boolean {
@@ -490,11 +508,25 @@
 						{#if heimMitglieder.length === 0}
 							<p class="text-muted mb-0">{$_('schusszettel.no_mitglieder')}</p>
 						{:else}
+							<div class="d-flex align-items-center gap-2 mb-3">
+								<label class="text-muted small mb-0 text-nowrap" for="heim-nr-input">{$_('schusszettel.nr_eingabe')}</label>
+								<input
+									id="heim-nr-input"
+									type="number"
+									min="1"
+									class="form-control form-control-sm"
+									style="width: 80px"
+									bind:value={heimNrInput}
+									onkeydown={(e) => { if (e.key === 'Enter') { selectByNummer(heimNrInput, 'heim'); e.preventDefault(); } }}
+									placeholder="#"
+									disabled={heimSel.length >= 3}
+								/>
+							</div>
 							<div class="d-flex flex-wrap gap-2">
 								{#each heimMitglieder as mm (mm.id)}
 									{#if heimSel.some((s) => s.id === mm.id)}
 										<button class="btn btn-primary btn-sm" onclick={() => toggleHeim(mm)}>
-											{#if mm.rueckennummer !== null}<span class="me-1">#{mm.rueckennummer}</span>{/if}
+											{#if mm.rueckennummer !== null}<span class="me-1 fw-bold">#{mm.rueckennummer}</span>{/if}
 											{mm.vereinsmitglied_name}
 										</button>
 									{:else}
@@ -523,11 +555,25 @@
 						{#if gastMitglieder.length === 0}
 							<p class="text-muted mb-0">{$_('schusszettel.no_mitglieder')}</p>
 						{:else}
+							<div class="d-flex align-items-center gap-2 mb-3">
+								<label class="text-muted small mb-0 text-nowrap" for="gast-nr-input">{$_('schusszettel.nr_eingabe')}</label>
+								<input
+									id="gast-nr-input"
+									type="number"
+									min="1"
+									class="form-control form-control-sm"
+									style="width: 80px"
+									bind:value={gastNrInput}
+									onkeydown={(e) => { if (e.key === 'Enter') { selectByNummer(gastNrInput, 'gast'); e.preventDefault(); } }}
+									placeholder="#"
+									disabled={gastSel.length >= 3}
+								/>
+							</div>
 							<div class="d-flex flex-wrap gap-2">
 								{#each gastMitglieder as mm (mm.id)}
 									{#if gastSel.some((s) => s.id === mm.id)}
 										<button class="btn btn-secondary btn-sm" onclick={() => toggleGast(mm)}>
-											{#if mm.rueckennummer !== null}<span class="me-1">#{mm.rueckennummer}</span>{/if}
+											{#if mm.rueckennummer !== null}<span class="me-1 fw-bold">#{mm.rueckennummer}</span>{/if}
 											{mm.vereinsmitglied_name}
 										</button>
 									{:else}
@@ -575,10 +621,11 @@
 						<span class="badge {cursor.side === 'heim' ? 'bg-primary' : 'bg-secondary'} me-1">
 							{cursor.side === 'heim' ? $_('schusszettel.heim') : $_('schusszettel.gast')}
 						</span>
+						{#if (cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]?.rueckennummer != null}
+							<span class="fw-bold me-1 text-muted">#{(cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx].rueckennummer}</span>
+						{/if}
 						<span class="fw-semibold">
-							{cursor.side === 'heim'
-								? (heimSel[cursor.schuetzeIdx]?.vereinsmitglied_name ?? '—')
-								: (gastSel[cursor.schuetzeIdx]?.vereinsmitglied_name ?? '—')}
+							{(cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]?.vereinsmitglied_name ?? '—'}
 						</span>
 					</div>
 					<div class="text-muted">
