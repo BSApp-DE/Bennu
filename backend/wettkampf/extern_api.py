@@ -28,11 +28,42 @@ Der Zugriff ist auf den Wettkampftag beschränkt, für den der Token ausgestellt
 import datetime
 from typing import Optional
 
+from django.core.cache import cache
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import Schema
 from ninja.security import HttpBearer
 from ninja_extra import api_controller, route
+
+_RATE_LIMIT_ATTEMPTS = 100   # max. Fehlversuche
+_RATE_LIMIT_WINDOW   = 900   # 15 Minuten in Sekunden
+
+
+def _get_client_ip(request) -> str:
+    forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
+    if forwarded:
+        return forwarded.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR', '0.0.0.0')
+
+
+def _check_rate_limit(request):
+    """Wirft HttpError 429 wenn die IP zu viele Fehlversuche hatte."""
+    from ninja.errors import HttpError
+    ip = _get_client_ip(request)
+    key = f'extern_auth_fail:{ip}'
+    count = cache.get(key, 0)
+    if count >= _RATE_LIMIT_ATTEMPTS:
+        raise HttpError(429, 'Zu viele Fehlversuche. Bitte in 15 Minuten erneut versuchen.')
+
+
+def _record_failed_attempt(request):
+    """Zählt einen Fehlversuch für diese IP."""
+    ip = _get_client_ip(request)
+    key = f'extern_auth_fail:{ip}'
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=_RATE_LIMIT_WINDOW)
 
 from .models import WettkampftagToken, Wettkampftag, Match, Passe, Mannschaftsmitglied
 from .api import _calc_und_speichere_punkte, _get_tabelle
@@ -195,14 +226,17 @@ class ExternController:
         ),
     )
     def auth(self, request, data: ExternAuthRequest):
+        _check_rate_limit(request)
         try:
             wt_token = WettkampftagToken.objects.select_related(
                 'wettkampftag__veranstaltung__liga'
             ).get(code=data.code.upper().strip())
         except WettkampftagToken.DoesNotExist:
+            _record_failed_attempt(request)
             from ninja.errors import HttpError
             raise HttpError(401, 'Ungültiger Zugangscode')
         if not wt_token.is_valid:
+            _record_failed_attempt(request)
             from ninja.errors import HttpError
             raise HttpError(401, 'Zugangscode ist abgelaufen')
         wt = wt_token.wettkampftag

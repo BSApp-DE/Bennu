@@ -110,6 +110,19 @@ WHITENOISE_INDEX_FILE = True
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Cache — LocMemCache per Default (in-process, resets on restart).
+# In Produktion mit mehreren Worker-Prozessen Redis/Memcached empfohlen:
+# CACHE_BACKEND = 'django.core.cache.backends.memcache.PyMemcacheCache'
+CACHES = {
+    'default': {
+        'BACKEND': os.getenv(
+            'CACHE_BACKEND',
+            'django.core.cache.backends.locmem.LocMemCache',
+        ),
+        'LOCATION': os.getenv('CACHE_LOCATION', 'bsapp-default'),
+    }
+}
+
 # CORS
 CORS_ALLOWED_ORIGINS = [
     o for o in os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:5173').split(',') if o

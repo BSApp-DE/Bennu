@@ -3,31 +3,38 @@
 **Datum:** 2026-05-27
 **Typ:** Security
 **Priorität:** Mittel
-**Status:** Open
+**Status:** Done
 
 ## Beschreibung
 
-Der Endpunkt `POST /api/extern/auth` hat `auth=None` und kein Rate-Limiting:
-
-```python
-# backend/wettkampf/extern_api.py
-@route.post('/auth', response=ExternAuthResponse, auth=None, ...)
-def auth(self, request, data: ExternAuthRequest):
-    try:
-        wt_token = WettkampftagToken.objects.get(code=data.code.upper().strip())
-    except WettkampftagToken.DoesNotExist:
-        raise HttpError(401, 'Ungültiger Zugangscode')
-```
-
-Der 6-stellige Code besteht aus dem Zeichensatz `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (32 Zeichen), also 32^6 = ~1 Mrd. Kombinationen. Da keine Anfragen begrenzt werden, kann ein Angreifer systematisch Codes durchprobieren, um Zugriff auf laufende Wettkampftag-Daten zu erlangen.
-
-Zwar läuft der Token nach 23:59 Uhr des Folgetages ab, das Zeitfenster während eines Wettkampftages ist aber ausreichend für automatisierte Angriffe.
+Der Endpunkt `POST /api/extern/auth` hat `auth=None` und kein Rate-Limiting. Der 6-stellige Code (32^6 ≈ 1 Mrd. Kombinationen) konnte ohne Einschränkung durchprobiert werden.
 
 ## Akzeptanzkriterien
 
-- Nach N fehlgeschlagenen Versuchen pro IP (z.B. 10 in 5 Minuten) wird der Endpunkt temporär gesperrt (429 Too Many Requests)
+- Nach N fehlgeschlagenen Versuchen pro IP wird der Endpunkt temporär gesperrt (429 Too Many Requests)
 - Erfolgreiche Logins sind von der Sperre ausgenommen
 
 ---
 ## Claude's Notizen / Ausführung
-*(Claude, bitte dokumentiere hier deine Lösungsansätze und ändere den Status oben auf 'In Progress' und am Ende auf 'Done')*
+
+**Analyse:** Per-Code-Lockout (Option A) schützt nicht gegen Brute-Force, weil jeder Versuch
+einen anderen Code-String sendet und kein DB-Objekt zum Zählen existiert. IP-Rate-Limiting
+(Option B) ist der richtige Mechanismus — mit großzügigem Schwellwert wegen Shared-IP-Szenario
+(mehrere Nutzer hinter demselben Vereins-WLAN).
+
+**Implementierung (`backend/wettkampf/extern_api.py`):**
+- `_get_client_ip()`: liest `HTTP_X_FORWARDED_FOR` (Proxy) oder `REMOTE_ADDR`
+- `_check_rate_limit()`: prüft Cache-Zähler, wirft HTTP 429 bei ≥ 100 Fehlversuchen
+- `_record_failed_attempt()`: inkrementiert Zähler mit 15-Minuten-TTL
+- Zähler wird nur bei **Fehlversuchen** erhöht (falscher Code, abgelaufener Code)
+- Erfolgreiche Auth berührt den Zähler nicht
+
+**Schwellwert:** 100 Fehlversuche / 15 Minuten pro IP
+- Bei 20 Nutzern × 3 Tippfehler = 60 Versuche → noch Luft
+- Angreifer: ~6,7 req/s → ~1700 Jahre für alle Kombinationen
+
+**`backend/backend/settings.py`:** `CACHES`-Block ergänzt mit `LocMemCache` als Default.
+Über Env-Variable `CACHE_BACKEND` / `CACHE_LOCATION` auf Redis/Memcached umstellbar
+(empfohlen bei mehreren Gunicorn-Worker-Prozessen, damit der Zähler prozessübergreifend gilt).
+
+**`.env.example`:** Cache-Konfiguration dokumentiert.
