@@ -28,6 +28,22 @@ async function request<T>(
 	return res.json();
 }
 
+async function uploadFile<T>(
+	endpoint: string,
+	formData: FormData,
+	token?: string | null
+): Promise<T> {
+	const headers: Record<string, string> = {};
+	if (token) headers['Authorization'] = `Bearer ${token}`;
+	const res = await fetch(`${API_URL}${endpoint}`, { method: 'PATCH', body: formData, headers });
+	if (!res.ok) {
+		const data = await res.json().catch(() => ({}));
+		throw new APIError(res.status, data);
+	}
+	if (res.status === 204) return undefined as T;
+	return res.json();
+}
+
 async function downloadBlob(endpoint: string, filename: string, token?: string | null): Promise<void> {
 	const headers: Record<string, string> = {};
 	if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -57,6 +73,9 @@ export const apiClient = {
 
 	delete: <T>(endpoint: string, token?: string | null) =>
 		request<T>(endpoint, { method: 'DELETE' }, token),
+
+	uploadFile: <T>(endpoint: string, formData: FormData, token?: string | null) =>
+		uploadFile<T>(endpoint, formData, token),
 
 	downloadBlob
 };

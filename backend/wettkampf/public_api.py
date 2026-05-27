@@ -93,16 +93,27 @@ class SchuetzePfeilwerteMatchSchema(Schema):
 
 # ── Verein-Statistik-Schemas ─────────────────────────────────────────────────
 
+class PublicRegionSchema(Schema):
+    id: int
+    name: str
+    kuerzel: str
+    parent_id: Optional[int]
+
+
 class PublicVereinListSchema(Schema):
     id: int
     name: str
     region: str
+    region_id: int
+    logo_url: Optional[str]
 
 
 class PublicVereinDetailSchema(Schema):
     id: int
     name: str
     region: str
+    region_id: int
+    logo_url: Optional[str]
 
 
 class VereinSchuetzeSchnittSchema(Schema):
@@ -402,11 +413,21 @@ class PublicController:
 
     # ── Verein-Statistiken ────────────────────────────────────────────────────
 
+    @route.get('/regionen', response=list[PublicRegionSchema])
+    def list_regionen_public(self, request):
+        from vereinsverwaltung.models import Region
+        return [
+            {'id': r.id, 'name': r.region_name, 'kuerzel': r.region_kuerzel,
+             'parent_id': r.region_uebergeordnet_id}
+            for r in Region.objects.all()
+        ]
+
     @route.get('/vereine', response=list[PublicVereinListSchema])
     def list_vereine_public(self, request):
         from vereinsverwaltung.models import Verein
         return [
-            {'id': v.id, 'name': v.name, 'region': v.region.region_name}
+            {'id': v.id, 'name': v.name, 'region': v.region.region_name,
+             'region_id': v.region_id, 'logo_url': v.logo.url if v.logo else None}
             for v in Verein.objects.select_related('region').all()
         ]
 
@@ -414,7 +435,8 @@ class PublicController:
     def get_verein_public(self, request, verein_id: int):
         from vereinsverwaltung.models import Verein
         v = get_object_or_404(Verein.objects.select_related('region'), id=verein_id)
-        return {'id': v.id, 'name': v.name, 'region': v.region.region_name}
+        return {'id': v.id, 'name': v.name, 'region': v.region.region_name,
+                'region_id': v.region_id, 'logo_url': v.logo.url if v.logo else None}
 
     @route.get('/vereine/{verein_id}/schuetzen-schnitt', response=VereinSchuetzenSchnittResponseSchema)
     def get_verein_schuetzen_schnitt(self, request, verein_id: int):

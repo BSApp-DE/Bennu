@@ -434,14 +434,18 @@
 	},
 	"vereine": {
 		"title": "Vereinsstatistiken",
-		"subtitle": "Wähle eine Region und einen Verein, um Schützen und Tabellenverlauf anzuzeigen.",
-		"label_region": "Region",
-		"placeholder_region": "– Region wählen –",
-		"label_verein": "Verein",
-		"placeholder_verein_disabled": "– zuerst Region wählen –",
-		"placeholder_verein_active": "{n} Vereine – Verein wählen",
-		"hint": "{total} Vereine in {regions} Regionen",
-		"error_load": "Vereine konnten nicht geladen werden."
+		"subtitle": "Wähle eine Region im Baum links, um die Vereine anzuzeigen.",
+		"label_regionen": "Regionen",
+		"hint_select_region": "Wähle eine Region aus dem Baum links.",
+		"no_clubs_in_region": "In dieser Region sind keine Vereine hinterlegt.",
+		"count_label": "Vereine",
+		"error_load": "Daten konnten nicht geladen werden.",
+		"logo_title": "Vereinslogo / Wappen",
+		"logo_upload": "Logo hochladen",
+		"logo_delete": "Logo entfernen",
+		"logo_hint": "JPG, PNG, WebP, SVG oder GIF – max. 5 MB",
+		"logo_error_upload": "Logo konnte nicht hochgeladen werden.",
+		"logo_error_delete": "Logo konnte nicht gelöscht werden."
 	},
 	"verein": {
 		"loading": "Laden…",

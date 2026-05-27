@@ -433,14 +433,18 @@
 	},
 	"vereine": {
 		"title": "Club Statistics",
-		"subtitle": "Select a region and a club to view archer stats and standings history.",
-		"label_region": "Region",
-		"placeholder_region": "– Select region –",
-		"label_verein": "Club",
-		"placeholder_verein_disabled": "– select a region first –",
-		"placeholder_verein_active": "{n} clubs – select club",
-		"hint": "{total} clubs in {regions} regions",
-		"error_load": "Clubs could not be loaded."
+		"subtitle": "Select a region from the tree on the left to browse clubs.",
+		"label_regionen": "Regions",
+		"hint_select_region": "Select a region from the tree on the left.",
+		"no_clubs_in_region": "No clubs are registered in this region.",
+		"count_label": "clubs",
+		"error_load": "Data could not be loaded.",
+		"logo_title": "Club Logo / Crest",
+		"logo_upload": "Upload logo",
+		"logo_delete": "Remove logo",
+		"logo_hint": "JPG, PNG, WebP, SVG or GIF – max. 5 MB",
+		"logo_error_upload": "Failed to upload logo.",
+		"logo_error_delete": "Failed to remove logo."
 	},
 	"verein": {
 		"loading": "Loading…",

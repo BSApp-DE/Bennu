@@ -16,6 +16,7 @@ export interface Verein {
 	region_name: string;
 	website: string;
 	description: string;
+	logo_url: string | null;
 }
 
 export interface CreateVereinData {
@@ -101,5 +102,14 @@ export const vereineApi = {
 		apiClient.patch<Vereinsmitglied>(`/mitglieder/${id}`, data, token),
 
 	deleteMitglied: (token: string, id: number) =>
-		apiClient.delete<void>(`/mitglieder/${id}`, token)
+		apiClient.delete<void>(`/mitglieder/${id}`, token),
+
+	uploadLogo: (token: string, vereinId: number, file: File) => {
+		const fd = new FormData();
+		fd.append('logo', file);
+		return apiClient.uploadFile<Verein>(`/vereine/${vereinId}/logo`, fd, token);
+	},
+
+	deleteLogo: (token: string, vereinId: number) =>
+		apiClient.delete<void>(`/vereine/${vereinId}/logo`, token)
 };

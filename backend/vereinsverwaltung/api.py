@@ -1,4 +1,6 @@
 from ninja.errors import HttpError
+from ninja.files import UploadedFile
+from ninja import File
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
@@ -24,7 +26,21 @@ def _verein_to_dict(v: Verein) -> dict:
         'region_name': v.region.region_name,
         'website': v.website,
         'description': v.description,
+        'logo_url': v.logo.url if v.logo else None,
     }
+
+
+def _check_logo_permission(request, verein_id: int) -> None:
+    if request.user.is_staff:
+        return
+    if not request.user.has_perm('vereinsverwaltung.change_verein'):
+        raise HttpError(403, 'Forbidden')
+    try:
+        user_verein_id = request.user.vereinsmitglied.verein_id
+    except Exception:
+        raise HttpError(403, 'Forbidden')
+    if user_verein_id != verein_id:
+        raise HttpError(403, 'Forbidden')
 
 
 @api_controller('/regionen', tags=['Regionen'])
@@ -129,6 +145,29 @@ class VereinController:
         except Verein.DoesNotExist:
             raise HttpError(404, 'Verein not found')
         verein.delete()
+        return 204, None
+
+    @route.patch('/{verein_id}/logo', response=VereinSchema, auth=JWTAuth())
+    def upload_logo(self, request, verein_id: int, logo: UploadedFile = File(...)):
+        verein = Verein.objects.select_related('region').get(pk=verein_id)
+        _check_logo_permission(request, verein_id)
+        allowed = {'image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'}
+        if logo.content_type not in allowed:
+            raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: JPG, PNG, WebP, SVG, GIF')
+        if verein.logo:
+            verein.logo.delete(save=False)
+        verein.logo = logo
+        verein.save(update_fields=['logo'])
+        return _verein_to_dict(verein)
+
+    @route.delete('/{verein_id}/logo', response={204: None}, auth=JWTAuth())
+    def delete_logo(self, request, verein_id: int):
+        verein = Verein.objects.select_related('region').get(pk=verein_id)
+        _check_logo_permission(request, verein_id)
+        if verein.logo:
+            verein.logo.delete(save=False)
+            verein.logo = None
+            verein.save(update_fields=['logo'])
         return 204, None
 
 

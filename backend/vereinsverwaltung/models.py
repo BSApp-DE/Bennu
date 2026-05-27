@@ -23,6 +23,7 @@ class Verein(models.Model):
     region = models.ForeignKey(Region, on_delete=models.PROTECT, related_name='vereine')
     website = models.URLField(blank=True, default='')
     description = models.TextField(max_length=300, blank=True, default='')
+    logo = models.ImageField(upload_to='verein_logos/', null=True, blank=True)
 
     class Meta:
         ordering = ['name']

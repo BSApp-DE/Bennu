@@ -18,6 +18,7 @@ class VereinSchema(BaseModel):
     region_name: str
     website: str = ''
     description: str = ''
+    logo_url: str | None = None
 
 
 class CreateVereinSchema(BaseModel):

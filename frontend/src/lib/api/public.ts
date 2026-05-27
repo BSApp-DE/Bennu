@@ -105,10 +105,19 @@ export interface BegegnungErgebnis {
 
 // ── Verein-Statistik-Types ────────────────────────────────────────────────────
 
+export interface PublicRegion {
+	id: number;
+	name: string;
+	kuerzel: string;
+	parent_id: number | null;
+}
+
 export interface PublicVerein {
 	id: number;
 	name: string;
 	region: string;
+	region_id: number;
+	logo_url: string | null;
 }
 
 export interface VereinSchuetzeSchnitt {
@@ -173,6 +182,8 @@ export const publicApi = {
 
 	downloadErgebnisliste: (wettkampftagId: number, tagNr: number) =>
 		apiClient.downloadBlob(`/public/ergebnisliste/${wettkampftagId}`, `ergebnisliste_tag${tagNr}.pdf`),
+
+	listRegionen: () => apiClient.get<PublicRegion[]>('/public/regionen'),
 
 	listVereine: () => apiClient.get<PublicVerein[]>('/public/vereine'),
 

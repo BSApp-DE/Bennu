@@ -54,6 +54,43 @@
 	let saving = $state(false);
 	let error = $state('');
 
+	// ── Logo ─────────────────────────────────────────────────────────────────
+	let logoUrl = $state<string | null>(null);
+	let uploadingLogo = $state(false);
+	let deletingLogo = $state(false);
+	let logoError = $state('');
+	let fileInput = $state<HTMLInputElement | null>(null);
+
+	async function onLogoFileSelected(e: Event) {
+		const file = (e.target as HTMLInputElement).files?.[0];
+		if (!file || !vereinId) return;
+		uploadingLogo = true;
+		logoError = '';
+		try {
+			const updated = await vereineApi.uploadLogo(auth.accessToken!, vereinId, file);
+			logoUrl = updated.logo_url;
+		} catch {
+			logoError = $_('vereine.logo_error_upload');
+		} finally {
+			uploadingLogo = false;
+			if (fileInput) fileInput.value = '';
+		}
+	}
+
+	async function removeLogo() {
+		if (!vereinId) return;
+		deletingLogo = true;
+		logoError = '';
+		try {
+			await vereineApi.deleteLogo(auth.accessToken!, vereinId);
+			logoUrl = null;
+		} catch {
+			logoError = $_('vereine.logo_error_delete');
+		} finally {
+			deletingLogo = false;
+		}
+	}
+
 	// ── Mannschaften ──────────────────────────────────────────────────────────
 	// Startet mit dem aktuellen Sportjahr aus den zentralen Einstellungen
 	let mannschaftJahr = $state(einstellungen.aktuellesSportjahr);
@@ -87,6 +124,7 @@
 				regionId = v.region_id;
 				website = v.website;
 				description = v.description;
+				logoUrl = v.logo_url;
 			} else {
 				regionId = regionen[0]?.id ?? null;
 			}
@@ -298,6 +336,70 @@
 		</CardBody>
 	</Card>
 
+<!-- ── Logo (nur bei bestehendem Verein) ─────────────────────────────────── -->
+{#if !isNew}
+	<Card class="mt-4">
+		<CardHeader class="fw-semibold">
+			<Icon name="image" class="me-1" />{$_('vereine.logo_title')}
+		</CardHeader>
+		<CardBody>
+			{#if logoError}
+				<Alert color="danger" class="mb-3">{logoError}</Alert>
+			{/if}
+			<div class="d-flex align-items-center gap-4 flex-wrap">
+				<!-- Vorschau -->
+				<div class="logo-preview border rounded d-flex align-items-center justify-content-center bg-light">
+					{#if logoUrl}
+						<img src={logoUrl} alt={name} class="logo-img" />
+					{:else}
+						<Icon name="shield" class="text-secondary" style="font-size: 3rem;" />
+					{/if}
+				</div>
+
+				<!-- Aktionen -->
+				<div class="d-flex flex-column gap-2">
+					<input
+						bind:this={fileInput}
+						type="file"
+						accept="image/jpeg,image/png,image/webp,image/svg+xml,image/gif"
+						class="d-none"
+						onchange={onLogoFileSelected}
+					/>
+					<Button
+						color="success"
+						size="sm"
+						disabled={uploadingLogo}
+						onclick={() => fileInput?.click()}
+					>
+						{#if uploadingLogo}
+							<Spinner size="sm" class="me-1" />
+						{:else}
+							<Icon name="upload" class="me-1" />
+						{/if}
+						{$_('vereine.logo_upload')}
+					</Button>
+					{#if logoUrl}
+						<Button
+							color="outline-danger"
+							size="sm"
+							disabled={deletingLogo}
+							onclick={removeLogo}
+						>
+							{#if deletingLogo}
+								<Spinner size="sm" class="me-1" />
+							{:else}
+								<Icon name="trash" class="me-1" />
+							{/if}
+							{$_('vereine.logo_delete')}
+						</Button>
+					{/if}
+					<p class="text-muted small mb-0">{$_('vereine.logo_hint')}</p>
+				</div>
+			</div>
+		</CardBody>
+	</Card>
+{/if}
+
 <!-- ── Mannschaften (nur bei bestehendem Verein) ─────────────────────────── -->
 {#if !isNew}
 	<Card class="mt-4">
@@ -384,3 +486,16 @@
 	onConfirm={confirmDeleteMannschaft}
 	onCancel={() => (deleteMannschaftTarget = null)}
 />
+
+<style>
+	.logo-preview {
+		width: 100px;
+		height: 100px;
+		flex-shrink: 0;
+	}
+	.logo-img {
+		max-width: 92px;
+		max-height: 92px;
+		object-fit: contain;
+	}
+</style>
