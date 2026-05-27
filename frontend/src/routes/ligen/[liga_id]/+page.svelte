@@ -4,6 +4,7 @@
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { publicApi, type PublicLigaDetail } from '$lib/api/public';
+	import DOMPurify from 'dompurify';
 	import { Container, Spinner, Alert, Icon } from '@sveltestrap/sveltestrap';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PublicTabelle from '$lib/components/PublicTabelle.svelte';
@@ -233,7 +234,7 @@
 						<h2 class="h6 fw-semibold mb-2">
 							<Icon name="info-circle" class="me-1" />{$_('liga_detail.beschreibung')}
 						</h2>
-						<div class="rich-content">{@html liga.beschreibung}</div>
+						<div class="rich-content">{@html DOMPurify.sanitize(liga.beschreibung)}</div>
 					</div>
 				</div>
 			{/if}

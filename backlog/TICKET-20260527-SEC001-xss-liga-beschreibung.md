@@ -3,7 +3,7 @@
 **Datum:** 2026-05-27
 **Typ:** Security
 **Priorität:** Hoch
-**Status:** Open
+**Status:** Done
 
 ## Beschreibung
 
@@ -29,4 +29,17 @@ Die Liga-Beschreibung wird auf der öffentlichen Liga-Detailseite direkt als HTM
 
 ---
 ## Claude's Notizen / Ausführung
-*(Claude, bitte dokumentiere hier deine Lösungsansätze und ändere den Status oben auf 'In Progress' und am Ende auf 'Done')*
+
+**Lösung:** Defense in Depth — Bereinigung auf beiden Ebenen.
+
+**Backend (`backend/wettkampf/api.py`):**
+- `nh3` (0.3.5) installiert — Rust-basierter HTML-Sanitizer, moderner Nachfolger von `bleach`
+- `_sanitize_html()` Helper mit Allowlist: `{p, br, strong, em, h2, h3, ul, ol, li}`
+- In `create_liga` und `update_liga` wird `beschreibung` vor dem Speichern bereinigt
+- `nh3==0.3.5` zu `requirements.txt` hinzugefügt
+
+**Frontend (`frontend/src/routes/ligen/[liga_id]/+page.svelte`):**
+- `dompurify` + `@types/dompurify` installiert
+- `{@html liga.beschreibung}` → `{@html DOMPurify.sanitize(liga.beschreibung)}`
+- DOMPurify verwendet die sichere Standard-Allowlist (blockiert alle Event-Handler und `javascript:`-URLs)
+- Sicher für client-side rendering (kein SSR auf dieser Seite)

@@ -1,6 +1,14 @@
 import functools
 from collections import defaultdict
 
+import nh3
+
+_ALLOWED_HTML_TAGS = {'p', 'br', 'strong', 'em', 'h2', 'h3', 'ul', 'ol', 'li'}
+
+
+def _sanitize_html(raw: str) -> str:
+    return nh3.clean(raw, tags=_ALLOWED_HTML_TAGS)
+
 from django.contrib.auth import get_user_model
 from django.db.models import Count
 from django.http import HttpResponse
@@ -166,7 +174,7 @@ class LigaController:
             disziplin=disziplin,
             uebergeordnete_liga=uebergeordnete,
             verantwortlicher=verantwortlicher,
-            beschreibung=data.beschreibung,
+            beschreibung=_sanitize_html(data.beschreibung),
         )
         l.refresh_from_db()
         return _liga_out(Liga.objects.select_related(
@@ -197,7 +205,7 @@ class LigaController:
                 if data.verantwortlicher_id else None
             )
         if data.beschreibung is not None:
-            l.beschreibung = data.beschreibung
+            l.beschreibung = _sanitize_html(data.beschreibung)
         l.save()
         return _liga_out(Liga.objects.select_related(
             'region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher'
