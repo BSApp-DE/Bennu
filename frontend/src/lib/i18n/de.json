@@ -433,9 +433,14 @@
 		"error_save": "Speichern fehlgeschlagen."
 	},
 	"vereine": {
-		"title": "Vereinsübersicht",
-		"search_placeholder": "Verein oder Region suchen…",
-		"no_results": "Keine Vereine gefunden.",
+		"title": "Vereinsstatistiken",
+		"subtitle": "Wähle eine Region und einen Verein, um Schützen und Tabellenverlauf anzuzeigen.",
+		"label_region": "Region",
+		"placeholder_region": "– Region wählen –",
+		"label_verein": "Verein",
+		"placeholder_verein_disabled": "– zuerst Region wählen –",
+		"placeholder_verein_active": "{n} Vereine – Verein wählen",
+		"hint": "{total} Vereine in {regions} Regionen",
 		"error_load": "Vereine konnten nicht geladen werden."
 	},
 	"verein": {

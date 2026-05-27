@@ -8,7 +8,7 @@
 	let vereine = $state<PublicVerein[]>([]);
 	let loading = $state(true);
 	let error = $state('');
-	let search = $state('');
+	let selectedRegion = $state('');
 
 	onMount(async () => {
 		loading = true;
@@ -22,82 +22,95 @@
 		}
 	});
 
-	const filtered = $derived(
-		search.trim()
-			? vereine.filter(
-					(v) =>
-						v.name.toLowerCase().includes(search.toLowerCase()) ||
-						v.region.toLowerCase().includes(search.toLowerCase())
-				)
-			: vereine
+	const regions = $derived([...new Set(vereine.map((v) => v.region))].sort((a, b) => a.localeCompare(b)));
+
+	const vereineInRegion = $derived(
+		selectedRegion
+			? vereine
+					.filter((v) => v.region === selectedRegion)
+					.sort((a, b) => a.name.localeCompare(b.name))
+			: []
 	);
 
-	const byRegion = $derived(() => {
-		const map = new Map<string, PublicVerein[]>();
-		for (const v of filtered) {
-			if (!map.has(v.region)) map.set(v.region, []);
-			map.get(v.region)!.push(v);
-		}
-		return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
-	});
+	function onRegionChange(e: Event) {
+		selectedRegion = (e.target as HTMLSelectElement).value;
+	}
+
+	function onVereinChange(e: Event) {
+		const id = Number((e.target as HTMLSelectElement).value);
+		if (id) goto(`/vereine/${id}`);
+	}
 </script>
 
 <svelte:head>
 	<title>{$_('vereine.title')} – BSApp-Liga</title>
 </svelte:head>
 
-<div class="container py-4">
-	<h1 class="mb-4">{$_('vereine.title')}</h1>
+<div class="container py-5">
+	<div class="row justify-content-center">
+		<div class="col-12 col-md-8 col-lg-6">
+			<div class="text-center mb-5">
+				<h1 class="mb-2">{$_('vereine.title')}</h1>
+				<p class="text-muted">{$_('vereine.subtitle')}</p>
+			</div>
 
-	{#if error}
-		<Alert color="danger">{error}</Alert>
-	{:else if loading}
-		<div class="text-center py-5"><Spinner /></div>
-	{:else}
-		<div class="mb-4" style="max-width: 340px;">
-			<input
-				type="search"
-				class="form-control"
-				placeholder={$_('vereine.search_placeholder')}
-				bind:value={search}
-			/>
-		</div>
-
-		{#if filtered.length === 0}
-			<p class="text-muted text-center py-4">{$_('vereine.no_results')}</p>
-		{:else}
-			{#each byRegion() as [region, vereineInRegion] (region)}
-				<h5 class="fw-semibold text-muted mb-2 mt-4">{region}</h5>
-				<div class="row g-3 mb-2">
-					{#each vereineInRegion as v (v.id)}
-						<div class="col-12 col-sm-6 col-md-4 col-lg-3">
-							<button
-								type="button"
-								class="card border-0 shadow-sm h-100 w-100 text-start verein-card"
-								onclick={() => goto(`/vereine/${v.id}`)}
+			{#if error}
+				<Alert color="danger">{error}</Alert>
+			{:else if loading}
+				<div class="text-center py-5"><Spinner /></div>
+			{:else}
+				<div class="card shadow-sm border-0">
+					<div class="card-body p-4">
+						<div class="mb-3">
+							<label class="form-label fw-semibold" for="region-select">
+								{$_('vereine.label_region')}
+							</label>
+							<select
+								id="region-select"
+								class="form-select form-select-lg"
+								value={selectedRegion}
+								onchange={onRegionChange}
 							>
-								<div class="card-body d-flex align-items-center gap-2 py-3">
-									<div>
-										<div class="fw-semibold">{v.name}</div>
-									</div>
-								</div>
-							</button>
+								<option value="">{$_('vereine.placeholder_region')}</option>
+								{#each regions as region (region)}
+									<option value={region}>{region}</option>
+								{/each}
+							</select>
 						</div>
-					{/each}
-				</div>
-			{/each}
-		{/if}
-	{/if}
-</div>
 
-<style>
-	.verein-card {
-		cursor: pointer;
-		transition: box-shadow 0.15s, transform 0.1s;
-		background: white;
-	}
-	.verein-card:hover {
-		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;
-		transform: translateY(-1px);
-	}
-</style>
+						<div>
+							<label
+								class="form-label fw-semibold"
+								class:text-muted={!selectedRegion}
+								for="verein-select"
+							>
+								{$_('vereine.label_verein')}
+							</label>
+							<select
+								id="verein-select"
+								class="form-select form-select-lg"
+								disabled={!selectedRegion}
+								onchange={onVereinChange}
+							>
+								<option value="">
+									{selectedRegion
+										? $_('vereine.placeholder_verein_active', {
+												values: { n: vereineInRegion.length }
+											})
+										: $_('vereine.placeholder_verein_disabled')}
+								</option>
+								{#each vereineInRegion as v (v.id)}
+									<option value={v.id}>{v.name}</option>
+								{/each}
+							</select>
+						</div>
+					</div>
+				</div>
+
+				<p class="text-muted text-center small mt-3">
+					{$_('vereine.hint', { values: { total: vereine.length, regions: regions.length } })}
+				</p>
+			{/if}
+		</div>
+	</div>
+</div>

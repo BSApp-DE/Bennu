@@ -432,9 +432,14 @@
 		"error_save": "Failed to save."
 	},
 	"vereine": {
-		"title": "Clubs",
-		"search_placeholder": "Search club or region…",
-		"no_results": "No clubs found.",
+		"title": "Club Statistics",
+		"subtitle": "Select a region and a club to view archer stats and standings history.",
+		"label_region": "Region",
+		"placeholder_region": "– Select region –",
+		"label_verein": "Club",
+		"placeholder_verein_disabled": "– select a region first –",
+		"placeholder_verein_active": "{n} clubs – select club",
+		"hint": "{total} clubs in {regions} regions",
 		"error_load": "Clubs could not be loaded."
 	},
 	"verein": {
