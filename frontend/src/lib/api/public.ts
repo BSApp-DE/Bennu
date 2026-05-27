@@ -83,6 +83,7 @@ export interface SchuetzePfeilwerteMatch {
 }
 
 export interface BegegnungErgebnis {
+	match_id: number;
 	nr: number;
 	begegnung: number;
 	mannschaft_id: number | null;
@@ -103,6 +104,38 @@ export interface BegegnungErgebnis {
 	satzpunkte_gast: number | null;
 	matchpunkte_heim: number | null;
 	matchpunkte_gast: number | null;
+}
+
+// ── Match-Detail-Types ────────────────────────────────────────────────────────
+
+export interface MatchSchuetze {
+	vereinsmitglied_id: number;
+	name: string;
+	rueckennummer: number | null;
+	passen: PfeilwertSatz[];
+	schnitt: number | null;
+}
+
+export interface MatchTeam {
+	mannschaft_id: number | null;
+	mannschaft_name: string | null;
+	satzpunkte: number | null;
+	matchpunkte: number | null;
+	saetze: (number | null)[];
+	schuetzen: MatchSchuetze[];
+}
+
+export interface PublicMatchDetail {
+	match_id: number;
+	nr: number;
+	begegnung: number;
+	wettkampftag_id: number;
+	wettkampftag_tag: number;
+	datum: string;
+	liga_id: number;
+	liga_name: string;
+	heim: MatchTeam;
+	gast: MatchTeam;
 }
 
 // ── Verein-Statistik-Types ────────────────────────────────────────────────────
@@ -196,5 +229,8 @@ export const publicApi = {
 		apiClient.get<VereinSchuetzenSchnittResponse>(`/public/vereine/${vereinId}/schuetzen-schnitt`),
 
 	getVereinTabellenverlauf: (vereinId: number) =>
-		apiClient.get<VereinTabellenverlaufLiga[]>(`/public/vereine/${vereinId}/tabellenverlauf`)
+		apiClient.get<VereinTabellenverlaufLiga[]>(`/public/vereine/${vereinId}/tabellenverlauf`),
+
+	getMatchDetail: (matchId: number) =>
+		apiClient.get<PublicMatchDetail>(`/public/matches/${matchId}`)
 };

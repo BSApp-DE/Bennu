@@ -74,6 +74,27 @@
 		"btn_download_pdf": "Ergebnisliste PDF",
 		"error_download": "PDF konnte nicht erstellt werden."
 	},
+	"match_detail": {
+		"title": "Match {nr} – Begegnung {beg}",
+		"error_load": "Match konnte nicht geladen werden.",
+		"not_found": "Dieser Match wurde nicht gefunden.",
+		"back": "Zurück",
+		"datum": "Datum",
+		"wettkampftag": "Wettkampftag",
+		"liga": "Liga",
+		"col_rueckennummer": "#",
+		"col_name": "Schütze",
+		"col_satz": "Satz {n}",
+		"col_pfeil1": "P1",
+		"col_pfeil2": "P2",
+		"col_schnitt": "Ø",
+		"satzpunkte": "Satzpunkte",
+		"matchpunkte": "Matchpunkte",
+		"section_heim": "Heim",
+		"section_gast": "Gast",
+		"saetze_label": "Sätze",
+		"ergebnis_label": "Ergebnis"
+	},
 	"statistiken": {
 		"error_load": "Fehler beim Laden der Statistiken.",
 		"no_veranstaltung": "Für diese Liga sind keine Statistiken verfügbar.",

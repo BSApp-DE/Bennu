@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import {
 		publicApi,
 		type BegegnungErgebnis,
@@ -211,7 +212,15 @@
 						<tbody>
 							{#each ergebnisse as row (`${row.nr}-${row.begegnung}`)}
 								<tr>
-									<td class="text-center fw-bold">{row.nr}</td>
+									<td class="text-center">
+										<button
+											type="button"
+											class="btn btn-link btn-sm p-0 fw-bold match-nr-link"
+											onclick={() => goto(`/ligen/${ligaId}/match/${row.match_id}`)}
+										>
+											{row.nr}
+										</button>
+									</td>
 									<td class="fw-semibold">{row.mannschaft_name ?? '–'}</td>
 									<td class="text-end">{val(row.satz1)}</td>
 									<td class="text-end">{val(row.satz2)}</td>
@@ -246,5 +255,12 @@
 	}
 	.ergebnisse-table .points-col {
 		min-width: 56px;
+	}
+	.match-nr-link {
+		text-decoration: underline dotted;
+		color: inherit;
+	}
+	.match-nr-link:hover {
+		color: var(--bs-primary);
 	}
 </style>

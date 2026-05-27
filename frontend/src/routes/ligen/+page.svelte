@@ -3,7 +3,6 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { publicApi, type PublicLiga } from '$lib/api/public';
-	import { selectedLiga } from '$lib/stores/selectedLiga.svelte';
 	import { Spinner, Alert, Icon, Button } from '@sveltestrap/sveltestrap';
 
 	// ── State ─────────────────────────────────────────────────────────────────
@@ -45,8 +44,6 @@
 		if (hasChildren(liga.id)) {
 			ligaPath = [...ligaPath, liga];
 		} else {
-			// Blatt-Liga → direkt zur Detailseite
-			selectedLiga.set(liga.id, liga.name);
 			goto(`/ligen/${liga.id}`);
 		}
 	}
@@ -62,7 +59,6 @@
 	}
 
 	function openDetail(liga: PublicLiga) {
-		selectedLiga.set(liga.id, liga.name);
 		goto(`/ligen/${liga.id}`);
 	}
 

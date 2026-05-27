@@ -4,7 +4,6 @@
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { publicApi, type PublicLigaDetail } from '$lib/api/public';
-	import { selectedLiga } from '$lib/stores/selectedLiga.svelte';
 	import { Container, Spinner, Alert, Icon } from '@sveltestrap/sveltestrap';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PublicTabelle from '$lib/components/PublicTabelle.svelte';
@@ -38,7 +37,6 @@
 		loading = true;
 		try {
 			liga = await publicApi.getLiga(ligaId);
-			selectedLiga.set(ligaId, liga.name);
 		} catch {
 			error = $_('liga_detail.error_load');
 		} finally {

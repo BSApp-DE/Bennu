@@ -148,6 +148,7 @@ class VereinTabellenverlaufLigaSchema(Schema):
 
 
 class BegegnungErgebnisSchema(Schema):
+    match_id: int
     nr: int
     begegnung: int
     mannschaft_id: Optional[int]
@@ -168,6 +169,36 @@ class BegegnungErgebnisSchema(Schema):
     satzpunkte_gast: Optional[int]
     matchpunkte_heim: Optional[int]
     matchpunkte_gast: Optional[int]
+
+
+class MatchSchuetzeSchema(Schema):
+    vereinsmitglied_id: int
+    name: str
+    rueckennummer: Optional[int]
+    passen: list[PfeilwertSatzSchema]
+    schnitt: Optional[float]
+
+
+class MatchTeamSchema(Schema):
+    mannschaft_id: Optional[int]
+    mannschaft_name: Optional[str]
+    satzpunkte: Optional[int]
+    matchpunkte: Optional[int]
+    saetze: list[Optional[int]]
+    schuetzen: list[MatchSchuetzeSchema]
+
+
+class PublicMatchDetailSchema(Schema):
+    match_id: int
+    nr: int
+    begegnung: int
+    wettkampftag_id: int
+    wettkampftag_tag: int
+    datum: datetime.date
+    liga_id: int
+    liga_name: str
+    heim: MatchTeamSchema
+    gast: MatchTeamSchema
 
 
 @api_controller('/public', auth=None, tags=['Public'])
@@ -407,6 +438,106 @@ class PublicController:
             })
         return result
 
+    @route.get('/matches/{match_id}', response=PublicMatchDetailSchema)
+    def get_match_detail(self, request, match_id: int):
+        heim = get_object_or_404(
+            Match.objects.select_related(
+                'mannschaft__verein',
+                'wettkampftag__veranstaltung__liga__disziplin',
+                'wettkampftag__veranstaltung__liga__region',
+            ),
+            id=match_id,
+        )
+        wt = heim.wettkampftag
+        liga = wt.veranstaltung.liga
+
+        # Find the partner (gast) match: same (nr, begegnung, wettkampftag), different scheibennummer parity
+        gast = (
+            Match.objects
+            .filter(wettkampftag=wt, nr=heim.nr, begegnung=heim.begegnung)
+            .exclude(id=heim.id)
+            .select_related('mannschaft__verein')
+            .first()
+        )
+        if not gast:
+            from ninja.errors import HttpError
+            raise HttpError(404, 'Partner match not found')
+
+        # Ensure heim has odd scheibennummer, gast has even
+        if heim.scheibennummer % 2 == 0:
+            heim, gast = gast, heim
+
+        def _build_team(match: Match) -> dict:
+            passen = list(
+                Passe.objects
+                .filter(match=match)
+                .select_related('mannschaftsmitglied__vereinsmitglied')
+                .order_by('mannschaftsmitglied__rueckennummer', 'mannschaftsmitglied__vereinsmitglied_id', 'lfd_nr')
+            )
+
+            by_mm: dict = {}
+            for p in passen:
+                mm = p.mannschaftsmitglied
+                vm_id = mm.vereinsmitglied_id
+                if vm_id not in by_mm:
+                    vm = mm.vereinsmitglied
+                    by_mm[vm_id] = {
+                        'vereinsmitglied_id': vm_id,
+                        'name': f'{vm.vorname} {vm.nachname}',
+                        'rueckennummer': mm.rueckennummer,
+                        'saetze': {},
+                    }
+                by_mm[vm_id]['saetze'][p.lfd_nr] = (p.ringzahl_pfeil1, p.ringzahl_pfeil2)
+
+            schuetzen = []
+            for vm_id, data in sorted(
+                by_mm.items(),
+                key=lambda x: (x[1]['rueckennummer'] or 999, x[0]),
+            ):
+                passen_list = []
+                total, count = 0, 0
+                for i in range(1, 6):
+                    p1, p2 = data['saetze'].get(i, (None, None))
+                    passen_list.append({'pfeil1': p1, 'pfeil2': p2})
+                    if p1 is not None and p2 is not None:
+                        total += p1 + p2
+                        count += 1
+                schuetzen.append({
+                    'vereinsmitglied_id': vm_id,
+                    'name': data['name'],
+                    'rueckennummer': data['rueckennummer'],
+                    'passen': passen_list,
+                    'schnitt': round(total / (count * 2), 2) if count else None,
+                })
+
+            mannschaft_name = None
+            if match.mannschaft:
+                mannschaft_name = f'{match.mannschaft.verein.name} {match.mannschaft.nummer}'
+
+            saetze = [_calc_satz_summe(match, i, {match.id: passen}) for i in range(1, 6)]
+
+            return {
+                'mannschaft_id': match.mannschaft_id,
+                'mannschaft_name': mannschaft_name,
+                'satzpunkte': match.satzpunkte,
+                'matchpunkte': match.matchpunkte,
+                'saetze': saetze,
+                'schuetzen': schuetzen,
+            }
+
+        return {
+            'match_id': heim.id,
+            'nr': heim.nr,
+            'begegnung': heim.begegnung,
+            'wettkampftag_id': wt.id,
+            'wettkampftag_tag': wt.tag,
+            'datum': wt.datum,
+            'liga_id': liga.id,
+            'liga_name': liga.name,
+            'heim': _build_team(heim),
+            'gast': _build_team(gast),
+        }
+
     @route.get('/ergebnisliste/{wettkampftag_id}')
     def get_ergebnisliste_pdf(self, request, wettkampftag_id: int):
         from . import print_views
@@ -600,6 +731,7 @@ class PublicController:
             gast = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
 
             result.append({
+                'match_id': heim.id,
                 'nr': nr,
                 'begegnung': beg,
                 'mannschaft_id': heim.mannschaft_id,

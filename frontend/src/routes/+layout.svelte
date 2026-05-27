@@ -9,7 +9,6 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { appConfig } from '$lib/stores/config.svelte';
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
-	import { selectedLiga } from '$lib/stores/selectedLiga.svelte';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import {
@@ -54,7 +53,6 @@
 		await auth.init();
 		appConfig.load();
 		if (auth.accessToken) einstellungen.load(auth.accessToken);
-		selectedLiga.init();
 	});
 
 	function logout() {
@@ -75,7 +73,7 @@
 <Navbar color="white" light expand="md" class="border-bottom px-3 px-md-4">
 	<NavbarBrand href="/" class="d-flex align-items-center gap-2">
 		<img src={logo} alt="BSApp-Liga Logo" height="38" />
-		<span class="fw-semibold">{selectedLiga.name ?? 'BSApp-Liga'}</span>
+		<span class="fw-semibold">BSApp-Liga</span>
 	</NavbarBrand>
 	<NavbarToggler onclick={() => (isNavOpen = !isNavOpen)} />
 	<div class="collapse navbar-collapse" class:show={isNavOpen}>

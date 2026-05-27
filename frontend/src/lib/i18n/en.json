@@ -74,6 +74,27 @@
 		"btn_download_pdf": "Results List PDF",
 		"error_download": "Failed to generate PDF."
 	},
+	"match_detail": {
+		"title": "Match {nr} – Encounter {beg}",
+		"error_load": "Failed to load match.",
+		"not_found": "This match was not found.",
+		"back": "Back",
+		"datum": "Date",
+		"wettkampftag": "Competition day",
+		"liga": "League",
+		"col_rueckennummer": "#",
+		"col_name": "Archer",
+		"col_satz": "Set {n}",
+		"col_pfeil1": "A1",
+		"col_pfeil2": "A2",
+		"col_schnitt": "Avg",
+		"satzpunkte": "Set points",
+		"matchpunkte": "Match points",
+		"section_heim": "Home",
+		"section_gast": "Guest",
+		"saetze_label": "Sets",
+		"ergebnis_label": "Result"
+	},
 	"statistiken": {
 		"error_load": "Failed to load statistics.",
 		"no_veranstaltung": "No statistics available for this league.",
