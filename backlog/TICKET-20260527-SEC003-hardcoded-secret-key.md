@@ -3,7 +3,7 @@
 **Datum:** 2026-05-27
 **Typ:** Security
 **Priorität:** Mittel
-**Status:** Open
+**Status:** Done
 
 ## Beschreibung
 
@@ -33,4 +33,11 @@ Der Standardwert `True` bedeutet: Wird `DEBUG` nicht explizit auf `False` gesetz
 
 ---
 ## Claude's Notizen / Ausführung
-*(Claude, bitte dokumentiere hier deine Lösungsansätze und ändere den Status oben auf 'In Progress' und am Ende auf 'Done')*
+
+**`backend/backend/settings.py`:**
+- `SECRET_KEY` wird ohne Fallback aus der Umgebung gelesen; fehlt die Variable, wirft Django beim Start einen `RuntimeError`
+- `DEBUG` default auf `'False'` geändert — muss in `.env` explizit auf `True` gesetzt werden
+
+**`.env.example`** neu angelegt im Repo-Root mit:
+- Hinweis zur Generierung eines sicheren `SECRET_KEY` (via `get_random_secret_key()`)
+- Alle relevanten Variablen mit sicheren Standardwerten dokumentiert
