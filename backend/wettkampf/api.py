@@ -1107,20 +1107,20 @@ class SchusszettelController:
                 setattr(match, f'strafpunkte_satz{i}', getattr(match_input, f'strafpunkte_satz{i}'))
             match.save(update_fields=[f'strafpunkte_satz{i}' for i in range(1, 6)])
 
+            Passe.objects.filter(match=match).delete()
+
             for passe_input in match_input.passen:
                 mm = get_object_or_404(
                     Mannschaftsmitglied.objects.select_related('vereinsmitglied'),
                     id=passe_input.mannschaftsmitglied_id,
                     mannschaft=match.mannschaft,
                 )
-                Passe.objects.update_or_create(
+                Passe.objects.create(
                     match=match,
                     mannschaftsmitglied=mm,
                     lfd_nr=passe_input.lfd_nr,
-                    defaults={
-                        'ringzahl_pfeil1': passe_input.ringzahl_pfeil1,
-                        'ringzahl_pfeil2': passe_input.ringzahl_pfeil2,
-                    },
+                    ringzahl_pfeil1=passe_input.ringzahl_pfeil1,
+                    ringzahl_pfeil2=passe_input.ringzahl_pfeil2,
                 )
 
         _calc_und_speichere_punkte(match_home, match_away)

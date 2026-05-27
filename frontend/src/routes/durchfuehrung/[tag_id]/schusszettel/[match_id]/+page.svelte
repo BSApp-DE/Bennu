@@ -59,6 +59,8 @@
 	let gastMitglieder = $state<Mannschaftsmitglied[]>([]);
 	let heimSel = $state<Mannschaftsmitglied[]>([]);
 	let gastSel = $state<Mannschaftsmitglied[]>([]);
+	let origHeimSel = $state<Mannschaftsmitglied[]>([]);
+	let origGastSel = $state<Mannschaftsmitglied[]>([]);
 
 	// vals[schuetzeIdx][satzIdx][pfeilIdx] = number | null
 	function emptyVals(): (number | null)[][][] {
@@ -174,6 +176,15 @@
 		isDirty = false;
 		loading = true;
 		error = '';
+		phase = 'auswahl';
+		heimSel = [];
+		gastSel = [];
+		heimVals = emptyVals();
+		gastVals = emptyVals();
+		heimStraf = [0, 0, 0, 0, 0];
+		gastStraf = [0, 0, 0, 0, 0];
+		cursor = { side: 'heim', schuetzeIdx: 0, satzIdx: 0, pfeilIdx: 0 };
+		allDone = false;
 		try {
 			const [beg, sp] = await Promise.all([
 				wettkampfApi.getSchusszettel(auth.accessToken!, matchId),
@@ -200,6 +211,8 @@
 
 			initTeamState(beg.match_home, hm, 'heim');
 			initTeamState(beg.match_away, gm, 'gast');
+			origHeimSel = [...heimSel];
+			origGastSel = [...gastSel];
 
 			if (heimSel.length === 3 && gastSel.length === 3) {
 				phase = 'eingabe';
@@ -264,11 +277,30 @@
 		else if (gastSel.length < 3) gastSel = [...gastSel, mm];
 	}
 
-	function startEingabe() {
-		heimVals = emptyVals();
-		gastVals = emptyVals();
-		heimStraf = [0, 0, 0, 0, 0];
-		gastStraf = [0, 0, 0, 0, 0];
+	function selectionChanged(): boolean {
+		if (heimSel.length !== origHeimSel.length || gastSel.length !== origGastSel.length) return true;
+		const origHeimIds = new Set(origHeimSel.map((s) => s.id));
+		const origGastIds = new Set(origGastSel.map((s) => s.id));
+		return heimSel.some((s) => !origHeimIds.has(s.id)) || gastSel.some((s) => !origGastIds.has(s.id));
+	}
+
+	async function startEingabe() {
+		if (selectionChanged()) {
+			heimVals = emptyVals();
+			gastVals = emptyVals();
+			heimStraf = [0, 0, 0, 0, 0];
+			gastStraf = [0, 0, 0, 0, 0];
+			try {
+				await wettkampfApi.saveSchusszettel(auth.accessToken!, {
+					match_home: buildMatchInput(heimMatchId, [], emptyVals(), [0, 0, 0, 0, 0]),
+					match_away: buildMatchInput(gastMatchId, [], emptyVals(), [0, 0, 0, 0, 0])
+				});
+			} catch {
+				// proceed even if backend clear fails
+			}
+			origHeimSel = [...heimSel];
+			origGastSel = [...gastSel];
+		}
 		cursor = { side: 'heim', schuetzeIdx: 0, satzIdx: 0, pfeilIdx: 0 };
 		allDone = false;
 		phase = 'eingabe';
