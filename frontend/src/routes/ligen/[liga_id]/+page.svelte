@@ -121,18 +121,6 @@
 
 		<!-- ── Tab-Inhalte ────────────────────────────────────────────────── -->
 		{#if activeTab === 'uebersicht'}
-			<!-- Beschreibung -->
-			{#if liga.beschreibung}
-				<div class="card shadow-sm border-0 mb-4">
-					<div class="card-body">
-						<h2 class="h6 fw-semibold mb-2">
-							<Icon name="info-circle" class="me-1" />{$_('liga_detail.beschreibung')}
-						</h2>
-						<p class="mb-0 text-body" style="white-space: pre-line">{liga.beschreibung}</p>
-					</div>
-				</div>
-			{/if}
-
 			<!-- Aktuelle Saison / Wettkampftage -->
 			{#if liga.aktuelle_veranstaltung}
 				{@const va = liga.aktuelle_veranstaltung}
@@ -234,6 +222,18 @@
 					<div class="card-body text-muted text-center py-5">
 						<Icon name="calendar-x" class="d-block mx-auto mb-2 fs-3" />
 						{$_('liga_detail.keine_aktuelle_saison')}
+					</div>
+				</div>
+			{/if}
+
+			<!-- Beschreibung -->
+			{#if liga.beschreibung}
+				<div class="card shadow-sm border-0 mb-4">
+					<div class="card-body">
+						<h2 class="h6 fw-semibold mb-2">
+							<Icon name="info-circle" class="me-1" />{$_('liga_detail.beschreibung')}
+						</h2>
+						<p class="mb-0 text-body" style="white-space: pre-line">{liga.beschreibung}</p>
 					</div>
 				</div>
 			{/if}
