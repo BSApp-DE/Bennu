@@ -72,6 +72,8 @@ API docs (Swagger UI): `http://localhost:8000/api/docs`
 
 **New Django app convention:** When adding a new top-level `/api/` resource, create a new Django app (`__init__.py`, `schemas.py`, `api.py`), register its controller in `backend/api.py`. `apps.py` is optional — only needed for signals or custom `ready()` hooks.
 
+**Django ORM — Kind-Datensätze ersetzen:** Wenn ein Endpoint "alle Kind-Objekte eines Elternobjekts neu setzen" implementiert (z.B. alle Passen eines Matches), immer `filter(...).delete()` + `create()` verwenden — **niemals `update_or_create()`**. `update_or_create` löscht keine alten Einträge und akkumuliert veraltete Datensätze.
+
 **Django Admin vs. Frontend:** Django Admin (`/admin/`) ist nur für reine Admin-Stammdaten gedacht, die ausschließlich von der Rolle „Admin" gepflegt werden und kein eigenes Frontend brauchen (z. B. `Region`). Alle anderen Modelle — also alles was normale Benutzer, Vereinsverantwortliche oder andere Rollen verwalten — müssen vollständig über das SvelteKit-Frontend verwaltbar sein. Kein „ich mach das schnell im Admin" als Ersatz für fehlendes Frontend.
 
 ### Frontend layout
@@ -84,6 +86,8 @@ API docs (Swagger UI): `http://localhost:8000/api/docs`
 
 ### Auth flow
 Login/register → `authApi` → Django Ninja endpoint → JWT token pair → stored in `AuthStore` → attached as `Authorization: Bearer <token>` on subsequent requests via `HTTPClient`.
+
+**SvelteKit — `goto()` innerhalb derselben Route:** Wenn `goto()` nur einen URL-Parameter wechselt (z.B. `[match_id]`), wird die Komponente **nicht** neu gemountet — `onMount` läuft nicht, alle `$state`-Variablen behalten ihre Werte. Daher muss `loadData()` am Anfang **alle** relevanten State-Variablen explizit zurücksetzen (phase, selections, vals, etc.) bevor die neuen Daten geladen werden.
 
 ## Docker
 

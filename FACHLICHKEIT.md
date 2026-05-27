@@ -132,6 +132,40 @@ Zeigt vollständige Pfeilwerte beider Teams für eine Begegnung:
 
 ---
 
+## Durchführung: Schusszettel-Workflow
+
+Die Schusszettel-Seite (`/durchfuehrung/[tag_id]/schusszettel/[match_id]`) läuft in zwei Phasen.
+
+### Phase 1 — Schützenauswahl
+- Je 3 Schützen für Heim- und Gast-Mannschaft aus den Mannschaftsmitgliedern auswählen
+- Erst wenn beide Seiten 3 Schützen haben, ist der „Weiter"-Button aktiv
+- Wurden bereits Passen gespeichert, wird Phase 2 direkt geöffnet (kein erneutes Auswählen nötig)
+
+### Phase 2 — Eingabe
+- Pfeilwerte (0–10) je Schütze, Satz (1–5) und Pfeil (P1/P2) — gesamt 60 Werte pro Begegnung
+- Cursor wandert automatisch vorwärts (Satz für Satz, Schütze für Schütze)
+- Strafpunkte je Satz separat eingebbar
+- Speichern: schreibt alle Passen + Strafpunkte ins Backend; Punkte (Satz-/Matchpunkte) werden serverseitig berechnet
+
+### Schützen nachträglich ändern
+- Zurück zur Auswahl → Auswahl ändern → „Weiter zur Eingabe":
+  - Hat sich die Auswahl **geändert**: lokale Werte + Backend-Passen werden gelöscht (save mit leeren Passen), danach frische Eingabe
+  - Hat sich die Auswahl **nicht geändert**: bestehende Werte bleiben erhalten, Phase 2 öffnet mit den gespeicherten Daten
+- Vergleich der Auswahl ist **mengen-basiert** (Set über Mitglieds-IDs), nicht reihenfolgenabhängig
+
+### Prev/Next-Navigation
+- Buttons „Vorheriger" / „Nächster" navigieren zwischen allen Begegnungen des Wettkampftags
+- Reihenfolge: nach Bahnnummer (`nr`) sortiert
+- Position als Badge angezeigt (z.B. „3 / 8")
+- Bei ungespeicherten Änderungen: `window.confirm()` Warnung vor dem Wechsel
+- Navigation per `goto()` innerhalb derselben Route → State wird in `loadData()` vollständig zurückgesetzt
+
+### Backend-Regel: Passen ersetzen
+- `save_schusszettel` löscht beim Speichern **zuerst alle Passen** des Matches (`Passe.objects.filter(match=match).delete()`), dann werden die neuen angelegt
+- Grund: `update_or_create` würde bei Schützenwechsel Passen des alten Schützens im Backend behalten → 4 statt 3 Schützen
+
+---
+
 ## Offene Feature-Migrationen
 
 | Feature | Status | Quelle |
