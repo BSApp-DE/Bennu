@@ -7,7 +7,7 @@
 		type PublicVeranstaltung,
 		type PublicWettkampftag
 	} from '$lib/api/public';
-	import { Spinner, Alert } from '@sveltestrap/sveltestrap';
+	import { Spinner, Alert, Button, Icon } from '@sveltestrap/sveltestrap';
 
 	interface Props {
 		ligaId: number;
@@ -21,6 +21,7 @@
 	let selectedTagId = $state<number | null>(null);
 	let loadingVa = $state(true);
 	let loadingErgebnisse = $state(false);
+	let downloadingPdf = $state(false);
 	let error = $state('');
 
 	const selectedVa = $derived(veranstaltungen.find((v) => v.id === selectedVaId) ?? null);
@@ -93,6 +94,20 @@
 	function val(n: number | null): string {
 		return n !== null ? String(n) : '–';
 	}
+
+	const selectedTag = $derived(wettkampftage.find((w) => w.id === selectedTagId) ?? null);
+
+	async function downloadErgebnisliste() {
+		if (!selectedTagId || !selectedTag) return;
+		downloadingPdf = true;
+		try {
+			await publicApi.downloadErgebnisliste(selectedTagId, selectedTag.tag);
+		} catch {
+			error = $_('ergebnisse.error_download');
+		} finally {
+			downloadingPdf = false;
+		}
+	}
 </script>
 
 {#if error}
@@ -128,22 +143,40 @@
 		{/if}
 	</div>
 
-	<!-- Wettkampftag-Tabs -->
+	<!-- Wettkampftag-Tabs + Download-Button -->
 	{#if wettkampftage.length > 0}
-		<ul class="nav nav-pills flex-wrap gap-1 mb-4">
-			{#each wettkampftage as wt (wt.id)}
-				<li class="nav-item">
-					<button
-						type="button"
-						class="nav-link"
-						class:active={selectedTagId === wt.id}
-						onclick={() => selectTag(wt.id)}
-					>
-						{$_('ergebnisse.tab_tag', { values: { n: wt.tag } })}
-					</button>
-				</li>
-			{/each}
-		</ul>
+		<div class="d-flex align-items-center flex-wrap gap-2 mb-4">
+			<ul class="nav nav-pills flex-wrap gap-1 mb-0">
+				{#each wettkampftage as wt (wt.id)}
+					<li class="nav-item">
+						<button
+							type="button"
+							class="nav-link"
+							class:active={selectedTagId === wt.id}
+							onclick={() => selectTag(wt.id)}
+						>
+							{$_('ergebnisse.tab_tag', { values: { n: wt.tag } })}
+						</button>
+					</li>
+				{/each}
+			</ul>
+			{#if selectedTagId && ergebnisse.length > 0}
+				<Button
+					color="primary"
+					size="sm"
+					class="ms-auto"
+					disabled={downloadingPdf}
+					onclick={downloadErgebnisliste}
+				>
+					{#if downloadingPdf}
+						<Spinner size="sm" class="me-1" />
+					{:else}
+						<Icon name="file-earmark-pdf" class="me-1" />
+					{/if}
+					{$_('ergebnisse.btn_download_pdf')}
+				</Button>
+			{/if}
+		</div>
 	{/if}
 
 	<!-- Ergebnistabelle -->

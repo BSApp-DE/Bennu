@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 12mm 14mm 14mm 14mm;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 8pt; color: #111; }
+
+  .page-title {
+    text-align: center;
+    margin-bottom: 5mm;
+  }
+  .page-title h1 {
+    font-size: 14pt;
+    font-weight: bold;
+  }
+  .page-title h2 {
+    font-size: 10pt;
+    font-weight: normal;
+    color: #444;
+    margin-top: 1mm;
+  }
+
+  /* ── Ergebnistabelle ───────────────────────────────────────────────────── */
+  table.ergebnisse {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 6mm;
+  }
+  table.ergebnisse thead tr th {
+    background: #333;
+    color: #fff;
+    font-size: 7pt;
+    font-weight: bold;
+    text-align: center;
+    padding: 1.5mm 1mm;
+    text-transform: uppercase;
+    letter-spacing: 0.2pt;
+  }
+  table.ergebnisse thead tr th.name-col {
+    text-align: left;
+    padding-left: 2mm;
+    width: 28%;
+  }
+  table.ergebnisse thead tr th.pts-col {
+    min-width: 14mm;
+  }
+  table.ergebnisse tr.match-header td {
+    background: #555;
+    color: #fff;
+    font-size: 8pt;
+    font-weight: bold;
+    text-align: center;
+    padding: 1.5mm 2mm;
+    letter-spacing: 0.5pt;
+    text-transform: uppercase;
+  }
+  table.ergebnisse tbody tr.data-row td {
+    border-bottom: 0.4pt solid #ddd;
+    padding: 1.5mm 1mm;
+    font-size: 7.5pt;
+    vertical-align: middle;
+    text-align: center;
+  }
+  table.ergebnisse tbody tr.data-row td.name-col {
+    text-align: left;
+    padding-left: 2mm;
+    font-weight: bold;
+  }
+  table.ergebnisse tbody tr.data-row:nth-child(even) {
+    background: #f8f8f8;
+  }
+  table.ergebnisse td.satz-null {
+    color: #bbb;
+  }
+  table.ergebnisse td.pts {
+    font-weight: bold;
+  }
+
+  /* ── Tabelle ───────────────────────────────────────────────────────────── */
+  .tabelle-section {
+    margin-top: 4mm;
+  }
+  .tabelle-section h3 {
+    font-size: 11pt;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 3mm;
+  }
+  table.tabelle {
+    width: 60%;
+    margin: 0 auto;
+    border-collapse: collapse;
+  }
+  table.tabelle thead th {
+    background: #333;
+    color: #fff;
+    font-size: 7.5pt;
+    font-weight: bold;
+    text-align: center;
+    padding: 1.5mm 2mm;
+    text-transform: uppercase;
+  }
+  table.tabelle thead th.pos-col { width: 8mm; }
+  table.tabelle thead th.name-col { text-align: left; padding-left: 2mm; }
+  table.tabelle thead th.pts-col { width: 22mm; }
+  table.tabelle tbody td {
+    border-bottom: 0.4pt solid #ddd;
+    padding: 1.5mm 2mm;
+    font-size: 8pt;
+    text-align: center;
+    vertical-align: middle;
+  }
+  table.tabelle tbody td.name-col {
+    text-align: left;
+    font-weight: bold;
+  }
+  table.tabelle tbody tr:nth-child(even) { background: #f8f8f8; }
+
+  /* ── Footer ────────────────────────────────────────────────────────────── */
+  .footer {
+    margin-top: 6mm;
+    font-size: 7pt;
+    color: #999;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-title">
+  <h1>{{ wettkampftag_tag }}. Wettkampftag – {{ liga_name }}</h1>
+  <h2>Saison {{ sportjahr }} – {{ sportjahr|add:1 }}</h2>
+</div>
+
+<table class="ergebnisse">
+  <thead>
+    <tr>
+      <th class="name-col"></th>
+      <th>S1</th><th>S2</th><th>S3</th><th>S4</th><th>S5</th>
+      <th class="name-col"></th>
+      <th>S1</th><th>S2</th><th>S3</th><th>S4</th><th>S5</th>
+      <th class="pts-col">Satz-Punkte</th>
+      <th class="pts-col">Match-Punkte</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for runde in rounds %}
+    <tr class="match-header">
+      <td colspan="14">Match {{ runde.nr }}</td>
+    </tr>
+    {% for b in runde.begegnungen %}
+    <tr class="data-row">
+      <td class="name-col">{{ b.heim_name }}</td>
+      {% for s in b.heim_saetze %}<td {% if not s %}class="satz-null"{% endif %}>{% if s %}{{ s }}{% else %}0{% endif %}</td>{% endfor %}
+      <td class="name-col">{{ b.gast_name }}</td>
+      {% for s in b.gast_saetze %}<td {% if not s %}class="satz-null"{% endif %}>{% if s %}{{ s }}{% else %}0{% endif %}</td>{% endfor %}
+      <td class="pts">{% if b.sp_heim is not None and b.sp_gast is not None %}{{ b.sp_heim }} : {{ b.sp_gast }}{% else %}–{% endif %}</td>
+      <td class="pts">{% if b.mp_heim is not None and b.mp_gast is not None %}{{ b.mp_heim }} : {{ b.mp_gast }}{% else %}–{% endif %}</td>
+    </tr>
+    {% endfor %}
+    {% endfor %}
+  </tbody>
+</table>
+
+<div class="tabelle-section">
+  <h3>Tabelle</h3>
+  <table class="tabelle">
+    <thead>
+      <tr>
+        <th class="pos-col"></th>
+        <th class="name-col">Mannschaft</th>
+        <th class="pts-col">Differenz</th>
+        <th class="pts-col">Punkte</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in tabelle %}
+      <tr>
+        <td>{{ row.position }}.</td>
+        <td class="name-col">{{ row.mannschaft_name }}</td>
+        <td>{% if row.satzpunkte_netto > 0 %}+{% endif %}{{ row.satzpunkte_netto }}</td>
+        <td>{{ row.matchpunkte }} : {{ row.mp_gegen }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="footer">Unterstützt durch www.Bogenliga.DE &nbsp;·&nbsp; Gedruckt: {{ print_date }}</div>
+
+</body>
+</html>

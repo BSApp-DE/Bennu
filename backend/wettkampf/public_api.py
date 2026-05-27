@@ -349,6 +349,15 @@ class PublicController:
             })
         return result
 
+    @route.get('/ergebnisliste/{wettkampftag_id}')
+    def get_ergebnisliste_pdf(self, request, wettkampftag_id: int):
+        from . import print_views
+        from ninja.errors import HttpError
+        wt = get_object_or_404(Wettkampftag, id=wettkampftag_id)
+        if wt.veranstaltung.phase not in (2, 3):
+            raise HttpError(404, 'Not found')
+        return print_views.build_ergebnisliste(wt)
+
     @route.get('/ergebnisse/{wettkampftag_id}', response=list[BegegnungErgebnisSchema])
     def get_ergebnisse(self, request, wettkampftag_id: int):
         wt = get_object_or_404(Wettkampftag, id=wettkampftag_id)

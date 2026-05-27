@@ -65,7 +65,9 @@
 		"col_satz4": "E4",
 		"col_satz5": "E5",
 		"col_satzpunkte": "SP",
-		"col_matchpunkte": "MP"
+		"col_matchpunkte": "MP",
+		"btn_download_pdf": "Results List PDF",
+		"error_download": "Failed to generate PDF."
 	},
 	"statistiken": {
 		"error_load": "Failed to load statistics.",

@@ -65,7 +65,9 @@
 		"col_satz4": "S4",
 		"col_satz5": "S5",
 		"col_satzpunkte": "SP",
-		"col_matchpunkte": "MP"
+		"col_matchpunkte": "MP",
+		"btn_download_pdf": "Ergebnisliste PDF",
+		"error_download": "PDF konnte nicht erstellt werden."
 	},
 	"statistiken": {
 		"error_load": "Fehler beim Laden der Statistiken.",

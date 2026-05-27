@@ -13,7 +13,7 @@ from django.http import HttpResponse
 from django.template.loader import render_to_string
 from weasyprint import HTML
 
-from .models import Wettkampftag, Mannschaft, Mannschaftsmitglied, Match, Passe
+from .models import Wettkampftag, Mannschaft, Mannschaftsmitglied, Match, Passe, Veranstaltung
 
 
 # ── Lizenznummer ──────────────────────────────────────────────────────────────
@@ -246,6 +246,79 @@ def build_meldezettel(wtag: Wettkampftag) -> HttpResponse:
     ctx['teams'] = teams
     ctx['drei'] = [1, 2, 3]
     return _render_pdf('wettkampf/print/meldezettel.html', ctx)
+
+
+def build_ergebnisliste(wtag: Wettkampftag) -> HttpResponse:
+    from .api import _get_tabelle, _calc_satz_summe
+
+    ctx = _load_wtag_context(wtag)
+    va = wtag.veranstaltung
+    matches_today = _load_matches(wtag)
+
+    # ── Ergebnisse: nach Runde gruppieren ────────────────────────────────────
+    passen_by_match: dict = defaultdict(list)
+    for m in matches_today:
+        for p in m.passen.all():
+            passen_by_match[m.id].append(p)
+
+    pairs_dict: dict = defaultdict(list)
+    for m in matches_today:
+        pairs_dict[(m.nr, m.begegnung)].append(m)
+
+    rounds_dict: dict = defaultdict(list)
+    for (nr, _beg), pair in pairs_dict.items():
+        if len(pair) != 2:
+            continue
+        heim = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
+        gast = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
+        rounds_dict[nr].append({
+            'heim_name': f'{heim.mannschaft.verein.name} {heim.mannschaft.nummer}' if heim.mannschaft else '—',
+            'gast_name': f'{gast.mannschaft.verein.name} {gast.mannschaft.nummer}' if gast.mannschaft else '—',
+            'heim_saetze': [_calc_satz_summe(heim, i, passen_by_match) for i in range(1, 6)],
+            'gast_saetze': [_calc_satz_summe(gast, i, passen_by_match) for i in range(1, 6)],
+            'sp_heim': heim.satzpunkte,
+            'sp_gast': gast.satzpunkte,
+            'mp_heim': heim.matchpunkte,
+            'mp_gast': gast.matchpunkte,
+        })
+
+    rounds = [
+        {'nr': nr, 'begegnungen': sorted(rounds_dict[nr], key=lambda r: r['heim_name'])}
+        for nr in sorted(rounds_dict.keys())
+    ]
+
+    # ── Tabelle: Stand nach diesem Wettkampftag ───────────────────────────────
+    tabelle_base = _get_tabelle(va, before_tag=wtag.tag + 1)
+
+    all_pairs: dict = defaultdict(list)
+    for m in Match.objects.filter(
+        wettkampftag__veranstaltung=va,
+        matchpunkte__isnull=False,
+        wettkampftag__tag__lte=wtag.tag,
+    ).select_related('mannschaft'):
+        all_pairs[(m.wettkampftag_id, m.nr, m.begegnung)].append(m)
+
+    mp_gegen: dict[int, int] = {}
+    for pair_ms in all_pairs.values():
+        if len(pair_ms) == 2:
+            m1, m2 = pair_ms
+            if m1.mannschaft_id:
+                mp_gegen[m1.mannschaft_id] = mp_gegen.get(m1.mannschaft_id, 0) + (m2.matchpunkte or 0)
+            if m2.mannschaft_id:
+                mp_gegen[m2.mannschaft_id] = mp_gegen.get(m2.mannschaft_id, 0) + (m1.matchpunkte or 0)
+
+    tabelle = [
+        {**row, 'mp_gegen': mp_gegen.get(row['mannschaft_id'], 0)}
+        for row in tabelle_base
+    ]
+
+    ctx['rounds'] = rounds
+    ctx['tabelle'] = tabelle
+    response = _render_pdf('wettkampf/print/ergebnisliste.html', ctx)
+    response['Content-Disposition'] = (
+        f'attachment; filename="ergebnisliste_tag{wtag.tag}.pdf"'
+    )
+    return response
 
 
 def build_schusszettel(wtag: Wettkampftag, base_url: str) -> HttpResponse:

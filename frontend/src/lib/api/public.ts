@@ -133,5 +133,8 @@ export const publicApi = {
 	getStatistikPfeilwerte: (veranstaltungId: number, mannschaftId: number, wettkampftagId: number) =>
 		apiClient.get<SchuetzePfeilwerteMatch[]>(
 			`/public/statistik/pfeilwerte?veranstaltung_id=${veranstaltungId}&mannschaft_id=${mannschaftId}&wettkampftag_id=${wettkampftagId}`
-		)
+		),
+
+	downloadErgebnisliste: (wettkampftagId: number, tagNr: number) =>
+		apiClient.downloadBlob(`/public/ergebnisliste/${wettkampftagId}`, `ergebnisliste_tag${tagNr}.pdf`)
 };
