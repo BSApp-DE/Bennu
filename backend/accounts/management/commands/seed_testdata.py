@@ -99,6 +99,74 @@ def _calc_satz_summe(match: Match, satz_nr: int, passen_by_match: dict) -> int |
     return max(0, total - straf)
 
 
+def _expected_saetze_count(match_home: Match, match_away: Match, passen_by_match: dict) -> int:
+    """Berechnet wie viele Sätze gespielt werden SOLLTEN (1–5) anhand der vorhandenen Pässe."""
+    sp_home, sp_away = 0, 0
+    for satz in range(1, 6):
+        s_home = _calc_satz_summe(match_home, satz, passen_by_match)
+        s_away = _calc_satz_summe(match_away, satz, passen_by_match)
+        if s_home is None or s_away is None:
+            return satz - 1
+        if s_home > s_away:
+            sp_home += 2
+        elif s_away > s_home:
+            sp_away += 2
+        else:
+            sp_home += 1
+            sp_away += 1
+        if sp_home >= 6 or sp_away >= 6:
+            return satz
+    return 5
+
+
+def _actual_saetze_count(match: Match, passen_by_match: dict) -> int:
+    passen = passen_by_match.get(match.id, [])
+    return max((p.lfd_nr for p in passen), default=0)
+
+
+def _generate_saetze(
+    rng,
+    match_home: Match,
+    match_away: Match,
+    schuetzen_home: list,
+    schuetzen_away: list,
+) -> list:
+    """
+    Erzeugt Passe-Objekte für eine Begegnung.
+    Stoppt, sobald eine Mannschaft ≥ 6 Satzpunkte erreicht hat.
+    Bei 5:5 nach 5 Sätzen (Unentschieden) werden alle 5 Sätze gespielt.
+    """
+    passen = []
+    sp_home, sp_away = 0, 0
+    for satz_nr in range(1, 6):
+        satz_sum_home = 0
+        for mm in schuetzen_home:
+            p1, p2 = rng.randint(5, 10), rng.randint(5, 10)
+            passen.append(Passe(
+                match=match_home, mannschaftsmitglied=mm, lfd_nr=satz_nr,
+                ringzahl_pfeil1=p1, ringzahl_pfeil2=p2,
+            ))
+            satz_sum_home += p1 + p2
+        satz_sum_away = 0
+        for mm in schuetzen_away:
+            p1, p2 = rng.randint(5, 10), rng.randint(5, 10)
+            passen.append(Passe(
+                match=match_away, mannschaftsmitglied=mm, lfd_nr=satz_nr,
+                ringzahl_pfeil1=p1, ringzahl_pfeil2=p2,
+            ))
+            satz_sum_away += p1 + p2
+        if satz_sum_home > satz_sum_away:
+            sp_home += 2
+        elif satz_sum_away > satz_sum_home:
+            sp_away += 2
+        else:
+            sp_home += 1
+            sp_away += 1
+        if sp_home >= 6 or sp_away >= 6:
+            break
+    return passen
+
+
 def _calc_und_speichere_punkte(match_home: Match, match_away: Match) -> None:
     passen_by_match: dict = defaultdict(list)
     for p in Passe.objects.filter(match__in=[match_home, match_away]):
@@ -459,49 +527,68 @@ class Command(BaseCommand):
             .order_by('nr', 'begegnung', 'scheibennummer')
         )
 
-        # Bestehende Passen-Match-IDs ermitteln (für Idempotenz)
-        passen_match_ids = set(
-            Passe.objects.filter(match__in=matches_qs).values_list('match_id', flat=True)
-        )
+        # Begegnungspaare aufbauen (home = ungerade Scheibennummer)
+        pairs: dict[tuple, list[Match]] = defaultdict(list)
+        for m in matches_qs:
+            if m.nr <= rounds_done:
+                pairs[(m.nr, m.begegnung)].append(m)
+
+        # Alle vorhandenen Pässe laden
+        all_passen = list(Passe.objects.filter(match__in=matches_qs))
+        passen_by_match: dict[int, list] = defaultdict(list)
+        for p in all_passen:
+            passen_by_match[p.match_id].append(p)
 
         new_passen = []
-        for match in matches_qs:
-            if match.nr > rounds_done:
+        to_recalc: list[tuple[Match, Match]] = []
+
+        for pair_matches in pairs.values():
+            if len(pair_matches) != 2:
                 continue
-            if match.id in passen_match_ids:
-                continue  # bereits vorhanden
-            schuetzen = schuetzen_by_mannschaft.get(match.mannschaft_id, [])
-            for mm in schuetzen:
-                for satz in range(1, 6):
-                    p1 = rng.randint(5, 10)
-                    p2 = rng.randint(5, 10)
-                    new_passen.append(Passe(
-                        match=match,
-                        mannschaftsmitglied=mm,
-                        lfd_nr=satz,
-                        ringzahl_pfeil1=p1,
-                        ringzahl_pfeil2=p2,
-                    ))
+            home = next((m for m in pair_matches if m.scheibennummer % 2 == 1), pair_matches[0])
+            away = next((m for m in pair_matches if m.scheibennummer % 2 == 0), pair_matches[1])
+
+            actual = _actual_saetze_count(home, passen_by_match)
+            if actual == 0:
+                # Noch keine Pässe → neu generieren
+                new_passen.extend(_generate_saetze(
+                    rng, home, away,
+                    schuetzen_by_mannschaft.get(home.mannschaft_id, []),
+                    schuetzen_by_mannschaft.get(away.mannschaft_id, []),
+                ))
+                to_recalc.append((home, away))
+            else:
+                expected = _expected_saetze_count(home, away, passen_by_match)
+                if actual != expected:
+                    # Falsche Satzanzahl → Pässe löschen und neu generieren
+                    Passe.objects.filter(match__in=[home, away]).delete()
+                    passen_by_match[home.id] = []
+                    passen_by_match[away.id] = []
+                    fresh = _generate_saetze(
+                        rng, home, away,
+                        schuetzen_by_mannschaft.get(home.mannschaft_id, []),
+                        schuetzen_by_mannschaft.get(away.mannschaft_id, []),
+                    )
+                    new_passen.extend(fresh)
+                    # Update passen_by_match so that recalc can see the new data
+                    for p in fresh:
+                        passen_by_match[p.match_id].append(p)
+                    # Reset matchpunkte so recalc runs
+                    home.matchpunkte = None
+                    away.matchpunkte = None
+                    to_recalc.append((home, away))
+                elif home.matchpunkte is None or away.matchpunkte is None:
+                    to_recalc.append((home, away))
 
         if new_passen:
             Passe.objects.bulk_create(new_passen)
             self.stdout.write(f"    + {len(new_passen)} Pässe angelegt")
 
         # ── Satz- und Matchpunkte berechnen ───────────────────────────────────
-        grouped: dict = defaultdict(list)
-        for m in matches_qs:
-            if m.nr <= rounds_done:
-                grouped[(m.nr, m.begegnung)].append(m)
-
         updated = 0
-        for pair in grouped.values():
-            if len(pair) != 2:
-                continue
-            home = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
-            away = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
-            if home.matchpunkte is None or away.matchpunkte is None:
-                _calc_und_speichere_punkte(home, away)
-                updated += 1
+        for home, away in to_recalc:
+            _calc_und_speichere_punkte(home, away)
+            updated += 1
 
         if updated:
             self.stdout.write(f"    ✓ {updated} Begegnungen ausgewertet")
