@@ -77,7 +77,11 @@
 		"col_name": "Schütze",
 		"col_tag": "Tag {n}",
 		"col_saisonschnitt": "Saison",
-		"hinweis": "Schnitt in Ringen pro Pfeil (Durchschnitt über alle Passen des Wettkampftages)"
+		"col_gesamt_pfeile": "Gesamt",
+		"section_schnitt": "Pfeilpunkteschnitt",
+		"section_pfeile": "Geschossene Pfeile",
+		"hinweis_schnitt": "Schnitt in Ringen pro Pfeil (Durchschnitt über alle Passen des Wettkampftages)",
+		"hinweis_pfeile": "Anzahl geschossener Pfeile pro Wettkampftag (nur gewertete Passen)"
 	},
 	"datatable": {
 		"filter_placeholder": "Suchen…",

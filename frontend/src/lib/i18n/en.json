@@ -77,7 +77,11 @@
 		"col_name": "Archer",
 		"col_tag": "Day {n}",
 		"col_saisonschnitt": "Season",
-		"hinweis": "Average in rings per arrow (mean over all ends of the competition day)"
+		"col_gesamt_pfeile": "Total",
+		"section_schnitt": "Arrow Points Average",
+		"section_pfeile": "Arrows Shot",
+		"hinweis_schnitt": "Average in rings per arrow (mean over all ends of the competition day)",
+		"hinweis_pfeile": "Number of arrows shot per competition day (scored ends only)"
 	},
 	"datatable": {
 		"filter_placeholder": "Search…",

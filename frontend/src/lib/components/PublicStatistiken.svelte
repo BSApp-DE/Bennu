@@ -6,7 +6,8 @@
 		type PublicMannschaft,
 		type PublicVeranstaltung,
 		type PublicWettkampftag,
-		type SchuetzeSchnitt
+		type SchuetzeSchnitt,
+		type SchuetzePfeile
 	} from '$lib/api/public';
 	import { Spinner, Alert } from '@sveltestrap/sveltestrap';
 
@@ -19,10 +20,12 @@
 	let wettkampftage = $state<PublicWettkampftag[]>([]);
 	let mannschaften = $state<PublicMannschaft[]>([]);
 	let schnitte = $state<SchuetzeSchnitt[]>([]);
+	let pfeile = $state<SchuetzePfeile[]>([]);
 	let selectedVaId = $state<number | null>(null);
 	let selectedMannschaftId = $state<number | null>(null);
 	let loadingVa = $state(true);
 	let loadingSchnitte = $state(false);
+	let loadingPfeile = $state(false);
 	let error = $state('');
 
 	const selectedVa = $derived(veranstaltungen.find((v) => v.id === selectedVaId) ?? null);
@@ -55,23 +58,29 @@
 		wettkampftage = wt;
 		mannschaften = ms;
 		schnitte = [];
+		pfeile = [];
 		if (ms.length > 0) {
 			selectedMannschaftId = ms[0].id;
-			await loadSchnitte(vaId, ms[0].id);
+			await loadStatistiken(vaId, ms[0].id);
 		} else {
 			selectedMannschaftId = null;
 		}
 	}
 
-	async function loadSchnitte(vaId: number, mannschaftId: number) {
+	async function loadStatistiken(vaId: number, mannschaftId: number) {
 		loadingSchnitte = true;
+		loadingPfeile = true;
 		error = '';
 		try {
-			schnitte = await publicApi.getStatistikSchnitte(vaId, mannschaftId);
+			[schnitte, pfeile] = await Promise.all([
+				publicApi.getStatistikSchnitte(vaId, mannschaftId),
+				publicApi.getStatistikPfeile(vaId, mannschaftId)
+			]);
 		} catch {
 			error = $_('statistiken.error_load');
 		} finally {
 			loadingSchnitte = false;
+			loadingPfeile = false;
 		}
 	}
 
@@ -94,7 +103,7 @@
 		const id = Number((e.target as HTMLSelectElement).value);
 		if (!id || !selectedVaId || id === selectedMannschaftId) return;
 		selectedMannschaftId = id;
-		await loadSchnitte(selectedVaId, id);
+		await loadStatistiken(selectedVaId, id);
 	}
 
 	function fmt(n: number | null): string {
@@ -154,13 +163,14 @@
 		{/if}
 	</div>
 
-	<!-- Statistiktabelle -->
+	<!-- Pfeilpunkteschnitt -->
+	<h6 class="fw-semibold mb-2">{$_('statistiken.section_schnitt')}</h6>
 	{#if loadingSchnitte}
-		<div class="text-center py-5"><Spinner /></div>
+		<div class="text-center py-4"><Spinner /></div>
 	{:else if schnitte.length === 0}
-		<p class="text-muted text-center py-4">{$_('statistiken.keine_statistiken')}</p>
+		<p class="text-muted text-center py-3">{$_('statistiken.keine_statistiken')}</p>
 	{:else}
-		<div class="card shadow-sm border-0">
+		<div class="card shadow-sm border-0 mb-2">
 			<div class="card-body p-0">
 				<div class="table-responsive">
 					<table class="table table-striped table-hover align-middle mb-0">
@@ -192,7 +202,49 @@
 				</div>
 			</div>
 		</div>
-		<p class="text-muted small mt-2">{$_('statistiken.hinweis')}</p>
+		<p class="text-muted small mb-4">{$_('statistiken.hinweis_schnitt')}</p>
+	{/if}
+
+	<!-- Geschossene Pfeile -->
+	<h6 class="fw-semibold mb-2 mt-2">{$_('statistiken.section_pfeile')}</h6>
+	{#if loadingPfeile}
+		<div class="text-center py-4"><Spinner /></div>
+	{:else if pfeile.length === 0}
+		<p class="text-muted text-center py-3">{$_('statistiken.keine_statistiken')}</p>
+	{:else}
+		<div class="card shadow-sm border-0 mb-2">
+			<div class="card-body p-0">
+				<div class="table-responsive">
+					<table class="table table-striped table-hover align-middle mb-0">
+						<thead class="table-light">
+							<tr>
+								<th style="width:44px">{$_('statistiken.col_rueckennummer')}</th>
+								<th>{$_('statistiken.col_name')}</th>
+								{#each wettkampftage as wt (wt.id)}
+									<th class="text-end schnitt-col">
+										{$_('statistiken.col_tag', { values: { n: wt.tag } })}
+									</th>
+								{/each}
+								<th class="text-end schnitt-col fw-bold">{$_('statistiken.col_gesamt_pfeile')}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each pfeile as row (row.vereinsmitglied_id)}
+								<tr>
+									<td class="text-center text-muted small">{row.rueckennummer ?? '–'}</td>
+									<td class="fw-semibold">{row.name}</td>
+									{#each row.tag_pfeile as p}
+										<td class="text-end">{p > 0 ? p : '–'}</td>
+									{/each}
+									<td class="text-end fw-bold">{row.gesamt_pfeile}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+		<p class="text-muted small">{$_('statistiken.hinweis_pfeile')}</p>
 	{/if}
 {/if}
 
