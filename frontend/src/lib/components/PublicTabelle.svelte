@@ -194,7 +194,10 @@
 										<span>{eintrag.mannschaft_name}</span>
 										<span class="text-muted small ms-1">({eintrag.verein_name})</span>
 									</td>
-									<td class="text-end fw-semibold">{eintrag.matchpunkte}</td>
+									<td class="text-end fw-semibold text-nowrap">
+										{eintrag.matchpunkte}
+										<span class="text-muted fw-normal small ms-1">({eintrag.matchpunkte}:{eintrag.matchpunkte_neg})</span>
+									</td>
 									<td
 										class="text-end"
 										class:text-success={eintrag.satzpunkte_netto >= 0}
