@@ -90,6 +90,15 @@ def _liga_out(l: Liga) -> dict:
     }
 
 
+def _is_valid_custom_spielplan(v: Veranstaltung) -> bool:
+    if v.custom_spielplan is None:
+        return False
+    default = _SPIELPLAENE.get(v.groesse, [])
+    expected_pairs = {(r[0], r[1]) for r in default}
+    stored_pairs = {(r[0], r[1]) for r in v.custom_spielplan}
+    return expected_pairs == stored_pairs
+
+
 def _veranstaltung_out(v: Veranstaltung) -> dict:
     return {
         'id': v.id,
@@ -102,7 +111,7 @@ def _veranstaltung_out(v: Veranstaltung) -> dict:
         'meldedeadline': v.meldedeadline,
         'groesse': v.groesse,
         'phase': v.phase,
-        'has_custom_spielplan': v.custom_spielplan is not None,
+        'has_custom_spielplan': _is_valid_custom_spielplan(v),
     }
 
 
@@ -401,8 +410,13 @@ class VeranstaltungController:
             raise HttpError(403, 'Forbidden')
         v = get_object_or_404(Veranstaltung, id=veranstaltung_id)
         if v.custom_spielplan is not None:
-            rows = [SpielplanTemplateRow(nr=r[0], beg=r[1], home=r[2], away=r[3]) for r in v.custom_spielplan]
-            return SpielplanTemplateOut(rows=rows, is_custom=True)
+            default = _SPIELPLAENE.get(v.groesse, [])
+            expected_pairs = {(r[0], r[1]) for r in default}
+            stored_pairs = {(r[0], r[1]) for r in v.custom_spielplan}
+            if expected_pairs == stored_pairs:
+                rows = [SpielplanTemplateRow(nr=r[0], beg=r[1], home=r[2], away=r[3]) for r in v.custom_spielplan]
+                return SpielplanTemplateOut(rows=rows, is_custom=True)
+            # Gespeichertes Template passt nicht zur aktuellen Ligagröße → ignorieren
         template = _SPIELPLAENE.get(v.groesse, [])
         rows = [SpielplanTemplateRow(nr=r[0], beg=r[1], home=r[2], away=r[3]) for r in template]
         return SpielplanTemplateOut(rows=rows, is_custom=False)
