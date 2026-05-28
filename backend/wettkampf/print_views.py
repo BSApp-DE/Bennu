@@ -190,10 +190,13 @@ def build_bogenkontrollliste(wtag: Wettkampftag) -> HttpResponse:
             }
             for mm in mann.mitglieder.all()
         ]
+        rnr_values = [m['rueckennummer'] for m in mitglieder if m['rueckennummer'] is not None]
+        next_rnr = max(rnr_values) + 1 if rnr_values else 1
         teams.append({
             'name': f'{mann.verein.name} {mann.nummer}',
             'verein_name': mann.verein.name,
             'mitglieder': mitglieder,
+            'freie_rnr': [next_rnr],
         })
 
     ctx['teams'] = teams

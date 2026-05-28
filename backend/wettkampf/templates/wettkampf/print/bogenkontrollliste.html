@@ -72,6 +72,20 @@
   td.bem { text-align: left; }
 
   tr:nth-child(even) td { background: #fafafa; }
+
+  tr.nachmeldung td {
+    background: #fff;
+    border-top: 0.4pt dashed #bbb;
+    border-bottom: 0.4pt dashed #bbb;
+    color: #aaa;
+  }
+  tr.nachmeldung td.rnr {
+    font-weight: bold;
+    color: #888;
+  }
+  tr.nachmeldung:first-of-type td {
+    border-top: 1pt solid #999;
+  }
 </style>
 </head>
 <body>
@@ -111,6 +125,18 @@
       <tr>
         <td class="rnr">{% if m.rueckennummer %}{{ m.rueckennummer }}{% endif %}</td>
         <td class="name-col">{{ m.name }}</td>
+        <td class="checkbox">☐</td>
+        <td class="checkbox">☐</td>
+        {% for nr in match_numbers %}
+        <td class="checkbox">☐</td>
+        {% endfor %}
+        <td class="bem"></td>
+      </tr>
+      {% endfor %}
+      {% for rnr in team.freie_rnr %}
+      <tr class="nachmeldung">
+        <td class="rnr">{{ rnr }}</td>
+        <td class="name-col"></td>
         <td class="checkbox">☐</td>
         <td class="checkbox">☐</td>
         {% for nr in match_numbers %}
