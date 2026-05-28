@@ -616,6 +616,7 @@
     "heim": "Home (Table position)",
     "gast": "Away (Table position)",
     "position": "Pos.",
+    "freilos": "Bye",
     "save": "Save schedule template",
     "save_success": "Schedule template saved.",
     "reset": "Reset to default",

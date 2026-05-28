@@ -617,6 +617,7 @@
     "heim": "Heim (Tabellenplatz)",
     "gast": "Gast (Tabellenplatz)",
     "position": "Platz",
+    "freilos": "Freilos",
     "save": "Spielplan-Template speichern",
     "save_success": "Spielplan-Template gespeichert.",
     "reset": "Auf Standard zurücksetzen",

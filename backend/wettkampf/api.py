@@ -440,14 +440,17 @@ def _validate_spielplan_template(rows: list[SpielplanTemplateRow], groesse: int)
         raise HttpError(400, 'Runden/Begegnungs-Struktur stimmt nicht mit der Ligagröße überein')
     rounds: dict = defaultdict(list)
     for r in rows:
-        if r.home == r.away:
+        # 0 = Freilos; non-zero positions must be in range and distinct within a match
+        if r.home != 0 and r.home == r.away:
             raise HttpError(400, f'Runde {r.nr}, Begegnung {r.beg}: Heim und Gast müssen verschieden sein')
-        if not (1 <= r.home <= groesse) or not (1 <= r.away <= groesse):
-            raise HttpError(400, f'Positionen müssen zwischen 1 und {groesse} liegen')
-        rounds[r.nr].extend([r.home, r.away])
+        if r.home != 0 and not (1 <= r.home <= groesse):
+            raise HttpError(400, f'Positionen müssen zwischen 1 und {groesse} liegen (oder 0 für Freilos)')
+        if r.away != 0 and not (1 <= r.away <= groesse):
+            raise HttpError(400, f'Positionen müssen zwischen 1 und {groesse} liegen (oder 0 für Freilos)')
+        rounds[r.nr].extend([p for p in (r.home, r.away) if p != 0])
     for nr, positions in rounds.items():
-        if sorted(positions) != list(range(1, groesse + 1)):
-            raise HttpError(400, f'Runde {nr}: Jede Tabellenposition muss genau einmal vorkommen')
+        if len(positions) != len(set(positions)):
+            raise HttpError(400, f'Runde {nr}: Jede Tabellenposition darf nur einmal vorkommen')
 
 
 # ── Wettkampftag ──────────────────────────────────────────────────────────────
@@ -1164,13 +1167,16 @@ class SpielplanController:
         for nr, begegnung, home_pos, away_pos in template:
             scheibe_home = (begegnung - 1) * 2 + 1
             scheibe_away = (begegnung - 1) * 2 + 2
+            # 0 = Freilos → kein Team (mannschaft=None)
+            home_mannschaft = ranked[home_pos - 1] if home_pos != 0 else None
+            away_mannschaft = ranked[away_pos - 1] if away_pos != 0 else None
             Match.objects.create(
                 wettkampftag=wtag, nr=nr, begegnung=begegnung,
-                mannschaft=ranked[home_pos - 1], scheibennummer=scheibe_home,
+                mannschaft=home_mannschaft, scheibennummer=scheibe_home,
             )
             Match.objects.create(
                 wettkampftag=wtag, nr=nr, begegnung=begegnung,
-                mannschaft=ranked[away_pos - 1], scheibennummer=scheibe_away,
+                mannschaft=away_mannschaft, scheibennummer=scheibe_away,
             )
 
         return _matches_to_begegnungen(wtag)

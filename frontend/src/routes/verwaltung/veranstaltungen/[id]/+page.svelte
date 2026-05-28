@@ -832,6 +832,7 @@
 													<td class="fw-semibold">{row.beg}</td>
 													<td>
 														<select class="form-select form-select-sm" bind:value={templateRows[idx].home}>
+															<option value={0}>— {$_('spielplan_template.freilos')} —</option>
 															{#each positionOptions(groesse) as pos}
 																<option value={pos}>{$_('spielplan_template.position')} {pos}</option>
 															{/each}
@@ -840,6 +841,7 @@
 													<td class="text-center text-muted">vs</td>
 													<td>
 														<select class="form-select form-select-sm" bind:value={templateRows[idx].away}>
+															<option value={0}>— {$_('spielplan_template.freilos')} —</option>
 															{#each positionOptions(groesse) as pos}
 																<option value={pos}>{$_('spielplan_template.position')} {pos}</option>
 															{/each}
