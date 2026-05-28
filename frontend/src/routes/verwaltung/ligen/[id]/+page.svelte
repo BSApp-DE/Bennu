@@ -7,8 +7,9 @@
 	import { wettkampfApi, type Liga, type LigaDatei } from '$lib/api/wettkampf';
 	import { vereineApi, type Region } from '$lib/api/vereinsverwaltung';
 	import { adminApi, type AdminUser } from '$lib/api/admin';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import {
-		Container, Button, Spinner, Alert, Form, FormGroup, Label, Icon
+		Container, Button, Spinner, Form, FormGroup, Label, Icon
 	} from '@sveltestrap/sveltestrap';
 	import FormField from '$lib/components/FormField.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
@@ -41,7 +42,6 @@
 
 	let loading = $state(true);
 	let saving = $state(false);
-	let error = $state('');
 
 	// ── Dateien ───────────────────────────────────────────────────────────────
 	let dateien = $state<LigaDatei[]>([]);
@@ -49,25 +49,23 @@
 	let dateiName = $state('');
 	let uploadingDatei = $state(false);
 	let deletingDateiId = $state<number | null>(null);
-	let dateiError = $state('');
 
 	async function onDateiFileSelected(e: Event) {
 		const file = (e.target as HTMLInputElement).files?.[0];
 		if (!file || !ligaId) return;
 		if (file.size > 10 * 1024 * 1024) {
-			dateiError = $_('ligen.datei_error_size');
+			toasts.error($_('ligen.datei_error_size'));
 			if (dateiFileInput) dateiFileInput.value = '';
 			return;
 		}
 		const name = dateiName.trim() || file.name;
 		uploadingDatei = true;
-		dateiError = '';
 		try {
 			const d = await wettkampfApi.uploadLigaDatei(auth.accessToken!, ligaId, name, file);
 			dateien = [...dateien, d];
 			dateiName = '';
-		} catch {
-			dateiError = $_('ligen.datei_error_upload');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			uploadingDatei = false;
 			if (dateiFileInput) dateiFileInput.value = '';
@@ -77,12 +75,11 @@
 	async function removeDatei(dateiId: number) {
 		if (!ligaId) return;
 		deletingDateiId = dateiId;
-		dateiError = '';
 		try {
 			await wettkampfApi.deleteLigaDatei(auth.accessToken!, ligaId, dateiId);
 			dateien = dateien.filter((d) => d.id !== dateiId);
-		} catch {
-			dateiError = $_('ligen.datei_error_delete');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			deletingDateiId = null;
 		}
@@ -92,24 +89,22 @@
 	let logoUrl = $state<string | null>(null);
 	let uploadingLogo = $state(false);
 	let deletingLogo = $state(false);
-	let logoError = $state('');
 	let fileInput = $state<HTMLInputElement | null>(null);
 
 	async function onLogoFileSelected(e: Event) {
 		const file = (e.target as HTMLInputElement).files?.[0];
 		if (!file || !ligaId) return;
 		if (file.size > 2 * 1024 * 1024) {
-			logoError = $_('ligen.logo_error_size');
+			toasts.error($_('ligen.logo_error_size'));
 			if (fileInput) fileInput.value = '';
 			return;
 		}
 		uploadingLogo = true;
-		logoError = '';
 		try {
 			const updated = await wettkampfApi.uploadLigaLogo(auth.accessToken!, ligaId, file);
 			logoUrl = updated.logo_url;
-		} catch {
-			logoError = $_('ligen.logo_error_upload');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			uploadingLogo = false;
 			if (fileInput) fileInput.value = '';
@@ -119,12 +114,11 @@
 	async function removeLogo() {
 		if (!ligaId) return;
 		deletingLogo = true;
-		logoError = '';
 		try {
 			await wettkampfApi.deleteLigaLogo(auth.accessToken!, ligaId);
 			logoUrl = null;
-		} catch {
-			logoError = $_('ligen.logo_error_delete');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			deletingLogo = false;
 		}
@@ -143,7 +137,6 @@
 
 	async function loadAll() {
 		loading = true;
-		error = '';
 		try {
 			const [r, d, l, u] = await Promise.all([
 				vereineApi.listRegionen(auth.accessToken!),
@@ -167,8 +160,8 @@
 				logoUrl = liga.logo_url;
 				dateien = liga.dateien ?? [];
 			}
-		} catch {
-			error = $_('ligen.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -178,7 +171,6 @@
 		e.preventDefault();
 		if (!canSave) return;
 		saving = true;
-		error = '';
 		try {
 			const payload = {
 				name,
@@ -194,8 +186,8 @@
 				await wettkampfApi.updateLiga(auth.accessToken!, ligaId!, payload);
 			}
 			goto('/verwaltung/ligen');
-		} catch {
-			error = $_('ligen.error_save');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			saving = false;
 		}
@@ -209,10 +201,6 @@
 		{ label: isNew ? $_('ligen.create_title') : (name || '…') }
 	]} />
 	<h1 class="h4 mb-4">{isNew ? $_('ligen.create_title') : $_('ligen.edit_title')}</h1>
-
-	{#if error}
-		<Alert color="danger" dismissible>{error}</Alert>
-	{/if}
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
@@ -298,9 +286,6 @@
 					<Icon name="image" class="me-1" />{$_('ligen.logo_title')}
 				</div>
 				<div class="card-body">
-					{#if logoError}
-						<Alert color="danger" class="py-2">{logoError}</Alert>
-					{/if}
 					<div class="d-flex align-items-center gap-4 flex-wrap">
 						{#if logoUrl}
 							<img src={logoUrl} alt={name} style="width:100px;height:100px;object-fit:contain;" />
@@ -349,10 +334,6 @@
 				<Icon name="paperclip" class="me-1" />{$_('ligen.dateien_title')}
 			</div>
 			<div class="card-body">
-				{#if dateiError}
-					<Alert color="danger" class="py-2">{dateiError}</Alert>
-				{/if}
-
 				{#if dateien.length > 0}
 					<ul class="list-group list-group-flush mb-3">
 						{#each dateien as d (d.id)}

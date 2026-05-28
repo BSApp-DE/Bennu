@@ -8,7 +8,8 @@
 		type PublicVeranstaltung,
 		type PublicWettkampftag
 	} from '$lib/api/public';
-	import { Spinner, Alert, Button, Icon } from '@sveltestrap/sveltestrap';
+	import { Spinner, Button, Icon } from '@sveltestrap/sveltestrap';
+	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	interface Props {
 		ligaId: number;
@@ -23,7 +24,6 @@
 	let loadingVa = $state(true);
 	let loadingErgebnisse = $state(false);
 	let downloadingPdf = $state(false);
-	let error = $state('');
 
 	const selectedVa = $derived(veranstaltungen.find((v) => v.id === selectedVaId) ?? null);
 	const sportjahre = $derived(
@@ -40,8 +40,8 @@
 			const startVa = laufend ?? va[0];
 			selectedVaId = startVa.id;
 			await loadForVeranstaltung(startVa.id);
-		} catch {
-			error = $_('ergebnisse.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loadingVa = false;
 		}
@@ -61,11 +61,10 @@
 
 	async function loadErgebnisse(tagId: number) {
 		loadingErgebnisse = true;
-		error = '';
 		try {
 			ergebnisse = await publicApi.getErgebnisse(tagId);
-		} catch {
-			error = $_('ergebnisse.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loadingErgebnisse = false;
 		}
@@ -79,8 +78,8 @@
 		loadingVa = true;
 		try {
 			await loadForVeranstaltung(va.id);
-		} catch {
-			error = $_('ergebnisse.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loadingVa = false;
 		}
@@ -103,17 +102,13 @@
 		downloadingPdf = true;
 		try {
 			await publicApi.downloadErgebnisliste(selectedTagId, selectedTag.tag);
-		} catch {
-			error = $_('ergebnisse.error_download');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			downloadingPdf = false;
 		}
 	}
 </script>
-
-{#if error}
-	<Alert color="danger">{error}</Alert>
-{/if}
 
 {#if loadingVa}
 	<div class="text-center py-5"><Spinner /></div>

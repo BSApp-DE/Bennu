@@ -4,7 +4,8 @@
 	import { appConfig } from '$lib/stores/config.svelte';
 	import { goto } from '$app/navigation';
 	import { APIError } from '$lib/api/client';
-	import { Alert, Button, Form, Spinner } from '@sveltestrap/sveltestrap';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
+	import { Button, Form, Spinner } from '@sveltestrap/sveltestrap';
 	import AuthCard from '$lib/components/AuthCard.svelte';
 	import FormField from '$lib/components/FormField.svelte';
 
@@ -12,8 +13,6 @@
 	let email = $state('');
 	let password = $state('');
 	let passwordConfirm = $state('');
-	let errorKey = $state<string | null>(null);
-	let errorDirect = $state<string | null>(null);
 	let success = $state(false);
 
 	$effect(() => {
@@ -24,11 +23,9 @@
 
 	async function handleSubmit(e: Event) {
 		e.preventDefault();
-		errorKey = null;
-		errorDirect = null;
 
 		if (password !== passwordConfirm) {
-			errorKey = 'register.error_mismatch';
+			toasts.error($_('register.error_mismatch'));
 			return;
 		}
 
@@ -37,23 +34,14 @@
 			success = true;
 			setTimeout(() => goto('/login'), 2000);
 		} catch (err) {
-			if (err instanceof APIError) {
-				const msg = (err.data as { detail?: string })?.detail;
-				if (msg) {
-					errorDirect = msg;
-				} else {
-					errorKey = 'register.error_failed';
-				}
-			} else {
-				errorKey = 'register.error_unexpected';
-			}
+			toastFromError(err);
 		}
 	}
 </script>
 
 <AuthCard title={$_('register.title')}>
 	{#if success}
-		<Alert color="success">{$_('register.success')}</Alert>
+		<p class="text-center text-success fw-semibold">{$_('register.success')}</p>
 	{:else}
 		<Form onsubmit={handleSubmit}>
 			<FormField
@@ -95,11 +83,6 @@
 				autocomplete="new-password"
 				icon="lock"
 			/>
-			{#if errorKey}
-				<Alert color="danger" class="py-2 mb-3">{$_(errorKey)}</Alert>
-			{:else if errorDirect}
-				<Alert color="danger" class="py-2 mb-3">{errorDirect}</Alert>
-			{/if}
 			<Button type="submit" color="primary" class="w-100 mt-1" disabled={auth.loading}>
 				{#if auth.loading}
 					<Spinner size="sm" class="me-2" />{$_('register.loading')}

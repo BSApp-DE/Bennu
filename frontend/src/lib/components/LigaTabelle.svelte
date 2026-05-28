@@ -2,7 +2,8 @@
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
 	import { wettkampfApi, type TabellenEintrag, type Wettkampftag } from '$lib/api/wettkampf';
-	import { Spinner, Alert, Card, CardBody, CardHeader } from '@sveltestrap/sveltestrap';
+	import { Spinner, Card, CardBody, CardHeader } from '@sveltestrap/sveltestrap';
+	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	interface Props {
 		veranstaltungId: number;
@@ -23,7 +24,6 @@
 	let tabelle = $state<TabellenEintrag[]>([]);
 	let wettkampftage = $state<Wettkampftag[]>([]);
 	let loading = $state(true);
-	let error = $state('');
 
 	// Interner Filter-State (nur aktiv wenn showFilters=true)
 	// Wert: undefined = Gesamtwertung, sonst beforeTag-Wert für API
@@ -51,11 +51,10 @@
 
 	async function loadTabelle(tkn: string, vid: number, ebt: number | undefined) {
 		loading = true;
-		error = '';
 		try {
 			tabelle = await wettkampfApi.getTabelle(tkn, vid, ebt);
-		} catch {
-			error = $_('durchfuehrung.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -84,9 +83,7 @@
 	</CardHeader>
 
 	<CardBody class="p-0">
-		{#if error}
-			<Alert color="danger" class="m-3 mb-0">{error}</Alert>
-		{:else if loading}
+		{#if loading}
 			<div class="text-center py-4"><Spinner /></div>
 		{:else if tabelle.length === 0}
 			<p class="text-muted text-center py-4 mb-0">{$_('datatable.empty')}</p>

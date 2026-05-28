@@ -5,6 +5,7 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { profileApi } from '$lib/api/profile';
 	import { APIError } from '$lib/api/client';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import {
 		Container,
 		Row,
@@ -12,7 +13,6 @@
 		Card,
 		CardBody,
 		Form,
-		Alert,
 		Button,
 		Spinner,
 		Badge
@@ -21,15 +21,11 @@
 
 	let email = $state(auth.user?.email ?? '');
 	let emailSaving = $state(false);
-	let emailSuccess = $state(false);
-	let emailError = $state<string | null>(null);
 
 	let currentPassword = $state('');
 	let newPassword = $state('');
 	let confirmPassword = $state('');
 	let pwSaving = $state(false);
-	let pwSuccess = $state(false);
-	let pwErrorKey = $state<string | null>(null);
 
 	$effect(() => {
 		if (auth.initialized && !auth.isAuthenticated) goto('/login');
@@ -42,17 +38,12 @@
 	async function saveEmail(e: Event) {
 		e.preventDefault();
 		emailSaving = true;
-		emailSuccess = false;
-		emailError = null;
 		try {
 			const updated = await profileApi.update(auth.accessToken!, { email });
 			auth.user = updated;
-			emailSuccess = true;
+			toasts.success($_('profile.email_updated'));
 		} catch (err) {
-			emailError =
-				err instanceof APIError
-					? ((err.data as { detail?: string })?.detail ?? $_('profile.error_failed'))
-					: $_('profile.error_failed');
+			toastFromError(err);
 		} finally {
 			emailSaving = false;
 		}
@@ -61,26 +52,25 @@
 	async function changePassword(e: Event) {
 		e.preventDefault();
 		pwSaving = true;
-		pwSuccess = false;
-		pwErrorKey = null;
 		try {
 			await profileApi.changePassword(auth.accessToken!, {
 				current_password: currentPassword,
 				new_password: newPassword,
 				new_password_confirm: confirmPassword
 			});
-			pwSuccess = true;
+			toasts.success($_('profile.password_changed'));
 			currentPassword = '';
 			newPassword = '';
 			confirmPassword = '';
 		} catch (err) {
 			if (err instanceof APIError && err.status === 400) {
 				const detail = (err.data as { detail?: string })?.detail ?? '';
-				pwErrorKey = detail.toLowerCase().includes('incorrect')
+				const msgKey = detail.toLowerCase().includes('incorrect')
 					? 'profile.error_wrong_password'
 					: 'profile.error_failed';
+				toasts.error($_(msgKey));
 			} else {
-				pwErrorKey = 'profile.error_failed';
+				toastFromError(err);
 			}
 		} finally {
 			pwSaving = false;
@@ -129,12 +119,6 @@
 							autocomplete="email"
 							icon="envelope"
 						/>
-						{#if emailSuccess}
-							<Alert color="success" class="py-2">{$_('profile.email_updated')}</Alert>
-						{/if}
-						{#if emailError}
-							<Alert color="danger" class="py-2">{emailError}</Alert>
-						{/if}
 						<Button type="submit" color="success" disabled={emailSaving}>
 							{#if emailSaving}
 								<Spinner size="sm" class="me-2" />{$_('profile.saving')}
@@ -184,12 +168,6 @@
 							autocomplete="new-password"
 							icon="lock-fill"
 						/>
-						{#if pwSuccess}
-							<Alert color="success" class="py-2">{$_('profile.password_changed')}</Alert>
-						{/if}
-						{#if pwErrorKey}
-							<Alert color="danger" class="py-2">{$_(pwErrorKey)}</Alert>
-						{/if}
 						<Button type="submit" color="success" disabled={pwSaving}>
 							{#if pwSaving}
 								<Spinner size="sm" class="me-2" />{$_('profile.saving')}

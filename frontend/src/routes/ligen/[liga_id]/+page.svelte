@@ -5,7 +5,8 @@
 	import { goto } from '$app/navigation';
 	import { publicApi, type PublicLigaDetail } from '$lib/api/public';
 	import DOMPurify from 'dompurify';
-	import { Container, Spinner, Alert, Icon } from '@sveltestrap/sveltestrap';
+	import { Container, Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { toastFromError } from '$lib/stores/toast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PublicTabelle from '$lib/components/PublicTabelle.svelte';
 	import PublicErgebnisse from '$lib/components/PublicErgebnisse.svelte';
@@ -16,7 +17,6 @@
 	let ligaId = $derived(Number($page.params.liga_id));
 	let liga = $state<PublicLigaDetail | null>(null);
 	let loading = $state(true);
-	let error = $state('');
 
 	const activeTab = $derived($page.url.searchParams.get('tab') ?? 'uebersicht');
 
@@ -38,8 +38,8 @@
 		loading = true;
 		try {
 			liga = await publicApi.getLiga(ligaId);
-		} catch {
-			error = $_('liga_detail.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -49,8 +49,6 @@
 <Container class="py-4" style="max-width:900px">
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
-	{:else if error}
-		<Alert color="danger">{error}</Alert>
 	{:else if liga}
 		<Breadcrumb
 			items={[

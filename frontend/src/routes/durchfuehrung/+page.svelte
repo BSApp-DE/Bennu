@@ -4,12 +4,12 @@
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { wettkampfApi, type Wettkampftag } from '$lib/api/wettkampf';
-	import { Container, Spinner, Alert, Button, Icon } from '@sveltestrap/sveltestrap';
+	import { toastFromError } from '$lib/stores/toast.svelte';
+	import { Container, Spinner, Button, Icon } from '@sveltestrap/sveltestrap';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 
 	let wettkampftage = $state<Wettkampftag[]>([]);
 	let loading = $state(true);
-	let error = $state('');
 
 	const canAccess = $derived(
 		!!(
@@ -32,12 +32,11 @@
 
 	async function load() {
 		loading = true;
-		error = '';
 		try {
 			const alle = await wettkampfApi.listAlleWettkampftage(auth.accessToken!);
 			wettkampftage = alle.filter((t) => t.veranstaltung_phase === 2);
-		} catch {
-			error = $_('durchfuehrung.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -70,10 +69,6 @@
 
 	<h1 class="h4 mb-1">{$_('durchfuehrung.nav')}</h1>
 	<p class="text-muted mb-4">{$_('durchfuehrung.overview_subtitle')}</p>
-
-	{#if error}
-		<Alert color="danger">{error}</Alert>
-	{/if}
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>

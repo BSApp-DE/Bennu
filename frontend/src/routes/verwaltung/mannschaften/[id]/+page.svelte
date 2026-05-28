@@ -11,6 +11,7 @@
 		type CreateMannschaftsmitgliedData
 	} from '$lib/api/wettkampf';
 	import { vereineApi, type Vereinsmitglied } from '$lib/api/vereinsverwaltung';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import {
 		Container, Card, CardBody, CardHeader, Button, Spinner, Alert, Icon,
 		Badge, FormGroup, Label, Input
@@ -39,13 +40,11 @@
 	/** Alle Vereinsmitglieder des Vereins – für die Auswahl beim Hinzufügen */
 	let vereinsmitglieder = $state<Vereinsmitglied[]>([]);
 	let loading = $state(true);
-	let error = $state('');
 
 	// Mitglied-hinzufügen Form
 	let selectedMitgliedId = $state<number | null>(null);
 	let newRueckennummer = $state<number | null>(null);
 	let addingMitglied = $state(false);
-	let addError = $state('');
 
 	let removeMitgliedTarget = $state<Mannschaftsmitglied | null>(null);
 	let removingMitglied = $state(false);
@@ -84,7 +83,6 @@
 
 	async function loadAll() {
 		loading = true;
-		error = '';
 		try {
 			const [m, mm] = await Promise.all([
 				wettkampfApi.getMannschaft(auth.accessToken!, mannschaftId),
@@ -95,8 +93,8 @@
 
 			// Vereinsmitglieder des Vereins laden für die Hinzufügen-Auswahl
 			vereinsmitglieder = await vereineApi.listMitglieder(auth.accessToken!, m.verein_id);
-		} catch {
-			error = $_('mannschaften.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -106,7 +104,6 @@
 		e.preventDefault();
 		if (!selectedMitgliedId) return;
 		addingMitglied = true;
-		addError = '';
 		try {
 			const data: CreateMannschaftsmitgliedData = {
 				vereinsmitglied_id: selectedMitgliedId,
@@ -114,11 +111,9 @@
 			};
 			const mm = await wettkampfApi.addMitglied(auth.accessToken!, mannschaftId, data);
 			mitglieder = [...mitglieder, mm];
-			// Mitglied-Auswahl zurücksetzen; Rückennummer wird via $effect automatisch
-			// auf die nächste freie gesetzt, sobald mitglieder aktualisiert ist.
 			selectedMitgliedId = null;
-		} catch {
-			addError = $_('mannschaften.error_mitglied');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			addingMitglied = false;
 		}
@@ -131,8 +126,8 @@
 			await wettkampfApi.removeMitglied(auth.accessToken!, removeMitgliedTarget.id);
 			mitglieder = mitglieder.filter((x) => x.id !== removeMitgliedTarget!.id);
 			removeMitgliedTarget = null;
-		} catch {
-			addError = $_('mannschaften.error_mitglied_remove');
+		} catch (e) {
+			toastFromError(e);
 			removeMitgliedTarget = null;
 		} finally {
 			removingMitglied = false;
@@ -149,10 +144,6 @@
 			: []),
 		{ label: mannschaft ? `${$_('mannschaften.titel_kurz')} ${mannschaft.nummer}` : '…' }
 	]} />
-
-	{#if error}
-		<Alert color="danger">{error}</Alert>
-	{/if}
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
@@ -200,10 +191,6 @@
 				<span class="text-muted fw-normal ms-2 small">({mitglieder.length})</span>
 			</CardHeader>
 			<CardBody class="p-0">
-				{#if addError}
-					<Alert color="danger" class="m-3 mb-0">{addError}</Alert>
-				{/if}
-
 				<!-- Hinweis wenn Veranstaltung läuft oder abgeschlossen ist -->
 				{#if isLocked}
 					<Alert color="warning" class="m-3 mb-0">

@@ -13,9 +13,9 @@
 	} from '$lib/api/wettkampf';
 	import { adminApi, type AdminUser } from '$lib/api/admin';
 	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
-	import { APIError } from '$lib/api/client';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import {
-		Container, Button, Spinner, Alert, Badge, Icon, Form, FormGroup, Label, Input,
+		Container, Button, Spinner, Badge, Icon, Form, FormGroup, Label, Input,
 		Card, CardBody, CardHeader
 	} from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
@@ -75,7 +75,6 @@
 	let savingTag = $state(false);
 	let deleteTagTarget = $state<Wettkampftag | null>(null);
 	let deletingTag = $state(false);
-	let tagError = $state('');
 
 	// ── Mannschaften ─────────────────────────────────────────────────────────
 	/** In der Veranstaltung eingeschriebene Mannschaften */
@@ -85,14 +84,12 @@
 	let selectedPoolId = $state<number | null>(null);
 	let assigningId = $state<number | null>(null);
 	let unassigningId = $state<number | null>(null);
-	let mannschaftenError = $state('');
 	let showPoolSelect = $state(false);
 
 	// ── loading/saving ────────────────────────────────────────────────────────
 
 	let loading = $state(true);
 	let saving = $state(false);
-	let error = $state('');
 
 	const isLocked = $derived(phase === 3);
 	const canSave = $derived(!!(name && ligaId && ligaleiterId && meldedeadline && groesse));
@@ -108,7 +105,6 @@
 
 	async function loadAll() {
 		loading = true;
-		error = '';
 		try {
 			const [l, u, v] = await Promise.all([
 				wettkampfApi.listLigen(auth.accessToken!),
@@ -140,8 +136,8 @@
 				// pre-fill ligaleiter with current user
 				ligaleiterId = auth.user?.id ?? null;
 			}
-		} catch {
-			error = $_('veranstaltungen.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -151,7 +147,6 @@
 		e.preventDefault();
 		if (!canSave) return;
 		saving = true;
-		error = '';
 		try {
 			const payload = {
 				name,
@@ -166,13 +161,9 @@
 				goto('/verwaltung/veranstaltungen');
 			} else {
 				await wettkampfApi.updateVeranstaltung(auth.accessToken!, veranstaltungId!, payload);
-				error = '';
 			}
 		} catch (e) {
-			error =
-				e instanceof APIError && e.status === 409
-					? $_('veranstaltungen.error_duplicate')
-					: $_('veranstaltungen.error_save');
+			toastFromError(e);
 		} finally {
 			saving = false;
 		}
@@ -186,8 +177,8 @@
 			});
 			phase = newPhase;
 			if (veranstaltung) veranstaltung = { ...veranstaltung, phase: newPhase };
-		} catch {
-			error = $_('veranstaltungen.error_save');
+		} catch (e) {
+			toastFromError(e);
 		}
 	}
 
@@ -197,14 +188,13 @@
 		e.preventDefault();
 		if (!veranstaltungId || !newTag.datum) return;
 		savingTag = true;
-		tagError = '';
 		try {
 			const created = await wettkampfApi.createWettkampftag(auth.accessToken!, newTag);
 			wettkampftage = [...wettkampftage, created].sort((a, b) => a.tag - b.tag);
 			showAddTag = false;
 			newTag = { ...emptyTag(), tag: wettkampftage.length + 1 };
-		} catch {
-			tagError = $_('veranstaltungen.error_save');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			savingTag = false;
 		}
@@ -213,13 +203,11 @@
 	function startEditTag(w: Wettkampftag) {
 		editingTagId = w.id;
 		editTagData = { ...w };
-		tagError = '';
 	}
 
 	async function saveTag() {
 		if (!editingTagId) return;
 		savingTag = true;
-		tagError = '';
 		try {
 			const updated = await wettkampfApi.updateWettkampftag(auth.accessToken!, editingTagId, {
 				tag: editTagData.tag,
@@ -233,8 +221,8 @@
 			});
 			wettkampftage = wettkampftage.map((w) => (w.id === updated.id ? updated : w));
 			editingTagId = null;
-		} catch {
-			tagError = $_('veranstaltungen.error_save');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			savingTag = false;
 		}
@@ -245,33 +233,30 @@
 	async function loadMannschaften(sj: number) {
 		if (!veranstaltungId) return;
 		try {
-			// Parallel: eingeschriebene Mannschaften + Pool des gleichen Sportjahres
 			const [assigned, pool] = await Promise.all([
 				wettkampfApi.listMannschaften(auth.accessToken!, { veranstaltung_id: veranstaltungId }),
 				wettkampfApi.listMannschaften(auth.accessToken!, { sportjahr: sj, pool: true })
 			]);
 			mannschaften = assigned;
 			poolMannschaften = pool;
-		} catch {
-			mannschaftenError = $_('mannschaften.error_load');
+		} catch (e) {
+			toastFromError(e);
 		}
 	}
 
 	async function assignFromPool() {
 		if (!selectedPoolId || !veranstaltungId) return;
 		assigningId = selectedPoolId;
-		mannschaftenError = '';
 		try {
 			const m = await wettkampfApi.assignMannschaft(auth.accessToken!, selectedPoolId, {
 				veranstaltung_id: veranstaltungId
 			});
-			// Aus Pool entfernen, zur eingeschriebenen Liste hinzufügen
 			poolMannschaften = poolMannschaften.filter((x) => x.id !== m.id);
 			mannschaften = [...mannschaften, m];
 			selectedPoolId = null;
 			showPoolSelect = false;
-		} catch {
-			mannschaftenError = $_('mannschaften.error_assign');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			assigningId = null;
 		}
@@ -279,14 +264,12 @@
 
 	async function unassign(m: Mannschaft) {
 		unassigningId = m.id;
-		mannschaftenError = '';
 		try {
 			const updated = await wettkampfApi.unassignMannschaft(auth.accessToken!, m.id);
-			// Aus Liste entfernen, in Pool verschieben
 			mannschaften = mannschaften.filter((x) => x.id !== m.id);
 			poolMannschaften = [...poolMannschaften, updated];
-		} catch {
-			mannschaftenError = $_('mannschaften.error_unassign');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			unassigningId = null;
 		}
@@ -299,8 +282,8 @@
 			await wettkampfApi.deleteWettkampftag(auth.accessToken!, deleteTagTarget.id);
 			wettkampftage = wettkampftage.filter((x) => x.id !== deleteTagTarget!.id);
 			deleteTagTarget = null;
-		} catch {
-			tagError = $_('veranstaltungen.error_delete');
+		} catch (e) {
+			toastFromError(e);
 			deleteTagTarget = null;
 		} finally {
 			deletingTag = false;
@@ -322,10 +305,6 @@
 			<Badge color={PHASE_COLORS[phase]}>{$_(`veranstaltungen.phase_${phase}`)}</Badge>
 		{/if}
 	</div>
-
-	{#if error}
-		<Alert color="danger" dismissible>{error}</Alert>
-	{/if}
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
@@ -474,10 +453,6 @@
 					{/if}
 				</CardHeader>
 				<CardBody class="p-0">
-					{#if tagError}
-						<Alert color="danger" class="m-3 mb-0">{tagError}</Alert>
-					{/if}
-
 					<!-- Neues Tag Formular -->
 					{#if showAddTag}
 						<div class="p-3 border-bottom bg-light">
@@ -659,10 +634,6 @@
 					{/if}
 				</CardHeader>
 				<CardBody class="p-0">
-					{#if mannschaftenError}
-						<Alert color="danger" class="m-3 mb-0">{mannschaftenError}</Alert>
-					{/if}
-
 					<!-- Pool-Auswahl: zeigt ungemeldete Teams des gleichen Sportjahres -->
 					{#if showPoolSelect && !isLocked}
 						<div class="p-3 border-bottom bg-light d-flex gap-2 align-items-end flex-wrap">

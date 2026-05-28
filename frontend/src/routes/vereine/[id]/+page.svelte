@@ -4,7 +4,8 @@
 	import { page } from '$app/stores';
 	import { goto, replaceState } from '$app/navigation';
 	import { publicApi, type PublicVerein } from '$lib/api/public';
-	import { Spinner, Alert, Icon } from '@sveltestrap/sveltestrap';
+	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { toastFromError } from '$lib/stores/toast.svelte';
 	import VereinSchuetzen from '$lib/components/VereinSchuetzen.svelte';
 	import VereinTabellenverlauf from '$lib/components/VereinTabellenverlauf.svelte';
 
@@ -12,7 +13,6 @@
 
 	let verein = $state<PublicVerein | null>(null);
 	let loading = $state(true);
-	let error = $state('');
 
 	const TABS = ['schuetzen', 'verlauf'] as const;
 	type Tab = (typeof TABS)[number];
@@ -24,11 +24,10 @@
 		if (tabParam && TABS.includes(tabParam)) activeTab = tabParam;
 
 		loading = true;
-		error = '';
 		try {
 			verein = await publicApi.getVerein(vereinId);
-		} catch {
-			error = $_('verein.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -57,9 +56,7 @@
 		</ol>
 	</nav>
 
-	{#if error}
-		<Alert color="danger">{error}</Alert>
-	{:else if loading}
+	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else if verein}
 		<!-- Header -->

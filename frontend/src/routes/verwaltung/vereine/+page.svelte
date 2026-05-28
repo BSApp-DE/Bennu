@@ -4,10 +4,10 @@
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
-	import { APIError } from '$lib/api/client';
+	import { toastFromError } from '$lib/stores/toast.svelte';
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
-	import { Container, Button, Spinner, Alert, Icon } from '@sveltestrap/sveltestrap';
+	import { Container, Button, Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 
 	const canView = $derived(
@@ -26,7 +26,6 @@
 
 	let vereine = $state<Verein[]>([]);
 	let loading = $state(true);
-	let error = $state('');
 	let deleteTarget = $state<Verein | null>(null);
 	let deleting = $state(false);
 
@@ -43,16 +42,15 @@
 	});
 
 	$effect(() => {
-		if (auth.initialized && canView && vereine.length === 0 && !error) load();
+		if (auth.initialized && canView && vereine.length === 0) load();
 	});
 
 	async function load() {
 		loading = true;
-		error = '';
 		try {
 			vereine = await vereineApi.listVereine(auth.accessToken!);
-		} catch {
-			error = $_('vereine.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -66,10 +64,7 @@
 			vereine = vereine.filter((x) => x.id !== deleteTarget!.id);
 			deleteTarget = null;
 		} catch (e) {
-			error =
-				e instanceof APIError && e.status === 409
-					? $_('vereine.error_delete') + ' (noch in Verwendung)'
-					: $_('vereine.error_delete');
+			toastFromError(e);
 			deleteTarget = null;
 		} finally {
 			deleting = false;
@@ -90,10 +85,6 @@
 			</Button>
 		{/if}
 	</div>
-
-	{#if error}
-		<Alert color="danger" dismissible>{error}</Alert>
-	{/if}
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>

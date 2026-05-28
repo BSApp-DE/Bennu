@@ -12,11 +12,11 @@
 		type PasseInput,
 		type MatchInput
 	} from '$lib/api/wettkampf';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import {
 		Container,
 		Button,
 		Spinner,
-		Alert,
 		Badge,
 		Icon,
 		Card,
@@ -41,9 +41,6 @@
 
 	let loading = $state(true);
 	let saving = $state(false);
-	let saved = $state(false);
-	let error = $state('');
-	let saveError = $state('');
 	let phase = $state<'auswahl' | 'eingabe'>('auswahl');
 	let isDirty = $state(false);
 	let spielplan = $state<Begegnung[]>([]);
@@ -175,7 +172,6 @@
 	async function loadData() {
 		isDirty = false;
 		loading = true;
-		error = '';
 		phase = 'auswahl';
 		heimSel = [];
 		gastSel = [];
@@ -217,8 +213,8 @@
 			if (heimSel.length === 3 && gastSel.length === 3) {
 				phase = 'eingabe';
 			}
-		} catch {
-			error = $_('schusszettel.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -438,18 +434,15 @@
 
 	async function save() {
 		saving = true;
-		saved = false;
-		saveError = '';
 		try {
 			await wettkampfApi.saveSchusszettel(auth.accessToken!, {
 				match_home: buildMatchInput(heimMatchId, heimSel, heimVals, heimStraf),
 				match_away: buildMatchInput(gastMatchId, gastSel, gastVals, gastStraf)
 			});
 			isDirty = false;
-			saved = true;
-			setTimeout(() => (saved = false), 3000);
-		} catch (e: unknown) {
-			saveError = e instanceof Error ? e.message : $_('schusszettel.error_save');
+			toasts.success($_('schusszettel.saved'));
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			saving = false;
 		}
@@ -484,10 +477,6 @@
 			</span>
 		{/if}
 	</div>
-
-	{#if error}
-		<Alert color="danger">{error}</Alert>
-	{/if}
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
@@ -835,9 +824,6 @@
 		</Card>
 
 		<!-- Aktionen -->
-		{#if saveError}
-			<Alert color="danger" class="mb-3">{saveError}</Alert>
-		{/if}
 		<div class="d-flex gap-2 align-items-center flex-wrap">
 			<Button color="success" onclick={save} disabled={saving}>
 				{#if saving}
@@ -852,11 +838,6 @@
 			<Button color="outline-secondary" href="/durchfuehrung/{wettkampftagId}">
 				<Icon name="arrow-left" class="me-1" />{$_('schusszettel.back')}
 			</Button>
-			{#if saved}
-				<span class="text-success ms-2">
-					<Icon name="check-circle" class="me-1" />{$_('schusszettel.saved')}
-				</span>
-			{/if}
 			<div class="ms-auto d-flex gap-2">
 				<Button color="outline-primary" size="sm" disabled={!prevMatchId} onclick={() => prevMatchId && navigateToMatch(prevMatchId)}>
 					<Icon name="chevron-left" class="me-1" />{$_('schusszettel.nav_prev')}

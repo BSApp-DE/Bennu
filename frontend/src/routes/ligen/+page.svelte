@@ -3,12 +3,12 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { publicApi, type PublicLiga } from '$lib/api/public';
-	import { Spinner, Alert, Icon, Button } from '@sveltestrap/sveltestrap';
+	import { Spinner, Icon, Button } from '@sveltestrap/sveltestrap';
+	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	// ── State ─────────────────────────────────────────────────────────────────
 	let allLigen = $state<PublicLiga[]>([]);
 	let loading = $state(true);
-	let error = $state('');
 
 	// Navigationspfad durch die Liga-Hierarchie (selectedPath)
 	let ligaPath = $state<PublicLiga[]>([]);
@@ -20,8 +20,8 @@
 	onMount(async () => {
 		try {
 			allLigen = await publicApi.listLigen();
-		} catch {
-			error = $_('ligen_uebersicht.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -132,9 +132,7 @@
 	<h1 class="mb-1">{$_('ligen_uebersicht.title')}</h1>
 	<p class="text-muted mb-4">{$_('ligen_uebersicht.subtitle')}</p>
 
-	{#if error}
-		<Alert color="danger">{error}</Alert>
-	{:else if loading}
+	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else}
 

@@ -9,7 +9,7 @@
 		type AdminRole,
 		type AdminUser
 	} from '$lib/api/admin';
-	import { APIError } from '$lib/api/client';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import {
@@ -21,7 +21,6 @@
 		Button,
 		Icon,
 		Spinner,
-		Alert,
 		Modal,
 		ModalHeader,
 		ModalBody,
@@ -67,7 +66,6 @@
 	let activeTab = $state<'users' | 'roles'>('users');
 	let users = $state<AdminUser[]>([]);
 	let roles = $state<AdminRole[]>([]);
-	let loadError = $state(false);
 	let loading = $state(true);
 
 	onMount(async () => {
@@ -76,21 +74,20 @@
 	});
 
 	$effect(() => {
-		if (auth.initialized && canAccess && users.length === 0 && roles.length === 0 && !loadError) {
+		if (auth.initialized && canAccess && users.length === 0 && roles.length === 0) {
 			loadData();
 		}
 	});
 
 	async function loadData() {
 		loading = true;
-		loadError = false;
 		try {
 			[users, roles] = await Promise.all([
 				adminApi.listUsers(auth.accessToken!),
 				adminApi.listRoles(auth.accessToken!)
 			]);
-		} catch {
-			loadError = true;
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -103,7 +100,6 @@
 	let editIsStaff = $state(false);
 	let editIsActive = $state(false);
 	let editRoleIds = $state<number[]>([]);
-	let saveError = $state(false);
 	let saving = $state(false);
 
 	function openEditUser(user: AdminUser) {
@@ -111,7 +107,6 @@
 		editIsStaff = user.is_staff;
 		editIsActive = user.is_active;
 		editRoleIds = roles.filter((r) => user.groups.includes(r.name)).map((r) => r.id);
-		saveError = false;
 		editOpen = true;
 	}
 
@@ -124,7 +119,6 @@
 	async function saveUser() {
 		if (!editUser) return;
 		saving = true;
-		saveError = false;
 		try {
 			const updated = await adminApi.updateUser(auth.accessToken!, editUser.id, {
 				is_staff: editIsStaff,
@@ -132,9 +126,10 @@
 				groups: editRoleIds
 			});
 			users = users.map((u) => (u.id === updated.id ? updated : u));
+			toasts.success($_('admin.user_saved'));
 			editOpen = false;
-		} catch {
-			saveError = true;
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			saving = false;
 		}
@@ -149,7 +144,6 @@
 	let newIsStaff = $state(false);
 	let newIsActive = $state(true);
 	let newRoleIds = $state<number[]>([]);
-	let createUserError = $state(false);
 	let creatingUser = $state(false);
 
 	function openCreateUser() {
@@ -159,7 +153,6 @@
 		newIsStaff = false;
 		newIsActive = true;
 		newRoleIds = [];
-		createUserError = false;
 		createUserOpen = true;
 	}
 
@@ -169,7 +162,6 @@
 
 	async function createUser() {
 		creatingUser = true;
-		createUserError = false;
 		try {
 			const created = await adminApi.createUser(auth.accessToken!, {
 				username: newUsername,
@@ -180,9 +172,10 @@
 				groups: newRoleIds
 			});
 			users = [...users, created].sort((a, b) => a.username.localeCompare(b.username));
+			toasts.success($_('admin.user_created'));
 			createUserOpen = false;
-		} catch {
-			createUserError = true;
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			creatingUser = false;
 		}
@@ -197,7 +190,6 @@
 	let permissions = $state<AdminPermission[]>([]);
 	let loadingPerms = $state(false);
 	let savingRole = $state(false);
-	let roleError = $state(false);
 
 	const permsByApp = $derived(
 		permissions.reduce(
@@ -213,7 +205,6 @@
 		editingRole = role;
 		roleName = role?.name ?? '';
 		rolePermIds = role?.permissions.map((p) => p.id) ?? [];
-		roleError = false;
 
 		if (permissions.length === 0) {
 			loadingPerms = true;
@@ -237,7 +228,6 @@
 
 	async function saveRole() {
 		savingRole = true;
-		roleError = false;
 		try {
 			if (editingRole) {
 				const updated = await adminApi.updateRole(auth.accessToken!, editingRole.id, {
@@ -252,9 +242,10 @@
 				});
 				roles = [...roles, created].sort((a, b) => a.name.localeCompare(b.name));
 			}
+			toasts.success($_('admin.role_saved'));
 			roleModalOpen = false;
-		} catch {
-			roleError = true;
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			savingRole = false;
 		}
@@ -299,18 +290,15 @@
 	let deleteOpen = $state(false);
 	let deleteTarget = $state<{ type: 'user' | 'role'; id: number; name: string } | null>(null);
 	let deleting = $state(false);
-	let deleteError = $state(false);
 
 	function openDelete(type: 'user' | 'role', id: number, name: string) {
 		deleteTarget = { type, id, name };
-		deleteError = false;
 		deleteOpen = true;
 	}
 
 	async function executeDelete() {
 		if (!deleteTarget) return;
 		deleting = true;
-		deleteError = false;
 		try {
 			if (deleteTarget.type === 'user') {
 				await adminApi.deleteUser(auth.accessToken!, deleteTarget.id);
@@ -321,8 +309,8 @@
 			}
 			deleteOpen = false;
 			deleteTarget = null;
-		} catch {
-			deleteError = true;
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			deleting = false;
 		}
@@ -357,8 +345,6 @@
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
-	{:else if loadError}
-		<Alert color="danger">{$_('admin.error_load')}</Alert>
 	{:else if activeTab === 'users'}
 		{#if canCreateUser}
 			<div class="d-flex justify-content-end mb-3">
@@ -473,9 +459,6 @@
 		{$_('admin.edit_user')}: <strong>{editUser?.username}</strong>
 	</ModalHeader>
 	<ModalBody>
-		{#if saveError}
-			<Alert color="danger" class="py-2">{$_('admin.error_save')}</Alert>
-		{/if}
 		<FormGroup class="mb-3">
 			<div class="form-check form-switch">
 				<Input
@@ -534,9 +517,6 @@
 		{$_('admin.create_user')}
 	</ModalHeader>
 	<ModalBody>
-		{#if createUserError}
-			<Alert color="danger" class="py-2">{$_('admin.error_create')}</Alert>
-		{/if}
 		<FormGroup class="mb-3">
 			<Label for="new-username">{$_('admin.username')}</Label>
 			<Input id="new-username" bind:value={newUsername} required />
@@ -608,9 +588,6 @@
 		{#if editingRole}: <strong>{editingRole.name}</strong>{/if}
 	</ModalHeader>
 	<ModalBody>
-		{#if roleError}
-			<Alert color="danger" class="py-2">{$_('admin.error_save')}</Alert>
-		{/if}
 		<FormGroup class="mb-4">
 			<Label for="role-name">{$_('admin.role_name')}</Label>
 			<Input id="role-name" bind:value={roleName} required />
@@ -664,9 +641,6 @@
 		{$_('admin.delete')}
 	</ModalHeader>
 	<ModalBody>
-		{#if deleteError}
-			<Alert color="danger" class="py-2">{$_('admin.error_delete')}</Alert>
-		{/if}
 		<p>{$_('admin.confirm_delete', { values: { name: deleteTarget?.name ?? '' } })}</p>
 	</ModalBody>
 	<ModalFooter>

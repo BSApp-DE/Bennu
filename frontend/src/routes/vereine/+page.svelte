@@ -3,13 +3,13 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { publicApi, type PublicRegion, type PublicVerein } from '$lib/api/public';
-	import { Spinner, Alert, Icon, Button } from '@sveltestrap/sveltestrap';
+	import { Spinner, Icon, Button } from '@sveltestrap/sveltestrap';
+	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	// ── State ────────────────────────────────────────────────────────────────
 	let allRegionen = $state<PublicRegion[]>([]);
 	let allVereine = $state<PublicVerein[]>([]);
 	let loading = $state(true);
-	let error = $state('');
 
 	// Wizard-Schritt: 'region' | 'clubs'
 	let step = $state<'region' | 'clubs'>('region');
@@ -30,14 +30,13 @@
 	// ── Laden ────────────────────────────────────────────────────────────────
 	onMount(async () => {
 		loading = true;
-		error = '';
 		try {
 			[allRegionen, allVereine] = await Promise.all([
 				publicApi.listRegionen(),
 				publicApi.listVereine()
 			]);
-		} catch {
-			error = $_('vereine_hub.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -141,9 +140,7 @@
 	<h1 class="mb-1">{$_('vereine_hub.title')}</h1>
 	<p class="text-muted mb-4">{$_('vereine_hub.subtitle')}</p>
 
-	{#if error}
-		<Alert color="danger">{error}</Alert>
-	{:else if loading}
+	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else}
 

@@ -8,6 +8,7 @@
 	import { wettkampfApi, type Mannschaft } from '$lib/api/wettkampf';
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
 	import { APIError } from '$lib/api/client';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import {
 		Container,
@@ -20,7 +21,6 @@
 		Input,
 		Button,
 		Spinner,
-		Alert,
 		Icon
 	} from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
@@ -52,30 +52,27 @@
 	let regionen = $state<Region[]>([]);
 	let loading = $state(true);
 	let saving = $state(false);
-	let error = $state('');
 
 	// ── Logo ─────────────────────────────────────────────────────────────────
 	let logoUrl = $state<string | null>(null);
 	let uploadingLogo = $state(false);
 	let deletingLogo = $state(false);
-	let logoError = $state('');
 	let fileInput = $state<HTMLInputElement | null>(null);
 
 	async function onLogoFileSelected(e: Event) {
 		const file = (e.target as HTMLInputElement).files?.[0];
 		if (!file || !vereinId) return;
 		if (file.size > 2 * 1024 * 1024) {
-			logoError = $_('vereine.logo_error_size');
+			toasts.error($_('vereine.logo_error_size'));
 			if (fileInput) fileInput.value = '';
 			return;
 		}
 		uploadingLogo = true;
-		logoError = '';
 		try {
 			const updated = await vereineApi.uploadLogo(auth.accessToken!, vereinId, file);
 			logoUrl = updated.logo_url;
-		} catch {
-			logoError = $_('vereine.logo_error_upload');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			uploadingLogo = false;
 			if (fileInput) fileInput.value = '';
@@ -85,12 +82,11 @@
 	async function removeLogo() {
 		if (!vereinId) return;
 		deletingLogo = true;
-		logoError = '';
 		try {
 			await vereineApi.deleteLogo(auth.accessToken!, vereinId);
 			logoUrl = null;
-		} catch {
-			logoError = $_('vereine.logo_error_delete');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			deletingLogo = false;
 		}
@@ -101,7 +97,6 @@
 	let mannschaftJahr = $state(einstellungen.aktuellesSportjahr);
 	let mannschaften = $state<Mannschaft[]>([]);
 	let mannschaftenLoading = $state(false);
-	let mannschaftenError = $state('');
 	let creatingMannschaft = $state(false);
 	let deleteMannschaftTarget = $state<Mannschaft | null>(null);
 	let deletingMannschaft = $state(false);
@@ -119,7 +114,6 @@
 
 	async function loadData() {
 		loading = true;
-		error = '';
 		try {
 			regionen = await vereineApi.listRegionen(auth.accessToken!);
 			if (!isNew) {
@@ -133,8 +127,8 @@
 			} else {
 				regionId = regionen[0]?.id ?? null;
 			}
-		} catch {
-			error = $_('vereine.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -143,7 +137,6 @@
 	async function save() {
 		if (!regionId) return;
 		saving = true;
-		error = '';
 		try {
 			const data = { name, identifier, region_id: regionId, website, description };
 			if (isNew) {
@@ -154,9 +147,9 @@
 			goto("/verwaltung/vereine");
 		} catch (e) {
 			if (e instanceof APIError && e.status === 409) {
-				error = $_('vereine.error_duplicate');
+				toasts.error($_('vereine.error_duplicate'));
 			} else {
-				error = $_('vereine.error_save');
+				toastFromError(e);
 			}
 		} finally {
 			saving = false;
@@ -168,14 +161,13 @@
 	async function loadMannschaften() {
 		if (!vereinId) return;
 		mannschaftenLoading = true;
-		mannschaftenError = '';
 		try {
 			mannschaften = await wettkampfApi.listMannschaften(auth.accessToken!, {
 				verein_id: vereinId,
 				sportjahr: mannschaftJahr
 			});
-		} catch {
-			mannschaftenError = $_('mannschaften.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			mannschaftenLoading = false;
 		}
@@ -184,7 +176,6 @@
 	async function createMannschaft() {
 		if (!vereinId) return;
 		creatingMannschaft = true;
-		mannschaftenError = '';
 		try {
 			const m = await wettkampfApi.createMannschaft(auth.accessToken!, {
 				verein_id: vereinId,
@@ -194,8 +185,8 @@
 			// Neue Mannschaft direkt anhängen, Liste neu laden für korrekte Nummerierung
 			mannschaften = [...mannschaften, m];
 			await loadMannschaften();
-		} catch {
-			mannschaftenError = $_('mannschaften.error_save');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			creatingMannschaft = false;
 		}
@@ -204,14 +195,13 @@
 	async function confirmDeleteMannschaft() {
 		if (!deleteMannschaftTarget) return;
 		deletingMannschaft = true;
-		mannschaftenError = '';
 		try {
 			await wettkampfApi.deleteMannschaft(auth.accessToken!, deleteMannschaftTarget.id);
 			deleteMannschaftTarget = null;
 			// Nummerierung neu laden, da Backend nach Löschen renummeriert
 			await loadMannschaften();
-		} catch {
-			mannschaftenError = $_('mannschaften.error_delete');
+		} catch (e) {
+			toastFromError(e);
 			deleteMannschaftTarget = null;
 		} finally {
 			deletingMannschaft = false;
@@ -249,10 +239,6 @@
 			</h5>
 		</CardHeader>
 		<CardBody>
-			{#if error}
-				<Alert color="danger" dismissible>{error}</Alert>
-			{/if}
-
 			{#if loading}
 				<div class="text-center py-4">
 					<Spinner />
@@ -348,10 +334,7 @@
 			<Icon name="image" class="me-1" />{$_('vereine.logo_title')}
 		</CardHeader>
 		<CardBody>
-			{#if logoError}
-				<Alert color="danger" class="mb-3">{logoError}</Alert>
-			{/if}
-			<div class="d-flex align-items-center gap-4 flex-wrap">
+				<div class="d-flex align-items-center gap-4 flex-wrap">
 				<!-- Vorschau -->
 				<div class="logo-preview border rounded d-flex align-items-center justify-content-center bg-light">
 					{#if logoUrl}
@@ -426,9 +409,6 @@
 			</div>
 		</CardHeader>
 		<CardBody class="p-0">
-			{#if mannschaftenError}
-				<Alert color="danger" class="m-3 mb-0">{mannschaftenError}</Alert>
-			{/if}
 			{#if mannschaftenLoading}
 				<div class="text-center py-4"><Spinner /></div>
 			{:else if mannschaften.length === 0}

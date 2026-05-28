@@ -6,8 +6,9 @@
 	import { vereineApi, type Vereinsmitglied } from '$lib/api/vereinsverwaltung';
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
-	import { Container, Button, Spinner, Alert, Icon, Badge } from '@sveltestrap/sveltestrap';
+	import { Container, Button, Spinner, Icon, Badge } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
+	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	const canView = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('vereinsverwaltung.view_vereinsmitglied'))
@@ -25,7 +26,6 @@
 
 	let mitglieder = $state<Vereinsmitglied[]>([]);
 	let loading = $state(true);
-	let error = $state('');
 	let deleteTarget = $state<Vereinsmitglied | null>(null);
 	let deleting = $state(false);
 
@@ -44,16 +44,15 @@
 	});
 
 	$effect(() => {
-		if (auth.initialized && canView && mitglieder.length === 0 && !error) load();
+		if (auth.initialized && canView && mitglieder.length === 0) load();
 	});
 
 	async function load() {
 		loading = true;
-		error = '';
 		try {
 			mitglieder = await vereineApi.listMitglieder(auth.accessToken!);
-		} catch {
-			error = $_('mitglieder.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -66,8 +65,8 @@
 			await vereineApi.deleteMitglied(auth.accessToken!, deleteTarget.id);
 			mitglieder = mitglieder.filter((x) => x.id !== deleteTarget!.id);
 			deleteTarget = null;
-		} catch {
-			error = $_('mitglieder.error_delete');
+		} catch (e) {
+			toastFromError(e);
 			deleteTarget = null;
 		} finally {
 			deleting = false;
@@ -88,10 +87,6 @@
 			</Button>
 		{/if}
 	</div>
-
-	{#if error}
-		<Alert color="danger" dismissible>{error}</Alert>
-	{/if}
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>

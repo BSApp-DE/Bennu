@@ -6,6 +6,7 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
 	import { APIError } from '$lib/api/client';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import { NATIONEN } from '$lib/i18n/nationen';
 	import {
@@ -19,7 +20,6 @@
 		Input,
 		Button,
 		Spinner,
-		Alert,
 		Icon,
 		FormText
 	} from '@sveltestrap/sveltestrap';
@@ -51,7 +51,6 @@
 	let vereine = $state<Verein[]>([]);
 	let loading = $state(true);
 	let saving = $state(false);
-	let error = $state('');
 
 	onMount(async () => {
 		if (!auth.initialized) return;
@@ -66,7 +65,6 @@
 
 	async function loadData() {
 		loading = true;
-		error = '';
 		try {
 			vereine = await vereineApi.listVereine(auth.accessToken!);
 			if (!isNew) {
@@ -83,8 +81,8 @@
 			} else {
 				vereinId = vereine[0]?.id ?? null;
 			}
-		} catch {
-			error = $_('mitglieder.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -99,7 +97,6 @@
 	async function save() {
 		if (!vereinId) return;
 		saving = true;
-		error = '';
 		try {
 			const data = {
 				vorname,
@@ -119,9 +116,9 @@
 			goto("/verwaltung/mitglieder");
 		} catch (e) {
 			if (e instanceof APIError && e.status === 409) {
-				error = $_('mitglieder.error_duplicate');
+				toasts.error($_('mitglieder.error_duplicate'));
 			} else {
-				error = $_('mitglieder.error_save');
+				toastFromError(e);
 			}
 		} finally {
 			saving = false;
@@ -148,10 +145,6 @@
 			</h5>
 		</CardHeader>
 		<CardBody>
-			{#if error}
-				<Alert color="danger" dismissible>{error}</Alert>
-			{/if}
-
 			{#if loading}
 				<div class="text-center py-4">
 					<Spinner />

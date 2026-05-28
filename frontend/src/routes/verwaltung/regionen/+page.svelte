@@ -4,7 +4,8 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { goto } from '$app/navigation';
 	import { vereineApi, type Region } from '$lib/api/vereinsverwaltung';
-	import { Spinner, Alert, Button, Icon } from '@sveltestrap/sveltestrap';
+	import { Spinner, Button, Icon } from '@sveltestrap/sveltestrap';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 
 	// Only Ligaleiter (upload_region_logo) or Admin
@@ -17,20 +18,18 @@
 	// ── State ─────────────────────────────────────────────────────────────────
 	let regionen = $state<Region[]>([]);
 	let loading = $state(true);
-	let error = $state('');
 
 	// Per-Region upload/delete state
 	let uploading = $state<Record<number, boolean>>({});
 	let deleting = $state<Record<number, boolean>>({});
-	let logoErrors = $state<Record<number, string>>({});
 	let fileInputs = $state<Record<number, HTMLInputElement | null>>({});
 
 	// ── Load ──────────────────────────────────────────────────────────────────
 	onMount(async () => {
 		try {
 			regionen = await vereineApi.listRegionen(auth.accessToken!);
-		} catch {
-			error = $_('regionen.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -41,17 +40,16 @@
 		const file = (e.target as HTMLInputElement).files?.[0];
 		if (!file) return;
 		if (file.size > 2 * 1024 * 1024) {
-			logoErrors = { ...logoErrors, [regionId]: $_('regionen.logo_error_size') };
+			toasts.error($_('regionen.logo_error_size'));
 			(e.target as HTMLInputElement).value = '';
 			return;
 		}
 		uploading = { ...uploading, [regionId]: true };
-		logoErrors = { ...logoErrors, [regionId]: '' };
 		try {
 			const updated = await vereineApi.uploadRegionLogo(auth.accessToken!, regionId, file);
 			regionen = regionen.map((r) => (r.id === regionId ? { ...r, logo_url: updated.logo_url } : r));
-		} catch {
-			logoErrors = { ...logoErrors, [regionId]: $_('regionen.logo_error_upload') };
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			uploading = { ...uploading, [regionId]: false };
 			const input = fileInputs[regionId];
@@ -61,12 +59,11 @@
 
 	async function removeLogo(regionId: number) {
 		deleting = { ...deleting, [regionId]: true };
-		logoErrors = { ...logoErrors, [regionId]: '' };
 		try {
 			await vereineApi.deleteRegionLogo(auth.accessToken!, regionId);
 			regionen = regionen.map((r) => (r.id === regionId ? { ...r, logo_url: null } : r));
-		} catch {
-			logoErrors = { ...logoErrors, [regionId]: $_('regionen.logo_error_delete') };
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			deleting = { ...deleting, [regionId]: false };
 		}
@@ -87,9 +84,7 @@
 		<p class="text-muted small mb-0">{$_('regionen.subtitle')}</p>
 	</div>
 
-	{#if error}
-		<Alert color="danger">{error}</Alert>
-	{:else if loading}
+	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else if regionen.length === 0}
 		<p class="text-muted text-center py-5">{$_('regionen.no_regionen')}</p>
@@ -119,11 +114,6 @@
 									{/if}
 								</div>
 							</div>
-
-							<!-- Error -->
-							{#if logoErrors[region.id]}
-								<Alert color="danger" class="py-1 px-2 small mb-2">{logoErrors[region.id]}</Alert>
-							{/if}
 
 							<!-- Logo actions -->
 							<div class="d-flex gap-2 flex-wrap">

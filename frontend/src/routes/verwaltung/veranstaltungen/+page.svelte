@@ -6,8 +6,9 @@
 	import { wettkampfApi, type Veranstaltung } from '$lib/api/wettkampf';
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
-	import { Container, Button, Spinner, Alert, Icon, Badge } from '@sveltestrap/sveltestrap';
+	import { Container, Button, Spinner, Icon, Badge } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
+	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	const PHASE_COLORS: Record<number, string> = { 1: 'secondary', 2: 'primary', 3: 'success' };
 
@@ -29,7 +30,6 @@
 	let sportjahre = $state<number[]>([]);
 	let selectedJahr = $state<number | null>(null);
 	let loading = $state(true);
-	let error = $state('');
 	let deleteTarget = $state<Veranstaltung | null>(null);
 	let deleting = $state(false);
 
@@ -64,14 +64,13 @@
 
 	async function load() {
 		loading = true;
-		error = '';
 		try {
 			veranstaltungen = await wettkampfApi.listVeranstaltungen(
 				auth.accessToken!,
 				selectedJahr ?? undefined
 			);
-		} catch {
-			error = $_('veranstaltungen.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -84,8 +83,8 @@
 			await wettkampfApi.deleteVeranstaltung(auth.accessToken!, deleteTarget.id);
 			veranstaltungen = veranstaltungen.filter((x) => x.id !== deleteTarget!.id);
 			deleteTarget = null;
-		} catch {
-			error = $_('veranstaltungen.error_delete');
+		} catch (e) {
+			toastFromError(e);
 			deleteTarget = null;
 		} finally {
 			deleting = false;
@@ -123,10 +122,6 @@
 			{/if}
 		</div>
 	</div>
-
-	{#if error}
-		<Alert color="danger" dismissible>{error}</Alert>
-	{/if}
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>

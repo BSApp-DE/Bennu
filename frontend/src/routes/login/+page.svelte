@@ -4,27 +4,27 @@
 	import { appConfig } from '$lib/stores/config.svelte';
 	import { goto } from '$app/navigation';
 	import { APIError } from '$lib/api/client';
-	import { Alert, Button, Form, Spinner } from '@sveltestrap/sveltestrap';
+	import { toasts } from '$lib/stores/toast.svelte';
+	import { Button, Form, Spinner } from '@sveltestrap/sveltestrap';
 	import AuthCard from '$lib/components/AuthCard.svelte';
 	import FormField from '$lib/components/FormField.svelte';
 
 	let username = $state('');
 	let password = $state('');
-	let errorKey = $state<string | null>(null);
 
 	async function handleSubmit(e: Event) {
 		e.preventDefault();
-		errorKey = null;
 		try {
 			await auth.login(username, password);
 			goto('/');
 		} catch (err) {
-			errorKey =
+			const key =
 				err instanceof APIError && err.status === 401
 					? 'login.error_invalid'
 					: err instanceof APIError
 						? 'login.error_failed'
 						: 'login.error_unexpected';
+			toasts.error($_(key));
 		}
 	}
 </script>
@@ -50,9 +50,6 @@
 			autocomplete="current-password"
 			icon="lock"
 		/>
-		{#if errorKey}
-			<Alert color="danger" class="py-2 mb-3">{$_(errorKey)}</Alert>
-		{/if}
 		<Button type="submit" color="primary" class="w-100 mt-1" disabled={auth.loading}>
 			{#if auth.loading}
 				<Spinner size="sm" class="me-2" />{$_('login.loading')}

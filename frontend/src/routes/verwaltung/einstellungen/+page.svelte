@@ -6,8 +6,9 @@
 	import { einstellungenApi, type AppSettingItem, type BulkUpdateItem } from '$lib/api/einstellungen';
 	import {
 		Container, Card, CardBody, CardHeader, CardFooter,
-		Button, Spinner, Alert, Icon
+		Button, Spinner, Icon
 	} from '@sveltestrap/sveltestrap';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 
 	$effect(() => {
@@ -65,17 +66,13 @@
 	let dbValues = $state<Map<string, AppSettingItem>>(new Map());
 	let formValues = $state<Record<string, string>>({});
 	let loading = $state(true);
-	let loadError = $state('');
 
 	// Pro-Sektion: Speicherstatus
 	let sectionSaving = $state<Record<string, boolean>>({});
-	let sectionSuccess = $state<Record<string, boolean>>({});
-	let sectionError = $state<Record<string, string>>({});
 
 	// ── Laden ─────────────────────────────────────────────────────────────────
 	async function load() {
 		loading = true;
-		loadError = '';
 		try {
 			const items = await einstellungenApi.listAll(auth.accessToken!);
 			const map = new Map(items.map((i) => [i.key, i]));
@@ -88,8 +85,8 @@
 				}
 			}
 			formValues = initial;
-		} catch {
-			loadError = $_('einstellungen.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -110,8 +107,6 @@
 	async function saveSection(e: Event, section: SectionDef) {
 		e.preventDefault();
 		sectionSaving[section.id] = true;
-		sectionSuccess[section.id] = false;
-		sectionError[section.id] = '';
 		try {
 			const payload: BulkUpdateItem[] = section.fields.map((f) => ({
 				key: f.key,
@@ -127,10 +122,9 @@
 				if (field.is_secret) formValues[field.key] = '';
 			}
 			await einstellungen.load(auth.accessToken!);
-			sectionSuccess[section.id] = true;
-			setTimeout(() => { sectionSuccess[section.id] = false; }, 4000);
-		} catch {
-			sectionError[section.id] = $_('einstellungen.error_save');
+			toasts.success($_('einstellungen.saved'));
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			sectionSaving[section.id] = false;
 		}
@@ -151,10 +145,6 @@
 		{ label: $_('einstellungen.title') }
 	]} />
 	<h1 class="h4 mb-4">{$_('einstellungen.title')}</h1>
-
-	{#if loadError}
-		<Alert color="danger">{loadError}</Alert>
-	{/if}
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
@@ -199,18 +189,7 @@
 						</div>
 					</CardBody>
 					<CardFooter class="bg-transparent d-flex justify-content-between align-items-center py-3">
-						<div>
-							{#if sectionSuccess[section.id]}
-								<span class="text-success small fw-semibold">
-									<Icon name="check-circle-fill" class="me-1" />{$_('einstellungen.saved')}
-								</span>
-							{/if}
-							{#if sectionError[section.id]}
-								<span class="text-danger small fw-semibold">
-									<Icon name="exclamation-circle-fill" class="me-1" />{sectionError[section.id]}
-								</span>
-							{/if}
-						</div>
+						<div></div>
 						<Button type="submit" color="success" size="sm" disabled={sectionSaving[section.id]}>
 							{#if sectionSaving[section.id]}
 								<Spinner size="sm" class="me-1" />

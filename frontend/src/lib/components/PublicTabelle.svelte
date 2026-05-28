@@ -7,7 +7,8 @@
 		type PublicWettkampftag,
 		type TabellenEintrag
 	} from '$lib/api/public';
-	import { Spinner, Alert, Icon } from '@sveltestrap/sveltestrap';
+	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	const PHASE_LABELS: Record<number, string> = { 1: 'Geplant', 2: 'Laufend', 3: 'Abgeschlossen' };
 	const LS_SPORTJAHR = 'tabelle_sportjahr';
@@ -24,7 +25,6 @@
 	let beforeTag = $state<number | undefined>(undefined);
 	let loadingVa = $state(true);
 	let loadingTabelle = $state(false);
-	let error = $state('');
 
 	const selectedVa = $derived(veranstaltungen.find((v) => v.id === selectedVaId) ?? null);
 	const sportjahre = $derived(
@@ -42,8 +42,8 @@
 			const storedVa = storedSj ? va.find((v) => v.sportjahr === Number(storedSj)) : undefined;
 			const laufend = va.find((v) => v.phase === 2);
 			selectedVaId = (storedVa ?? laufend ?? va[0]).id;
-		} catch {
-			error = $_('tabelle.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loadingVa = false;
 		}
@@ -62,7 +62,6 @@
 	async function loadAll(vaId: number) {
 		beforeTag = undefined;
 		loadingTabelle = true;
-		error = '';
 		try {
 			const [wt, tab] = await Promise.all([
 				publicApi.listWettkampftage(vaId),
@@ -70,8 +69,8 @@
 			]);
 			wettkampftage = wt;
 			tabelle = tab;
-		} catch {
-			error = $_('tabelle.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loadingTabelle = false;
 		}
@@ -89,20 +88,15 @@
 		beforeTag = val === '' ? undefined : Number(val);
 		if (!selectedVaId) return;
 		loadingTabelle = true;
-		error = '';
 		try {
 			tabelle = await publicApi.getTabelle(selectedVaId, beforeTag);
-		} catch {
-			error = $_('tabelle.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loadingTabelle = false;
 		}
 	}
 </script>
-
-{#if error}
-	<Alert color="danger">{error}</Alert>
-{/if}
 
 {#if loadingVa}
 	<div class="text-center py-5"><Spinner /></div>

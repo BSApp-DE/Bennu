@@ -4,20 +4,20 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { publicApi, type PublicMatchDetail, type MatchTeam } from '$lib/api/public';
-	import { Spinner, Alert, Button, Icon } from '@sveltestrap/sveltestrap';
+	import { Spinner, Button, Icon } from '@sveltestrap/sveltestrap';
+	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	let ligaId = $derived(Number($page.params.liga_id));
 	let matchId = $derived(Number($page.params.match_id));
 
 	let match = $state<PublicMatchDetail | null>(null);
 	let loading = $state(true);
-	let error = $state('');
 
 	onMount(async () => {
 		try {
 			match = await publicApi.getMatchDetail(matchId);
 		} catch (e: unknown) {
-			error = $_('match_detail.error_load');
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -48,12 +48,10 @@
 		<Icon name="arrow-left" class="me-1" />{$_('match_detail.back')}
 	</Button>
 
-	{#if error}
-		<Alert color="danger">{error}</Alert>
-	{:else if loading}
+	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else if !match}
-		<Alert color="warning">{$_('match_detail.not_found')}</Alert>
+		<p class="text-muted text-center py-4">{$_('match_detail.not_found')}</p>
 	{:else}
 
 		<!-- Header -->

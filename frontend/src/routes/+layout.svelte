@@ -24,6 +24,7 @@
 		DropdownItem,
 		Icon
 	} from '@sveltestrap/sveltestrap';
+	import ToastContainer from '$lib/components/ToastContainer.svelte';
 
 	let { children } = $props();
 	let isNavOpen = $state(false);
@@ -172,3 +173,5 @@
 <main>
 	{@render children()}
 </main>
+
+<ToastContainer />

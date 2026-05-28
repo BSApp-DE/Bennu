@@ -12,6 +12,7 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { wettkampfApi, type Mannschaft, type Mannschaftsmitglied } from '$lib/api/wettkampf';
 	import { vereineApi, type Vereinsmitglied } from '$lib/api/vereinsverwaltung';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 
 	interface Props {
 		open?: boolean;
@@ -45,7 +46,6 @@
 	let loadingMannschaften = $state(false);
 	let loadingVm = $state(false);
 	let saving = $state(false);
-	let error = $state('');
 	let success = $state(false);
 
 	// ── derived ───────────────────────────────────────────────────────────────
@@ -79,13 +79,12 @@
 
 	async function loadMannschaften() {
 		loadingMannschaften = true;
-		error = '';
 		try {
 			mannschaften = await wettkampfApi.listMannschaften(auth.accessToken!, {
 				veranstaltung_id: veranstaltungId
 			});
-		} catch {
-			error = 'Mannschaften konnten nicht geladen werden.';
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loadingMannschaften = false;
 		}
@@ -100,15 +99,14 @@
 		if (!selectedMannschaft) return;
 
 		loadingVm = true;
-		error = '';
 		try {
 			[vereinsmitglieder, existingMitglieder] = await Promise.all([
 				vereineApi.listMitglieder(auth.accessToken!, selectedMannschaft.verein_id),
 				wettkampfApi.listMitglieder(auth.accessToken!, selectedMannschaft.id)
 			]);
 			rueckennummer = nextRnr();
-		} catch {
-			error = 'Vereinsmitglieder konnten nicht geladen werden.';
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loadingVm = false;
 		}
@@ -118,14 +116,13 @@
 	async function submit() {
 		if (!selectedMannschaft) return;
 		saving = true;
-		error = '';
 
 		try {
 			let vmId: number;
 
 			if (mode === 'neu') {
 				if (!newVorname || !newNachname || !newGeburtsdatum || !newMitgliedsnummer) {
-					error = 'Bitte alle Pflichtfelder ausfüllen.';
+					toasts.error('Bitte alle Pflichtfelder ausfüllen.');
 					saving = false;
 					return;
 				}
@@ -142,7 +139,7 @@
 				vmId = created.id;
 			} else {
 				if (!selectedVmId) {
-					error = 'Bitte einen Schützen auswählen.';
+					toasts.error('Bitte einen Schützen auswählen.');
 					saving = false;
 					return;
 				}
@@ -154,10 +151,11 @@
 				rueckennummer: rueckennummer ?? undefined
 			});
 
+			toasts.success('Schütze erfolgreich nachgemeldet.');
 			success = true;
 			onSuccess();
 		} catch (e: unknown) {
-			error = e instanceof Error ? e.message : 'Nachmeldung fehlgeschlagen.';
+			toastFromError(e);
 		} finally {
 			saving = false;
 		}
@@ -177,7 +175,6 @@
 		newBeitrittsdatum = new Date().toISOString().slice(0, 10);
 		vereinsmitglieder = [];
 		existingMitglieder = [];
-		error = '';
 		success = false;
 	}
 
@@ -202,10 +199,6 @@
 			</Alert>
 			<Button color="secondary" onclick={handleClose}>Schließen</Button>
 		{:else}
-			{#if error}
-				<Alert color="danger" dismissible class="mb-3">{error}</Alert>
-			{/if}
-
 			<!-- ── Mannschaft ──────────────────────────────────────────────── -->
 			<div class="mb-3">
 				<label class="form-label fw-semibold" for="nachmeldung-mannschaft">

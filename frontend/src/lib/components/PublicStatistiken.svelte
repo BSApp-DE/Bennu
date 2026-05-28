@@ -9,7 +9,8 @@
 		type SchuetzeSchnitt,
 		type SchuetzePfeilwerteMatch
 	} from '$lib/api/public';
-	import { Spinner, Alert } from '@sveltestrap/sveltestrap';
+	import { Spinner } from '@sveltestrap/sveltestrap';
+	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	interface Props {
 		ligaId: number;
@@ -27,7 +28,6 @@
 	let loadingVa = $state(true);
 	let loadingSchnitte = $state(false);
 	let loadingPfeilwerte = $state(false);
-	let error = $state('');
 
 	const selectedVa = $derived(veranstaltungen.find((v) => v.id === selectedVaId) ?? null);
 	const sportjahre = $derived(
@@ -44,8 +44,8 @@
 			const startVa = laufend ?? va[0];
 			selectedVaId = startVa.id;
 			await loadForVeranstaltung(startVa.id);
-		} catch {
-			error = $_('statistiken.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loadingVa = false;
 		}
@@ -76,11 +76,10 @@
 
 	async function loadSchnitte(vaId: number, mannschaftId: number) {
 		loadingSchnitte = true;
-		error = '';
 		try {
 			schnitte = await publicApi.getStatistikSchnitte(vaId, mannschaftId);
-		} catch {
-			error = $_('statistiken.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loadingSchnitte = false;
 		}
@@ -105,8 +104,8 @@
 		loadingVa = true;
 		try {
 			await loadForVeranstaltung(va.id);
-		} catch {
-			error = $_('statistiken.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loadingVa = false;
 		}
@@ -138,10 +137,6 @@
 		return n !== null ? String(n) : '–';
 	}
 </script>
-
-{#if error}
-	<Alert color="danger">{error}</Alert>
-{/if}
 
 {#if loadingVa}
 	<div class="text-center py-5"><Spinner /></div>

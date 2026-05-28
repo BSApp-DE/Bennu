@@ -7,8 +7,9 @@
 	import { APIError } from '$lib/api/client';
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
-	import { Container, Button, Spinner, Alert, Icon } from '@sveltestrap/sveltestrap';
+	import { Container, Button, Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
+	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	const canView = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.view_liga'))
@@ -27,7 +28,6 @@
 	let ligen = $state<Liga[]>([]);
 	let loading = $state(true);
 	let loaded = $state(false);
-	let error = $state('');
 	let deleteTarget = $state<Liga | null>(null);
 	let deleting = $state(false);
 
@@ -49,12 +49,11 @@
 
 	async function load() {
 		loading = true;
-		error = '';
 		try {
 			ligen = await wettkampfApi.listLigen(auth.accessToken!);
 			loaded = true;
-		} catch {
-			error = $_('ligen.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -68,10 +67,11 @@
 			ligen = ligen.filter((x) => x.id !== deleteTarget!.id);
 			deleteTarget = null;
 		} catch (e) {
-			error =
-				e instanceof APIError && e.status === 409
-					? $_('ligen.error_delete') + ' (noch in Verwendung)'
-					: $_('ligen.error_delete');
+			if (e instanceof APIError && e.status === 409) {
+				toastFromError(e);
+			} else {
+				toastFromError(e);
+			}
 			deleteTarget = null;
 		} finally {
 			deleting = false;
@@ -92,10 +92,6 @@
 			</Button>
 		{/if}
 	</div>
-
-	{#if error}
-		<Alert color="danger" dismissible>{error}</Alert>
-	{/if}
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>

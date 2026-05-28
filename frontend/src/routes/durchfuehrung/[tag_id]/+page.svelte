@@ -12,7 +12,8 @@
 		type TabellenEintrag,
 		type Begegnung
 	} from '$lib/api/wettkampf';
-	import { Container, Button, Spinner, Alert, Badge, Icon, Card, CardBody, CardHeader } from '@sveltestrap/sveltestrap';
+	import { Container, Button, Spinner, Badge, Icon, Card, CardBody, CardHeader } from '@sveltestrap/sveltestrap';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import LigaTabelle from '$lib/components/LigaTabelle.svelte';
@@ -28,7 +29,6 @@
 	let begegnungen = $state<Begegnung[]>([]);
 
 	let loading = $state(true);
-	let error = $state('');
 
 	// ── drag & drop for Startaufstellung ─────────────────────────────────────
 
@@ -42,7 +42,6 @@
 	let creatingSpielplan = $state(false);
 	let deletingSpielplan = $state(false);
 	let confirmDeleteSpielplan = $state(false);
-	let spielplanError = $state('');
 
 	// ── nachmeldung ───────────────────────────────────────────────────────────
 
@@ -53,7 +52,6 @@
 	type Dokument = 'rueckennummern' | 'lizenzen' | 'setzliste' | 'bogenkontrollliste' | 'meldezettel' | 'schusszettel';
 	let downloadingDoc = $state<Dokument | null>(null);
 	let downloadProgress = $state(0);
-	let downloadError = $state('');
 
 	const DOK_DURATION: Record<Dokument, number> = {
 		schusszettel: 5000,
@@ -67,7 +65,6 @@
 	async function downloadDruckdaten(dok: Dokument) {
 		downloadingDoc = dok;
 		downloadProgress = 0;
-		downloadError = '';
 
 		const duration = DOK_DURATION[dok];
 		const start = Date.now();
@@ -81,9 +78,9 @@
 			clearInterval(timer);
 			downloadProgress = 100;
 			await new Promise<void>((r) => setTimeout(r, 400));
-		} catch {
+		} catch (e) {
 			clearInterval(timer);
-			downloadError = $_('durchfuehrung.error_download');
+			toastFromError(e);
 		} finally {
 			downloadProgress = 0;
 			downloadingDoc = null;
@@ -95,13 +92,11 @@
 	let appToken = $state<WettkampftagToken | null>(null);
 	let appTokenLoaded = $state(false);
 	let appTokenLoading = $state(false);
-	let appTokenError = $state('');
 	let generatingToken = $state(false);
 	let deletingToken = $state(false);
 
 	async function loadAppToken() {
 		appTokenLoading = true;
-		appTokenError = '';
 		try {
 			appToken = await wettkampfApi.getWettkampftagToken(auth.accessToken!, wettkampftagId);
 		} catch {
@@ -114,11 +109,10 @@
 
 	async function generateAppToken() {
 		generatingToken = true;
-		appTokenError = '';
 		try {
 			appToken = await wettkampfApi.generateWettkampftagToken(auth.accessToken!, wettkampftagId);
-		} catch {
-			appTokenError = $_('durchfuehrung.app_zugangscode_error_generate');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			generatingToken = false;
 		}
@@ -126,12 +120,11 @@
 
 	async function deleteAppToken() {
 		deletingToken = true;
-		appTokenError = '';
 		try {
 			await wettkampfApi.deleteWettkampftagToken(auth.accessToken!, wettkampftagId);
 			appToken = null;
-		} catch {
-			appTokenError = $_('durchfuehrung.app_zugangscode_error_delete');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			deletingToken = false;
 		}
@@ -179,7 +172,6 @@
 
 	async function loadAll() {
 		loading = true;
-		error = '';
 		appTokenLoaded = false;
 		try {
 			const [wt, beg] = await Promise.all([
@@ -195,8 +187,8 @@
 			]);
 			veranstaltung = va;
 			tabelle = tab;
-		} catch {
-			error = $_('durchfuehrung.error_load');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			loading = false;
 		}
@@ -237,7 +229,6 @@
 		if (!veranstaltung) return;
 		savingStartaufstellung = true;
 		startaufstellungSaved = false;
-		error = '';
 		try {
 			tabelle = await wettkampfApi.setStartaufstellung(
 				auth.accessToken!,
@@ -246,8 +237,8 @@
 			);
 			startaufstellungSaved = true;
 			setTimeout(() => (startaufstellungSaved = false), 3000);
-		} catch {
-			error = $_('durchfuehrung.error_startaufstellung');
+		} catch (e) {
+			toastFromError(e);
 		} finally {
 			savingStartaufstellung = false;
 		}
@@ -257,12 +248,10 @@
 
 	async function createSpielplan() {
 		creatingSpielplan = true;
-		spielplanError = '';
 		try {
 			begegnungen = await wettkampfApi.createSpielplan(auth.accessToken!, wettkampftagId);
 		} catch (e: unknown) {
-			const msg = e instanceof Error ? e.message : '';
-			spielplanError = msg || $_('durchfuehrung.error_spielplan');
+			toastFromError(e);
 		} finally {
 			creatingSpielplan = false;
 		}
@@ -271,7 +260,6 @@
 	async function deleteSpielplan() {
 		if (!veranstaltung) return;
 		deletingSpielplan = true;
-		spielplanError = '';
 		try {
 			await wettkampfApi.deleteSpielplan(auth.accessToken!, wettkampftagId);
 			begegnungen = [];
@@ -281,8 +269,8 @@
 				veranstaltung.id,
 				wettkampftag?.tag
 			);
-		} catch {
-			spielplanError = $_('durchfuehrung.error_spielplan');
+		} catch (e) {
+			toastFromError(e);
 			confirmDeleteSpielplan = false;
 		} finally {
 			deletingSpielplan = false;
@@ -312,10 +300,6 @@
 			<span class="text-muted small">{wettkampftag.veranstaltung_name}</span>
 		{/if}
 	</div>
-
-	{#if error}
-		<Alert color="danger" dismissible>{error}</Alert>
-	{/if}
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
@@ -428,10 +412,6 @@
 				{/if}
 			</CardHeader>
 			<CardBody>
-				{#if spielplanError}
-					<Alert color="danger" class="mb-3">{spielplanError}</Alert>
-				{/if}
-
 				{#if !spielplanExists}
 					<p class="text-muted mb-0">{$_('durchfuehrung.spielplan_empty')}</p>
 				{:else}
@@ -496,10 +476,6 @@
 				<span class="fw-semibold">{$_('durchfuehrung.druckdaten')}</span>
 			</CardHeader>
 			<CardBody>
-				{#if downloadError}
-					<Alert color="danger" class="mb-3" dismissible>{downloadError}</Alert>
-				{/if}
-
 				<div class="d-flex flex-wrap gap-2 mb-3">
 					{#each [
 						{ dok: 'setzliste', icon: 'table', label: $_('durchfuehrung.dok_setzliste') },
@@ -565,10 +541,6 @@
 					<span class="fw-semibold"><Icon name="phone" class="me-2" />{$_('durchfuehrung.app_zugangscode')}</span>
 				</CardHeader>
 				<CardBody>
-					{#if appTokenError}
-						<Alert color="danger" class="mb-3" dismissible>{appTokenError}</Alert>
-					{/if}
-
 					{#if appTokenLoading}
 						<div class="text-center py-3"><Spinner size="sm" /></div>
 					{:else if appTokenLoaded}
