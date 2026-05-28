@@ -104,6 +104,13 @@
 		resetTemplateConfirmOpen = false;
 	}
 
+	// Wenn groesse geändert wird, Template-Editor schließen — sonst zeigt er
+	// die falsche Runden-/Begegnungsstruktur für die neue Größe.
+	$effect(() => {
+		groesse;
+		resetTemplateState();
+	});
+
 	// ── loading/saving ────────────────────────────────────────────────────────
 
 	let loading = $state(true);

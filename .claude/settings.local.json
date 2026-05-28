@@ -48,7 +48,10 @@
       "Bash(.venv/bin/python3 backend/manage.py check)",
       "Bash(node *)",
       "Bash(curl -s http://localhost:8000/api/public/ligen/3)",
-      "Bash(curl -s http://localhost:8000/api/ligen/3/dateien -X PATCH -H \"Content-Type: multipart/form-data\")"
+      "Bash(curl -s http://localhost:8000/api/ligen/3/dateien -X PATCH -H \"Content-Type: multipart/form-data\")",
+      "Bash(SECRET_KEY=dev-only-secret DEBUG=True /home/gero/PycharmProjects/bsapp-liga/.venv/bin/python manage.py makemigrations homepage)",
+      "Bash(SECRET_KEY=dev-only-secret DEBUG=True /home/gero/PycharmProjects/bsapp-liga/.venv/bin/python manage.py migrate)",
+      "Bash(SECRET_KEY=dev-only-secret DEBUG=True /home/gero/PycharmProjects/bsapp-liga/.venv/bin/python manage.py check)"
     ]
   }
 }
