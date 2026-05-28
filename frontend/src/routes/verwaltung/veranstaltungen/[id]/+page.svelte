@@ -156,8 +156,15 @@
 				phase = va.phase;
 				wettkampftage = tage;
 				newTag.tag = tage.length + 1;
-				// Eingeschriebene Mannschaften und Pool laden
-				await loadMannschaften(va.sportjahr);
+				// Spielplan-Template und Mannschaften parallel laden
+				const [tmpl] = await Promise.all([
+					wettkampfApi.getSpielplanTemplate(auth.accessToken!, veranstaltungId).catch(() => null),
+					loadMannschaften(va.sportjahr)
+				]);
+				if (tmpl) {
+					templateRows = tmpl.rows;
+					isCustomTemplate = tmpl.is_custom;
+				}
 			} else {
 				// pre-fill ligaleiter with current user
 				ligaleiterId = auth.user?.id ?? null;
@@ -382,9 +389,6 @@
 
 	function toggleTemplateEditor() {
 		showTemplateEditor = !showTemplateEditor;
-		if (showTemplateEditor) {
-			loadTemplate();
-		}
 	}
 </script>
 
@@ -843,8 +847,10 @@
 										<tbody>
 											{#each round.rows as row}
 												{@const idx = templateRows.findIndex((r) => r.nr === row.nr && r.beg === row.beg)}
+												{@const scheibe1 = (row.beg - 1) * 2 + 1}
+												{@const scheibe2 = (row.beg - 1) * 2 + 2}
 												<tr>
-													<td class="fw-semibold">{row.beg}</td>
+													<td class="fw-semibold">{scheibe1}+{scheibe2}</td>
 													<td>
 														<select class="form-select form-select-sm" bind:value={templateRows[idx].home}>
 															<option value={0}>— {$_('spielplan_template.freilos')} —</option>

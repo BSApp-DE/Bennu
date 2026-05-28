@@ -612,7 +612,7 @@
     "collapse": "Close",
     "warning": "Warning: Changes here affect all future match schedules for this event. Already generated schedules for individual competition days are not affected.",
     "runde": "Round",
-    "begegnung": "Match",
+    "begegnung": "Lane",
     "heim": "Home (Table position)",
     "gast": "Away (Table position)",
     "position": "Pos.",
