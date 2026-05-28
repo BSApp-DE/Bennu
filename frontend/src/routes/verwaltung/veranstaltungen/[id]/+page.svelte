@@ -97,6 +97,13 @@
 	let resetTemplateConfirmOpen = $state(false);
 	let resettingTemplate = $state(false);
 
+	function resetTemplateState() {
+		templateRows = [];
+		isCustomTemplate = false;
+		showTemplateEditor = false;
+		resetTemplateConfirmOpen = false;
+	}
+
 	// ── loading/saving ────────────────────────────────────────────────────────
 
 	let loading = $state(true);
@@ -116,6 +123,7 @@
 
 	async function loadAll() {
 		loading = true;
+		resetTemplateState();
 		try {
 			const [l, u, v] = await Promise.all([
 				wettkampfApi.listLigen(auth.accessToken!),
@@ -367,7 +375,7 @@
 
 	function toggleTemplateEditor() {
 		showTemplateEditor = !showTemplateEditor;
-		if (showTemplateEditor && templateRows.length === 0) {
+		if (showTemplateEditor) {
 			loadTemplate();
 		}
 	}
