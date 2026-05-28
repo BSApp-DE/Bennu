@@ -72,6 +72,10 @@ class Veranstaltung(models.Model):
     meldedeadline = models.DateField()
     groesse = models.IntegerField(choices=[(4, '4'), (6, '6'), (8, '8')])
     phase = models.IntegerField(choices=Phase.choices, default=Phase.GEPLANT)
+    custom_spielplan = models.JSONField(
+        null=True, blank=True, default=None,
+        help_text='Abweichendes Spielplan-Template als [[nr, beg, home_pos, away_pos], ...]'
+    )
 
     class Meta:
         ordering = ['-sportjahr', 'name']

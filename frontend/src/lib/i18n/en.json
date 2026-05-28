@@ -603,5 +603,25 @@
     "col_beginn": "Start",
     "col_ausrichter": "Host",
     "schnellzugriff_hint": "Quick access to your areas"
+  },
+  "spielplan_template": {
+    "title": "Custom Match Schedule",
+    "standard": "Standard",
+    "custom": "Custom",
+    "edit": "Edit",
+    "collapse": "Close",
+    "warning": "Warning: Changes here affect all future match schedules for this event. Already generated schedules for individual competition days are not affected.",
+    "runde": "Round",
+    "begegnung": "Match",
+    "heim": "Home (Table position)",
+    "gast": "Away (Table position)",
+    "position": "Pos.",
+    "save": "Save schedule template",
+    "save_success": "Schedule template saved.",
+    "reset": "Reset to default",
+    "reset_confirm_title": "Reset template",
+    "reset_confirm_msg": "Really delete the custom schedule and reset to the standard template?",
+    "reset_success": "Schedule template reset to standard.",
+    "custom_badge_hint": "This competition day uses a custom match schedule."
   }
 }

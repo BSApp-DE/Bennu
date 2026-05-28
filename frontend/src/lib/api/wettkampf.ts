@@ -59,6 +59,19 @@ export interface Veranstaltung {
 	meldedeadline: string;
 	groesse: number;
 	phase: 1 | 2 | 3;
+	has_custom_spielplan: boolean;
+}
+
+export interface SpielplanTemplateRow {
+	nr: number;
+	beg: number;
+	home: number;
+	away: number;
+}
+
+export interface SpielplanTemplate {
+	rows: SpielplanTemplateRow[];
+	is_custom: boolean;
 }
 
 export interface CreateVeranstaltungData {
@@ -288,6 +301,12 @@ export const wettkampfApi = {
 		client.patch<Veranstaltung>(`/veranstaltungen/${id}`, data, token),
 	deleteVeranstaltung: (token: string, id: number) =>
 		client.delete(`/veranstaltungen/${id}`, token),
+	getSpielplanTemplate: (token: string, id: number) =>
+		client.get<SpielplanTemplate>(`/veranstaltungen/${id}/spielplan-template`, token),
+	setSpielplanTemplate: (token: string, id: number, rows: SpielplanTemplateRow[]) =>
+		client.patch<SpielplanTemplate>(`/veranstaltungen/${id}/spielplan-template`, { rows }, token),
+	resetSpielplanTemplate: (token: string, id: number) =>
+		client.delete<void>(`/veranstaltungen/${id}/spielplan-template`, token),
 
 	// Wettkampftage
 	listWettkampftage: (token: string, veranstaltungId: number) =>

@@ -67,6 +67,23 @@ class VeranstaltungSchema(Schema):
     meldedeadline: date
     groesse: int
     phase: int
+    has_custom_spielplan: bool
+
+
+class SpielplanTemplateRow(Schema):
+    nr: int
+    beg: int
+    home: int
+    away: int
+
+
+class SpielplanTemplateOut(Schema):
+    rows: list[SpielplanTemplateRow]
+    is_custom: bool
+
+
+class SpielplanTemplateIn(Schema):
+    rows: list[SpielplanTemplateRow]
 
 
 class CreateVeranstaltungSchema(Schema):

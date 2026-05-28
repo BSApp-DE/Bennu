@@ -382,7 +382,14 @@
 		<!-- ── Spielplan ────────────────────────────────────────────────────── -->
 		<Card class="shadow-sm border-0">
 			<CardHeader class="bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
-				<span class="fw-semibold">{$_('durchfuehrung.spielplan')}</span>
+				<span class="fw-semibold">
+					{$_('durchfuehrung.spielplan')}
+					{#if veranstaltung?.has_custom_spielplan}
+						<Badge color="warning" class="ms-2" title={$_('spielplan_template.custom_badge_hint')}>
+							{$_('spielplan_template.custom')}
+						</Badge>
+					{/if}
+				</span>
 				{#if canManage}
 					{#if spielplanExists}
 						<Button

@@ -9,7 +9,8 @@
 		type Veranstaltung,
 		type Wettkampftag,
 		type CreateWettkampftagData,
-		type Mannschaft
+		type Mannschaft,
+		type SpielplanTemplateRow
 	} from '$lib/api/wettkampf';
 	import { adminApi, type AdminUser } from '$lib/api/admin';
 	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
@@ -85,6 +86,16 @@
 	let assigningId = $state<number | null>(null);
 	let unassigningId = $state<number | null>(null);
 	let showPoolSelect = $state(false);
+
+	// ── Spielplan-Template ────────────────────────────────────────────────────
+
+	let templateRows = $state<SpielplanTemplateRow[]>([]);
+	let isCustomTemplate = $state(false);
+	let loadingTemplate = $state(false);
+	let savingTemplate = $state(false);
+	let showTemplateEditor = $state(false);
+	let resetTemplateConfirmOpen = $state(false);
+	let resettingTemplate = $state(false);
 
 	// ── loading/saving ────────────────────────────────────────────────────────
 
@@ -287,6 +298,77 @@
 			deleteTagTarget = null;
 		} finally {
 			deletingTag = false;
+		}
+	}
+
+	// ── Spielplan-Template ────────────────────────────────────────────────────
+
+	function getTemplateRounds(rows: SpielplanTemplateRow[]) {
+		const map = new Map<number, { nr: number; rows: SpielplanTemplateRow[] }>();
+		for (const row of rows) {
+			if (!map.has(row.nr)) map.set(row.nr, { nr: row.nr, rows: [] });
+			map.get(row.nr)!.rows.push(row);
+		}
+		return [...map.values()].sort((a, b) => a.nr - b.nr);
+	}
+
+	function positionOptions(size: number) {
+		return Array.from({ length: size }, (_, i) => i + 1);
+	}
+
+	async function loadTemplate() {
+		if (!veranstaltungId) return;
+		loadingTemplate = true;
+		try {
+			const t = await wettkampfApi.getSpielplanTemplate(auth.accessToken!, veranstaltungId);
+			templateRows = t.rows;
+			isCustomTemplate = t.is_custom;
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			loadingTemplate = false;
+		}
+	}
+
+	async function saveTemplate() {
+		if (!veranstaltungId) return;
+		savingTemplate = true;
+		try {
+			const t = await wettkampfApi.setSpielplanTemplate(auth.accessToken!, veranstaltungId, templateRows);
+			templateRows = t.rows;
+			isCustomTemplate = t.is_custom;
+			if (veranstaltung) veranstaltung = { ...veranstaltung, has_custom_spielplan: t.is_custom };
+			toasts.success($_('spielplan_template.save_success'));
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			savingTemplate = false;
+		}
+	}
+
+	async function resetTemplate() {
+		if (!veranstaltungId) return;
+		resettingTemplate = true;
+		try {
+			await wettkampfApi.resetSpielplanTemplate(auth.accessToken!, veranstaltungId);
+			const t = await wettkampfApi.getSpielplanTemplate(auth.accessToken!, veranstaltungId);
+			templateRows = t.rows;
+			isCustomTemplate = t.is_custom;
+			if (veranstaltung) veranstaltung = { ...veranstaltung, has_custom_spielplan: false };
+			resetTemplateConfirmOpen = false;
+			toasts.success($_('spielplan_template.reset_success'));
+		} catch (e) {
+			toastFromError(e);
+			resetTemplateConfirmOpen = false;
+		} finally {
+			resettingTemplate = false;
+		}
+	}
+
+	function toggleTemplateEditor() {
+		showTemplateEditor = !showTemplateEditor;
+		if (showTemplateEditor && templateRows.length === 0) {
+			loadTemplate();
 		}
 	}
 </script>
@@ -698,9 +780,108 @@
 					{/if}
 				</CardBody>
 			</Card>
+
+			<!-- ── Abweichender Spielplan ────────────────────────────────── -->
+			<Card class="mt-4 shadow-sm border-0">
+				<CardHeader class="bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
+					<span class="fw-semibold">
+						<Icon name="diagram-3" class="me-1" />{$_('spielplan_template.title')}
+						{#if veranstaltung}
+							<Badge color={veranstaltung.has_custom_spielplan ? 'warning' : 'secondary'} class="ms-2">
+								{veranstaltung.has_custom_spielplan
+									? $_('spielplan_template.custom')
+									: $_('spielplan_template.standard')}
+							</Badge>
+						{/if}
+					</span>
+					{#if !isLocked}
+						<Button
+							color={showTemplateEditor ? 'outline-secondary' : 'outline-primary'}
+							size="sm"
+							onclick={toggleTemplateEditor}
+						>
+							<Icon name={showTemplateEditor ? 'chevron-up' : 'pencil'} class="me-1" />
+							{showTemplateEditor ? $_('spielplan_template.collapse') : $_('spielplan_template.edit')}
+						</Button>
+					{/if}
+				</CardHeader>
+				{#if showTemplateEditor}
+					<CardBody>
+						{#if loadingTemplate}
+							<div class="text-center py-3"><Spinner /></div>
+						{:else if templateRows.length > 0}
+							<div class="alert alert-warning small mb-3">
+								<Icon name="exclamation-triangle" class="me-1" />{$_('spielplan_template.warning')}
+							</div>
+							{#each getTemplateRounds(templateRows) as round (round.nr)}
+								<h6 class="mt-3 mb-2 text-muted">{$_('spielplan_template.runde')} {round.nr}</h6>
+								<div class="table-responsive mb-1">
+									<table class="table table-sm table-bordered align-middle mb-0">
+										<thead class="table-light">
+											<tr>
+												<th style="width:100px">{$_('spielplan_template.begegnung')}</th>
+												<th>{$_('spielplan_template.heim')}</th>
+												<th class="text-center" style="width:36px">vs</th>
+												<th>{$_('spielplan_template.gast')}</th>
+											</tr>
+										</thead>
+										<tbody>
+											{#each round.rows as row}
+												{@const idx = templateRows.findIndex((r) => r.nr === row.nr && r.beg === row.beg)}
+												<tr>
+													<td class="fw-semibold">{row.beg}</td>
+													<td>
+														<select class="form-select form-select-sm" bind:value={templateRows[idx].home}>
+															{#each positionOptions(groesse) as pos}
+																<option value={pos}>{$_('spielplan_template.position')} {pos}</option>
+															{/each}
+														</select>
+													</td>
+													<td class="text-center text-muted">vs</td>
+													<td>
+														<select class="form-select form-select-sm" bind:value={templateRows[idx].away}>
+															{#each positionOptions(groesse) as pos}
+																<option value={pos}>{$_('spielplan_template.position')} {pos}</option>
+															{/each}
+														</select>
+													</td>
+												</tr>
+											{/each}
+										</tbody>
+									</table>
+								</div>
+							{/each}
+							<div class="d-flex gap-2 mt-3">
+								<Button color="success" size="sm" disabled={savingTemplate} onclick={saveTemplate}>
+									{#if savingTemplate}<Spinner size="sm" class="me-1" />{/if}
+									<Icon name="floppy" class="me-1" />{$_('spielplan_template.save')}
+								</Button>
+								{#if isCustomTemplate}
+									<Button
+										color="outline-danger"
+										size="sm"
+										onclick={() => (resetTemplateConfirmOpen = true)}
+									>
+										<Icon name="arrow-counterclockwise" class="me-1" />{$_('spielplan_template.reset')}
+									</Button>
+								{/if}
+							</div>
+						{/if}
+					</CardBody>
+				{/if}
+			</Card>
 		{/if}
 	{/if}
 </Container>
+
+<ConfirmModal
+	open={resetTemplateConfirmOpen}
+	title={$_('spielplan_template.reset_confirm_title')}
+	message={$_('spielplan_template.reset_confirm_msg')}
+	loading={resettingTemplate}
+	onConfirm={resetTemplate}
+	onCancel={() => (resetTemplateConfirmOpen = false)}
+/>
 
 <ConfirmModal
 	open={deleteTagTarget !== null}

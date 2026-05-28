@@ -51,6 +51,7 @@ from .schemas import (
     TabellenEintragSchema, StartaufstellungSchema,
     MatchSchema, BegegnungSchema, SchusszettelSaveSchema,
     WettkampftagTokenSchema,
+    SpielplanTemplateIn, SpielplanTemplateOut, SpielplanTemplateRow,
 )
 
 User = get_user_model()
@@ -101,6 +102,7 @@ def _veranstaltung_out(v: Veranstaltung) -> dict:
         'meldedeadline': v.meldedeadline,
         'groesse': v.groesse,
         'phase': v.phase,
+        'has_custom_spielplan': v.custom_spielplan is not None,
     }
 
 
@@ -392,6 +394,60 @@ class VeranstaltungController:
         v = get_object_or_404(Veranstaltung, id=veranstaltung_id)
         v.delete()
         return 204, None
+
+    @route.get('/{veranstaltung_id}/spielplan-template', response=SpielplanTemplateOut)
+    def get_spielplan_template(self, request, veranstaltung_id: int):
+        if not _can(request.user, 'wettkampf.view_veranstaltung'):
+            raise HttpError(403, 'Forbidden')
+        v = get_object_or_404(Veranstaltung, id=veranstaltung_id)
+        if v.custom_spielplan is not None:
+            rows = [SpielplanTemplateRow(nr=r[0], beg=r[1], home=r[2], away=r[3]) for r in v.custom_spielplan]
+            return SpielplanTemplateOut(rows=rows, is_custom=True)
+        template = _SPIELPLAENE.get(v.groesse, [])
+        rows = [SpielplanTemplateRow(nr=r[0], beg=r[1], home=r[2], away=r[3]) for r in template]
+        return SpielplanTemplateOut(rows=rows, is_custom=False)
+
+    @route.patch('/{veranstaltung_id}/spielplan-template', response=SpielplanTemplateOut)
+    def set_spielplan_template(self, request, veranstaltung_id: int, data: SpielplanTemplateIn):
+        v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=veranstaltung_id)
+        is_own = v.ligaleiter_id == request.user.id
+        if not request.user.is_staff and not _can(request.user, 'wettkampf.change_veranstaltung') and not is_own:
+            raise HttpError(403, 'Forbidden')
+        _validate_spielplan_template(data.rows, v.groesse)
+        v.custom_spielplan = [[r.nr, r.beg, r.home, r.away] for r in data.rows]
+        v.save(update_fields=['custom_spielplan'])
+        return SpielplanTemplateOut(rows=data.rows, is_custom=True)
+
+    @route.delete('/{veranstaltung_id}/spielplan-template', response={204: None})
+    def reset_spielplan_template(self, request, veranstaltung_id: int):
+        v = get_object_or_404(Veranstaltung, id=veranstaltung_id)
+        is_own = v.ligaleiter_id == request.user.id
+        if not request.user.is_staff and not _can(request.user, 'wettkampf.change_veranstaltung') and not is_own:
+            raise HttpError(403, 'Forbidden')
+        v.custom_spielplan = None
+        v.save(update_fields=['custom_spielplan'])
+        return 204, None
+
+
+def _validate_spielplan_template(rows: list[SpielplanTemplateRow], groesse: int) -> None:
+    from collections import defaultdict
+    default = _SPIELPLAENE.get(groesse)
+    if not default:
+        raise HttpError(400, f'Kein Standard-Template für Ligagröße {groesse}')
+    expected_pairs = {(r[0], r[1]) for r in default}
+    given_pairs = {(r.nr, r.beg) for r in rows}
+    if expected_pairs != given_pairs:
+        raise HttpError(400, 'Runden/Begegnungs-Struktur stimmt nicht mit der Ligagröße überein')
+    rounds: dict = defaultdict(list)
+    for r in rows:
+        if r.home == r.away:
+            raise HttpError(400, f'Runde {r.nr}, Begegnung {r.beg}: Heim und Gast müssen verschieden sein')
+        if not (1 <= r.home <= groesse) or not (1 <= r.away <= groesse):
+            raise HttpError(400, f'Positionen müssen zwischen 1 und {groesse} liegen')
+        rounds[r.nr].extend([r.home, r.away])
+    for nr, positions in rounds.items():
+        if sorted(positions) != list(range(1, groesse + 1)):
+            raise HttpError(400, f'Runde {nr}: Jede Tabellenposition muss genau einmal vorkommen')
 
 
 # ── Wettkampftag ──────────────────────────────────────────────────────────────
@@ -1096,7 +1152,10 @@ class SpielplanController:
             )
 
         ranked = _get_ranked_mannschaften(v, before_tag=wtag.tag)
-        template = _SPIELPLAENE.get(v.groesse)
+        if v.custom_spielplan is not None:
+            template = [tuple(r) for r in v.custom_spielplan]
+        else:
+            template = _SPIELPLAENE.get(v.groesse)
         if not template:
             raise HttpError(400, f'Kein Spielplan für Ligagröße {v.groesse}')
 

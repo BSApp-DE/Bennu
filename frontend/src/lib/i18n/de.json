@@ -604,5 +604,25 @@
     "col_beginn": "Beginn",
     "col_ausrichter": "Ausrichter",
     "schnellzugriff_hint": "Schnellzugriff auf deine Bereiche"
+  },
+  "spielplan_template": {
+    "title": "Abweichender Spielplan",
+    "standard": "Standard",
+    "custom": "Benutzerdefiniert",
+    "edit": "Bearbeiten",
+    "collapse": "Schließen",
+    "warning": "Achtung: Änderungen hier wirken sich auf alle zukünftigen Spielpläne dieser Veranstaltung aus. Bereits erstellte Spielpläne für einzelne Wettkampftage sind nicht betroffen.",
+    "runde": "Runde",
+    "begegnung": "Begegnung",
+    "heim": "Heim (Tabellenplatz)",
+    "gast": "Gast (Tabellenplatz)",
+    "position": "Platz",
+    "save": "Spielplan-Template speichern",
+    "save_success": "Spielplan-Template gespeichert.",
+    "reset": "Auf Standard zurücksetzen",
+    "reset_confirm_title": "Template zurücksetzen",
+    "reset_confirm_msg": "Den abweichenden Spielplan wirklich löschen und auf den Standard zurücksetzen?",
+    "reset_success": "Spielplan-Template auf Standard zurückgesetzt.",
+    "custom_badge_hint": "Dieser Wettkampftag verwendet einen benutzerdefinierten Spielplan."
   }
 }
