@@ -236,10 +236,13 @@ def build_meldezettel(wtag: Wettkampftag) -> HttpResponse:
             }
             for mm in mann.mitglieder.all()
         ]
+        mid = (len(schuetzen) + 1) // 2
         teams.append({
             'name': f'{mann.verein.name} {mann.nummer}',
             'verein_name': mann.verein.name,
             'schuetzen': schuetzen,
+            'schuetzen_col1': schuetzen[:mid],
+            'schuetzen_col2': schuetzen[mid:],
             'matches': sorted(match_by_mannschaft.get(mann.id, []), key=lambda x: x['nr']),
         })
 
