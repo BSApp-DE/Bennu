@@ -53,13 +53,15 @@
 		mannschaften.find((m) => m.id === selectedMannschaftId) ?? null
 	);
 
-	const filteredVm = $derived(
-		vmSearch.trim().length < 1
-			? vereinsmitglieder
-			: vereinsmitglieder.filter((vm) =>
+	const filteredVm = $derived(() => {
+		const assignedIds = new Set(existingMitglieder.map((m) => m.vereinsmitglied_id));
+		const available = vereinsmitglieder.filter((vm) => !assignedIds.has(vm.id));
+		return vmSearch.trim().length < 1
+			? available
+			: available.filter((vm) =>
 					`${vm.vorname} ${vm.nachname}`.toLowerCase().includes(vmSearch.toLowerCase())
-			  )
-	);
+			  );
+	});
 
 	const nextRnr = $derived(() => {
 		if (existingMitglieder.length === 0) return 1;
@@ -261,11 +263,11 @@
 						/>
 						<select class="form-select" bind:value={selectedVmId} size="6" style="min-height:120px">
 							<option value="">— Schützen wählen —</option>
-							{#each filteredVm as vm (vm.id)}
+							{#each filteredVm() as vm (vm.id)}
 								<option value={vm.id}>{vm.nachname}, {vm.vorname}</option>
 							{/each}
 						</select>
-						{#if filteredVm.length === 0 && vmSearch}
+						{#if filteredVm().length === 0 && vmSearch}
 							<div class="text-muted small mt-1">Kein Mitglied gefunden.</div>
 						{/if}
 					{:else}

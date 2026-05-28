@@ -745,9 +745,9 @@ class MannschaftController:
         if not _can(request.user, 'wettkampf.change_mannschaft'):
             raise HttpError(403, 'Forbidden')
         m = get_object_or_404(Mannschaft.objects.select_related('verein', 'veranstaltung'), id=mannschaft_id)
-        # Rückennummern sind ab Phase Laufend (2) gesperrt
-        if m.veranstaltung and m.veranstaltung.phase >= Veranstaltung.Phase.LAUFEND:
-            raise HttpError(409, 'Mannschaftsaufstellung nur in Phase Geplant bearbeitbar')
+        # Nachmeldungen sind in Laufend erlaubt; nur Abgeschlossen sperrt
+        if m.veranstaltung and m.veranstaltung.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
+            raise HttpError(409, 'Nachmeldung nach Abschluss der Veranstaltung nicht möglich')
         vm = get_object_or_404(Vereinsmitglied, id=data.vereinsmitglied_id, verein=m.verein)
         if Mannschaftsmitglied.objects.filter(mannschaft=m, vereinsmitglied=vm).exists():
             raise HttpError(409, 'Mitglied bereits in der Mannschaft')
