@@ -194,6 +194,7 @@
 				goto('/verwaltung/veranstaltungen');
 			} else {
 				await wettkampfApi.updateVeranstaltung(auth.accessToken!, veranstaltungId!, payload);
+				await loadAll();
 			}
 		} catch (e) {
 			toastFromError(e);
