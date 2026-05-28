@@ -16,6 +16,7 @@
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import LigaTabelle from '$lib/components/LigaTabelle.svelte';
+	import NachmeldungModal from '$lib/components/NachmeldungModal.svelte';
 
 	const wettkampftagId = $derived(Number($page.params.tag_id));
 
@@ -42,6 +43,10 @@
 	let deletingSpielplan = $state(false);
 	let confirmDeleteSpielplan = $state(false);
 	let spielplanError = $state('');
+
+	// ── nachmeldung ───────────────────────────────────────────────────────────
+
+	let nachmeldungOpen = $state(false);
 
 	// ── druckdaten ────────────────────────────────────────────────────────────
 
@@ -535,6 +540,24 @@
 				{/if}
 			</CardBody>
 		</Card>
+		<!-- ── Nachmeldung ────────────────────────────────────────────────────── -->
+		{#if canManage && veranstaltung}
+			<Card class="shadow-sm border-0 mt-4">
+				<CardHeader class="bg-transparent">
+					<span class="fw-semibold"><Icon name="person-plus" class="me-2" />Nachmeldung</span>
+				</CardHeader>
+				<CardBody>
+					<p class="text-muted small mb-3">
+						Schützen, die am Wettkampftag kurzfristig gemeldet werden, können hier einer Mannschaft
+						hinzugefügt werden. Danach die Lizenzen- und Rückennummern-PDF neu herunterladen.
+					</p>
+					<Button color="success" size="sm" onclick={() => (nachmeldungOpen = true)}>
+						<Icon name="person-plus" class="me-1" />Schütze nachmelden
+					</Button>
+				</CardBody>
+			</Card>
+		{/if}
+
 		<!-- ── App-Zugangscode ──────────────────────────────────────────────── -->
 		{#if canManage}
 			<Card class="shadow-sm border-0 mt-4">
@@ -631,3 +654,12 @@
 	onConfirm={deleteSpielplan}
 	onCancel={() => (confirmDeleteSpielplan = false)}
 />
+
+{#if veranstaltung}
+	<NachmeldungModal
+		open={nachmeldungOpen}
+		veranstaltungId={veranstaltung.id}
+		onClose={() => (nachmeldungOpen = false)}
+		onSuccess={() => (nachmeldungOpen = false)}
+	/>
+{/if}

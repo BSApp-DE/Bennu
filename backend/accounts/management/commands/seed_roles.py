@@ -91,16 +91,21 @@ ROLES: dict[str, list[str] | str] = {
 
     # ── Ausrichter ────────────────────────────────────────────────────────────
     # Verantwortlich für die Trefferaufnahme an einem Wettkampftag.
+    # Darf Nachmeldungen durchführen: neue Vereinsmitglieder anlegen und
+    # Schützen einer Mannschaft hinzufügen.
     'Ausrichter': [
         # Wettkampfdaten lesen
         'vereinsverwaltung.view_verein',
         'vereinsverwaltung.view_vereinsmitglied',
+        'vereinsverwaltung.add_vereinsmitglied',
         'wettkampf.view_disziplin',
         'wettkampf.view_liga',
         'wettkampf.view_veranstaltung',
         'wettkampf.view_wettkampftag',
         'wettkampf.view_mannschaft',
         'wettkampf.view_mannschaftsmitglied',
+        'wettkampf.add_mannschaftsmitglied',
+        'wettkampf.change_mannschaftsmitglied',
         # Ergebnisse erfassen und lesen
         'wettkampf.view_match',
         'wettkampf.change_match',
