@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     'vereinsverwaltung',
     'wettkampf',
     'einstellungen',
+    'homepage',
 ]
 
 MIDDLEWARE = [

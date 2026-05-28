@@ -125,6 +125,13 @@
 							icon: 'gear-wide-connected',
 							href: '/verwaltung/einstellungen',
 							visible: isAdmin
+						},
+						{
+							title: $_('homepage.admin_title'),
+							desc: $_('homepage.admin_subtitle'),
+							icon: 'house-gear',
+							href: '/verwaltung/homepage',
+							visible: isAdmin
 						}
 					]
 				}

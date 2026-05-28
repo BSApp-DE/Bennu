@@ -1,0 +1,215 @@
+<script lang="ts">
+	import { _ } from 'svelte-i18n';
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { auth } from '$lib/stores/auth.svelte';
+	import { homepageApi, type WidgetType } from '$lib/api/homepage';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
+	import {
+		Container, Button, Spinner, Card, CardBody, CardHeader, Icon
+	} from '@sveltestrap/sveltestrap';
+	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
+	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+
+	// Normalisierter Typ für die Admin-Bearbeitung — alle Felder immer vorhanden
+	interface EditWidget {
+		id: string;
+		type: WidgetType;
+		title: string;
+		content: string;
+		count: number;
+	}
+
+	$effect(() => {
+		if (auth.initialized && !auth.user?.is_staff) goto('/verwaltung');
+	});
+
+	let widgets = $state<EditWidget[]>([]);
+	let loading = $state(true);
+	let saving = $state(false);
+	let editingId = $state<string | null>(null);
+	let addType = $state<WidgetType | ''>('');
+
+	function normalize(w: Record<string, unknown>): EditWidget {
+		return {
+			id: String(w.id ?? crypto.randomUUID()),
+			type: (w.type as WidgetType) ?? 'text_block',
+			title: String(w.title ?? ''),
+			content: String(w.content ?? ''),
+			count: Number(w.count ?? 5) || 5
+		};
+	}
+
+	onMount(async () => {
+		try {
+			const cfg = await homepageApi.getConfig();
+			widgets = (cfg.widgets as unknown as Record<string, unknown>[]).map(normalize);
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			loading = false;
+		}
+	});
+
+	function moveUp(idx: number) {
+		if (idx === 0) return;
+		const arr = [...widgets];
+		[arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+		widgets = arr;
+	}
+
+	function moveDown(idx: number) {
+		if (idx >= widgets.length - 1) return;
+		const arr = [...widgets];
+		[arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]];
+		widgets = arr;
+	}
+
+	function deleteWidget(id: string) {
+		widgets = widgets.filter((w) => w.id !== id);
+		if (editingId === id) editingId = null;
+	}
+
+	function addWidget() {
+		if (!addType) return;
+		const w = normalize({ id: crypto.randomUUID(), type: addType });
+		widgets = [...widgets, w];
+		editingId = w.id;
+		addType = '';
+	}
+
+	async function save() {
+		saving = true;
+		try {
+			await homepageApi.updateConfig(auth.accessToken!, { widgets });
+			toasts.success($_('homepage.save_success'));
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			saving = false;
+		}
+	}
+
+	const TYPE_ICONS: Record<WidgetType, string> = {
+		text_block: 'file-text',
+		naechste_wettkampftage: 'calendar-week'
+	};
+</script>
+
+<svelte:head>
+	<title>{$_('homepage.admin_title')} – BSApp-Liga</title>
+</svelte:head>
+
+<Container class="py-4" style="max-width:780px">
+	<Breadcrumb items={[
+		{ label: $_('verwaltung.title'), href: '/verwaltung' },
+		{ label: $_('homepage.admin_title') }
+	]} />
+
+	<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+		<div>
+			<h1 class="h4 mb-0">{$_('homepage.admin_title')}</h1>
+			<p class="text-muted small mb-0">{$_('homepage.admin_subtitle')}</p>
+		</div>
+		<Button color="success" disabled={saving} onclick={save}>
+			{#if saving}<Spinner size="sm" class="me-1" />{:else}<Icon name="floppy" class="me-1" />{/if}
+			{$_('homepage.save')}
+		</Button>
+	</div>
+
+	{#if loading}
+		<div class="text-center py-5"><Spinner /></div>
+	{:else}
+		<!-- Widget-Liste -->
+		{#if widgets.length === 0}
+			<p class="text-muted text-center py-4 border rounded">{$_('homepage.no_widgets')}</p>
+		{:else}
+			<div class="d-flex flex-column gap-3 mb-4">
+				{#each widgets as widget, idx (widget.id)}
+					<Card class="border-0 shadow-sm">
+						<CardHeader class="bg-transparent d-flex align-items-center gap-2 py-2">
+							<Icon name={TYPE_ICONS[widget.type]} class="text-primary" />
+							<span class="fw-semibold flex-grow-1">
+								{widget.type === 'text_block' ? $_('homepage.type_text_block') : $_('homepage.type_naechste_wettkampftage')}
+							</span>
+							{#if widget.type === 'text_block' && widget.title}
+								<span class="text-muted small me-2 text-truncate" style="max-width:200px">{widget.title}</span>
+							{:else if widget.type === 'naechste_wettkampftage'}
+								<span class="text-muted small me-2">{widget.count} {$_('homepage.naechste_wettkampftage_count_suffix')}</span>
+							{/if}
+							<div class="d-flex gap-1">
+								<Button color="outline-secondary" size="sm" disabled={idx === 0} onclick={() => moveUp(idx)} title={$_('homepage.widget_up')}>
+									<Icon name="arrow-up" />
+								</Button>
+								<Button color="outline-secondary" size="sm" disabled={idx === widgets.length - 1} onclick={() => moveDown(idx)} title={$_('homepage.widget_down')}>
+									<Icon name="arrow-down" />
+								</Button>
+								<Button color="outline-primary" size="sm" onclick={() => (editingId = editingId === widget.id ? null : widget.id)}>
+									<Icon name={editingId === widget.id ? 'chevron-up' : 'pencil'} />
+								</Button>
+								<Button color="outline-danger" size="sm" onclick={() => deleteWidget(widget.id)}>
+									<Icon name="trash" />
+								</Button>
+							</div>
+						</CardHeader>
+
+						{#if editingId === widget.id}
+							<CardBody class="border-top">
+								{#if widget.type === 'text_block'}
+									<div class="mb-3">
+										<label class="form-label small fw-semibold" for="title-{widget.id}">{$_('homepage.text_block_title_label')}</label>
+										<input
+											id="title-{widget.id}"
+											type="text"
+											class="form-control"
+											bind:value={widgets[idx].title}
+											placeholder={$_('homepage.text_block_title_placeholder')}
+										/>
+									</div>
+									<div class="mb-2">
+										<div class="form-label small fw-semibold">{$_('homepage.text_block_content_label')}</div>
+										<RichTextEditor bind:value={widgets[idx].content} />
+									</div>
+								{:else if widget.type === 'naechste_wettkampftage'}
+									<div style="max-width:180px">
+										<label class="form-label small fw-semibold" for="count-{widget.id}">
+											{$_('homepage.naechste_wettkampftage_count_label')}
+										</label>
+										<input
+											id="count-{widget.id}"
+											type="number"
+											class="form-control"
+											min="1"
+											max="20"
+											bind:value={widgets[idx].count}
+										/>
+									</div>
+								{/if}
+								<div class="mt-3">
+									<Button color="outline-secondary" size="sm" onclick={() => (editingId = null)}>
+										<Icon name="check" class="me-1" />{$_('homepage.widget_done')}
+									</Button>
+								</div>
+							</CardBody>
+						{/if}
+					</Card>
+				{/each}
+			</div>
+		{/if}
+
+		<!-- Widget hinzufügen -->
+		<Card class="border-dashed border-secondary border-opacity-50 shadow-sm">
+			<CardBody class="d-flex align-items-center gap-3 flex-wrap">
+				<Icon name="plus-circle" class="text-success fs-5" />
+				<select class="form-select form-select-sm" style="max-width:280px" bind:value={addType}>
+					<option value="">— {$_('homepage.widget_type_select')} —</option>
+					<option value="naechste_wettkampftage">{$_('homepage.type_naechste_wettkampftage')}</option>
+					<option value="text_block">{$_('homepage.type_text_block')}</option>
+				</select>
+				<Button color="success" size="sm" disabled={!addType} onclick={addWidget}>
+					<Icon name="plus-lg" class="me-1" />{$_('homepage.widget_add')}
+				</Button>
+			</CardBody>
+		</Card>
+	{/if}
+</Container>
