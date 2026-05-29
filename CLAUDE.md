@@ -60,9 +60,36 @@ npm run build
 npm run check      # TypeScript + Svelte type checking
 npm run lint       # Prettier + ESLint (check only)
 npm run format     # Auto-format
+npm test                 # Alle Tests einmalig (CI/CD)
+npm run test:watch       # Tests im Watch-Mode
+npm run test:coverage    # Tests mit Coverage-Report
 ```
 
 API docs (Swagger UI): `http://localhost:8000/api/docs`
+
+## Frontend Testing
+
+**Stack:** Vitest + @testing-library/svelte (v5, Svelte 5-kompatibel) + happy-dom
+
+**Konfiguration:** `frontend/vitest.config.ts` (separate von `vite.config.ts`, da `sveltekit()` SSR-kompiliert — Tests brauchen `svelte()` direkt mit `resolve.conditions: ['browser']`)
+
+**Struktur:**
+```
+frontend/src/tests/
+  setup.ts                    ← jest-dom Matchers + i18n-Init
+  mocks/                      ← Statische Mocks für $app/navigation, $app/environment, $app/stores
+  components/                 ← Tests für Breadcrumb, AuthCard, FormField, PermGuard, DataTable, ConfirmModal, ToastContainer
+  routes/                     ← Tests für alle Seiten (home, login, register, profile, ligen, vereine, ...)
+  stores/                     ← Tests für auth, toast
+  api/                        ← Tests für client (APIError, HTTP-Methoden)
+```
+
+**Konventionen:**
+- `vi.hoisted()` für Mock-Objekte in `vi.mock()`-Factories (wegen Hoisting)
+- Wrapper-`.svelte`-Dateien für Snippet-basierte Komponenten (AuthCard, PermGuard)
+- Tests prüfen echte DE i18n-Strings (kein Key-Matching)
+- `waitFor()` für asynchrone Lade-States (Spinner verschwindet)
+- Jede neue Seite/Komponente bekommt Tests: Happy-Path + wichtige Edge-Cases
 
 ## Backend Testing
 
