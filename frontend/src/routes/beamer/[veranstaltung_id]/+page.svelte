@@ -76,17 +76,7 @@
 				<tbody>
 					{#each tabelle as eintrag, i (eintrag.mannschaft_id)}
 						<tr class:top3={i < 3}>
-							<td class="col-pos">
-								{#if i === 0}
-									<span class="medal gold">1</span>
-								{:else if i === 1}
-									<span class="medal silver">2</span>
-								{:else if i === 2}
-									<span class="medal bronze">3</span>
-								{:else}
-									{i + 1}
-								{/if}
-							</td>
+							<td class="col-pos">{i + 1}</td>
 							<td class="col-mannschaft">
 								<span class="mannschaft-name">{eintrag.mannschaft_name}</span>
 							</td>
@@ -161,7 +151,7 @@
 	.beamer-empty {
 		text-align: center;
 		font-size: 1.8rem;
-		color: #b0bec9;
+		color: #e6edf3;
 		margin-top: 4rem;
 	}
 
@@ -176,7 +166,7 @@
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.08em;
-		color: #b0bec9;
+		color: #e6edf3;
 		padding: 0.5rem 1rem;
 		border-bottom: 1px solid #30363d;
 	}
@@ -196,25 +186,10 @@
 	}
 
 	/* Spalten-Breiten */
-	.col-pos { width: 80px; text-align: center; font-weight: 700; color: #b0bec9; }
+	.col-pos { width: 80px; text-align: center; font-weight: 700; color: #e6edf3; }
 	.col-mannschaft { text-align: left; }
 	.col-mp { width: 180px; text-align: right; }
 	.col-sp { width: 120px; text-align: right; font-weight: 700; }
-
-	/* Medaillen */
-	.medal {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 2.2rem;
-		height: 2.2rem;
-		border-radius: 50%;
-		font-weight: 800;
-		font-size: 1.1rem;
-	}
-	.medal.gold   { background: #d4a017; color: #0d1117; }
-	.medal.silver { background: #b0bec9; color: #0d1117; }
-	.medal.bronze { background: #b87333; color: #0d1117; }
 
 	/* Mannschafts-Name */
 	.mannschaft-name {
@@ -227,7 +202,7 @@
 	}
 	.mp-detail {
 		font-size: 1.1rem;
-		color: #b0bec9;
+		color: #e6edf3;
 		margin-left: 0.3rem;
 	}
 
