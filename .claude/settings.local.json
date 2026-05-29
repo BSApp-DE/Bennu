@@ -51,7 +51,10 @@
       "Bash(curl -s http://localhost:8000/api/ligen/3/dateien -X PATCH -H \"Content-Type: multipart/form-data\")",
       "Bash(SECRET_KEY=dev-only-secret DEBUG=True /home/gero/PycharmProjects/bsapp-liga/.venv/bin/python manage.py makemigrations homepage)",
       "Bash(SECRET_KEY=dev-only-secret DEBUG=True /home/gero/PycharmProjects/bsapp-liga/.venv/bin/python manage.py migrate)",
-      "Bash(SECRET_KEY=dev-only-secret DEBUG=True /home/gero/PycharmProjects/bsapp-liga/.venv/bin/python manage.py check)"
+      "Bash(SECRET_KEY=dev-only-secret DEBUG=True /home/gero/PycharmProjects/bsapp-liga/.venv/bin/python manage.py check)",
+      "Bash(SECRET_KEY=test-secret-key-for-testing-only-not-production DEBUG=True .venv/bin/python backend/manage.py test accounts user_management vereinsverwaltung wettkampf --verbosity=1)",
+      "Bash(SECRET_KEY=test-secret-key-for-testing-only-not-production DEBUG=True .venv/bin/python backend/manage.py test accounts user_management vereinsverwaltung wettkampf --verbosity=2)",
+      "Bash(SECRET_KEY=test-secret-key-for-testing-only-not-production DEBUG=True /home/gero/PycharmProjects/bsapp-liga/.venv/bin/python3.14 backend/manage.py test accounts user_management vereinsverwaltung wettkampf --verbosity=1)"
     ]
   }
 }

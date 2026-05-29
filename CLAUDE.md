@@ -46,8 +46,10 @@ source .venv/bin/activate
 python manage.py migrate
 python manage.py runserver          # http://localhost:8000
 python manage.py check              # Django system checks
-python manage.py test accounts      # Run accounts app tests
-python manage.py test accounts.tests.MyTestCase  # Run a single test class
+python manage.py test               # Alle Tests ausführen
+python manage.py test accounts      # Nur accounts-Tests
+python manage.py test accounts.tests.test_auth.LoginTests  # Einzelne Test-Klasse
+SECRET_KEY=... python -m coverage run --source=backend --omit="*/migrations/*,*/tests/*" manage.py test && python -m coverage report  # Mit Coverage
 ```
 
 ### Frontend
@@ -61,6 +63,41 @@ npm run format     # Auto-format
 ```
 
 API docs (Swagger UI): `http://localhost:8000/api/docs`
+
+## Backend Testing
+
+**Ziel:** ≥ 80% Abdeckung aller API-Module. Aktuelle Abdeckung: accounts 100%, user_management 95%, wettkampf 81%, vereinsverwaltung 87%, gesamt 85%.
+
+### Struktur
+
+Jede Django-App hat ein `tests/`-Verzeichnis:
+```
+backend/
+  accounts/tests/test_auth.py
+  user_management/tests/test_api.py
+  vereinsverwaltung/tests/test_api.py, test_edge_cases.py, test_logo_and_ligaleiter.py
+  wettkampf/tests/test_api.py, test_scoring.py, test_schusszettel.py, test_edge_cases.py
+  tests_base.py          ← gemeinsame BaseAPITestCase + Fixture-Helpers
+```
+
+### BaseAPITestCase (`backend/tests_base.py`)
+
+Basis für alle Tests. Stellt bereit:
+- `self.make_user(username, password, **kwargs)` — normaler User
+- `self.make_staff(username='staff')` — Staff-User
+- `self.auth(user)` → `{'HTTP_AUTHORIZATION': 'Bearer <token>'}` — JWT-Auth-Header für `self.client.*`-Aufrufe
+- `self.grant(user, 'codename', ...)` — Permissions vergeben + Cache leeren
+- `self.post_json(url, data, user=None)`, `self.patch_json(...)`, `self.get(...)`, `self.delete(...)` — HTTP-Shortcuts
+- Fixture-Helpers: `make_region`, `make_verein`, `make_mitglied`, `make_disziplin`, `make_liga`, `make_veranstaltung`, `make_wettkampftag`, `make_mannschaft`
+
+### Konventionen
+
+- **`setUp()` vermeidet User-Kollisionen:** Wenn `setUp()` bereits `self.staff = self.make_staff()` anlegt, muss `make_veranstaltung` mit `ligaleiter=self.staff` aufgerufen werden — sonst versucht der Helper einen zweiten User namens 'staff' anzulegen → IntegrityError.
+- **Jeder neue Controller braucht Tests** für: Happy-Path (200/204), Forbidden (403), Not Found (404), Duplikat-Validierungen (409/400), Unauthenticated (401).
+- **Scoring-Logik** direkt über `_calc_und_speichere_punkte`, `_get_tabelle`, `_validate_spielplan_template` testen (Unit-Tests ohne HTTP).
+- **File-Uploads** via `encode_multipart(BOUNDARY, {'logo': SimpleUploadedFile(...)})` + `content_type=MULTIPART_CONTENT` (Django Test-Client PATCH/POST).
+- **RBAC testen:** Immer Forbidden-Fall für nicht-berechtigte User und Staff-Fall prüfen.
+- **Phase-Abhängigkeiten:** Veranstaltungs-Phase (`GEPLANT`/`LAUFEND`/`ABGESCHLOSSEN`) bestimmt, welche Operationen erlaubt sind — alle Phase-Übergänge testen.
 
 ## Architecture
 

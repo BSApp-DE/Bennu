@@ -1,0 +1,256 @@
+"""Tests für AuthController: Login, Refresh, Logout, Register, Me, Profile, Passwort."""
+import json
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.test import override_settings
+from ninja_jwt.tokens import RefreshToken
+
+from tests_base import BaseAPITestCase
+
+User = get_user_model()
+
+LOGIN_URL = '/api/auth/login'
+REFRESH_URL = '/api/auth/token-refresh'
+LOGOUT_URL = '/api/auth/token-logout'
+REGISTER_URL = '/api/auth/register'
+ME_URL = '/api/auth/me'
+PROFILE_URL = '/api/auth/profile'
+CHANGE_PW_URL = '/api/auth/change-password'
+
+
+class LoginTests(BaseAPITestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.user = self.make_user('loginuser', 'Testpass123!')
+
+    def test_login_valid(self):
+        r = self.post_json(LOGIN_URL, {'username': 'loginuser', 'password': 'Testpass123!'})
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertIn('access', data)
+
+    def test_login_sets_refresh_cookie(self):
+        r = self.post_json(LOGIN_URL, {'username': 'loginuser', 'password': 'Testpass123!'})
+        self.assertIn('refresh_token', r.cookies)
+
+    def test_login_invalid_password(self):
+        r = self.post_json(LOGIN_URL, {'username': 'loginuser', 'password': 'wrongpassword'})
+        self.assertEqual(r.status_code, 401)
+
+    def test_login_unknown_user(self):
+        r = self.post_json(LOGIN_URL, {'username': 'nobody', 'password': 'Testpass123!'})
+        self.assertEqual(r.status_code, 401)
+
+    def test_login_inactive_user(self):
+        self.user.is_active = False
+        self.user.save()
+        r = self.post_json(LOGIN_URL, {'username': 'loginuser', 'password': 'Testpass123!'})
+        self.assertEqual(r.status_code, 401)
+
+
+class TokenRefreshTests(BaseAPITestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.user = self.make_user('refreshuser', 'Testpass123!')
+
+    def _login(self):
+        r = self.post_json(LOGIN_URL, {'username': 'refreshuser', 'password': 'Testpass123!'})
+        self.assertEqual(r.status_code, 200)
+        return r
+
+    def test_refresh_valid_cookie(self):
+        login_r = self._login()
+        cookie = login_r.cookies.get('refresh_token').value
+        self.client.cookies['refresh_token'] = cookie
+        r = self.client.post(REFRESH_URL)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('access', r.json())
+
+    def test_refresh_no_cookie(self):
+        r = self.client.post(REFRESH_URL)
+        self.assertEqual(r.status_code, 401)
+
+    def test_refresh_invalid_cookie(self):
+        self.client.cookies['refresh_token'] = 'invalid-token-value'
+        r = self.client.post(REFRESH_URL)
+        self.assertEqual(r.status_code, 401)
+
+
+class LogoutTests(BaseAPITestCase):
+
+    def test_logout_clears_cookie(self):
+        user = self.make_user('logoutuser', 'Testpass123!')
+        login_r = self.post_json(LOGIN_URL, {'username': 'logoutuser', 'password': 'Testpass123!'})
+        cookie = login_r.cookies.get('refresh_token').value
+        self.client.cookies['refresh_token'] = cookie
+        r = self.client.post(LOGOUT_URL)
+        self.assertEqual(r.status_code, 204)
+
+    def test_logout_without_cookie_still_204(self):
+        r = self.client.post(LOGOUT_URL)
+        self.assertEqual(r.status_code, 204)
+
+
+@override_settings(ALLOW_REGISTRATION=True)
+class RegisterTests(BaseAPITestCase):
+
+    def test_register_success(self):
+        r = self.post_json(REGISTER_URL, {
+            'username': 'newuser',
+            'email': 'new@test.de',
+            'password': 'ValidPass123!',
+            'password_confirm': 'ValidPass123!',
+        })
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(data['username'], 'newuser')
+        self.assertFalse(data['is_staff'])
+
+    def test_register_duplicate_username(self):
+        self.make_user('existing', 'Testpass123!')
+        r = self.post_json(REGISTER_URL, {
+            'username': 'existing',
+            'email': 'other@test.de',
+            'password': 'ValidPass123!',
+            'password_confirm': 'ValidPass123!',
+        })
+        self.assertEqual(r.status_code, 400)
+
+    def test_register_duplicate_email(self):
+        self.make_user('user1', 'Testpass123!', email='same@test.de')
+        r = self.post_json(REGISTER_URL, {
+            'username': 'user2',
+            'email': 'same@test.de',
+            'password': 'ValidPass123!',
+            'password_confirm': 'ValidPass123!',
+        })
+        self.assertEqual(r.status_code, 400)
+
+    def test_register_weak_password(self):
+        r = self.post_json(REGISTER_URL, {
+            'username': 'weakuser',
+            'email': 'weak@test.de',
+            'password': '123',
+            'password_confirm': '123',
+        })
+        self.assertEqual(r.status_code, 400)
+
+    def test_register_passwords_mismatch(self):
+        r = self.post_json(REGISTER_URL, {
+            'username': 'mismatch',
+            'email': 'mismatch@test.de',
+            'password': 'ValidPass123!',
+            'password_confirm': 'OtherPass456!',
+        })
+        self.assertIn(r.status_code, [400, 422])
+
+    @override_settings(ALLOW_REGISTRATION=False)
+    def test_register_disabled(self):
+        r = self.post_json(REGISTER_URL, {
+            'username': 'blocked',
+            'email': 'blocked@test.de',
+            'password': 'ValidPass123!',
+            'password_confirm': 'ValidPass123!',
+        })
+        self.assertEqual(r.status_code, 403)
+
+
+class MeTests(BaseAPITestCase):
+
+    def test_me_authenticated(self):
+        user = self.make_user('meuser', 'Testpass123!', email='me@test.de')
+        r = self.get(ME_URL, user=user)
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(data['username'], 'meuser')
+        self.assertEqual(data['email'], 'me@test.de')
+        self.assertFalse(data['is_staff'])
+        self.assertIsInstance(data['groups'], list)
+        self.assertIsInstance(data['permissions'], list)
+
+    def test_me_unauthenticated(self):
+        r = self.get(ME_URL)
+        self.assertEqual(r.status_code, 401)
+
+    def test_me_staff_flag(self):
+        staff = self.make_staff('mystaff')
+        r = self.get(ME_URL, user=staff)
+        self.assertTrue(r.json()['is_staff'])
+
+
+class ProfileTests(BaseAPITestCase):
+
+    def test_update_email(self):
+        user = self.make_user('profuser', 'Testpass123!', email='old@test.de')
+        r = self.patch_json(PROFILE_URL, {'email': 'new@test.de'}, user=user)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['email'], 'new@test.de')
+        user.refresh_from_db()
+        self.assertEqual(user.email, 'new@test.de')
+
+    def test_update_email_duplicate_rejected(self):
+        self.make_user('other', 'Testpass123!', email='taken@test.de')
+        user = self.make_user('profuser2', 'Testpass123!', email='myemail@test.de')
+        r = self.patch_json(PROFILE_URL, {'email': 'taken@test.de'}, user=user)
+        self.assertEqual(r.status_code, 400)
+
+    def test_update_email_same_user_ok(self):
+        user = self.make_user('profuser3', 'Testpass123!', email='same@test.de')
+        r = self.patch_json(PROFILE_URL, {'email': 'same@test.de'}, user=user)
+        self.assertEqual(r.status_code, 200)
+
+    def test_profile_unauthenticated(self):
+        r = self.patch_json(PROFILE_URL, {'email': 'x@x.de'})
+        self.assertEqual(r.status_code, 401)
+
+
+class ChangePasswordTests(BaseAPITestCase):
+
+    def test_change_password_success(self):
+        user = self.make_user('pwuser', 'OldPass123!')
+        r = self.post_json(CHANGE_PW_URL, {
+            'current_password': 'OldPass123!',
+            'new_password': 'NewPass456!',
+            'new_password_confirm': 'NewPass456!',
+        }, user=user)
+        self.assertEqual(r.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password('NewPass456!'))
+
+    def test_change_password_wrong_current(self):
+        user = self.make_user('pwuser2', 'OldPass123!')
+        r = self.post_json(CHANGE_PW_URL, {
+            'current_password': 'WrongOld!',
+            'new_password': 'NewPass456!',
+            'new_password_confirm': 'NewPass456!',
+        }, user=user)
+        self.assertEqual(r.status_code, 400)
+
+    def test_change_password_weak_new(self):
+        user = self.make_user('pwuser3', 'OldPass123!')
+        r = self.post_json(CHANGE_PW_URL, {
+            'current_password': 'OldPass123!',
+            'new_password': '123',
+            'new_password_confirm': '123',
+        }, user=user)
+        self.assertEqual(r.status_code, 400)
+
+    def test_change_password_mismatch(self):
+        user = self.make_user('pwuser4', 'OldPass123!')
+        r = self.post_json(CHANGE_PW_URL, {
+            'current_password': 'OldPass123!',
+            'new_password': 'NewPass456!',
+            'new_password_confirm': 'DifferentPass!',
+        }, user=user)
+        self.assertIn(r.status_code, [400, 422])
+
+    def test_change_password_unauthenticated(self):
+        r = self.post_json(CHANGE_PW_URL, {
+            'current_password': 'x',
+            'new_password': 'y',
+            'new_password_confirm': 'y',
+        })
+        self.assertEqual(r.status_code, 401)
