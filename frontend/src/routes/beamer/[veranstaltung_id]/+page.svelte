@@ -10,6 +10,8 @@
 	let tabelle = $state<TabellenEintrag[]>([]);
 	let loading = $state(true);
 	let currentTime = $state('');
+	let mainEl = $state<HTMLElement | null>(null);
+	let fontSize = $state('1.5rem');
 
 	let refreshInterval: ReturnType<typeof setInterval> | null = null;
 	let clockInterval: ReturnType<typeof setInterval> | null = null;
@@ -32,10 +34,25 @@
 		}
 	}
 
+	// Schriftgröße dynamisch berechnen: verfügbare Höhe / (Zeilen + Thead-Anteil) × Faktor
+	$effect(() => {
+		if (!mainEl || tabelle.length === 0) return;
+		const h = mainEl.clientHeight;
+		const fs = Math.floor((h / (tabelle.length + 1.5)) * 0.65);
+		fontSize = `${Math.max(14, fs)}px`;
+
+		const ro = new ResizeObserver(() => {
+			const h2 = mainEl!.clientHeight;
+			const fs2 = Math.floor((h2 / (tabelle.length + 1.5)) * 0.65);
+			fontSize = `${Math.max(14, fs2)}px`;
+		});
+		ro.observe(mainEl);
+		return () => ro.disconnect();
+	});
+
 	onMount(() => {
 		updateClock();
 		loadTabelle();
-
 		clockInterval = setInterval(updateClock, 60000);
 		refreshInterval = setInterval(loadTabelle, 1000);
 	});
@@ -56,13 +73,13 @@
 		<div class="beamer-time">{currentTime}</div>
 	</header>
 
-	<div class="beamer-main">
+	<div class="beamer-main" bind:this={mainEl}>
 		{#if loading}
 			<p class="beamer-status">{$_('beamer.loading')}</p>
 		{:else if tabelle.length === 0}
 			<p class="beamer-status">{$_('beamer.empty')}</p>
 		{:else}
-			<table class="beamer-table">
+			<table class="beamer-table" style="font-size: {fontSize}">
 				<thead>
 					<tr>
 						<th class="col-pos">{$_('beamer.pos')}</th>
@@ -151,19 +168,16 @@
 
 	.beamer-status {
 		text-align: center;
-		font-size: clamp(1rem, 2.5vh, 2rem);
+		font-size: 2rem;
 		color: #6c757d;
 		margin-top: 4rem;
 	}
 
-	/* height: 100% lässt die Tabelle den gesamten verbleibenden Raum
-	   ausfüllen; der Browser verteilt die Zeilen proportional. */
 	.beamer-table {
 		width: 100%;
-		height: 100%;
 		border-collapse: collapse;
-		font-size: clamp(0.85rem, 2.2vh, 1.9rem);
 		table-layout: fixed;
+		/* font-size wird per inline-style gesetzt */
 	}
 
 	.beamer-table thead tr {
@@ -171,16 +185,17 @@
 	}
 
 	.beamer-table thead th {
-		font-size: clamp(0.55rem, 1.3vh, 1rem);
+		font-size: 0.55em;
 		font-weight: 700;
 		text-transform: uppercase;
 		letter-spacing: 0.08em;
 		color: #6c757d;
-		padding: clamp(0.2rem, 0.6vh, 0.5rem) 0.8rem;
+		padding: 0.3em 0.6rem;
 	}
 
 	.beamer-table tbody tr {
 		border-bottom: 1px solid #dee2e6;
+		line-height: 1.4;
 	}
 
 	.beamer-table tbody tr.even {
@@ -188,7 +203,7 @@
 	}
 
 	.beamer-table tbody td {
-		padding: 0 0.8rem;
+		padding: 0.2em 0.6rem;
 		vertical-align: middle;
 		color: #212529;
 		overflow: hidden;
@@ -204,7 +219,7 @@
 
 	/* MP */
 	.mp-value  { font-weight: 700; }
-	.mp-detail { font-size: 0.7em; color: #495057; margin-left: 0.3rem; }
+	.mp-detail { font-size: 0.65em; color: #495057; margin-left: 0.3rem; }
 
 	/* SP-Diff */
 	.col-sp.positive { color: #198754; }
