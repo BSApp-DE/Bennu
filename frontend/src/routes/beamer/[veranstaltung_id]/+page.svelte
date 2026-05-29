@@ -38,12 +38,12 @@
 	$effect(() => {
 		if (!mainEl || tabelle.length === 0) return;
 		const h = mainEl.clientHeight;
-		const fs = Math.floor((h / (tabelle.length + 1.5)) * 0.65);
+		const fs = Math.floor((h / (tabelle.length + 1.5)) * 0.58);
 		fontSize = `${Math.max(14, fs)}px`;
 
 		const ro = new ResizeObserver(() => {
 			const h2 = mainEl!.clientHeight;
-			const fs2 = Math.floor((h2 / (tabelle.length + 1.5)) * 0.65);
+			const fs2 = Math.floor((h2 / (tabelle.length + 1.5)) * 0.58);
 			fontSize = `${Math.max(14, fs2)}px`;
 		});
 		ro.observe(mainEl);
@@ -164,6 +164,7 @@
 	.beamer-main {
 		flex: 1;
 		min-height: 0;
+		padding-bottom: clamp(0.5rem, 1.5vh, 1.5rem);
 	}
 
 	.beamer-status {
