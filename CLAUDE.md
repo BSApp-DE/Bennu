@@ -329,6 +329,15 @@ Cache via `settings.CACHES` konfigurierbar (LocMemCache default, Redis/Memcached
 
 - Whenever a conversation surfaces information useful for this file (stack decisions, conventions, workflow details, architecture clarifications), update `CLAUDE.md` immediately without waiting to be asked.
 
+## Teststrategie & Umgang mit Tests
+
+Bestehende Test-Dateien (Backend **und** Frontend) sind **schreibgeschützt** und dürfen nicht eigenständig verändert werden.
+
+- **Bricht eine Systemänderung einen bestehenden Test**, muss das zuerst mit dem User erörtert und eine Genehmigung eingeholt werden — bevor der Test angefasst wird.
+- **Niemals um einen Test herumarbeiten**, um ihn grün zu halten (z.B. Rückgabeformat still anpassen, Funktion umbenennen ohne inhaltliche Notwendigkeit). Ein brechender Test ist ein Signal, kein Hindernis.
+- **Neue Tests für neue Features** sind erwünscht und dürfen ohne Rückfrage erstellt werden.
+- Ist eine Umstrukturierung sinnvoll, die einen Test veralten lässt → lieber erörtern als einen Workaround bauen.
+
 ## Internationalisierung (i18n)
 
 - Bibliothek: **svelte-i18n** (Runtime-basiert, Svelte Store `$_`)
