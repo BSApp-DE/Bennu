@@ -56,7 +56,7 @@
 		<div class="beamer-time">{currentTime}</div>
 	</header>
 
-	<main class="beamer-main">
+	<div class="beamer-main">
 		{#if loading}
 			<p class="beamer-status">{$_('beamer.loading')}</p>
 		{:else if tabelle.length === 0}
@@ -88,7 +88,7 @@
 				</tbody>
 			</table>
 		{/if}
-	</main>
+	</div>
 </div>
 
 <style>
@@ -103,7 +103,7 @@
 		display: flex;
 		flex-direction: column;
 		height: 100vh;
-		padding: 2rem 3rem;
+		padding: clamp(0.75rem, 2vh, 2rem) clamp(1rem, 3vw, 3rem);
 		box-sizing: border-box;
 		background: #ffffff;
 		color: #212529;
@@ -116,45 +116,54 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		margin-bottom: 1.5rem;
-		padding-bottom: 1rem;
+		flex-shrink: 0;
+		padding-bottom: clamp(0.4rem, 1vh, 1rem);
+		margin-bottom: clamp(0.4rem, 1vh, 1rem);
 		border-bottom: 3px solid #0d6efd;
 	}
 
 	.beamer-liga {
-		font-size: 2.4rem;
+		font-size: clamp(1.4rem, 4.5vh, 3.5rem);
 		font-weight: 700;
 		color: #0d6efd;
 		letter-spacing: 0.01em;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	.beamer-time {
-		font-size: 2.8rem;
+		font-size: clamp(1.4rem, 4.5vh, 3.5rem);
 		font-weight: 600;
 		color: #212529;
 		font-variant-numeric: tabular-nums;
 		letter-spacing: 0.05em;
+		flex-shrink: 0;
+		margin-left: 2rem;
 	}
 
 	/* ── Tabelle ─────────────────────────────────────────────── */
 
 	.beamer-main {
 		flex: 1;
-		overflow: hidden;
+		min-height: 0;
 	}
 
 	.beamer-status {
 		text-align: center;
-		font-size: 1.8rem;
+		font-size: clamp(1rem, 2.5vh, 2rem);
 		color: #6c757d;
 		margin-top: 4rem;
 	}
 
+	/* height: 100% lässt die Tabelle den gesamten verbleibenden Raum
+	   ausfüllen; der Browser verteilt die Zeilen proportional. */
 	.beamer-table {
 		width: 100%;
+		height: 100%;
 		border-collapse: collapse;
-		font-size: 1.7rem;
-		color: #212529;
+		font-size: clamp(0.85rem, 2.2vh, 1.9rem);
+		table-layout: fixed;
 	}
 
 	.beamer-table thead tr {
@@ -162,12 +171,12 @@
 	}
 
 	.beamer-table thead th {
-		font-size: 1rem;
+		font-size: clamp(0.55rem, 1.3vh, 1rem);
 		font-weight: 700;
 		text-transform: uppercase;
 		letter-spacing: 0.08em;
 		color: #6c757d;
-		padding: 0.4rem 1rem;
+		padding: clamp(0.2rem, 0.6vh, 0.5rem) 0.8rem;
 	}
 
 	.beamer-table tbody tr {
@@ -179,20 +188,23 @@
 	}
 
 	.beamer-table tbody td {
-		padding: 0.6rem 1rem;
+		padding: 0 0.8rem;
 		vertical-align: middle;
 		color: #212529;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 
 	/* Spalten-Breiten */
-	.col-pos      { width: 80px; text-align: center; font-weight: 700; color: #6c757d; }
+	.col-pos        { width: 7%;  text-align: center; font-weight: 700; color: #6c757d; }
 	.col-mannschaft { text-align: left; font-weight: 600; }
-	.col-mp       { width: 200px; text-align: right; }
-	.col-sp       { width: 130px; text-align: right; font-weight: 700; }
+	.col-mp         { width: 20%; text-align: right; }
+	.col-sp         { width: 12%; text-align: right; font-weight: 700; }
 
 	/* MP */
 	.mp-value  { font-weight: 700; }
-	.mp-detail { font-size: 1.1rem; color: #495057; margin-left: 0.3rem; }
+	.mp-detail { font-size: 0.7em; color: #495057; margin-left: 0.3rem; }
 
 	/* SP-Diff */
 	.col-sp.positive { color: #198754; }
