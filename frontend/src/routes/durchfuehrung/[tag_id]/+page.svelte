@@ -299,6 +299,21 @@
 		{#if wettkampftag}
 			<span class="text-muted small">{wettkampftag.veranstaltung_name}</span>
 		{/if}
+		{#if veranstaltung}
+			{@const va = veranstaltung}
+			<Button
+				color="outline-primary"
+				size="sm"
+				class="ms-auto"
+				onclick={() =>
+					window.open(
+						`/beamer/${va.id}?liga=${encodeURIComponent(va.liga_name)}`,
+						'_blank'
+					)}
+			>
+				<Icon name="display" class="me-1" />{$_('durchfuehrung.beamer_btn')}
+			</Button>
+		{/if}
 	</div>
 
 	{#if loading}

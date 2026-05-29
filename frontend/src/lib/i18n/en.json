@@ -475,7 +475,17 @@
     "app_zugangscode_error_generate": "Could not generate code.",
     "app_zugangscode_error_delete": "Could not revoke code.",
     "app_zugangscode_qr_link": "QR code template (set by external app, {match_id} is replaced per score sheet)",
-    "app_zugangscode_qr_none": "No QR code template set — QR code will not appear on the score sheet."
+    "app_zugangscode_qr_none": "No QR code template set — QR code will not appear on the score sheet.",
+    "beamer_btn": "Projector View"
+  },
+  "beamer": {
+    "title": "Current Standings",
+    "loading": "Loading standings…",
+    "empty": "No results yet.",
+    "pos": "Pos.",
+    "mannschaft": "Team",
+    "mp": "MP",
+    "sp": "SP-Diff"
   },
   "schusszettel": {
     "title": "Score Sheet",
