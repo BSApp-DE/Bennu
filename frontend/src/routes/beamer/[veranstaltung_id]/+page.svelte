@@ -18,8 +18,7 @@
 		const now = new Date();
 		currentTime = now.toLocaleTimeString('de-DE', {
 			hour: '2-digit',
-			minute: '2-digit',
-			second: '2-digit'
+			minute: '2-digit'
 		});
 	}
 
@@ -37,7 +36,7 @@
 		updateClock();
 		loadTabelle();
 
-		clockInterval = setInterval(updateClock, 1000);
+		clockInterval = setInterval(updateClock, 60000);
 		refreshInterval = setInterval(loadTabelle, 1000);
 	});
 
@@ -90,7 +89,6 @@
 							</td>
 							<td class="col-mannschaft">
 								<span class="mannschaft-name">{eintrag.mannschaft_name}</span>
-								<span class="verein-name">{eintrag.verein_name}</span>
 							</td>
 							<td class="col-mp">
 								<span class="mp-value">{eintrag.matchpunkte}</span>
@@ -163,7 +161,7 @@
 	.beamer-empty {
 		text-align: center;
 		font-size: 1.8rem;
-		color: #8b949e;
+		color: #b0bec9;
 		margin-top: 4rem;
 	}
 
@@ -178,7 +176,7 @@
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.08em;
-		color: #8b949e;
+		color: #b0bec9;
 		padding: 0.5rem 1rem;
 		border-bottom: 1px solid #30363d;
 	}
@@ -198,7 +196,7 @@
 	}
 
 	/* Spalten-Breiten */
-	.col-pos { width: 80px; text-align: center; font-weight: 700; color: #8b949e; }
+	.col-pos { width: 80px; text-align: center; font-weight: 700; color: #b0bec9; }
 	.col-mannschaft { text-align: left; }
 	.col-mp { width: 180px; text-align: right; }
 	.col-sp { width: 120px; text-align: right; font-weight: 700; }
@@ -215,18 +213,12 @@
 		font-size: 1.1rem;
 	}
 	.medal.gold   { background: #d4a017; color: #0d1117; }
-	.medal.silver { background: #8b949e; color: #0d1117; }
+	.medal.silver { background: #b0bec9; color: #0d1117; }
 	.medal.bronze { background: #b87333; color: #0d1117; }
 
 	/* Mannschafts-Name */
 	.mannschaft-name {
 		font-weight: 600;
-		display: inline;
-	}
-	.verein-name {
-		font-size: 1.1rem;
-		color: #8b949e;
-		margin-left: 0.6rem;
 	}
 
 	/* MP */
@@ -235,7 +227,7 @@
 	}
 	.mp-detail {
 		font-size: 1.1rem;
-		color: #8b949e;
+		color: #b0bec9;
 		margin-left: 0.3rem;
 	}
 
