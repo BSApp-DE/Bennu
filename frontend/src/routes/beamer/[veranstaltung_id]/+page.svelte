@@ -51,18 +51,16 @@
 </svelte:head>
 
 <div class="beamer-page">
-	<!-- Header -->
 	<header class="beamer-header">
 		<div class="beamer-liga">{ligaName || $_('beamer.title')}</div>
 		<div class="beamer-time">{currentTime}</div>
 	</header>
 
-	<!-- Tabelle -->
 	<main class="beamer-main">
 		{#if loading}
-			<p class="beamer-loading">{$_('beamer.loading')}</p>
+			<p class="beamer-status">{$_('beamer.loading')}</p>
 		{:else if tabelle.length === 0}
-			<p class="beamer-empty">{$_('beamer.empty')}</p>
+			<p class="beamer-status">{$_('beamer.empty')}</p>
 		{:else}
 			<table class="beamer-table">
 				<thead>
@@ -75,11 +73,9 @@
 				</thead>
 				<tbody>
 					{#each tabelle as eintrag, i (eintrag.mannschaft_id)}
-						<tr class:top3={i < 3}>
+						<tr class:even={i % 2 === 1}>
 							<td class="col-pos">{i + 1}</td>
-							<td class="col-mannschaft">
-								<span class="mannschaft-name">{eintrag.mannschaft_name}</span>
-							</td>
+							<td class="col-mannschaft">{eintrag.mannschaft_name}</td>
 							<td class="col-mp">
 								<span class="mp-value">{eintrag.matchpunkte}</span>
 								<span class="mp-detail">({eintrag.matchpunkte}:{eintrag.matchpunkte_neg})</span>
@@ -99,9 +95,7 @@
 	:global(body) {
 		margin: 0;
 		padding: 0;
-		background: #0d1117;
-		color: #e6edf3;
-		font-family: 'Poppins', sans-serif;
+		background: #ffffff;
 		overflow: hidden;
 	}
 
@@ -111,7 +105,9 @@
 		height: 100vh;
 		padding: 2rem 3rem;
 		box-sizing: border-box;
-		background: linear-gradient(160deg, #0d1117 0%, #161b22 100%);
+		background: #ffffff;
+		color: #212529;
+		font-family: 'Poppins', sans-serif;
 	}
 
 	/* ── Header ──────────────────────────────────────────────── */
@@ -120,22 +116,22 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		margin-bottom: 2rem;
+		margin-bottom: 1.5rem;
 		padding-bottom: 1rem;
-		border-bottom: 2px solid #30363d;
+		border-bottom: 3px solid #0d6efd;
 	}
 
 	.beamer-liga {
 		font-size: 2.4rem;
 		font-weight: 700;
-		color: #58a6ff;
-		letter-spacing: 0.02em;
+		color: #0d6efd;
+		letter-spacing: 0.01em;
 	}
 
 	.beamer-time {
 		font-size: 2.8rem;
 		font-weight: 600;
-		color: #e6edf3;
+		color: #212529;
 		font-variant-numeric: tabular-nums;
 		letter-spacing: 0.05em;
 	}
@@ -147,11 +143,10 @@
 		overflow: hidden;
 	}
 
-	.beamer-loading,
-	.beamer-empty {
+	.beamer-status {
 		text-align: center;
 		font-size: 1.8rem;
-		color: #e6edf3;
+		color: #6c757d;
 		margin-top: 4rem;
 	}
 
@@ -159,54 +154,47 @@
 		width: 100%;
 		border-collapse: collapse;
 		font-size: 1.7rem;
+		color: #212529;
+	}
+
+	.beamer-table thead tr {
+		border-bottom: 2px solid #dee2e6;
 	}
 
 	.beamer-table thead th {
-		font-size: 1.1rem;
-		font-weight: 600;
+		font-size: 1rem;
+		font-weight: 700;
 		text-transform: uppercase;
 		letter-spacing: 0.08em;
-		color: #e6edf3;
-		padding: 0.5rem 1rem;
-		border-bottom: 1px solid #30363d;
+		color: #6c757d;
+		padding: 0.4rem 1rem;
 	}
 
 	.beamer-table tbody tr {
-		border-bottom: 1px solid #21262d;
-		transition: background 0.2s;
+		border-bottom: 1px solid #dee2e6;
 	}
 
-	.beamer-table tbody tr.top3 {
-		background: rgba(88, 166, 255, 0.06);
+	.beamer-table tbody tr.even {
+		background: #f8f9fa;
 	}
 
 	.beamer-table tbody td {
-		padding: 0.65rem 1rem;
+		padding: 0.6rem 1rem;
 		vertical-align: middle;
+		color: #212529;
 	}
 
 	/* Spalten-Breiten */
-	.col-pos { width: 80px; text-align: center; font-weight: 700; color: #e6edf3; }
-	.col-mannschaft { text-align: left; }
-	.col-mp { width: 180px; text-align: right; }
-	.col-sp { width: 120px; text-align: right; font-weight: 700; }
-
-	/* Mannschafts-Name */
-	.mannschaft-name {
-		font-weight: 600;
-	}
+	.col-pos      { width: 80px; text-align: center; font-weight: 700; color: #6c757d; }
+	.col-mannschaft { text-align: left; font-weight: 600; }
+	.col-mp       { width: 200px; text-align: right; }
+	.col-sp       { width: 130px; text-align: right; font-weight: 700; }
 
 	/* MP */
-	.mp-value {
-		font-weight: 700;
-	}
-	.mp-detail {
-		font-size: 1.1rem;
-		color: #e6edf3;
-		margin-left: 0.3rem;
-	}
+	.mp-value  { font-weight: 700; }
+	.mp-detail { font-size: 1.1rem; color: #495057; margin-left: 0.3rem; }
 
-	/* SP */
-	.col-sp.positive { color: #3fb950; }
-	.col-sp.negative { color: #f85149; }
+	/* SP-Diff */
+	.col-sp.positive { color: #198754; }
+	.col-sp.negative { color: #dc3545; }
 </style>
