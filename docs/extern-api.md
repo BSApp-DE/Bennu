@@ -1,0 +1,385 @@
+# BSApp-Liga — Externe App-Schnittstelle
+
+REST-API unter `/api/extern/` für externe Anwendungen zur digitalen Treffererfassung am Schießstand (z. B. eine Smartphone-App).
+
+**Base URL:** `https://<host>/api/extern`  
+**Swagger UI:** `https://<host>/api/docs` (Tag: *Externe App (Treffererfassung)*)
+
+---
+
+## Authentifizierungsablauf
+
+```
+Ligaleiter                    Externe App                     API
+    |                              |                            |
+    |--- POST /wettkampftage/{id}/token -->                     |
+    |<-- { code: "AB3K7M" } -------                            |
+    |                              |                            |
+    |---- Code mündlich/QR ------> |                            |
+    |                              |-- POST /extern/auth -----> |
+    |                              |   { "code": "AB3K7M" }    |
+    |                              |<-- { access_token, ... } - |
+    |                              |                            |
+    |                              |-- GET /extern/spielplan -> |
+    |                              |   Authorization: Bearer …  |
+    |                              |<-- [ Begegnungen ] ------- |
+```
+
+1. Der **Ligaleiter** erzeugt in der Verwaltungsoberfläche einen 6-stelligen Code für einen Wettkampftag (`POST /api/wettkampftage/{id}/token`).
+2. Der Code wird an den Scorer weitergegeben (mündlich, QR-Code o. ä.).
+3. Die **externe App** tauscht den Code gegen einen Bearer-Token: `POST /api/extern/auth`.
+4. Alle weiteren Requests senden den Token im Header: `Authorization: Bearer <token>`.
+5. Der Token ist bis **23:59:59 Uhr des Tages nach dem Wettkampftag** gültig.
+
+---
+
+## Endpunkte
+
+### `POST /api/extern/auth`
+
+Tauscht einen Zugangscode gegen einen Bearer-Token.
+
+**Keine Authentifizierung erforderlich.**
+
+**Request-Body:**
+```json
+{
+  "code": "AB3K7M"
+}
+```
+
+**Response `200`:**
+```json
+{
+  "access_token": "eyJhbGci...",
+  "token_type": "Bearer",
+  "expires_at": "2026-05-30T23:59:59+02:00",
+  "wettkampftag_id": 42,
+  "wettkampftag_tag": 1,
+  "datum": "2026-05-29",
+  "liga_name": "Testliga Recurve",
+  "veranstaltung_name": "Runde 2026",
+  "ortsname": "Schützenhaus Musterstadt"
+}
+```
+
+| Feld | Typ | Beschreibung |
+|---|---|---|
+| `access_token` | string | Bearer-Token für alle weiteren Requests |
+| `token_type` | string | Immer `"Bearer"` |
+| `expires_at` | datetime | Ablaufzeitpunkt (ISO 8601, mit Zeitzone) |
+| `wettkampftag_id` | int | ID des Wettkampftags (für interne Referenz) |
+| `wettkampftag_tag` | int | Nummer des Wettkampftags (1, 2, …) |
+| `datum` | date | Datum des Wettkampftags |
+| `liga_name` | string | Name der Liga |
+| `veranstaltung_name` | string | Name der Veranstaltung |
+| `ortsname` | string | Veranstaltungsort |
+
+**Fehler:**
+| Status | Bedeutung |
+|---|---|
+| `401` | Ungültiger oder abgelaufener Code |
+| `429` | Rate-Limit erreicht (100 Fehlversuche / 15 min pro IP) |
+
+---
+
+### `GET /api/extern/wettkampftag`
+
+Gibt die vollständigen Details des Wettkampftags zurück, für den der Token ausgestellt wurde.
+
+**Response `200`:**
+```json
+{
+  "id": 42,
+  "tag": 1,
+  "datum": "2026-05-29",
+  "ortsname": "Schützenhaus Musterstadt",
+  "strasse": "Schützenweg 1",
+  "plz": "12345",
+  "ortsinfo": "Parkplatz hinter dem Gebäude",
+  "beginn": "09:00",
+  "liga_id": 7,
+  "liga_name": "Testliga Recurve",
+  "disziplin_name": "Recurve",
+  "veranstaltung_name": "Runde 2026",
+  "sportjahr": 2026
+}
+```
+
+---
+
+### `GET /api/extern/spielplan`
+
+Gibt alle Begegnungen des Wettkampftags zurück.
+
+Heim = ungerade Scheibennummer, Gast = gerade Scheibennummer.  
+Die `id`-Felder der Matches werden für die Match-Endpunkte benötigt.
+
+**Response `200`:**
+```json
+[
+  {
+    "nr": 1,
+    "match_heim": {
+      "id": 101,
+      "nr": 1,
+      "begegnung": 1,
+      "scheibennummer": 1,
+      "mannschaft": {
+        "id": 5,
+        "name": "BSC Musterstadt 1",
+        "verein_name": "BSC Musterstadt"
+      },
+      "satzpunkte": null,
+      "matchpunkte": null
+    },
+    "match_gast": {
+      "id": 102,
+      "nr": 1,
+      "begegnung": 1,
+      "scheibennummer": 2,
+      "mannschaft": { "id": 6, "name": "SV Beispiel 2", "verein_name": "SV Beispiel" },
+      "satzpunkte": null,
+      "matchpunkte": null
+    }
+  }
+]
+```
+
+`satzpunkte` / `matchpunkte` sind `null`, solange noch keine Ergebnisse vorliegen.
+
+---
+
+### `GET /api/extern/matches/{match_id}`
+
+Gibt Details eines einzelnen Matches zurück — inklusive der aktuell gespeicherten Pfeilwerte und der für dieses Match verfügbaren Mannschaftsmitglieder.
+
+**Response `200`:**
+```json
+{
+  "id": 101,
+  "nr": 1,
+  "begegnung": 1,
+  "scheibennummer": 1,
+  "mannschaft": { "id": 5, "name": "BSC Musterstadt 1", "verein_name": "BSC Musterstadt" },
+  "strafpunkte_satz1": 0,
+  "strafpunkte_satz2": 0,
+  "strafpunkte_satz3": 0,
+  "strafpunkte_satz4": 0,
+  "strafpunkte_satz5": 0,
+  "satzpunkte": null,
+  "matchpunkte": null,
+  "mitglieder": [
+    { "id": 201, "rueckennummer": 1, "name": "Max Mustermann" },
+    { "id": 202, "rueckennummer": 2, "name": "Erika Musterfrau" },
+    { "id": 203, "rueckennummer": 3, "name": "Hans Beispiel" }
+  ],
+  "passen": [
+    { "mannschaftsmitglied_id": 201, "lfd_nr": 1, "ringzahl_pfeil1": 9, "ringzahl_pfeil2": 8 }
+  ]
+}
+```
+
+**Felder:**
+
+| Feld | Typ | Beschreibung |
+|---|---|---|
+| `mitglieder[].id` | int | `mannschaftsmitglied_id` — wird beim Speichern verwendet |
+| `mitglieder[].rueckennummer` | int\|null | Rückennummer des Schützen |
+| `passen[].lfd_nr` | int | Laufende Satz-Nummer (1–5) |
+| `passen[].ringzahl_pfeil1/2` | int\|null | Ringzahl (0–10), `null` = nicht erfasst |
+| `strafpunkte_satz1–5` | int | Strafpunkte je Satz (Standard: 0) |
+
+**Fehler:**
+| Status | Bedeutung |
+|---|---|
+| `404` | Match nicht gefunden oder gehört nicht zu diesem Wettkampftag |
+
+---
+
+### `PATCH /api/extern/matches/{match_id}`
+
+Speichert Pfeilwerte und Strafpunkte für ein Match.
+
+> **Wichtig:** Bestehende Passen werden **vollständig ersetzt**, nicht gemergt. Immer alle Passen des Matches übergeben.
+
+Satz- und Matchpunkte werden **automatisch berechnet**, sobald beide Matches einer Begegnung Passen haben.
+
+**Request-Body:**
+```json
+{
+  "strafpunkte_satz1": 0,
+  "strafpunkte_satz2": 0,
+  "strafpunkte_satz3": 0,
+  "strafpunkte_satz4": 0,
+  "strafpunkte_satz5": 0,
+  "passen": [
+    { "mannschaftsmitglied_id": 201, "lfd_nr": 1, "ringzahl_pfeil1": 9, "ringzahl_pfeil2": 8 },
+    { "mannschaftsmitglied_id": 201, "lfd_nr": 2, "ringzahl_pfeil1": 10, "ringzahl_pfeil2": 9 },
+    { "mannschaftsmitglied_id": 201, "lfd_nr": 3, "ringzahl_pfeil1": 8,  "ringzahl_pfeil2": 7 },
+    { "mannschaftsmitglied_id": 201, "lfd_nr": 4, "ringzahl_pfeil1": 9,  "ringzahl_pfeil2": 9 },
+    { "mannschaftsmitglied_id": 201, "lfd_nr": 5, "ringzahl_pfeil1": 10, "ringzahl_pfeil2": 8 },
+    { "mannschaftsmitglied_id": 202, "lfd_nr": 1, "ringzahl_pfeil1": 7,  "ringzahl_pfeil2": 9 }
+  ]
+}
+```
+
+**Felder:**
+
+| Feld | Typ | Beschreibung |
+|---|---|---|
+| `strafpunkte_satz1–5` | int | Strafpunkte je Satz (default: 0) |
+| `passen[].mannschaftsmitglied_id` | int | ID aus `mitglieder[].id` |
+| `passen[].lfd_nr` | int | Satznummer (1–5) |
+| `passen[].ringzahl_pfeil1/2` | int\|null | Ringzahl 0–10, `null` = noch nicht erfasst |
+
+**Response `200`:** Identisch mit `GET /api/extern/matches/{match_id}`, inklusive berechneter Punkte.
+
+**Fehler:**
+| Status | Bedeutung |
+|---|---|
+| `404` | Match oder Mannschaftsmitglied nicht gefunden |
+
+---
+
+### `GET /api/extern/tabelle`
+
+Gibt die aktuelle Gesamttabelle der Veranstaltung zurück (alle Wettkampftage).
+
+**Response `200`:**
+```json
+[
+  {
+    "position": 1,
+    "mannschaft_id": 5,
+    "mannschaft_name": "BSC Musterstadt 1",
+    "verein_id": 3,
+    "verein_name": "BSC Musterstadt",
+    "matchpunkte": 6,
+    "matchpunkte_neg": 0,
+    "satzpunkte_netto": 20,
+    "satzpunkte_pos": 25,
+    "satzpunkte_neg": 5
+  }
+]
+```
+
+---
+
+### `PATCH /api/extern/app-link`
+
+Setzt das URL-Template für QR-Codes auf den Schusszettel-PDFs. `{match_id}` im Template wird pro Schusszettel durch die jeweilige Match-ID ersetzt.
+
+**Request-Body:**
+```json
+{ "app_link": "https://myapp.example.com/match/{match_id}" }
+```
+
+Mit `null` wird das Template entfernt — es erscheint dann kein QR-Code auf dem Schusszettel.
+
+**Response `200`:**
+```json
+{ "app_link": "https://myapp.example.com/match/{match_id}" }
+```
+
+---
+
+## Token-Verwaltung (Ligaleiter-API)
+
+Diese Endpunkte sind Teil der internen API und erfordern einen gültigen **JWT-Login** mit entsprechender Berechtigung (`wettkampf.change_wettkampftag` oder Staff).
+
+### `POST /api/wettkampftage/{id}/token`
+
+Erzeugt oder erneuert den Zugangscode für einen Wettkampftag.
+
+**Response `200`:**
+```json
+{
+  "code": "AB3K7M",
+  "expires_at": "2026-05-30T23:59:59+02:00",
+  "is_valid": true,
+  "app_link": null
+}
+```
+
+### `GET /api/wettkampftage/{id}/token`
+
+Liest den aktuellen Zugangscode (ohne ihn zu ändern).
+
+**Response `200`:** Wie oben. `404` wenn noch kein Code erzeugt wurde.
+
+### `DELETE /api/wettkampftage/{id}/token`
+
+Widerruft den Zugangscode sofort. Bereits ausgestellte Bearer-Token werden damit ungültig.
+
+**Response `204` (kein Body).**
+
+---
+
+## Zugangscode-Format
+
+- **6 Zeichen**, Großbuchstaben + Ziffern (ohne leicht verwechselbare Zeichen: kein `0`, `O`, `1`, `I`)  
+  Zeichensatz: `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`
+- **Case-insensitive:** Die externe App darf den Code in Groß- oder Kleinschreibung senden.
+- **Gültigkeit:** 23:59:59 Uhr des Tages **nach** dem Wettkampftag (d. h. für Abendveranstaltungen bleibt der Code noch den nächsten Tag gültig).
+
+---
+
+## Brute-Force-Schutz
+
+`POST /api/extern/auth` ist per IP-Adresse rate-limitiert:
+
+- **Schwellwert:** 100 Fehlversuche innerhalb von 15 Minuten
+- **Reaktion:** HTTP `429` für alle weiteren Versuche dieser IP bis zum Ablauf des Fensters
+- **IP-Erkennung:** `X-Forwarded-For` (erster Eintrag) → Fallback `REMOTE_ADDR`
+
+Der Schwellwert ist bewusst hoch gesetzt, da bei Wettkampftagen viele legitime Nutzer hinter derselben NAT-IP sitzen können.
+
+---
+
+## Fehlercodes (Übersicht)
+
+| HTTP-Status | Bedeutung |
+|---|---|
+| `200` | Erfolg |
+| `204` | Erfolg (kein Body) |
+| `401` | Ungültiger/abgelaufener Code oder Token |
+| `404` | Ressource nicht gefunden oder außerhalb des Token-Scopes |
+| `422` | Validierungsfehler im Request-Body |
+| `429` | Rate-Limit erreicht |
+
+---
+
+## Beispiel-Workflow (vollständig)
+
+```bash
+# 1. Code einlösen
+TOKEN=$(curl -s -X POST https://example.com/api/extern/auth \
+  -H "Content-Type: application/json" \
+  -d '{"code": "AB3K7M"}' | jq -r .access_token)
+
+# 2. Spielplan laden
+curl https://example.com/api/extern/spielplan \
+  -H "Authorization: Bearer $TOKEN"
+
+# 3. Match-Details laden (match_id aus dem Spielplan)
+curl https://example.com/api/extern/matches/101 \
+  -H "Authorization: Bearer $TOKEN"
+
+# 4. Pfeilwerte speichern
+curl -X PATCH https://example.com/api/extern/matches/101 \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "strafpunkte_satz1": 0, "strafpunkte_satz2": 0,
+    "strafpunkte_satz3": 0, "strafpunkte_satz4": 0, "strafpunkte_satz5": 0,
+    "passen": [
+      {"mannschaftsmitglied_id": 201, "lfd_nr": 1, "ringzahl_pfeil1": 9, "ringzahl_pfeil2": 8},
+      {"mannschaftsmitglied_id": 201, "lfd_nr": 2, "ringzahl_pfeil1": 10, "ringzahl_pfeil2": 9}
+    ]
+  }'
+
+# 5. Aktuelle Tabelle abrufen
+curl https://example.com/api/extern/tabelle \
+  -H "Authorization: Bearer $TOKEN"
+```
