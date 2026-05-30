@@ -6,7 +6,7 @@ const mockAuth = vi.hoisted(() => ({
 	initialized: true,
 	isAuthenticated: false,
 	user: null as null | { username: string; email: string; groups: string[]; permissions: string[]; is_staff: boolean },
-	hasPermission: vi.fn(() => false)
+	hasPermission: vi.fn((_p: string) => false)
 }));
 
 vi.mock('$lib/stores/auth.svelte', () => ({ auth: mockAuth }));
@@ -46,7 +46,7 @@ describe('Home Page', () => {
 			permissions: [],
 			is_staff: false
 		};
-		mockAuth.hasPermission.mockImplementation((p: string) => p === 'wettkampf.view_liga');
+		mockAuth.hasPermission.mockImplementation((p: string): boolean => p === 'wettkampf.view_liga');
 		render(HomePage);
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 		expect(screen.getByText(/willkommen.*user1/i)).toBeInTheDocument();

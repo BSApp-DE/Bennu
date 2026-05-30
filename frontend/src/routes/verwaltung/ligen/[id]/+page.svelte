@@ -138,16 +138,23 @@
 	async function loadAll() {
 		loading = true;
 		try {
-			const [r, d, l, u] = await Promise.all([
+			const [r, d, l, ligaleiterUsers, adminUsers] = await Promise.all([
 				vereineApi.listRegionen(auth.accessToken!),
 				wettkampfApi.listDisziplinen(auth.accessToken!),
 				wettkampfApi.listLigen(auth.accessToken!),
-				adminApi.listUsers(auth.accessToken!).catch(() => [] as typeof users)
+				adminApi.listUsersByGroup(auth.accessToken!, 'Ligaleiter').catch(() => [] as AdminUser[]),
+				adminApi.listUsersByGroup(auth.accessToken!, 'Admin').catch(() => [] as AdminUser[]),
 			]);
 			regionen = r;
 			disziplinen = d;
 			alleligen = isNew ? l : l.filter((x: Liga) => x.id !== ligaId);
-			users = u;
+			// Nur Ligaleiter und Admins sind als Verantwortliche wählbar
+			const seenIds = new Set<number>();
+			users = [...ligaleiterUsers, ...adminUsers].filter((u) => {
+				if (seenIds.has(u.id)) return false;
+				seenIds.add(u.id);
+				return true;
+			});
 
 			if (!isNew && ligaId) {
 				const liga = await wettkampfApi.getLiga(auth.accessToken!, ligaId);
@@ -159,6 +166,9 @@
 				beschreibung = liga.beschreibung;
 				logoUrl = liga.logo_url;
 				dateien = liga.dateien ?? [];
+			} else {
+				// Beim Erstellen: aktuellen User als Verantwortlichen vorauswählen
+				verantwortlicherId = auth.user?.id ?? null;
 			}
 		} catch (e) {
 			toastFromError(e);

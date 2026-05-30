@@ -272,7 +272,13 @@
     "logo_hint": "JPG, PNG, WebP, SVG or GIF – max. 2 MB",
     "logo_error_upload": "Failed to upload logo.",
     "logo_error_delete": "Failed to remove logo.",
-    "logo_error_size": "Logo is too large. Maximum 2 MB allowed."
+    "logo_error_size": "Logo is too large. Maximum 2 MB allowed.",
+    "benutzer_title": "Assigned Users",
+    "benutzer_add": "Assign user",
+    "benutzer_remove": "Remove assignment",
+    "benutzer_none": "No users assigned yet.",
+    "benutzer_select_placeholder": "— Select user —",
+    "benutzer_saving": "Saving…"
   },
   "ligen": {
     "title": "Leagues",

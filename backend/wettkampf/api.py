@@ -325,8 +325,9 @@ class VeranstaltungController:
         qs = Veranstaltung.objects.select_related('liga', 'ligaleiter')
         if sportjahr:
             qs = qs.filter(sportjahr=sportjahr)
-        if not request.user.is_staff and request.user.has_perm('wettkampf.change_veranstaltung'):
-            qs = qs.filter(ligaleiter=request.user)
+        if is_ligaleiter(request.user):
+            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            qs = qs.filter(liga_id__in=liga_ids)
         return [_veranstaltung_out(v) for v in qs]
 
     @route.get('/sportjahre', response=list[int])
@@ -334,8 +335,9 @@ class VeranstaltungController:
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
             raise HttpError(403, 'Forbidden')
         qs = Veranstaltung.objects
-        if not request.user.is_staff and request.user.has_perm('wettkampf.change_veranstaltung'):
-            qs = qs.filter(ligaleiter=request.user)
+        if is_ligaleiter(request.user):
+            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            qs = qs.filter(liga_id__in=liga_ids)
         return sorted(qs.values_list('sportjahr', flat=True).distinct(), reverse=True)
 
     @route.get('/{veranstaltung_id}', response=VeranstaltungSchema)
@@ -480,9 +482,10 @@ class WettkampftagController:
         qs = Wettkampftag.objects.select_related('veranstaltung', 'ausrichter')
         if veranstaltung_id is not None:
             qs = qs.filter(veranstaltung_id=veranstaltung_id)
-        elif not request.user.is_staff and request.user.has_perm('wettkampf.change_wettkampftag'):
-            # Ligaleiter sehen nur Wettkampftage ihrer eigenen Veranstaltungen
-            qs = qs.filter(veranstaltung__ligaleiter=request.user)
+        elif is_ligaleiter(request.user):
+            # Ligaleiter sehen Wettkampftage aller Veranstaltungen ihrer verwalteten Ligen
+            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            qs = qs.filter(veranstaltung__liga_id__in=liga_ids)
         qs = qs.annotate(
             _total_matches=Count('matches', distinct=True),
             _scored_matches=Count('matches', filter=Q(matches__matchpunkte__isnull=False), distinct=True),
@@ -733,6 +736,8 @@ class MannschaftController:
         if not _can(request.user, 'wettkampf.add_mannschaft'):
             raise HttpError(403, 'Forbidden')
         verein = get_object_or_404(Verein, id=data.verein_id)
+        if is_ligaleiter(request.user) and verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
         existing = Mannschaft.objects.filter(verein=verein, sportjahr=data.sportjahr).count()
         m = Mannschaft.objects.create(verein=verein, sportjahr=data.sportjahr, nummer=existing + 1)
         _renumber(verein.id, data.sportjahr)
@@ -746,7 +751,9 @@ class MannschaftController:
     def delete_mannschaft(self, request, mannschaft_id: int):
         if not _can(request.user, 'wettkampf.delete_mannschaft'):
             raise HttpError(403, 'Forbidden')
-        m = get_object_or_404(Mannschaft.objects.select_related('veranstaltung'), id=mannschaft_id)
+        m = get_object_or_404(Mannschaft.objects.select_related('veranstaltung', 'verein'), id=mannschaft_id)
+        if is_ligaleiter(request.user) and m.verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
         if m.veranstaltung and m.veranstaltung.phase != Veranstaltung.Phase.GEPLANT:
             raise HttpError(409, 'Nur in Phase Geplant löschbar')
         verein_id, sportjahr = m.verein_id, m.sportjahr

@@ -61,6 +61,13 @@ export interface CreateVereinsmitgliedData {
 	kampfrichter?: boolean;
 }
 
+export interface VereinBenutzer {
+	id: number;
+	username: string;
+	email: string;
+	groups: string[];
+}
+
 export interface UpdateVereinsmitgliedData {
 	vorname?: string;
 	nachname?: string;
@@ -121,5 +128,14 @@ export const vereineApi = {
 	},
 
 	deleteLogo: (token: string, vereinId: number) =>
-		apiClient.delete<void>(`/vereine/${vereinId}/logo`, token)
+		apiClient.delete<void>(`/vereine/${vereinId}/logo`, token),
+
+	listVereinBenutzer: (token: string, vereinId: number) =>
+		apiClient.get<VereinBenutzer[]>(`/vereine/${vereinId}/benutzer`, token),
+
+	addVereinBenutzer: (token: string, vereinId: number, userId: number) =>
+		apiClient.post<void>(`/vereine/${vereinId}/benutzer/${userId}`, {}, token),
+
+	removeVereinBenutzer: (token: string, vereinId: number, userId: number) =>
+		apiClient.delete<void>(`/vereine/${vereinId}/benutzer/${userId}`, token)
 };

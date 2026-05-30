@@ -51,12 +51,19 @@ ROLES: dict[str, list[str] | str] = {
     ],
 
     # ── Ligaleiter ────────────────────────────────────────────────────────────
-    # Verwaltet eine oder mehrere Ligen: Veranstaltungen, Wettkampftage, Phasenwechsel.
-    # Kann Vereine und Mannschaften lesen sowie Mannschaften zu Veranstaltungen zuweisen.
+    # Verwaltet eine oder mehrere Ligen in seiner Region: Vereine, Mitglieder,
+    # Mannschaften, Veranstaltungen, Wettkampftage, Phasenwechsel, Durchführung.
+    # Alle schreibenden Zugriffe sind im Backend auf seine Region(en) beschränkt.
     'Ligaleiter': [
-        # Vereine und Mitglieder lesen
+        # Vereine in seiner Region vollständig verwalten (Anlegen/Bearbeiten, kein Löschen)
         'vereinsverwaltung.view_verein',
+        'vereinsverwaltung.add_verein',
+        'vereinsverwaltung.change_verein',
+        # Vereinsmitglieder in seiner Region vollständig verwalten
         'vereinsverwaltung.view_vereinsmitglied',
+        'vereinsverwaltung.add_vereinsmitglied',
+        'vereinsverwaltung.change_vereinsmitglied',
+        'vereinsverwaltung.delete_vereinsmitglied',
         # Disziplinen lesen
         'wettkampf.view_disziplin',
         # Ligen vollständig verwalten
@@ -74,10 +81,16 @@ ROLES: dict[str, list[str] | str] = {
         'wettkampf.add_wettkampftag',
         'wettkampf.change_wettkampftag',
         'wettkampf.delete_wettkampftag',
-        # Mannschaften lesen und zuweisen (An-/Abmelden in Veranstaltung)
+        # Mannschaften in seiner Region vollständig verwalten
         'wettkampf.view_mannschaft',
+        'wettkampf.add_mannschaft',
         'wettkampf.change_mannschaft',
+        'wettkampf.delete_mannschaft',
+        # Mannschaftsmitglieder verwalten (Startaufstellung, Nachmeldungen)
         'wettkampf.view_mannschaftsmitglied',
+        'wettkampf.add_mannschaftsmitglied',
+        'wettkampf.change_mannschaftsmitglied',
+        'wettkampf.delete_mannschaftsmitglied',
         # Spielplan und Ergebnisse verwalten
         'wettkampf.view_match',
         'wettkampf.add_match',

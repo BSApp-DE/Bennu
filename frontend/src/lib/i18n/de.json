@@ -273,7 +273,13 @@
     "logo_hint": "JPG, PNG, WebP, SVG oder GIF – max. 2 MB",
     "logo_error_upload": "Logo konnte nicht hochgeladen werden.",
     "logo_error_delete": "Logo konnte nicht gelöscht werden.",
-    "logo_error_size": "Logo ist zu groß. Maximal 2 MB erlaubt."
+    "logo_error_size": "Logo ist zu groß. Maximal 2 MB erlaubt.",
+    "benutzer_title": "Zugeordnete Benutzer",
+    "benutzer_add": "Benutzer zuweisen",
+    "benutzer_remove": "Zuweisung aufheben",
+    "benutzer_none": "Noch keine Benutzer zugeordnet.",
+    "benutzer_select_placeholder": "— Benutzer auswählen —",
+    "benutzer_saving": "Speichern…"
   },
   "ligen": {
     "title": "Ligen",

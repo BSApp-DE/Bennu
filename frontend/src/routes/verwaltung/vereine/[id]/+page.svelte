@@ -4,7 +4,8 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { auth } from '$lib/stores/auth.svelte';
-	import { vereineApi, type Region } from '$lib/api/vereinsverwaltung';
+	import { vereineApi, type Region, type VereinBenutzer } from '$lib/api/vereinsverwaltung';
+	import { adminApi, type AdminUser } from '$lib/api/admin';
 	import { wettkampfApi, type Mannschaft } from '$lib/api/wettkampf';
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
 	import { APIError } from '$lib/api/client';
@@ -222,6 +223,78 @@
 	$effect(() => {
 		mannschaftJahr; // tracked dependency
 		if (!isNew && auth.initialized && !loading) loadMannschaften();
+	});
+
+	// ── Benutzer-Zuordnung ────────────────────────────────────────────────────
+	const canManageBenutzer = $derived(
+		!!(auth.user?.is_staff || auth.hasGroup('Ligaleiter'))
+	);
+
+	let vereinBenutzer = $state<VereinBenutzer[]>([]);
+	let allUsers = $state<AdminUser[]>([]);
+	let benutzerLoading = $state(false);
+	let selectedUserId = $state<number | null>(null);
+	let addingBenutzer = $state(false);
+	let removingBenutzerId = $state<number | null>(null);
+
+	const availableUsers = $derived(
+		allUsers.filter((u) => !vereinBenutzer.some((b) => b.id === u.id))
+	);
+
+	async function loadBenutzer() {
+		if (!vereinId) return;
+		benutzerLoading = true;
+		try {
+			const [benutzer, ligaleiter, sportleiter, ausrichter] = await Promise.all([
+				vereineApi.listVereinBenutzer(auth.accessToken!, vereinId),
+				adminApi.listUsersByGroup(auth.accessToken!, 'Ligaleiter').catch(() => [] as AdminUser[]),
+				adminApi.listUsersByGroup(auth.accessToken!, 'Sportleiter').catch(() => [] as AdminUser[]),
+				adminApi.listUsersByGroup(auth.accessToken!, 'Ausrichter').catch(() => [] as AdminUser[]),
+			]);
+			vereinBenutzer = benutzer;
+			// Dedupliziert alle User die einer relevanten Rolle angehören
+			const seenIds = new Set<number>();
+			allUsers = [...ligaleiter, ...sportleiter, ...ausrichter].filter((u) => {
+				if (seenIds.has(u.id)) return false;
+				seenIds.add(u.id);
+				return true;
+			});
+			selectedUserId = null;
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			benutzerLoading = false;
+		}
+	}
+
+	async function addBenutzer() {
+		if (!vereinId || !selectedUserId) return;
+		addingBenutzer = true;
+		try {
+			await vereineApi.addVereinBenutzer(auth.accessToken!, vereinId, selectedUserId);
+			await loadBenutzer();
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			addingBenutzer = false;
+		}
+	}
+
+	async function removeBenutzer(userId: number) {
+		if (!vereinId) return;
+		removingBenutzerId = userId;
+		try {
+			await vereineApi.removeVereinBenutzer(auth.accessToken!, vereinId, userId);
+			vereinBenutzer = vereinBenutzer.filter((u) => u.id !== userId);
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			removingBenutzerId = null;
+		}
+	}
+
+	$effect(() => {
+		if (!isNew && auth.initialized && canManageBenutzer) loadBenutzer();
 	});
 </script>
 
@@ -457,6 +530,78 @@
 						</tbody>
 					</table>
 				</div>
+			{/if}
+		</CardBody>
+	</Card>
+{/if}
+
+<!-- ── Benutzer-Zuordnung (nur bei bestehendem Verein, für Berechtigte) ──── -->
+{#if !isNew && canManageBenutzer}
+	<Card class="mt-4">
+		<CardHeader class="fw-semibold">
+			<Icon name="person-badge" class="me-1" />{$_('vereine.benutzer_title')}
+		</CardHeader>
+		<CardBody>
+			{#if benutzerLoading}
+				<div class="text-center py-3"><Spinner /></div>
+			{:else}
+				{#if vereinBenutzer.length === 0}
+					<p class="text-muted small mb-3">{$_('vereine.benutzer_none')}</p>
+				{:else}
+					<ul class="list-group list-group-flush mb-3">
+						{#each vereinBenutzer as u (u.id)}
+							<li class="list-group-item d-flex align-items-center gap-2 px-0">
+								<Icon name="person-circle" class="text-secondary flex-shrink-0" />
+								<div class="flex-grow-1">
+									<span class="fw-semibold">{u.username}</span>
+									<span class="text-muted small ms-2">{u.email}</span>
+									{#if u.groups.length}
+										<div class="d-flex flex-wrap gap-1 mt-1">
+											{#each u.groups as g (g)}
+												<span class="badge bg-secondary-subtle text-secondary-emphasis">{g}</span>
+											{/each}
+										</div>
+									{/if}
+								</div>
+								<Button
+									color="outline-danger"
+									size="sm"
+									disabled={removingBenutzerId === u.id}
+									onclick={() => removeBenutzer(u.id)}
+								>
+									{#if removingBenutzerId === u.id}
+										<Spinner size="sm" />
+									{:else}
+										<Icon name="x-lg" />
+									{/if}
+								</Button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if availableUsers.length > 0}
+					<div class="d-flex gap-2 align-items-center flex-wrap">
+						<select class="form-select form-select-sm flex-grow-1" style="min-width:180px" bind:value={selectedUserId}>
+							<option value={null}>{$_('vereine.benutzer_select_placeholder')}</option>
+							{#each availableUsers as u (u.id)}
+								<option value={u.id}>{u.username} ({u.email})</option>
+							{/each}
+						</select>
+						<Button
+							color="success"
+							size="sm"
+							disabled={!selectedUserId || addingBenutzer}
+							onclick={addBenutzer}
+						>
+							{#if addingBenutzer}
+								<Spinner size="sm" class="me-1" />
+							{:else}
+								<Icon name="person-plus" class="me-1" />
+							{/if}
+							{$_('vereine.benutzer_add')}
+						</Button>
+					</div>
+				{/if}
 			{/if}
 		</CardBody>
 	</Card>

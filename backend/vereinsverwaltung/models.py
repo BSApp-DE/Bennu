@@ -25,6 +25,11 @@ class Verein(models.Model):
     website = models.URLField(blank=True, default='')
     description = models.TextField(max_length=300, blank=True, default='')
     logo = models.ImageField(upload_to='verein_logos/', null=True, blank=True)
+    mitarbeiter = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name='zugeordnete_vereine',
+    )
 
     class Meta:
         ordering = ['name']

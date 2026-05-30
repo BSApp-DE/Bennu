@@ -52,7 +52,7 @@ describe('apiClient.get', () => {
 		mockFetch.mockResolvedValue(makeResponse(403, {}, false));
 		const err = await apiClient.get('/forbidden').catch((e) => e);
 		expect(err).toBeInstanceOf(APIError);
-		expect(err.status).toBe(403);
+		expect((err as APIError).status).toBe(403);
 	});
 });
 

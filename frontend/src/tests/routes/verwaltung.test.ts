@@ -5,8 +5,8 @@ import VerwaltungPage from '../../routes/verwaltung/+page.svelte';
 const mockAuth = vi.hoisted(() => ({
 	initialized: true,
 	user: null as null | { is_staff: boolean; username: string; email: string; groups: string[]; permissions: string[] },
-	hasPermission: vi.fn(() => false),
-	hasGroup: vi.fn(() => false)
+	hasPermission: vi.fn((_p: string) => false),
+	hasGroup: vi.fn((_p: string) => false)
 }));
 
 vi.mock('$lib/stores/auth.svelte', () => ({ auth: mockAuth }));
@@ -32,14 +32,14 @@ describe('Verwaltung Overview Page', () => {
 
 	it('shows Vereine tile when user has view_verein permission', () => {
 		mockAuth.user = { is_staff: false, username: 'u', email: 'u@b.de', groups: [], permissions: [] };
-		mockAuth.hasPermission.mockImplementation((p: string) => p === 'vereinsverwaltung.view_verein');
+		mockAuth.hasPermission.mockImplementation((p: string): boolean => p === 'vereinsverwaltung.view_verein');
 		render(VerwaltungPage);
 		expect(screen.getByRole('link', { name: /vereine/i })).toBeInTheDocument();
 	});
 
 	it('shows Benutzer tile when user has view_user permission', () => {
 		mockAuth.user = { is_staff: false, username: 'u', email: 'u@b.de', groups: [], permissions: [] };
-		mockAuth.hasPermission.mockImplementation((p: string) => p === 'auth.view_user');
+		mockAuth.hasPermission.mockImplementation((p: string): boolean => p === 'auth.view_user');
 		render(VerwaltungPage);
 		expect(screen.getByRole('link', { name: /benutzer/i })).toBeInTheDocument();
 	});

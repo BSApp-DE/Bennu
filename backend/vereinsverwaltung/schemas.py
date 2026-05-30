@@ -63,6 +63,13 @@ class CreateVereinsmitgliedSchema(BaseModel):
     kampfrichter: bool = False
 
 
+class VereinBenutzerSchema(BaseModel):
+    id: int
+    username: str
+    email: str
+    groups: list[str]
+
+
 class UpdateVereinsmitgliedSchema(BaseModel):
     vorname: str | None = None
     nachname: str | None = None
