@@ -63,6 +63,22 @@ class CreateVereinsmitgliedSchema(BaseModel):
     kampfrichter: bool = False
 
 
+class EinladungSchema(BaseModel):
+    email: str
+    rolle: str  # 'Sportleiter' oder 'Ausrichter'
+
+
+class EinladungResultSchema(BaseModel):
+    status: str  # 'zugeordnet' | 'eingeladen'
+    message: str
+
+
+class EinladungInfoSchema(BaseModel):
+    email: str
+    verein_name: str
+    rolle: str
+
+
 class VereinBenutzerSchema(BaseModel):
     id: int
     username: str

@@ -61,6 +61,17 @@ export interface CreateVereinsmitgliedData {
 	kampfrichter?: boolean;
 }
 
+export interface EinladungResult {
+	status: 'zugeordnet' | 'eingeladen';
+	message: string;
+}
+
+export interface EinladungInfo {
+	email: string;
+	verein_name: string;
+	rolle: string;
+}
+
 export interface VereinBenutzer {
 	id: number;
 	username: string;
@@ -137,5 +148,16 @@ export const vereineApi = {
 		apiClient.post<void>(`/vereine/${vereinId}/benutzer/${userId}`, {}, token),
 
 	removeVereinBenutzer: (token: string, vereinId: number, userId: number) =>
-		apiClient.delete<void>(`/vereine/${vereinId}/benutzer/${userId}`, token)
+		apiClient.delete<void>(`/vereine/${vereinId}/benutzer/${userId}`, token),
+
+	einladen: (token: string, vereinId: number, email: string, rolle: string) =>
+		apiClient.post<EinladungResult>(`/vereine/${vereinId}/einladen`, { email, rolle }, token),
+
+	getEinladung: (token: string) =>
+		apiClient.get<EinladungInfo>(`/auth/einladung/${token}`),
+
+	registerViaEinladung: (
+		token: string,
+		data: { username: string; password: string; password_confirm: string }
+	) => apiClient.post<{ id: number; username: string; email: string }>(`/auth/einladung/${token}/registrieren`, data)
 };

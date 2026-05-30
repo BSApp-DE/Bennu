@@ -7,11 +7,14 @@ from ninja_jwt.authentication import JWTAuth
 
 from wettkampf.api import _svg_to_png
 
-from .models import Region, Verein, Vereinsmitglied
+from .models import Region, Verein, VereinsEinladung, Vereinsmitglied
 from .utils import is_ligaleiter, ligaleiter_region_ids
 from .schemas import (
     CreateVereinSchema,
     CreateVereinsmitgliedSchema,
+    EinladungInfoSchema,
+    EinladungResultSchema,
+    EinladungSchema,
     RegionSchema,
     UpdateVereinSchema,
     UpdateVereinsmitgliedSchema,
@@ -45,6 +48,20 @@ def _verein_to_dict(v: Verein) -> dict:
         'description': v.description,
         'logo_url': v.logo.url if v.logo else None,
     }
+
+
+def _check_einladung_permission(user, verein: 'Verein') -> None:
+    """Staff und Ligaleiter (Region) und Sportleiter (eigener Verein) dürfen einladen."""
+    if user.is_staff:
+        return
+    if is_ligaleiter(user):
+        if verein.region_id not in ligaleiter_region_ids(user):
+            raise HttpError(403, 'Forbidden')
+        return
+    # Sportleiter darf nur für Vereine einladen, denen er selbst zugeordnet ist
+    if user.has_perm('vereinsverwaltung.change_verein') and verein.mitarbeiter.filter(pk=user.pk).exists():
+        return
+    raise HttpError(403, 'Forbidden')
 
 
 def _check_logo_permission(request, verein_id: int) -> None:
@@ -264,6 +281,60 @@ class VereinController:
             raise HttpError(403, 'Forbidden')
         verein.mitarbeiter.remove(user_id)
         return 204, None
+
+    @route.post('/{verein_id}/einladen', response=EinladungResultSchema, auth=JWTAuth())
+    def einladen(self, request, verein_id: int, data: EinladungSchema):
+        from django.conf import settings as django_settings
+        from django.core.mail import send_mail
+        from django.contrib.auth.models import Group
+
+        try:
+            verein = Verein.objects.get(pk=verein_id)
+        except Verein.DoesNotExist:
+            raise HttpError(404, 'Verein not found')
+
+        _check_einladung_permission(request.user, verein)
+
+        if data.rolle not in ('Sportleiter', 'Ausrichter'):
+            raise HttpError(400, 'Rolle muss Sportleiter oder Ausrichter sein')
+
+        email = data.email.strip().lower()
+
+        existing_user = User.objects.filter(email__iexact=email).first()
+        if existing_user:
+            verein.mitarbeiter.add(existing_user)
+            try:
+                gruppe = Group.objects.get(name=data.rolle)
+                existing_user.groups.add(gruppe)
+            except Group.DoesNotExist:
+                pass
+            return {
+                'status': 'zugeordnet',
+                'message': f'{existing_user.username} wurde dem Verein zugeordnet und erhält die Rolle {data.rolle}.',
+            }
+
+        einladung, _ = VereinsEinladung.objects.update_or_create(
+            verein=verein,
+            email=email,
+            defaults={'rolle': data.rolle, 'eingeladen_von': request.user},
+        )
+
+        link = f'{django_settings.FRONTEND_URL}/einladung/{einladung.token}'
+        send_mail(
+            subject=f'Einladung zu {verein.name}',
+            message=(
+                f'Du wurdest eingeladen, dem Verein „{verein.name}" als {data.rolle} beizutreten.\n\n'
+                f'Registriere dich über folgenden Link (gültig {VereinsEinladung.ABLAUF_TAGE} Tage):\n{link}\n\n'
+                f'Falls du diese E-Mail nicht erwartet hast, kannst du sie ignorieren.'
+            ),
+            from_email=django_settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[email],
+            fail_silently=False,
+        )
+        return {
+            'status': 'eingeladen',
+            'message': f'Eine Einladungs-E-Mail wurde an {email} gesendet.',
+        }
 
 
 def _mitglied_to_dict(m: Vereinsmitglied) -> dict:

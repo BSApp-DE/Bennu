@@ -5,7 +5,6 @@
 	import { page } from '$app/stores';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { vereineApi, type Region, type VereinBenutzer } from '$lib/api/vereinsverwaltung';
-	import { adminApi, type AdminUser } from '$lib/api/admin';
 	import { wettkampfApi, type Mannschaft } from '$lib/api/wettkampf';
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
 	import { APIError } from '$lib/api/client';
@@ -226,57 +225,48 @@
 	});
 
 	// ── Benutzer-Zuordnung ────────────────────────────────────────────────────
+	// Sportleiter darf für seinen eigenen Verein einladen (Backend prüft mitarbeiter-Zugehörigkeit)
 	const canManageBenutzer = $derived(
-		!!(auth.user?.is_staff || auth.hasGroup('Ligaleiter'))
+		!!(auth.user?.is_staff || auth.hasGroup('Ligaleiter') || auth.hasGroup('Sportleiter'))
 	);
 
 	let vereinBenutzer = $state<VereinBenutzer[]>([]);
-	let allUsers = $state<AdminUser[]>([]);
 	let benutzerLoading = $state(false);
-	let selectedUserId = $state<number | null>(null);
-	let addingBenutzer = $state(false);
 	let removingBenutzerId = $state<number | null>(null);
 
-	const availableUsers = $derived(
-		allUsers.filter((u) => !vereinBenutzer.some((b) => b.id === u.id))
-	);
+	// Einladungs-Formular
+	let einladungEmail = $state('');
+	let einladungRolle = $state('Sportleiter');
+	let sendingEinladung = $state(false);
 
 	async function loadBenutzer() {
 		if (!vereinId) return;
 		benutzerLoading = true;
 		try {
-			const [benutzer, ligaleiter, sportleiter, ausrichter] = await Promise.all([
-				vereineApi.listVereinBenutzer(auth.accessToken!, vereinId),
-				adminApi.listUsersByGroup(auth.accessToken!, 'Ligaleiter').catch(() => [] as AdminUser[]),
-				adminApi.listUsersByGroup(auth.accessToken!, 'Sportleiter').catch(() => [] as AdminUser[]),
-				adminApi.listUsersByGroup(auth.accessToken!, 'Ausrichter').catch(() => [] as AdminUser[]),
-			]);
-			vereinBenutzer = benutzer;
-			// Dedupliziert alle User die einer relevanten Rolle angehören
-			const seenIds = new Set<number>();
-			allUsers = [...ligaleiter, ...sportleiter, ...ausrichter].filter((u) => {
-				if (seenIds.has(u.id)) return false;
-				seenIds.add(u.id);
-				return true;
-			});
-			selectedUserId = null;
-		} catch (e) {
-			toastFromError(e);
+			vereinBenutzer = await vereineApi.listVereinBenutzer(auth.accessToken!, vereinId);
+		} catch {
+			// Sportleiter ohne Vereins-Zugehörigkeit → 403 ist erwartbar
 		} finally {
 			benutzerLoading = false;
 		}
 	}
 
-	async function addBenutzer() {
-		if (!vereinId || !selectedUserId) return;
-		addingBenutzer = true;
+	async function sendeEinladung() {
+		if (!vereinId || !einladungEmail.trim()) return;
+		sendingEinladung = true;
 		try {
-			await vereineApi.addVereinBenutzer(auth.accessToken!, vereinId, selectedUserId);
-			await loadBenutzer();
+			const result = await vereineApi.einladen(auth.accessToken!, vereinId, einladungEmail.trim(), einladungRolle);
+			if (result.status === 'zugeordnet') {
+				toasts.success($_('vereine.einladung_success_zugeordnet'));
+				await loadBenutzer();
+			} else {
+				toasts.success($_('vereine.einladung_success_eingeladen'));
+			}
+			einladungEmail = '';
 		} catch (e) {
 			toastFromError(e);
 		} finally {
-			addingBenutzer = false;
+			sendingEinladung = false;
 		}
 	}
 
@@ -579,29 +569,36 @@
 						{/each}
 					</ul>
 				{/if}
-				{#if availableUsers.length > 0}
-					<div class="d-flex gap-2 align-items-center flex-wrap">
-						<select class="form-select form-select-sm flex-grow-1" style="min-width:180px" bind:value={selectedUserId}>
-							<option value={null}>{$_('vereine.benutzer_select_placeholder')}</option>
-							{#each availableUsers as u (u.id)}
-								<option value={u.id}>{u.username} ({u.email})</option>
-							{/each}
-						</select>
-						<Button
-							color="success"
-							size="sm"
-							disabled={!selectedUserId || addingBenutzer}
-							onclick={addBenutzer}
-						>
-							{#if addingBenutzer}
-								<Spinner size="sm" class="me-1" />
-							{:else}
-								<Icon name="person-plus" class="me-1" />
-							{/if}
-							{$_('vereine.benutzer_add')}
-						</Button>
+				<div class="d-flex gap-2 align-items-end flex-wrap mt-2">
+					<div class="flex-grow-1" style="min-width:200px">
+						<label class="form-label small mb-1">{$_('vereine.einladung_email')}</label>
+						<input
+							type="email"
+							class="form-control form-control-sm"
+							placeholder={$_('vereine.einladung_email_placeholder')}
+							bind:value={einladungEmail}
+						/>
 					</div>
-				{/if}
+					<div style="min-width:140px">
+						<label class="form-label small mb-1">{$_('vereine.einladung_rolle')}</label>
+						<select class="form-select form-select-sm" bind:value={einladungRolle}>
+							<option value="Sportleiter">Sportleiter</option>
+							<option value="Ausrichter">Ausrichter</option>
+						</select>
+					</div>
+					<Button
+						color="success"
+						size="sm"
+						disabled={!einladungEmail.trim() || sendingEinladung}
+						onclick={sendeEinladung}
+					>
+						{#if sendingEinladung}
+							<Spinner size="sm" class="me-1" />{$_('vereine.einladung_sending')}
+						{:else}
+							<Icon name="envelope-plus" class="me-1" />{$_('vereine.einladung_senden')}
+						{/if}
+					</Button>
+				</div>
 			{/if}
 		</CardBody>
 	</Card>

@@ -9,7 +9,7 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 from ninja_jwt.tokens import RefreshToken, TokenError
 
-from .schemas import ChangePasswordSchema, RegisterSchema, UpdateProfileSchema, UserSchema
+from .schemas import ChangePasswordSchema, EinladungRegisterSchema, RegisterSchema, UpdateProfileSchema, UserSchema
 
 User = get_user_model()
 
@@ -92,6 +92,61 @@ class AuthController:
         )
         return {'id': user.id, 'username': user.username, 'email': user.email,
                 'is_staff': user.is_staff, 'groups': [], 'permissions': []}
+
+    @route.get('/einladung/{token}', auth=None)
+    def get_einladung(self, request, token: str):
+        from vereinsverwaltung.models import VereinsEinladung
+        try:
+            import uuid
+            einladung = VereinsEinladung.objects.select_related('verein').get(token=uuid.UUID(token))
+        except (VereinsEinladung.DoesNotExist, ValueError):
+            raise HttpError(404, 'Einladung nicht gefunden')
+        if einladung.ist_abgelaufen():
+            raise HttpError(410, 'Diese Einladung ist abgelaufen')
+        return {
+            'email': einladung.email,
+            'verein_name': einladung.verein.name,
+            'rolle': einladung.rolle,
+        }
+
+    @route.post('/einladung/{token}/registrieren', response=UserSchema, auth=None)
+    def register_via_einladung(self, request, token: str, data: EinladungRegisterSchema):
+        from django.contrib.auth.models import Group
+        from vereinsverwaltung.models import VereinsEinladung
+        try:
+            import uuid
+            einladung = VereinsEinladung.objects.select_related('verein').get(token=uuid.UUID(token))
+        except (VereinsEinladung.DoesNotExist, ValueError):
+            raise HttpError(404, 'Einladung nicht gefunden')
+        if einladung.ist_abgelaufen():
+            raise HttpError(410, 'Diese Einladung ist abgelaufen')
+
+        if User.objects.filter(username=data.username).exists():
+            raise HttpError(400, 'Username already taken')
+        if User.objects.filter(email=einladung.email).exists():
+            raise HttpError(400, 'Email already in use')
+
+        try:
+            validate_password(data.password)
+        except DjangoValidationError as e:
+            raise HttpError(400, ' '.join(e.messages))
+
+        user = User.objects.create_user(
+            username=data.username,
+            email=einladung.email,
+            password=data.password,
+        )
+        einladung.verein.mitarbeiter.add(user)
+        try:
+            gruppe = Group.objects.get(name=einladung.rolle)
+            user.groups.add(gruppe)
+        except Group.DoesNotExist:
+            pass
+        einladung.delete()
+
+        groups = list(user.groups.values_list('name', flat=True))
+        return {'id': user.id, 'username': user.username, 'email': user.email,
+                'is_staff': user.is_staff, 'groups': groups, 'permissions': []}
 
     @route.get('/me', response=UserSchema, auth=JWTAuth())
     def me(self, request):

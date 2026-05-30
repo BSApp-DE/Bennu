@@ -30,6 +30,18 @@ class RegisterSchema(BaseModel):
         return self
 
 
+class EinladungRegisterSchema(BaseModel):
+    username: str
+    password: str
+    password_confirm: str
+
+    @model_validator(mode='after')
+    def passwords_match(self) -> 'EinladungRegisterSchema':
+        if self.password != self.password_confirm:
+            raise ValueError('Passwords do not match')
+        return self
+
+
 class UserSchema(BaseModel):
     id: int
     username: str

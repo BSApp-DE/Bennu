@@ -1,5 +1,8 @@
+import uuid
+
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class Region(models.Model):
@@ -57,3 +60,28 @@ class Vereinsmitglied(models.Model):
 
     def __str__(self):
         return f'{self.vorname} {self.nachname}'
+
+
+class VereinsEinladung(models.Model):
+    ROLLE_CHOICES = [('Sportleiter', 'Sportleiter'), ('Ausrichter', 'Ausrichter')]
+    ABLAUF_TAGE = 7
+
+    verein = models.ForeignKey(Verein, on_delete=models.CASCADE, related_name='einladungen')
+    email = models.EmailField()
+    rolle = models.CharField(max_length=50, choices=ROLLE_CHOICES)
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    eingeladen_von = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL,
+        related_name='versendete_einladungen',
+    )
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [['verein', 'email']]
+
+    def ist_abgelaufen(self) -> bool:
+        from datetime import timedelta
+        return timezone.now() > self.erstellt_am + timedelta(days=self.ABLAUF_TAGE)
+
+    def __str__(self):
+        return f'{self.email} → {self.verein.name} ({self.rolle})'
