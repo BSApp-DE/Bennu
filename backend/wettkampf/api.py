@@ -431,15 +431,23 @@ class VeranstaltungController:
             defaults={'name': 'Platzhalter', 'region': region},
         )
 
-        m = Mannschaft.objects.create(
-            verein=platz_verein,
-            sportjahr=v.sportjahr,
-            nummer=Mannschaft.objects.filter(verein=platz_verein, sportjahr=v.sportjahr).count() + 1,
-            veranstaltung=v,
-        )
+        # Vorhandene Pool-Mannschaft wiederverwenden, statt neue anzulegen
+        m = Mannschaft.objects.filter(
+            verein=platz_verein, sportjahr=v.sportjahr, veranstaltung__isnull=True
+        ).first()
+        if m:
+            m.veranstaltung = v
+            m.save(update_fields=['veranstaltung'])
+        else:
+            m = Mannschaft.objects.create(
+                verein=platz_verein,
+                sportjahr=v.sportjahr,
+                nummer=Mannschaft.objects.filter(verein=platz_verein, sportjahr=v.sportjahr).count() + 1,
+                veranstaltung=v,
+            )
         _renumber(platz_verein.id, v.sportjahr)
 
-        # 3 Platzhalter-Schützen anlegen (einmalig pro Verein, dann wiederverwenden)
+        # Platzhalter-Schützen anlegen (einmalig pro Verein, dann wiederverwenden)
         for i in range(1, 4):
             vm_nr = f'PLATZ-{platz_verein.id}-{i}'
             vm, _ = Vereinsmitglied.objects.get_or_create(
@@ -453,7 +461,9 @@ class VeranstaltungController:
                     'beitrittsdatum': datetime.date(1900, 1, 1),
                 },
             )
-            Mannschaftsmitglied.objects.create(mannschaft=m, vereinsmitglied=vm, rueckennummer=i)
+            Mannschaftsmitglied.objects.get_or_create(
+                mannschaft=m, vereinsmitglied=vm, defaults={'rueckennummer': i}
+            )
 
         return _mannschaft_out(
             Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
@@ -783,15 +793,16 @@ class MannschaftController:
             qs = qs.filter(verein_id=verein_id)
         if sportjahr:
             qs = qs.filter(sportjahr=sportjahr)
-        if veranstaltung_id:
-            qs = qs.filter(veranstaltung_id=veranstaltung_id)
         if pool:
+            # Im Pool-Modus veranstaltung_id NICHT als Zuordnungs-Filter verwenden —
+            # sie dient nur dazu, den Regionsbaum der Liga zu bestimmen.
             qs = qs.filter(veranstaltung__isnull=True)
             if veranstaltung_id:
-                # Pool auf Vereine in der Region-Hierarchie der Liga beschränken
                 v = get_object_or_404(Veranstaltung.objects.select_related('liga__region'), id=veranstaltung_id)
                 region_ids = _region_subtree(v.liga.region_id)
                 qs = qs.filter(verein__region_id__in=region_ids)
+        elif veranstaltung_id:
+            qs = qs.filter(veranstaltung_id=veranstaltung_id)
         return [_mannschaft_out(m) for m in qs]
 
     @route.get('/{mannschaft_id}', response=MannschaftSchema)
