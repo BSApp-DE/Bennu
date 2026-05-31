@@ -167,7 +167,16 @@
     "error_unexpected": "An unexpected error occurred.",
     "loading": "Logging in…",
     "submit": "Login",
-    "no_account": "No account yet?"
+    "no_account": "No account yet?",
+    "mfa_title": "Two-Factor Authentication",
+    "mfa_totp_hint": "Enter the 6-digit code from your authenticator app.",
+    "mfa_mail_hint": "A 6-digit code has been sent to your email address.",
+    "mfa_code_label": "One-time code",
+    "mfa_verify": "Confirm code",
+    "mfa_back": "Back to login",
+    "mfa_resend": "Resend code",
+    "mfa_resent": "Code sent again.",
+    "mfa_error_invalid": "Invalid or expired code."
   },
   "register": {
     "title": "Register",
@@ -202,7 +211,23 @@
     "email_updated": "Email updated.",
     "password_changed": "Password changed successfully.",
     "error_wrong_password": "Current password is incorrect.",
-    "error_failed": "An error occurred. Please try again."
+    "error_failed": "An error occurred. Please try again.",
+    "totp_title": "Two-Factor Authentication (TOTP)",
+    "totp_active": "Active",
+    "totp_inactive": "Not configured",
+    "totp_active_hint": "TOTP is active. Your authenticator code will be required at next login.",
+    "totp_inactive_hint": "Set up TOTP to add an extra layer of security. You need an authenticator app (e.g. Google Authenticator, Aegis).",
+    "totp_setup_btn": "Set up TOTP",
+    "totp_scan_hint": "Scan the QR code with your authenticator app or enter the key manually.",
+    "totp_manual_entry": "Manual key:",
+    "totp_confirm_label": "Code from app",
+    "totp_confirm_btn": "Activate",
+    "totp_activated": "TOTP successfully activated.",
+    "totp_confirm_error": "Invalid code. Please check that your time and code are correct.",
+    "totp_deactivate_btn": "Deactivate TOTP",
+    "totp_deactivate_title": "Deactivate TOTP",
+    "totp_deactivate_confirm": "Are you sure you want to disable two-factor authentication?",
+    "totp_deactivated": "TOTP has been deactivated."
   },
   "admin": {
     "title": "Administration",

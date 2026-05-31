@@ -32,8 +32,11 @@ class LoginTests(BaseAPITestCase):
         self.assertIn('access', data)
 
     def test_login_sets_refresh_cookie(self):
-        r = self.post_json(LOGIN_URL, {'username': 'loginuser', 'password': 'Testpass123!'})
+        # MFA ist aktiv wenn User eine E-Mail hat (mail-OTP). Ohne E-Mail → direkter Cookie.
+        noemail = User.objects.create_user('noemaillogin', email='', password='Testpass123!')
+        r = self.post_json(LOGIN_URL, {'username': 'noemaillogin', 'password': 'Testpass123!'})
         self.assertIn('refresh_token', r.cookies)
+        noemail.delete()
 
     def test_login_invalid_password(self):
         r = self.post_json(LOGIN_URL, {'username': 'loginuser', 'password': 'wrongpassword'})
@@ -54,10 +57,11 @@ class TokenRefreshTests(BaseAPITestCase):
 
     def setUp(self):
         super().setUp()
-        self.user = self.make_user('refreshuser', 'Testpass123!')
+        # Kein E-Mail → kein MFA → Cookie wird direkt gesetzt
+        self.user = User.objects.create_user('refreshdirect', email='', password='Testpass123!')
 
     def _login(self):
-        r = self.post_json(LOGIN_URL, {'username': 'refreshuser', 'password': 'Testpass123!'})
+        r = self.post_json(LOGIN_URL, {'username': 'refreshdirect', 'password': 'Testpass123!'})
         self.assertEqual(r.status_code, 200)
         return r
 
@@ -82,8 +86,9 @@ class TokenRefreshTests(BaseAPITestCase):
 class LogoutTests(BaseAPITestCase):
 
     def test_logout_clears_cookie(self):
-        user = self.make_user('logoutuser', 'Testpass123!')
-        login_r = self.post_json(LOGIN_URL, {'username': 'logoutuser', 'password': 'Testpass123!'})
+        # Direkter Login ohne MFA (kein E-Mail) → Cookie vorhanden, dann Logout
+        User.objects.create_user('logoutdirect', email='', password='Testpass123!')
+        login_r = self.post_json(LOGIN_URL, {'username': 'logoutdirect', 'password': 'Testpass123!'})
         cookie = login_r.cookies.get('refresh_token').value
         self.client.cookies['refresh_token'] = cookie
         r = self.client.post(LOGOUT_URL)

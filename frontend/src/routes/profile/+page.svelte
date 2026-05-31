@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
+	import { authApi } from '$lib/api/auth';
 	import { profileApi } from '$lib/api/profile';
 	import { APIError } from '$lib/api/client';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
@@ -12,12 +13,16 @@
 		Col,
 		Card,
 		CardBody,
+		CardHeader,
 		Form,
 		Button,
 		Spinner,
-		Badge
+		Badge,
+		Icon,
+		Alert
 	} from '@sveltestrap/sveltestrap';
 	import FormField from '$lib/components/FormField.svelte';
+	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 
 	let email = $state(auth.user?.email ?? '');
 	let emailSaving = $state(false);
@@ -27,12 +32,36 @@
 	let confirmPassword = $state('');
 	let pwSaving = $state(false);
 
+	// ── TOTP ─────────────────────────────────────────────────────────────────
+	let totpActive = $state(false);
+	let totpLoading = $state(false);
+	let totpSetupMode = $state(false);
+	let totpQrB64 = $state<string | null>(null);
+	let totpSecret = $state('');
+	let totpConfirmCode = $state('');
+	let totpConfirming = $state(false);
+	let totpDeactivateOpen = $state(false);
+	let totpDeactivating = $state(false);
+
 	$effect(() => {
 		if (auth.initialized && !auth.isAuthenticated) goto('/login');
 	});
 
 	$effect(() => {
 		if (auth.user?.email) email = auth.user.email;
+	});
+
+	onMount(async () => {
+		if (!auth.accessToken) return;
+		totpLoading = true;
+		try {
+			const status = await authApi.totpStatus(auth.accessToken);
+			totpActive = status.is_active;
+		} catch {
+			// ignore
+		} finally {
+			totpLoading = false;
+		}
 	});
 
 	async function saveEmail(e: Event) {
@@ -74,6 +103,57 @@
 			}
 		} finally {
 			pwSaving = false;
+		}
+	}
+
+	async function startTotpSetup() {
+		totpLoading = true;
+		try {
+			const setup = await authApi.totpSetup(auth.accessToken!);
+			totpQrB64 = setup.qr_b64;
+			totpSecret = setup.secret;
+			totpSetupMode = true;
+			totpConfirmCode = '';
+		} catch (err) {
+			toastFromError(err);
+		} finally {
+			totpLoading = false;
+		}
+	}
+
+	async function confirmTotpSetup(e: Event) {
+		e.preventDefault();
+		totpConfirming = true;
+		try {
+			await authApi.totpConfirm(auth.accessToken!, totpConfirmCode);
+			totpActive = true;
+			totpSetupMode = false;
+			totpQrB64 = null;
+			totpSecret = '';
+			totpConfirmCode = '';
+			toasts.success($_('profile.totp_activated'));
+		} catch (err) {
+			if (err instanceof APIError && err.status === 400) {
+				toasts.error($_('profile.totp_confirm_error'));
+			} else {
+				toastFromError(err);
+			}
+		} finally {
+			totpConfirming = false;
+		}
+	}
+
+	async function deactivateTotp() {
+		totpDeactivating = true;
+		try {
+			await authApi.totpDelete(auth.accessToken!);
+			totpActive = false;
+			totpDeactivateOpen = false;
+			toasts.success($_('profile.totp_deactivated'));
+		} catch (err) {
+			toastFromError(err);
+		} finally {
+			totpDeactivating = false;
 		}
 	}
 </script>
@@ -180,4 +260,73 @@
 			</Card>
 		</Col>
 	</Row>
+
+	<!-- ── 2-Faktor-Authentifizierung ──────────────────────────────────── -->
+	<Row>
+		<Col lg={6} class="mb-4">
+			<Card class="shadow-sm">
+				<CardHeader class="bg-transparent fw-semibold d-flex align-items-center gap-2">
+					<Icon name="shield-lock" />
+					{$_('profile.totp_title')}
+					{#if totpLoading}
+						<Spinner size="sm" class="ms-auto" />
+					{:else if totpActive}
+						<span class="badge bg-success ms-auto">{$_('profile.totp_active')}</span>
+					{:else}
+						<span class="badge bg-secondary ms-auto">{$_('profile.totp_inactive')}</span>
+					{/if}
+				</CardHeader>
+				<CardBody>
+					{#if totpSetupMode && totpQrB64}
+						<!-- Setup-Flow -->
+						<p class="small text-muted mb-3">{$_('profile.totp_scan_hint')}</p>
+						<div class="text-center mb-3">
+							<img src={totpQrB64} alt="TOTP QR-Code" class="border rounded" style="max-width:200px" />
+						</div>
+						<p class="small text-muted mb-1">{$_('profile.totp_manual_entry')}</p>
+						<code class="d-block bg-light rounded p-2 mb-3 user-select-all small">{totpSecret}</code>
+						<Form onsubmit={confirmTotpSetup}>
+							<FormField
+								id="totp-code"
+								label={$_('profile.totp_confirm_label')}
+								bind:value={totpConfirmCode}
+								placeholder="000000"
+								required
+								icon="key"
+							/>
+							<div class="d-flex gap-2">
+								<Button type="submit" color="success" disabled={totpConfirming || !totpConfirmCode}>
+									{#if totpConfirming}<Spinner size="sm" class="me-1" />{/if}
+									{$_('profile.totp_confirm_btn')}
+								</Button>
+								<Button color="outline-secondary" onclick={() => { totpSetupMode = false; totpQrB64 = null; }}>
+									{$_('vereine.cancel')}
+								</Button>
+							</div>
+						</Form>
+					{:else if totpActive}
+						<p class="small text-muted mb-3">{$_('profile.totp_active_hint')}</p>
+						<Button color="outline-danger" onclick={() => (totpDeactivateOpen = true)}>
+							<Icon name="shield-x" class="me-1" />{$_('profile.totp_deactivate_btn')}
+						</Button>
+					{:else}
+						<p class="small text-muted mb-3">{$_('profile.totp_inactive_hint')}</p>
+						<Button color="success" onclick={startTotpSetup} disabled={totpLoading}>
+							{#if totpLoading}<Spinner size="sm" class="me-1" />{/if}
+							<Icon name="shield-plus" class="me-1" />{$_('profile.totp_setup_btn')}
+						</Button>
+					{/if}
+				</CardBody>
+			</Card>
+		</Col>
+	</Row>
 </Container>
+
+<ConfirmModal
+	open={totpDeactivateOpen}
+	title={$_('profile.totp_deactivate_title')}
+	message={$_('profile.totp_deactivate_confirm')}
+	loading={totpDeactivating}
+	onConfirm={deactivateTotp}
+	onCancel={() => (totpDeactivateOpen = false)}
+/>

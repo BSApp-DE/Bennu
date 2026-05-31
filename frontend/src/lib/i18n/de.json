@@ -168,7 +168,16 @@
     "loading": "Anmelden…",
     "submit": "Anmelden",
     "no_account": "Noch kein Konto?",
-    "password_placeholder": "••••••••"
+    "password_placeholder": "••••••••",
+    "mfa_title": "Zwei-Faktor-Authentifizierung",
+    "mfa_totp_hint": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
+    "mfa_mail_hint": "Ein 6-stelliger Code wurde an deine E-Mail-Adresse gesendet.",
+    "mfa_code_label": "Einmal-Code",
+    "mfa_verify": "Code bestätigen",
+    "mfa_back": "Zurück zur Anmeldung",
+    "mfa_resend": "Code erneut senden",
+    "mfa_resent": "Code wurde erneut gesendet.",
+    "mfa_error_invalid": "Ungültiger oder abgelaufener Code."
   },
   "register": {
     "title": "Registrieren",
@@ -203,7 +212,23 @@
     "email_updated": "E-Mail aktualisiert.",
     "password_changed": "Passwort erfolgreich geändert.",
     "error_wrong_password": "Das aktuelle Passwort ist falsch.",
-    "error_failed": "Ein Fehler ist aufgetreten. Bitte erneut versuchen."
+    "error_failed": "Ein Fehler ist aufgetreten. Bitte erneut versuchen.",
+    "totp_title": "Zwei-Faktor-Authentifizierung (TOTP)",
+    "totp_active": "Aktiv",
+    "totp_inactive": "Nicht eingerichtet",
+    "totp_active_hint": "TOTP ist eingerichtet. Bei der nächsten Anmeldung wird dein Authenticator-Code abgefragt.",
+    "totp_inactive_hint": "Richte TOTP ein, um dein Konto zusätzlich abzusichern. Du benötigst eine Authenticator-App (z. B. Google Authenticator, Aegis).",
+    "totp_setup_btn": "TOTP einrichten",
+    "totp_scan_hint": "Scanne den QR-Code mit deiner Authenticator-App oder gib den Schlüssel manuell ein.",
+    "totp_manual_entry": "Manueller Schlüssel:",
+    "totp_confirm_label": "Code aus der App",
+    "totp_confirm_btn": "Aktivieren",
+    "totp_activated": "TOTP erfolgreich aktiviert.",
+    "totp_confirm_error": "Ungültiger Code. Bitte stelle sicher, dass Zeit und Code korrekt sind.",
+    "totp_deactivate_btn": "TOTP deaktivieren",
+    "totp_deactivate_title": "TOTP deaktivieren",
+    "totp_deactivate_confirm": "Möchtest du die Zwei-Faktor-Authentifizierung wirklich deaktivieren?",
+    "totp_deactivated": "TOTP wurde deaktiviert."
   },
   "admin": {
     "title": "Administration",

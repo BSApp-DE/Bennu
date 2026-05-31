@@ -1,7 +1,13 @@
+import random
+import secrets
+
+import pyotp
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.core.cache import cache
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.mail import send_mail
 from django.http import HttpResponse
 from ninja import Schema
 from ninja.errors import HttpError
@@ -9,9 +15,81 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 from ninja_jwt.tokens import RefreshToken, TokenError
 
+from .models import UserTOTP
 from .schemas import ChangePasswordSchema, EinladungRegisterSchema, RegisterSchema, UpdateProfileSchema, UserSchema
 
 User = get_user_model()
+
+# ── MFA Helpers ───────────────────────────────────────────────────────────────
+
+_MFA_TTL = 300  # 5 Minuten
+
+
+def _mfa_pending_key(token: str) -> str:
+    return f'mfa_pending:{token}'
+
+
+def _mfa_mail_key(user_id: int) -> str:
+    return f'mfa_mail:{user_id}'
+
+
+def _store_mfa_pending(user_id: int, method: str) -> str:
+    token = secrets.token_urlsafe(32)
+    cache.set(_mfa_pending_key(token), {'user_id': user_id, 'method': method}, timeout=_MFA_TTL)
+    return token
+
+
+def _get_mfa_pending(token: str) -> dict | None:
+    return cache.get(_mfa_pending_key(token))
+
+
+def _send_mail_otp(user, mfa_token: str) -> None:
+    code = f'{random.randint(0, 999999):06d}'
+    cache.set(_mfa_mail_key(user.id), {'code': code, 'mfa_token': mfa_token}, timeout=_MFA_TTL)
+    send_mail(
+        subject='Dein BSApp-Liga Anmeldecode',
+        message=(
+            f'Hallo {user.username},\n\n'
+            f'dein Einmal-Code lautet:\n\n'
+            f'    {code}\n\n'
+            f'Der Code ist 5 Minuten gültig. Falls du dich nicht angemeldet hast, ignoriere diese Mail.'
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+        fail_silently=False,
+    )
+
+
+# ── Schemas ───────────────────────────────────────────────────────────────────
+
+class LoginResponse(Schema):
+    access: str | None = None
+    mfa_required: bool = False
+    mfa_token: str | None = None
+    method: str | None = None  # 'totp' | 'mail'
+
+
+class MFAVerifySchema(Schema):
+    mfa_token: str
+    code: str
+
+
+class MFAResendSchema(Schema):
+    mfa_token: str
+
+
+class TOTPStatusResponse(Schema):
+    is_active: bool
+
+
+class TOTPSetupResponse(Schema):
+    secret: str
+    provisioning_uri: str
+    qr_b64: str
+
+
+class TOTPConfirmSchema(Schema):
+    code: str
 
 _REFRESH_COOKIE = 'refresh_token'
 _COOKIE_PATH = '/api/auth/'
@@ -40,14 +118,131 @@ class AccessTokenResponse(Schema):
 @api_controller('/auth', tags=['Auth'])
 class AuthController:
 
-    @route.post('/login', response=AccessTokenResponse, auth=None)
+    @route.post('/login', response=LoginResponse, auth=None)
     def login(self, request, data: LoginSchema, response: HttpResponse):
         user = authenticate(request, username=data.username, password=data.password)
         if user is None or not user.is_active:
             raise HttpError(401, 'Ungültige Anmeldedaten')
+
+        # TOTP aktiv?
+        try:
+            totp_obj = user.totp
+            has_totp = totp_obj.is_active
+        except UserTOTP.DoesNotExist:
+            has_totp = False
+
+        if has_totp:
+            mfa_token = _store_mfa_pending(user.id, 'totp')
+            return LoginResponse(mfa_required=True, mfa_token=mfa_token, method='totp')
+
+        if user.email:
+            mfa_token = _store_mfa_pending(user.id, 'mail')
+            _send_mail_otp(user, mfa_token)
+            return LoginResponse(mfa_required=True, mfa_token=mfa_token, method='mail')
+
+        # Kein MFA möglich → direkt einloggen
+        refresh = RefreshToken.for_user(user)
+        response.set_cookie(_REFRESH_COOKIE, str(refresh), **_cookie_kwargs(request))
+        return LoginResponse(access=str(refresh.access_token))
+
+    @route.post('/mfa/verify', response=AccessTokenResponse, auth=None)
+    def mfa_verify(self, request, data: MFAVerifySchema, response: HttpResponse):
+        pending = _get_mfa_pending(data.mfa_token)
+        if not pending:
+            raise HttpError(400, 'Code abgelaufen oder ungültig. Bitte erneut anmelden.')
+        try:
+            user = User.objects.get(pk=pending['user_id'])
+        except User.DoesNotExist:
+            raise HttpError(400, 'Ungültige Sitzung')
+
+        if pending['method'] == 'totp':
+            try:
+                totp = pyotp.TOTP(user.totp.secret)
+            except UserTOTP.DoesNotExist:
+                raise HttpError(400, 'TOTP nicht konfiguriert')
+            if not totp.verify(data.code, valid_window=1):
+                raise HttpError(401, 'Ungültiger Code')
+        else:
+            mail_data = cache.get(_mfa_mail_key(user.id))
+            if not mail_data or mail_data.get('mfa_token') != data.mfa_token:
+                raise HttpError(400, 'Code abgelaufen')
+            if mail_data['code'] != data.code.strip():
+                raise HttpError(401, 'Ungültiger Code')
+            cache.delete(_mfa_mail_key(user.id))
+
+        cache.delete(_mfa_pending_key(data.mfa_token))
         refresh = RefreshToken.for_user(user)
         response.set_cookie(_REFRESH_COOKIE, str(refresh), **_cookie_kwargs(request))
         return {'access': str(refresh.access_token)}
+
+    @route.post('/mfa/resend', response={204: None}, auth=None)
+    def mfa_resend(self, request, data: MFAResendSchema):
+        pending = _get_mfa_pending(data.mfa_token)
+        if not pending or pending['method'] != 'mail':
+            raise HttpError(400, 'Ungültige Anfrage')
+        try:
+            user = User.objects.get(pk=pending['user_id'])
+        except User.DoesNotExist:
+            raise HttpError(400, 'Ungültige Sitzung')
+        _send_mail_otp(user, data.mfa_token)
+        return 204, None
+
+    @route.get('/mfa/totp', response=TOTPStatusResponse, auth=JWTAuth())
+    def totp_status(self, request):
+        try:
+            is_active = request.user.totp.is_active
+        except UserTOTP.DoesNotExist:
+            is_active = False
+        return {'is_active': is_active}
+
+    @route.post('/mfa/totp/setup', response=TOTPSetupResponse, auth=JWTAuth())
+    def totp_setup(self, request):
+        import base64, io
+        import qrcode
+        import qrcode.image.pil
+
+        secret = pyotp.random_base32()
+        totp = pyotp.TOTP(secret)
+        uri = totp.provisioning_uri(
+            name=request.user.email or request.user.username,
+            issuer_name='BSApp-Liga',
+        )
+        # QR-Code als base64 PNG
+        img = qrcode.make(uri, image_factory=qrcode.image.pil.PilImage)
+        buf = io.BytesIO()
+        img.save(buf, format='PNG')
+        qr_b64 = f'data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}'
+
+        # Provisorisch speichern (noch nicht aktiv)
+        totp_obj, _ = UserTOTP.objects.get_or_create(user=request.user)
+        totp_obj.secret = secret
+        totp_obj.is_active = False
+        totp_obj.save()
+
+        return {'secret': secret, 'provisioning_uri': uri, 'qr_b64': qr_b64}
+
+    @route.post('/mfa/totp/confirm', response={204: None}, auth=JWTAuth())
+    def totp_confirm(self, request, data: TOTPConfirmSchema):
+        try:
+            totp_obj = request.user.totp
+        except UserTOTP.DoesNotExist:
+            raise HttpError(400, 'Zuerst Setup starten')
+        if totp_obj.is_active:
+            raise HttpError(400, 'TOTP bereits aktiv')
+        totp = pyotp.TOTP(totp_obj.secret)
+        if not totp.verify(data.code, valid_window=1):
+            raise HttpError(400, 'Ungültiger Code — bitte erneut versuchen')
+        totp_obj.is_active = True
+        totp_obj.save()
+        return 204, None
+
+    @route.delete('/mfa/totp', response={204: None}, auth=JWTAuth())
+    def totp_delete(self, request):
+        try:
+            request.user.totp.delete()
+        except UserTOTP.DoesNotExist:
+            pass
+        return 204, None
 
     @route.post('/token-refresh', response=AccessTokenResponse, auth=None)
     def token_refresh(self, request, response: HttpResponse):

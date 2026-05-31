@@ -6,6 +6,8 @@ vi.mock('$lib/api/auth', () => ({
 		cookieRefresh: vi.fn(),
 		me: vi.fn(),
 		login: vi.fn(),
+		mfaVerify: vi.fn(),
+		mfaResend: vi.fn(),
 		register: vi.fn(),
 		cookieLogout: vi.fn()
 	}
@@ -106,5 +108,40 @@ describe('AuthStore', () => {
 		const result = await auth.tryRefresh();
 
 		expect(result).toBe(false);
+	});
+
+	it('login returns null when no MFA required', async () => {
+		(authApi.login as ReturnType<typeof vi.fn>).mockResolvedValue({ access: 'token123' });
+		(authApi.me as ReturnType<typeof vi.fn>).mockResolvedValue(mockUser);
+
+		const result = await auth.login('testuser', 'pw');
+
+		expect(result).toBeNull();
+		expect(auth.accessToken).toBe('token123');
+	});
+
+	it('login returns mfa info when mfa_required', async () => {
+		(authApi.login as ReturnType<typeof vi.fn>).mockResolvedValue({
+			mfa_required: true,
+			mfa_token: 'tok123',
+			method: 'mail'
+		});
+
+		const result = await auth.login('testuser', 'pw');
+
+		expect(result).toEqual({ mfa_token: 'tok123', method: 'mail' });
+		expect(auth.accessToken).toBeNull();
+		expect(auth.user).toBeNull();
+	});
+
+	it('completeMfa sets accessToken and user', async () => {
+		(authApi.mfaVerify as ReturnType<typeof vi.fn>).mockResolvedValue({ access: 'mfatoken' });
+		(authApi.me as ReturnType<typeof vi.fn>).mockResolvedValue(mockUser);
+
+		await auth.completeMfa('tok123', '123456');
+
+		expect(auth.accessToken).toBe('mfatoken');
+		expect(auth.user).toEqual(mockUser);
+		expect(auth.loading).toBe(false);
 	});
 });

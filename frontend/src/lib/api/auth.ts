@@ -9,9 +9,32 @@ export interface User {
 	permissions: string[];
 }
 
+export interface LoginResult {
+	access?: string;
+	mfa_required?: boolean;
+	mfa_token?: string;
+	method?: 'totp' | 'mail';
+}
+
+export interface TOTPStatus {
+	is_active: boolean;
+}
+
+export interface TOTPSetup {
+	secret: string;
+	provisioning_uri: string;
+	qr_b64: string;
+}
+
 export const authApi = {
 	login: (username: string, password: string) =>
-		apiClient.post<{ access: string }>('/auth/login', { username, password }),
+		apiClient.post<LoginResult>('/auth/login', { username, password }),
+
+	mfaVerify: (mfa_token: string, code: string) =>
+		apiClient.post<{ access: string }>('/auth/mfa/verify', { mfa_token, code }),
+
+	mfaResend: (mfa_token: string) =>
+		apiClient.post<void>('/auth/mfa/resend', { mfa_token }),
 
 	cookieRefresh: () =>
 		apiClient.post<{ access: string }>('/auth/token-refresh', {}),
@@ -22,5 +45,11 @@ export const authApi = {
 	register: (username: string, email: string, password: string, password_confirm: string) =>
 		apiClient.post<User>('/auth/register', { username, email, password, password_confirm }),
 
-	me: (token: string) => apiClient.get<User>('/auth/me', token)
+	me: (token: string) => apiClient.get<User>('/auth/me', token),
+
+	totpStatus: (token: string) => apiClient.get<TOTPStatus>('/auth/mfa/totp', token),
+	totpSetup: (token: string) => apiClient.post<TOTPSetup>('/auth/mfa/totp/setup', {}, token),
+	totpConfirm: (token: string, code: string) =>
+		apiClient.post<void>('/auth/mfa/totp/confirm', { code }, token),
+	totpDelete: (token: string) => apiClient.delete<void>('/auth/mfa/totp', token),
 };

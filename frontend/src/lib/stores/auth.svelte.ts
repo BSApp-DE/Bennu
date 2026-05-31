@@ -39,10 +39,29 @@ class AuthStore {
 		}
 	}
 
-	async login(username: string, password: string) {
+	/**
+	 * Gibt bei Erfolg null zurück, bei MFA-Anforderung { mfa_token, method }.
+	 */
+	async login(username: string, password: string): Promise<{ mfa_token: string; method: string } | null> {
 		this.loading = true;
 		try {
-			const { access } = await authApi.login(username, password);
+			const result = await authApi.login(username, password);
+			if (result.mfa_required && result.mfa_token && result.method) {
+				return { mfa_token: result.mfa_token, method: result.method };
+			}
+			const access = result.access!;
+			this.accessToken = access;
+			this.user = await authApi.me(access);
+			return null;
+		} finally {
+			this.loading = false;
+		}
+	}
+
+	async completeMfa(mfa_token: string, code: string) {
+		this.loading = true;
+		try {
+			const { access } = await authApi.mfaVerify(mfa_token, code);
 			this.accessToken = access;
 			this.user = await authApi.me(access);
 		} finally {
