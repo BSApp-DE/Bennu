@@ -1,0 +1,44 @@
+{% extends "admin/login.html" %}
+{% load i18n %}
+
+{% block content %}
+<div id="content-main">
+  <form method="post" action="">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+
+    {% if error %}
+    <p class="errornote">{{ error }}</p>
+    {% endif %}
+
+    <div class="form-row">
+      <p>
+        {% if method == "totp" %}
+          Gib den 6-stelligen Code aus deiner Authenticator-App ein.
+        {% else %}
+          Ein 6-stelliger Code wurde an <strong>{{ email }}</strong> gesendet.
+        {% endif %}
+      </p>
+      <label for="id_code">Einmal-Code:</label>
+      <input type="text" name="code" id="id_code" autofocus autocomplete="one-time-code"
+             maxlength="6" required inputmode="numeric" style="letter-spacing:.15em;font-size:1.4rem;width:10em">
+    </div>
+
+    {% if method == "mail" %}
+    <div class="form-row">
+      <a href="?next={{ next }}&resend=1" style="font-size:0.85em">Code erneut senden</a>
+    </div>
+    {% endif %}
+
+    <div class="submit-row">
+      <input type="submit" value="Bestätigen">
+    </div>
+  </form>
+
+  <p style="margin-top:1.5rem">
+    <a href="{% url 'admin:logout' %}">Mit einem anderen Konto anmelden</a>
+  </p>
+</div>
+{% endblock %}
+
+{% block content_title %}<h1>Zwei-Faktor-Authentifizierung</h1>{% endblock %}
