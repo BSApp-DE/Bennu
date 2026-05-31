@@ -5,27 +5,57 @@ services:
     environment:
       POSTGRES_DB: bsapp
       POSTGRES_USER: bsapp
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD muss gesetzt sein}
     volumes:
       - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bsapp -d bsapp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
   app:
-    build: .
+    image: codeberg.org/bsapp/liga:latest
+    restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "${PORT:-8000}:8000"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     environment:
-      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY muss gesetzt sein}
       DEBUG: "False"
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
-      ALLOW_REGISTRATION: "False"
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-False}
+
+      # Datenbank
       DB_ENGINE: django.db.backends.postgresql
       DB_NAME: bsapp
       DB_USER: bsapp
-      DB_PASSWORD: ${DB_PASSWORD:-changeme}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD muss gesetzt sein}
       DB_HOST: db
       DB_PORT: "5432"
+
+      # Cache: DB-Backend — wird von allen Gunicorn-Workern geteilt (wichtig für MFA-Tokens)
+      CACHE_BACKEND: django.core.cache.backends.db.DatabaseCache
+      CACHE_LOCATION: django_cache
+
+      # CORS — Frontend-Ursprung wenn App und Frontend auf unterschiedlichen Domains laufen
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+
+      # E-Mail (Standard: Ausgabe im Log — für Produktion SMTP konfigurieren)
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+      EMAIL_HOST: ${EMAIL_HOST:-localhost}
+      EMAIL_PORT: ${EMAIL_PORT:-25}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-False}
+      EMAIL_USE_SSL: ${EMAIL_USE_SSL:-False}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-noreply@bsapp.de}
+
+      # Öffentliche URL der App (für Links in E-Mails, z. B. Einladungen und MFA-Mails)
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8000}
     volumes:
       - media_data:/app/media
 
