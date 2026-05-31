@@ -925,7 +925,7 @@ class MannschaftController:
 
     @route.post('/{mannschaft_id}/mitglieder', response=MannschaftsmitgliedSchema)
     def add_mitglied(self, request, mannschaft_id: int, data: CreateMannschaftsmitgliedSchema):
-        if not _can(request.user, 'wettkampf.change_mannschaft'):
+        if not (_can(request.user, 'wettkampf.change_mannschaft') or _can(request.user, 'wettkampf.add_mannschaftsmitglied')):
             raise HttpError(403, 'Forbidden')
         m = get_object_or_404(Mannschaft.objects.select_related('verein', 'veranstaltung'), id=mannschaft_id)
         # Nachmeldungen sind in Laufend erlaubt; nur Abgeschlossen sperrt
