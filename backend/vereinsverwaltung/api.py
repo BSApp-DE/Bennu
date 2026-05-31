@@ -8,7 +8,7 @@ from ninja_jwt.authentication import JWTAuth
 from wettkampf.api import _svg_to_png
 
 from .models import Region, Verein, VereinsEinladung, Vereinsmitglied
-from .utils import is_ligaleiter, is_sportleiter, ligaleiter_region_ids, sportleiter_verein_ids
+from .utils import is_ausrichter, ausrichter_verein_ids, is_ligaleiter, is_sportleiter, ligaleiter_region_ids, sportleiter_verein_ids
 from .schemas import (
     CreateVereinSchema,
     CreateVereinsmitgliedSchema,
@@ -399,6 +399,18 @@ class VereinsmigliedController:
             raise HttpError(403, 'Forbidden')
         if is_sportleiter(request.user) and data.verein_id not in sportleiter_verein_ids(request.user):
             raise HttpError(403, 'Forbidden')
+        if is_ausrichter(request.user):
+            from datetime import date as _date, timedelta
+            from wettkampf.models import Wettkampftag
+            today = _date.today()
+            aktiv = Wettkampftag.objects.filter(
+                ausrichter_id__in=ausrichter_verein_ids(request.user),
+                datum__gte=today - timedelta(days=1),
+                datum__lte=today + timedelta(days=1),
+                veranstaltung__mannschaften__verein_id=data.verein_id,
+            ).exists()
+            if not aktiv:
+                raise HttpError(403, 'Nachmeldungen nur am Wettkampftag (±1 Tag) möglich')
         # Mitgliedsnummer ohne Leerzeichen speichern (Geschäftsregel aus altem System)
         mitgliedsnummer = data.mitgliedsnummer.replace(' ', '')
         if Vereinsmitglied.objects.filter(mitgliedsnummer=mitgliedsnummer).exists():

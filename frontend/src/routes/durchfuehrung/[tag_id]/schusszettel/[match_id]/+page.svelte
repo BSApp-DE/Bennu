@@ -8,6 +8,7 @@
 		wettkampfApi,
 		type Begegnung,
 		type Mannschaftsmitglied,
+		type Wettkampftag,
 		type WettkampfMatch,
 		type PasseInput,
 		type MatchInput
@@ -42,6 +43,7 @@
 	let loading = $state(true);
 	let saving = $state(false);
 	let phase = $state<'auswahl' | 'eingabe'>('auswahl');
+	let wettkampftag = $state<Wettkampftag | null>(null);
 	let isDirty = $state(false);
 	let spielplan = $state<Begegnung[]>([]);
 
@@ -148,11 +150,23 @@
 		if (auth.initialized && matchId) loadData();
 	});
 
+	// Ausrichter: Schreiben nur innerhalb ±1 Tag des Wettkampftags
+	const isAusrichterZeitfensterAktiv = $derived(() => {
+		if (!auth.hasGroup('Ausrichter')) return true;
+		if (!wettkampftag?.datum) return false;
+		const tagDate = new Date(wettkampftag.datum);
+		const today = new Date();
+		tagDate.setHours(0, 0, 0, 0);
+		today.setHours(0, 0, 0, 0);
+		return Math.abs(tagDate.getTime() - today.getTime()) / 86400000 <= 1;
+	});
+
 	// Keyboard input: 0–9, + for 10, Backspace to delete
 	onMount(() => {
 		function handleKey(e: KeyboardEvent) {
 			if (phase !== 'eingabe') return;
 			if (e.target instanceof HTMLInputElement) return;
+			if (!isAusrichterZeitfensterAktiv()) return;
 
 			if (e.key >= '0' && e.key <= '9') {
 				e.preventDefault();
@@ -182,10 +196,12 @@
 		cursor = { side: 'heim', schuetzeIdx: 0, satzIdx: 0, pfeilIdx: 0 };
 		allDone = false;
 		try {
-			const [beg, sp] = await Promise.all([
+			const [beg, sp, wtag] = await Promise.all([
 				wettkampfApi.getSchusszettel(auth.accessToken!, matchId),
-				wettkampfApi.getSpielplan(auth.accessToken!, wettkampftagId)
+				wettkampfApi.getSpielplan(auth.accessToken!, wettkampftagId),
+				wettkampfApi.getWettkampftag(auth.accessToken!, wettkampftagId)
 			]);
+			wettkampftag = wtag;
 			spielplan = sp;
 			heimMatchId = beg.match_home.id;
 			gastMatchId = beg.match_away.id;
@@ -886,6 +902,12 @@
 		</Card>
 
 		<!-- Aktionen -->
+		{#if auth.hasGroup('Ausrichter') && !isAusrichterZeitfensterAktiv()}
+			<div class="alert alert-warning py-2 px-3 mb-3 d-flex align-items-center gap-2">
+				<Icon name="clock" />
+				<span class="small">Ergebnisse können nur am Wettkampftag (±1 Tag) gespeichert werden.</span>
+			</div>
+		{/if}
 		<div class="d-flex gap-2 align-items-center flex-wrap">
 			<Button color="outline-secondary" href="/durchfuehrung/{wettkampftagId}">
 				<Icon name="arrow-left" class="me-1" />{$_('schusszettel.back')}
@@ -893,7 +915,7 @@
 			<Button color="outline-secondary" onclick={() => (phase = 'auswahl')}>
 				<Icon name="people" class="me-1" />{$_('schusszettel.zurueck_auswahl')}
 			</Button>
-			<Button color="success" onclick={save} disabled={saving}>
+			<Button color="success" onclick={save} disabled={saving || !isAusrichterZeitfensterAktiv()}>
 				{#if saving}
 					<Spinner size="sm" class="me-1" />{$_('schusszettel.saving')}
 				{:else}

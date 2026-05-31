@@ -931,6 +931,17 @@ class MannschaftController:
         # Nachmeldungen sind in Laufend erlaubt; nur Abgeschlossen sperrt
         if m.veranstaltung and m.veranstaltung.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
             raise HttpError(409, 'Nachmeldung nach Abschluss der Veranstaltung nicht möglich')
+        if is_ausrichter(request.user) and m.veranstaltung:
+            from datetime import date as _date, timedelta
+            today = _date.today()
+            aktiv = Wettkampftag.objects.filter(
+                veranstaltung=m.veranstaltung,
+                ausrichter_id__in=ausrichter_verein_ids(request.user),
+                datum__gte=today - timedelta(days=1),
+                datum__lte=today + timedelta(days=1),
+            ).exists()
+            if not aktiv:
+                raise HttpError(403, 'Nachmeldungen nur am Wettkampftag (±1 Tag) möglich')
         vm = get_object_or_404(Vereinsmitglied, id=data.vereinsmitglied_id, verein=m.verein)
         if Mannschaftsmitglied.objects.filter(mannschaft=m, vereinsmitglied=vm).exists():
             raise HttpError(409, 'Mitglied bereits in der Mannschaft')
@@ -1409,6 +1420,14 @@ class SchusszettelController:
 
         if match_home.wettkampftag_id != match_away.wettkampftag_id or match_home.begegnung != match_away.begegnung:
             raise HttpError(400, 'Matches gehören nicht zur gleichen Begegnung')
+
+        if is_ausrichter(request.user):
+            from datetime import date as _date, timedelta
+            wtag = match_home.wettkampftag
+            if wtag.ausrichter_id not in ausrichter_verein_ids(request.user):
+                raise HttpError(403, 'Forbidden')
+            if not wtag.datum or abs((wtag.datum - _date.today()).days) > 1:
+                raise HttpError(403, 'Schusszettel können nur am Wettkampftag (±1 Tag) gespeichert werden')
 
         for match, match_input in [(match_home, data.match_home), (match_away, data.match_away)]:
             for i in range(1, 6):

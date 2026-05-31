@@ -42,6 +42,15 @@
 		}
 	}
 
+	function isInZeitfenster(datum: string | null): boolean {
+		if (!datum) return false;
+		const tagDate = new Date(datum);
+		const today = new Date();
+		tagDate.setHours(0, 0, 0, 0);
+		today.setHours(0, 0, 0, 0);
+		return Math.abs(tagDate.getTime() - today.getTime()) / 86400000 <= 1;
+	}
+
 	type MatchStatus = 'kein_spielplan' | 'offen' | 'teilweise' | 'fertig';
 
 	function matchStatus(t: Wettkampftag): MatchStatus {
@@ -123,10 +132,12 @@
 										{/if}
 									</td>
 									<td class="text-end">
-										{#if !auth.hasGroup('Ausrichter') || t.total_matches > 0}
+										{#if !auth.hasGroup('Ausrichter') || (t.total_matches > 0 && isInZeitfenster(t.datum))}
 											<Button color="primary" size="sm" href="/durchfuehrung/{t.id}">
 												<Icon name="play-fill" class="me-1" />{$_('durchfuehrung.nav')}
 											</Button>
+										{:else if auth.hasGroup('Ausrichter') && t.total_matches > 0}
+											<span class="text-muted small">Außerhalb Zeitfenster</span>
 										{/if}
 									</td>
 								</tr>
