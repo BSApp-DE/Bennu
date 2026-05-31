@@ -580,11 +580,11 @@
 		</div>
 
 		<div class="d-flex gap-2 flex-wrap">
-			<Button color="success" onclick={startEingabe} disabled={!canWeiter}>
-				<Icon name="arrow-right" class="me-1" />{$_('schusszettel.auswahl_weiter')}
-			</Button>
 			<Button color="outline-secondary" href="/durchfuehrung/{wettkampftagId}">
 				<Icon name="arrow-left" class="me-1" />{$_('schusszettel.back')}
+			</Button>
+			<Button color="success" onclick={startEingabe} disabled={!canWeiter}>
+				<Icon name="arrow-right" class="me-1" />{$_('schusszettel.auswahl_weiter')}
 			</Button>
 			<div class="ms-auto d-flex gap-2">
 				<Button color="outline-primary" size="sm" disabled={!prevMatchId} onclick={() => prevMatchId && navigateToMatch(prevMatchId)}>
@@ -825,18 +825,18 @@
 
 		<!-- Aktionen -->
 		<div class="d-flex gap-2 align-items-center flex-wrap">
+			<Button color="outline-secondary" href="/durchfuehrung/{wettkampftagId}">
+				<Icon name="arrow-left" class="me-1" />{$_('schusszettel.back')}
+			</Button>
+			<Button color="outline-secondary" onclick={() => (phase = 'auswahl')}>
+				<Icon name="people" class="me-1" />{$_('schusszettel.zurueck_auswahl')}
+			</Button>
 			<Button color="success" onclick={save} disabled={saving}>
 				{#if saving}
 					<Spinner size="sm" class="me-1" />{$_('schusszettel.saving')}
 				{:else}
 					<Icon name="floppy" class="me-1" />{$_('schusszettel.save')}
 				{/if}
-			</Button>
-			<Button color="outline-secondary" onclick={() => (phase = 'auswahl')}>
-				<Icon name="people" class="me-1" />{$_('schusszettel.zurueck_auswahl')}
-			</Button>
-			<Button color="outline-secondary" href="/durchfuehrung/{wettkampftagId}">
-				<Icon name="arrow-left" class="me-1" />{$_('schusszettel.back')}
 			</Button>
 			<div class="ms-auto d-flex gap-2">
 				<Button color="outline-primary" size="sm" disabled={!prevMatchId} onclick={() => prevMatchId && navigateToMatch(prevMatchId)}>
