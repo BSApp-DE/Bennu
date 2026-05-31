@@ -315,6 +315,23 @@
 			deleting = false;
 		}
 	}
+
+	// ── TOTP-Reset ───────────────────────────────────────────────────────────────
+
+	let totpResetUserId = $state<number | null>(null);
+
+	async function resetTotp(userId: number) {
+		totpResetUserId = userId;
+		try {
+			await adminApi.resetUserTotp(auth.accessToken!, userId);
+			users = users.map((u) => u.id === userId ? { ...u, totp_active: false } : u);
+			toasts.success('TOTP wurde zurückgesetzt.');
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			totpResetUserId = null;
+		}
+	}
 </script>
 
 <Container class="py-4">
@@ -389,6 +406,21 @@
 			{/snippet}
 			{#snippet actions(row)}
 				<div class="d-flex gap-1 justify-content-end">
+					{#if auth.user?.is_staff && row.totp_active}
+						<Button
+							color="outline-warning"
+							size="sm"
+							title="TOTP zurücksetzen"
+							disabled={totpResetUserId === row.id}
+							onclick={() => resetTotp(row.id)}
+						>
+							{#if totpResetUserId === row.id}
+								<Spinner size="sm" />
+							{:else}
+								<Icon name="shield-x" />
+							{/if}
+						</Button>
+					{/if}
 					{#if canEditUsers}
 						<Button color="outline-primary" size="sm" onclick={() => openEditUser(row)}>
 							<Icon name="pencil" class="me-1" />{$_('admin.edit')}

@@ -21,6 +21,7 @@ class UserAdminSchema(BaseModel):
     is_staff: bool
     is_active: bool
     groups: list[str] = []
+    totp_active: bool = False
 
 
 class UpdateUserAdminSchema(BaseModel):

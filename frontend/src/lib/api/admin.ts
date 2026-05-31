@@ -7,6 +7,7 @@ export interface AdminUser {
 	is_staff: boolean;
 	is_active: boolean;
 	groups: string[]; // role names
+	totp_active: boolean;
 }
 
 export interface AdminPermission {
@@ -61,6 +62,9 @@ export const adminApi = {
 
 	deleteUser: (token: string, userId: number) =>
 		apiClient.delete<void>(`/users/${userId}`, token),
+
+	resetUserTotp: (token: string, userId: number) =>
+		apiClient.delete<void>(`/users/${userId}/totp`, token),
 
 	listRoles: (token: string) => apiClient.get<AdminRole[]>('/groups', token),
 

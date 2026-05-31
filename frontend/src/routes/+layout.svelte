@@ -30,7 +30,8 @@
 	let isNavOpen = $state(false);
 
 	const showVerwaltungLink = $derived(
-		!auth.hasPermission('wettkampf.run_wettkampftag') &&
+		// Ausrichter (non-staff mit run_wettkampftag) braucht keine Verwaltung
+		(auth.user?.is_staff || !auth.hasPermission('wettkampf.run_wettkampftag')) &&
 		!!(
 			auth.user?.is_staff ||
 			auth.hasPermission('auth.view_user') ||

@@ -20,6 +20,10 @@ _EXCLUDED_APPS = {'admin', 'contenttypes', 'sessions'}
 
 
 def _user_to_dict(user) -> dict:
+    try:
+        totp_active = user.totp.is_active
+    except Exception:
+        totp_active = False
     return {
         'id': user.id,
         'username': user.username,
@@ -27,6 +31,7 @@ def _user_to_dict(user) -> dict:
         'is_staff': user.is_staff,
         'is_active': user.is_active,
         'groups': list(user.groups.values_list('name', flat=True)),
+        'totp_active': totp_active,
     }
 
 
@@ -108,6 +113,21 @@ class UserController:
         except User.DoesNotExist:
             raise HttpError(404, 'User not found')
         user.delete()
+        return 204, None
+
+    @route.delete('/{user_id}/totp', response={204: None}, auth=JWTAuth())
+    def reset_user_totp(self, request, user_id: int):
+        if not request.user.is_staff:
+            raise HttpError(403, 'Forbidden')
+        try:
+            user = User.objects.get(pk=user_id)
+        except User.DoesNotExist:
+            raise HttpError(404, 'User not found')
+        try:
+            from accounts.models import UserTOTP
+            user.totp.delete()
+        except Exception:
+            pass
         return 204, None
 
 
