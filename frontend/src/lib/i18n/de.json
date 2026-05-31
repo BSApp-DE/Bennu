@@ -445,7 +445,9 @@
     "error_mitglied_remove": "Entfernen fehlgeschlagen.",
     "no_mitglieder": "Noch keine Mitglieder zugeordnet.",
     "capacity": "Kapazität",
-    "capacity_hint": "{count} / {max} Teams gemeldet"
+    "capacity_hint": "{count} / {max} Teams gemeldet",
+    "platzhalter_add": "Platzhalter",
+    "platzhalter_hint": "Fehlende Mannschaft als Platzhalter (inkl. 3 Schützen) auffüllen"
   },
   "durchfuehrung": {
     "nav": "Durchführung",

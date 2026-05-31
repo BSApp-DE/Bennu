@@ -45,6 +45,18 @@ def _render_pdf(template_name: str, context: dict) -> HttpResponse:
 
 # ── Shared data loading ───────────────────────────────────────────────────────
 
+def _logo_base64(logo_field) -> str | None:
+    """Liest ein ImageField und gibt den base64-kodierten data-URI-String zurück."""
+    if not logo_field:
+        return None
+    try:
+        with logo_field.open('rb') as f:
+            data = base64.b64encode(f.read()).decode()
+        return f'data:image/png;base64,{data}'
+    except Exception:
+        return None
+
+
 def _load_wtag_context(wtag: Wettkampftag) -> dict:
     v = wtag.veranstaltung
     liga = v.liga
@@ -52,6 +64,7 @@ def _load_wtag_context(wtag: Wettkampftag) -> dict:
     return {
         'veranstaltung_name': v.name,
         'liga_name': liga.name,
+        'liga_logo_b64': _logo_base64(liga.logo),
         'sportjahr': v.sportjahr,
         'wettkampftag_tag': wtag.tag,
         'wettkampftag_datum': wtag.datum.strftime('%d.%m.%Y') if wtag.datum else '',

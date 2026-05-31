@@ -8,7 +8,7 @@
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import { Container, Button, Spinner, Icon, Badge } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
-	import { toastFromError } from '$lib/stores/toast.svelte';
+	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 
 	const canView = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('vereinsverwaltung.view_vereinsmitglied'))
@@ -62,8 +62,13 @@
 		if (!deleteTarget) return;
 		deleting = true;
 		try {
-			await vereineApi.deleteMitglied(auth.accessToken!, deleteTarget.id);
-			mitglieder = mitglieder.filter((x) => x.id !== deleteTarget!.id);
+			const result = await vereineApi.deleteMitglied(auth.accessToken!, deleteTarget.id);
+			if (result?.status === 'anonymisiert') {
+				toasts.warning(result.message);
+				await load(); // Anonymisierte Daten neu laden
+			} else {
+				mitglieder = mitglieder.filter((x) => x.id !== deleteTarget!.id);
+			}
 			deleteTarget = null;
 		} catch (e) {
 			toastFromError(e);

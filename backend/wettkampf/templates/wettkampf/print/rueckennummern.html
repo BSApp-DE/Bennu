@@ -40,7 +40,12 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4mm;
+    gap: 3mm;
+  }
+  .liga-logo {
+    max-height: 20mm;
+    max-width: 40mm;
+    object-fit: contain;
   }
   .name {
     font-size: 28pt;
@@ -97,6 +102,7 @@
   </div>
 
   <div class="main">
+    {% if liga_logo_b64 %}<img class="liga-logo" src="{{ liga_logo_b64 }}" alt="{{ liga_name }}" />{% endif %}
     <div class="name">{{ s.nachname }}, {{ s.vorname }}</div>
     <div class="verein">{{ s.verein_name }}</div>
     <div class="rueckennummer-label">Rückennummer</div>

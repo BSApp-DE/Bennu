@@ -86,6 +86,11 @@ class VereinBenutzerSchema(BaseModel):
     groups: list[str]
 
 
+class DeleteMitgliedResultSchema(BaseModel):
+    status: str   # 'geloescht' | 'anonymisiert'
+    message: str
+
+
 class UpdateVereinsmitgliedSchema(BaseModel):
     vorname: str | None = None
     nachname: str | None = None

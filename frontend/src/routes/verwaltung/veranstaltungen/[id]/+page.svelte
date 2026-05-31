@@ -85,6 +85,7 @@
 	let selectedPoolId = $state<number | null>(null);
 	let assigningId = $state<number | null>(null);
 	let unassigningId = $state<number | null>(null);
+	let addingPlatzhalter = $state(false);
 	let showPoolSelect = $state(false);
 
 	// ── Spielplan-Template ────────────────────────────────────────────────────
@@ -269,7 +270,7 @@
 		try {
 			const [assigned, pool] = await Promise.all([
 				wettkampfApi.listMannschaften(auth.accessToken!, { veranstaltung_id: veranstaltungId }),
-				wettkampfApi.listMannschaften(auth.accessToken!, { sportjahr: sj, pool: true })
+				wettkampfApi.listMannschaften(auth.accessToken!, { sportjahr: sj, pool: true, veranstaltung_id: veranstaltungId ?? undefined })
 			]);
 			mannschaften = assigned;
 			poolMannschaften = pool;
@@ -280,6 +281,17 @@
 
 	async function assignFromPool() {
 		if (!selectedPoolId || !veranstaltungId) return;
+
+		const candidate = poolMannschaften.find((x) => x.id === selectedPoolId);
+		if (candidate) {
+			const bereitsGemeldet = mannschaften.some((m) => m.verein_name === candidate.verein_name);
+			if (bereitsGemeldet) {
+				toasts.warning(
+					`Hinweis: „${candidate.verein_name}" ist bereits mit einer Mannschaft gemeldet. Die zweite Mannschaft wird trotzdem angemeldet.`
+				);
+			}
+		}
+
 		assigningId = selectedPoolId;
 		try {
 			const m = await wettkampfApi.assignMannschaft(auth.accessToken!, selectedPoolId, {
@@ -293,6 +305,19 @@
 			toastFromError(e);
 		} finally {
 			assigningId = null;
+		}
+	}
+
+	async function addPlatzhalter() {
+		if (!veranstaltungId) return;
+		addingPlatzhalter = true;
+		try {
+			const m = await wettkampfApi.addPlatzhalter(auth.accessToken!, veranstaltungId);
+			mannschaften = [...mannschaften, m];
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			addingPlatzhalter = false;
 		}
 	}
 
@@ -730,9 +755,18 @@
 						</span>
 					</span>
 					{#if !isLocked}
-						<Button color="success" size="sm" onclick={() => (showPoolSelect = !showPoolSelect)} disabled={mannschaften.length >= groesse}>
-							<Icon name="plus-lg" class="me-1" />{$_('mannschaften.assign_from_pool')}
-						</Button>
+						<div class="d-flex gap-2">
+							<Button color="success" size="sm" onclick={() => (showPoolSelect = !showPoolSelect)} disabled={mannschaften.length >= groesse}>
+								<Icon name="plus-lg" class="me-1" />{$_('mannschaften.assign_from_pool')}
+							</Button>
+							<Button color="outline-secondary" size="sm" onclick={addPlatzhalter}
+								disabled={addingPlatzhalter || mannschaften.length >= groesse}
+								title={$_('mannschaften.platzhalter_hint')}
+							>
+								{#if addingPlatzhalter}<Spinner size="sm" class="me-1" />{:else}<Icon name="person-dash" class="me-1" />{/if}
+								{$_('mannschaften.platzhalter_add')}
+							</Button>
+						</div>
 					{/if}
 				</CardHeader>
 				<CardBody class="p-0">

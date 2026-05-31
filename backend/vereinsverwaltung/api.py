@@ -12,6 +12,7 @@ from .utils import is_ligaleiter, ligaleiter_region_ids
 from .schemas import (
     CreateVereinSchema,
     CreateVereinsmitgliedSchema,
+    DeleteMitgliedResultSchema,
     EinladungInfoSchema,
     EinladungResultSchema,
     EinladungSchema,
@@ -444,13 +445,35 @@ class VereinsmigliedController:
         mitglied.save()
         return _mitglied_to_dict(mitglied)
 
-    @route.delete('/{mitglied_id}', response={204: None}, auth=JWTAuth())
+    @route.delete('/{mitglied_id}', response={204: None, 200: DeleteMitgliedResultSchema}, auth=JWTAuth())
     def delete_mitglied(self, request, mitglied_id: int):
+        from datetime import date
+        from django.db.models import ProtectedError
+
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.delete_vereinsmitglied')):
             raise HttpError(403, 'Forbidden')
         try:
             mitglied = Vereinsmitglied.objects.get(pk=mitglied_id)
         except Vereinsmitglied.DoesNotExist:
             raise HttpError(404, 'Mitglied not found')
-        mitglied.delete()
-        return 204, None
+        try:
+            mitglied.delete()
+            return 204, None
+        except ProtectedError:
+            # Mitglied ist in einer Mannschaft — DSGVO-Anonymisierung statt Löschung
+            mitglied.vorname = 'Anonym'
+            mitglied.nachname = '[DSGVO-gelöscht]'
+            mitglied.geburtsdatum = date(1900, 1, 1)
+            mitglied.nationalitaet = 'XX'
+            mitglied.mitgliedsnummer = f'DSGVO-{mitglied.pk}'
+            mitglied.beitrittsdatum = date(1900, 1, 1)
+            mitglied.kampfrichter = False
+            mitglied.user = None
+            mitglied.save()
+            return 200, {
+                'status': 'anonymisiert',
+                'message': (
+                    'Das Mitglied ist in einer Mannschaft eingesetzt und kann nicht gelöscht werden. '
+                    'Die persönlichen Daten wurden gemäß DSGVO anonymisiert.'
+                ),
+            }

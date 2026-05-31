@@ -286,15 +286,18 @@ class MannschaftTests(BaseAPITestCase):
         )
         self.assertEqual(r.status_code, 409)
 
-    def test_assign_verein_twice_rejected(self):
-        m1 = self.make_mannschaft(verein=self.verein, sportjahr=2025, veranstaltung=self.veranstaltung)
+    def test_assign_verein_twice_allowed(self):
+        """Zweite Mannschaft desselben Vereins ist erlaubt (Warnung nur im Frontend)."""
+        self.make_mannschaft(verein=self.verein, sportjahr=2025, veranstaltung=self.veranstaltung)
         m2 = self.make_mannschaft(verein=self.verein, sportjahr=2025)
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{m2.id}/assign',
             {'veranstaltung_id': self.veranstaltung.id},
             user=self.staff,
         )
-        self.assertEqual(r.status_code, 409)
+        self.assertEqual(r.status_code, 200)
+        m2.refresh_from_db()
+        self.assertEqual(m2.veranstaltung_id, self.veranstaltung.id)
 
     def test_unassign_mannschaft(self):
         m = self.make_mannschaft(verein=self.verein, sportjahr=2025, veranstaltung=self.veranstaltung)

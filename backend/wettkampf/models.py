@@ -133,13 +133,6 @@ class Mannschaft(models.Model):
 
     class Meta:
         ordering = ['-sportjahr', 'nummer']
-        constraints = [
-            models.UniqueConstraint(
-                fields=['verein', 'veranstaltung'],
-                condition=Q(veranstaltung__isnull=False),
-                name='unique_mannschaft_verein_veranstaltung',
-            )
-        ]
 
     def __str__(self):
         return f'{self.verein.name} {self.nummer} ({self.sportjahr})'

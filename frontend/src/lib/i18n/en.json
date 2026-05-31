@@ -444,7 +444,9 @@
     "error_mitglied_remove": "Failed to remove member.",
     "no_mitglieder": "No members assigned yet.",
     "capacity": "Capacity",
-    "capacity_hint": "{count} / {max} teams registered"
+    "capacity_hint": "{count} / {max} teams registered",
+    "platzhalter_add": "Placeholder",
+    "platzhalter_hint": "Fill missing slot with a placeholder team (incl. 3 shooters)"
   },
   "durchfuehrung": {
     "nav": "Competition",

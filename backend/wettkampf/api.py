@@ -406,6 +406,61 @@ class VeranstaltungController:
         v.delete()
         return 204, None
 
+    @route.post('/{veranstaltung_id}/platzhalter', response=MannschaftSchema)
+    def add_platzhalter(self, request, veranstaltung_id: int):
+        import datetime
+        from vereinsverwaltung.models import Verein, Vereinsmitglied
+
+        v = get_object_or_404(
+            Veranstaltung.objects.select_related('liga__region'), id=veranstaltung_id
+        )
+        is_own = v.ligaleiter_id == request.user.id
+        if not request.user.is_staff and not _can(request.user, 'wettkampf.change_veranstaltung') and not is_own:
+            raise HttpError(403, 'Forbidden')
+        if v.phase != Veranstaltung.Phase.GEPLANT:
+            raise HttpError(409, 'Platzhalter nur in Phase Geplant hinzufügbar')
+
+        current_count = Mannschaft.objects.filter(veranstaltung=v).count()
+        if current_count >= v.groesse:
+            raise HttpError(409, f'Veranstaltung ist bereits voll ({v.groesse} Mannschaften)')
+
+        region = v.liga.region
+        identifier = f'PLATZ-R{region.id}'
+        platz_verein, _ = Verein.objects.get_or_create(
+            identifier=identifier,
+            defaults={'name': 'Platzhalter', 'region': region},
+        )
+
+        m = Mannschaft.objects.create(
+            verein=platz_verein,
+            sportjahr=v.sportjahr,
+            nummer=Mannschaft.objects.filter(verein=platz_verein, sportjahr=v.sportjahr).count() + 1,
+            veranstaltung=v,
+        )
+        _renumber(platz_verein.id, v.sportjahr)
+
+        # 3 Platzhalter-Schützen anlegen (einmalig pro Verein, dann wiederverwenden)
+        for i in range(1, 4):
+            vm_nr = f'PLATZ-{platz_verein.id}-{i}'
+            vm, _ = Vereinsmitglied.objects.get_or_create(
+                mitgliedsnummer=vm_nr,
+                defaults={
+                    'vorname': 'Platzhalter',
+                    'nachname': f'Schütze {i}',
+                    'geburtsdatum': datetime.date(1900, 1, 1),
+                    'nationalitaet': 'XX',
+                    'verein': platz_verein,
+                    'beitrittsdatum': datetime.date(1900, 1, 1),
+                },
+            )
+            Mannschaftsmitglied.objects.create(mannschaft=m, vereinsmitglied=vm, rueckennummer=i)
+
+        return _mannschaft_out(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
+            .annotate(mitglieder_count=Count('mitglieder'))
+            .get(id=m.id)
+        )
+
     @route.get('/{veranstaltung_id}/spielplan-template', response=SpielplanTemplateOut)
     def get_spielplan_template(self, request, veranstaltung_id: int):
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
@@ -633,6 +688,21 @@ def _get_liga_levels() -> dict[int, int]:
     return levels
 
 
+def _region_subtree(root_id: int) -> set[int]:
+    """BFS: gibt root_id + alle Unter-Regionen zurück."""
+    from vereinsverwaltung.models import Region
+    all_ids = {root_id}
+    queue = [root_id]
+    while queue:
+        children = list(
+            Region.objects.filter(region_uebergeordnet_id__in=queue).values_list('id', flat=True)
+        )
+        new = [c for c in children if c not in all_ids]
+        all_ids.update(new)
+        queue = new
+    return all_ids
+
+
 def _renumber(verein_id: int, sportjahr: int) -> None:
     """Nummeriert alle Mannschaften eines Vereins für ein Sportjahr neu.
 
@@ -717,6 +787,11 @@ class MannschaftController:
             qs = qs.filter(veranstaltung_id=veranstaltung_id)
         if pool:
             qs = qs.filter(veranstaltung__isnull=True)
+            if veranstaltung_id:
+                # Pool auf Vereine in der Region-Hierarchie der Liga beschränken
+                v = get_object_or_404(Veranstaltung.objects.select_related('liga__region'), id=veranstaltung_id)
+                region_ids = _region_subtree(v.liga.region_id)
+                qs = qs.filter(verein__region_id__in=region_ids)
         return [_mannschaft_out(m) for m in qs]
 
     @route.get('/{mannschaft_id}', response=MannschaftSchema)
@@ -777,8 +852,7 @@ class MannschaftController:
             raise HttpError(409, f'Sportjahr stimmt nicht überein ({m.sportjahr} ≠ {v.sportjahr})')
         if Mannschaft.objects.filter(veranstaltung=v).count() >= v.groesse:
             raise HttpError(409, f'Veranstaltung ist voll ({v.groesse} Teams)')
-        if Mannschaft.objects.filter(verein=m.verein, veranstaltung=v).exists():
-            raise HttpError(409, 'Dieser Verein ist bereits gemeldet')
+        # Zweite Mannschaft desselben Vereins ist erlaubt — Frontend zeigt Warnung
         m.veranstaltung = v
         m.save()
         _renumber(m.verein_id, m.sportjahr)

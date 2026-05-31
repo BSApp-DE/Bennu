@@ -121,7 +121,7 @@ export const vereineApi = {
 		apiClient.patch<Vereinsmitglied>(`/mitglieder/${id}`, data, token),
 
 	deleteMitglied: (token: string, id: number) =>
-		apiClient.delete<void>(`/mitglieder/${id}`, token),
+		apiClient.delete<{ status: string; message: string } | undefined>(`/mitglieder/${id}`, token),
 
 	uploadRegionLogo: (token: string, regionId: number, file: File) => {
 		const fd = new FormData();

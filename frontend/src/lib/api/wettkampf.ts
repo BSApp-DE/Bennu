@@ -353,6 +353,8 @@ export const wettkampfApi = {
 		client.post<Mannschaft>(`/mannschaften/${id}/assign`, data, token),
 	unassignMannschaft: (token: string, id: number) =>
 		client.post<Mannschaft>(`/mannschaften/${id}/unassign`, {}, token),
+	addPlatzhalter: (token: string, veranstaltungId: number) =>
+		client.post<Mannschaft>(`/veranstaltungen/${veranstaltungId}/platzhalter`, {}, token),
 
 	// Mannschaftsmitglieder
 	listMitglieder: (token: string, mannschaftId: number) =>
