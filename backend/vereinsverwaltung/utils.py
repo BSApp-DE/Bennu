@@ -5,6 +5,14 @@ def is_ligaleiter(user) -> bool:
     return not user.is_staff and user.has_perm('wettkampf.change_liga')
 
 
+def is_sportleiter(user) -> bool:
+    return not user.is_staff and not is_ligaleiter(user) and user.has_perm('vereinsverwaltung.change_verein')
+
+
+def sportleiter_verein_ids(user) -> set[int]:
+    return set(user.zugeordnete_vereine.values_list('id', flat=True))
+
+
 def ligaleiter_region_ids(user) -> set[int]:
     """BFS from the regions of the user's own Ligen down to all sub-regions.
     Uses user.verwaltete_ligen (reverse FK on Liga.verantwortlicher) — no wettkampf import needed."""

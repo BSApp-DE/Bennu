@@ -8,7 +8,7 @@ from ninja_jwt.authentication import JWTAuth
 from wettkampf.api import _svg_to_png
 
 from .models import Region, Verein, VereinsEinladung, Vereinsmitglied
-from .utils import is_ligaleiter, ligaleiter_region_ids
+from .utils import is_ligaleiter, is_sportleiter, ligaleiter_region_ids, sportleiter_verein_ids
 from .schemas import (
     CreateVereinSchema,
     CreateVereinsmitgliedSchema,
@@ -70,11 +70,16 @@ def _check_logo_permission(request, verein_id: int) -> None:
         return
     if not request.user.has_perm('vereinsverwaltung.change_verein'):
         raise HttpError(403, 'Forbidden')
-    try:
-        user_verein_id = request.user.vereinsmitglied.verein_id
-    except Exception:
-        raise HttpError(403, 'Forbidden')
-    if user_verein_id != verein_id:
+    if is_ligaleiter(request.user):
+        try:
+            verein = Verein.objects.get(pk=verein_id)
+        except Verein.DoesNotExist:
+            raise HttpError(404, 'Verein not found')
+        if verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        return
+    # Sportleiter: muss dem Verein als Mitarbeiter zugeordnet sein
+    if not request.user.zugeordnete_vereine.filter(pk=verein_id).exists():
         raise HttpError(403, 'Forbidden')
 
 
@@ -134,6 +139,8 @@ class VereinController:
         if is_ligaleiter(request.user):
             region_ids = ligaleiter_region_ids(request.user)
             qs = qs.filter(region_id__in=region_ids)
+        elif is_sportleiter(request.user):
+            qs = qs.filter(id__in=sportleiter_verein_ids(request.user))
         return [_verein_to_dict(v) for v in qs]
 
     @route.post('', response=VereinSchema, auth=JWTAuth())
@@ -169,6 +176,9 @@ class VereinController:
         if is_ligaleiter(request.user):
             if v.region_id not in ligaleiter_region_ids(request.user):
                 raise HttpError(403, 'Forbidden')
+        elif is_sportleiter(request.user):
+            if verein_id not in sportleiter_verein_ids(request.user):
+                raise HttpError(403, 'Forbidden')
         return _verein_to_dict(v)
 
     @route.patch('/{verein_id}', response=VereinSchema, auth=JWTAuth())
@@ -180,6 +190,8 @@ class VereinController:
         except Verein.DoesNotExist:
             raise HttpError(404, 'Verein not found')
         if is_ligaleiter(request.user) and verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if is_sportleiter(request.user) and verein_id not in sportleiter_verein_ids(request.user):
             raise HttpError(403, 'Forbidden')
         if data.name is not None:
             verein.name = data.name
@@ -237,16 +249,26 @@ class VereinController:
             verein.save(update_fields=['logo'])
         return 204, None
 
+    def _check_benutzer_permission(self, request, verein: 'Verein') -> None:
+        if request.user.is_staff:
+            return
+        if is_ligaleiter(request.user):
+            if verein.region_id not in ligaleiter_region_ids(request.user):
+                raise HttpError(403, 'Forbidden')
+            return
+        if is_sportleiter(request.user):
+            if verein.id not in sportleiter_verein_ids(request.user):
+                raise HttpError(403, 'Forbidden')
+            return
+        raise HttpError(403, 'Forbidden')
+
     @route.get('/{verein_id}/benutzer', response=list[VereinBenutzerSchema], auth=JWTAuth())
     def list_verein_benutzer(self, request, verein_id: int):
-        if not (request.user.is_staff or is_ligaleiter(request.user)):
-            raise HttpError(403, 'Forbidden')
         try:
             verein = Verein.objects.get(pk=verein_id)
         except Verein.DoesNotExist:
             raise HttpError(404, 'Verein not found')
-        if is_ligaleiter(request.user) and verein.region_id not in ligaleiter_region_ids(request.user):
-            raise HttpError(403, 'Forbidden')
+        self._check_benutzer_permission(request, verein)
         return [
             {'id': u.id, 'username': u.username, 'email': u.email,
              'groups': list(u.groups.values_list('name', flat=True))}
@@ -255,14 +277,11 @@ class VereinController:
 
     @route.post('/{verein_id}/benutzer/{user_id}', response={204: None}, auth=JWTAuth())
     def add_verein_benutzer(self, request, verein_id: int, user_id: int):
-        if not (request.user.is_staff or is_ligaleiter(request.user)):
-            raise HttpError(403, 'Forbidden')
         try:
             verein = Verein.objects.get(pk=verein_id)
         except Verein.DoesNotExist:
             raise HttpError(404, 'Verein not found')
-        if is_ligaleiter(request.user) and verein.region_id not in ligaleiter_region_ids(request.user):
-            raise HttpError(403, 'Forbidden')
+        self._check_benutzer_permission(request, verein)
         try:
             user = User.objects.get(pk=user_id)
         except User.DoesNotExist:
@@ -272,14 +291,11 @@ class VereinController:
 
     @route.delete('/{verein_id}/benutzer/{user_id}', response={204: None}, auth=JWTAuth())
     def remove_verein_benutzer(self, request, verein_id: int, user_id: int):
-        if not (request.user.is_staff or is_ligaleiter(request.user)):
-            raise HttpError(403, 'Forbidden')
         try:
             verein = Verein.objects.get(pk=verein_id)
         except Verein.DoesNotExist:
             raise HttpError(404, 'Verein not found')
-        if is_ligaleiter(request.user) and verein.region_id not in ligaleiter_region_ids(request.user):
-            raise HttpError(403, 'Forbidden')
+        self._check_benutzer_permission(request, verein)
         verein.mitarbeiter.remove(user_id)
         return 204, None
 
@@ -367,6 +383,8 @@ class VereinsmigliedController:
         if is_ligaleiter(request.user):
             region_ids = ligaleiter_region_ids(request.user)
             qs = qs.filter(verein__region_id__in=region_ids)
+        elif is_sportleiter(request.user):
+            qs = qs.filter(verein_id__in=sportleiter_verein_ids(request.user))
         return [_mitglied_to_dict(m) for m in qs]
 
     @route.post('', response=VereinsmigliedSchema, auth=JWTAuth())
@@ -378,6 +396,8 @@ class VereinsmigliedController:
         except Verein.DoesNotExist:
             raise HttpError(404, 'Verein not found')
         if is_ligaleiter(request.user) and verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if is_sportleiter(request.user) and data.verein_id not in sportleiter_verein_ids(request.user):
             raise HttpError(403, 'Forbidden')
         # Mitgliedsnummer ohne Leerzeichen speichern (Geschäftsregel aus altem System)
         mitgliedsnummer = data.mitgliedsnummer.replace(' ', '')
@@ -407,6 +427,9 @@ class VereinsmigliedController:
         if is_ligaleiter(request.user):
             if m.verein.region_id not in ligaleiter_region_ids(request.user):
                 raise HttpError(403, 'Forbidden')
+        elif is_sportleiter(request.user):
+            if m.verein_id not in sportleiter_verein_ids(request.user):
+                raise HttpError(403, 'Forbidden')
         return _mitglied_to_dict(m)
 
     @route.patch('/{mitglied_id}', response=VereinsmigliedSchema, auth=JWTAuth())
@@ -417,6 +440,8 @@ class VereinsmigliedController:
             mitglied = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
         except Vereinsmitglied.DoesNotExist:
             raise HttpError(404, 'Mitglied not found')
+        if is_sportleiter(request.user) and mitglied.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
         if data.vorname is not None:
             mitglied.vorname = data.vorname
         if data.nachname is not None:
@@ -456,6 +481,8 @@ class VereinsmigliedController:
             mitglied = Vereinsmitglied.objects.get(pk=mitglied_id)
         except Vereinsmitglied.DoesNotExist:
             raise HttpError(404, 'Mitglied not found')
+        if is_sportleiter(request.user) and mitglied.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
         try:
             mitglied.delete()
             return 204, None

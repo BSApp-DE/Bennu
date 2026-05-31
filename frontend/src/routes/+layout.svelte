@@ -44,9 +44,8 @@
 	const showDurchfuehrungLink = $derived(
 		!!(
 			auth.user?.is_staff ||
-			auth.hasPermission('wettkampf.view_wettkampftag') ||
-			auth.hasPermission('wettkampf.change_wettkampftag') ||
-			auth.hasPermission('wettkampf.add_passe')
+			auth.hasGroup('Ligaleiter') ||
+			auth.hasGroup('Ausrichter')
 		)
 	);
 

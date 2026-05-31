@@ -406,4 +406,15 @@ export const wettkampfApi = {
 			`${dokument}.pdf`,
 			token
 		),
+
+	downloadMannschaftDruckdaten: (
+		token: string,
+		mannschaftId: number,
+		dokument: 'lizenzen' | 'rueckennummern'
+	) =>
+		client.downloadBlob(
+			`/mannschaften/${mannschaftId}/print/${dokument}`,
+			`${dokument}.pdf`,
+			token
+		),
 };

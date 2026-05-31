@@ -136,6 +136,82 @@ def build_lizenzen(wtag: Wettkampftag) -> HttpResponse:
     return _render_pdf('wettkampf/print/lizenzen.html', ctx)
 
 
+def build_rueckennummern_fuer_mannschaft(mannschaft: Mannschaft) -> HttpResponse:
+    mann = (
+        Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
+        .prefetch_related('mitglieder__vereinsmitglied')
+        .get(pk=mannschaft.pk)
+    )
+    ctx = {
+        'veranstaltung_name': mann.veranstaltung.name if mann.veranstaltung else '',
+        'liga_name': mann.veranstaltung.liga.name if mann.veranstaltung else '',
+        'liga_logo_b64': _logo_base64(mann.veranstaltung.liga.logo) if mann.veranstaltung else None,
+        'sportjahr': mann.sportjahr,
+        'wettkampftag_tag': '',
+        'wettkampftag_datum': '',
+        'wettkampftag_uhrzeit': '',
+        'wettkampftag_ort': '',
+        'ausrichter_name': mann.verein.name,
+        'print_date': date.today().strftime('%d.%m.%Y'),
+    }
+    schuetzen = []
+    for mm in mann.mitglieder.all():
+        vm = mm.vereinsmitglied
+        schuetzen.append({
+            'vorname': vm.vorname,
+            'nachname': vm.nachname,
+            'verein_name': mann.verein.name,
+            'rueckennummer': mm.rueckennummer or '',
+        })
+    schuetzen.sort(key=lambda s: s['rueckennummer'] or 999)
+    ctx['schuetzen'] = schuetzen
+    return _render_pdf('wettkampf/print/rueckennummern.html', ctx)
+
+
+def build_lizenzen_fuer_mannschaft(mannschaft: Mannschaft) -> HttpResponse:
+    mann = (
+        Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
+        .prefetch_related('mitglieder__vereinsmitglied')
+        .get(pk=mannschaft.pk)
+    )
+    if not mann.veranstaltung:
+        from django.http import HttpResponse as DjResponse
+        resp = DjResponse('Mannschaft ist keiner Veranstaltung zugeordnet', status=409)
+        return resp
+    v = mann.veranstaltung
+    liga = v.liga
+    wettkampftage = list(v.wettkampftage.order_by('tag'))
+    ctx = {
+        'veranstaltung_name': v.name,
+        'liga_name': liga.name,
+        'liga_logo_b64': _logo_base64(liga.logo),
+        'sportjahr': v.sportjahr,
+        'wettkampftag_tag': '',
+        'wettkampftag_datum': '',
+        'wettkampftag_uhrzeit': '',
+        'wettkampftag_ort': '',
+        'ausrichter_name': mann.verein.name,
+        'print_date': date.today().strftime('%d.%m.%Y'),
+        'wettkampftage': [
+            {'tag': w.tag, 'datum': w.datum.strftime('%d.%m.%Y') if w.datum else ''} for w in wettkampftage
+        ],
+    }
+    schuetzen = []
+    for mm in mann.mitglieder.all():
+        vm = mm.vereinsmitglied
+        schuetzen.append({
+            'vorname': vm.vorname,
+            'nachname': vm.nachname,
+            'verein_name': mann.verein.name,
+            'mannschaft_name': f'{mann.verein.name} {mann.nummer}',
+            'rueckennummer': mm.rueckennummer or '',
+            'lizenznummer': _lizenznummer(liga.id, v.id, mann.id, mm.rueckennummer or 0),
+        })
+    schuetzen.sort(key=lambda s: s['rueckennummer'] or 999)
+    ctx['schuetzen'] = schuetzen
+    return _render_pdf('wettkampf/print/lizenzen.html', ctx)
+
+
 def build_setzliste(wtag: Wettkampftag) -> HttpResponse:
     ctx = _load_wtag_context(wtag)
     matches = _load_matches(wtag)

@@ -833,6 +833,21 @@ class MannschaftController:
             ).get(id=m.id)
         )
 
+    @route.get('/{mannschaft_id}/print/{dokument}')
+    def print_mannschaft_dokument(self, request, mannschaft_id: int, dokument: str):
+        if dokument not in ('lizenzen', 'rueckennummern'):
+            raise HttpError(400, 'Gültige Dokumente: lizenzen, rueckennummern')
+        if not _can(request.user, 'wettkampf.change_mannschaft'):
+            raise HttpError(403, 'Forbidden')
+        mann = get_object_or_404(Mannschaft, id=mannschaft_id)
+        # Sportleiter darf nur eigene Vereine drucken
+        from vereinsverwaltung.utils import is_sportleiter, sportleiter_verein_ids
+        if is_sportleiter(request.user) and mann.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if dokument == 'rueckennummern':
+            return print_views.build_rueckennummern_fuer_mannschaft(mann)
+        return print_views.build_lizenzen_fuer_mannschaft(mann)
+
     @route.delete('/{mannschaft_id}', response={204: None})
     def delete_mannschaft(self, request, mannschaft_id: int):
         if not _can(request.user, 'wettkampf.delete_mannschaft'):

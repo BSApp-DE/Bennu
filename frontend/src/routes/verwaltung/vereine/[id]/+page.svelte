@@ -100,6 +100,11 @@
 	let creatingMannschaft = $state(false);
 	let deleteMannschaftTarget = $state<Mannschaft | null>(null);
 	let deletingMannschaft = $state(false);
+	let downloadingPdf = $state<{ id: number; dok: string } | null>(null);
+
+	const canDownloadMannschaftPdf = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_mannschaft'))
+	);
 
 	onMount(async () => {
 		if (!auth.initialized) return;
@@ -205,6 +210,17 @@
 			deleteMannschaftTarget = null;
 		} finally {
 			deletingMannschaft = false;
+		}
+	}
+
+	async function downloadMannschaftPdf(mannschaftId: number, dok: 'lizenzen' | 'rueckennummern') {
+		downloadingPdf = { id: mannschaftId, dok };
+		try {
+			await wettkampfApi.downloadMannschaftDruckdaten(auth.accessToken!, mannschaftId, dok);
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			downloadingPdf = null;
 		}
 	}
 
@@ -505,6 +521,36 @@
 										<Button color="outline-primary" size="sm" href="/verwaltung/mannschaften/{m.id}" class="me-1">
 											<Icon name="people" />
 										</Button>
+										{#if canDownloadMannschaftPdf && m.veranstaltung_id}
+											<Button
+												color="outline-secondary"
+												size="sm"
+												class="me-1"
+												title={$_('durchfuehrung.dok_lizenzen')}
+												disabled={downloadingPdf?.id === m.id}
+												onclick={() => downloadMannschaftPdf(m.id, 'lizenzen')}
+											>
+												{#if downloadingPdf?.id === m.id && downloadingPdf.dok === 'lizenzen'}
+													<Spinner size="sm" />
+												{:else}
+													<Icon name="patch-check" />
+												{/if}
+											</Button>
+											<Button
+												color="outline-secondary"
+												size="sm"
+												class="me-1"
+												title={$_('durchfuehrung.dok_rueckennummern')}
+												disabled={downloadingPdf?.id === m.id}
+												onclick={() => downloadMannschaftPdf(m.id, 'rueckennummern')}
+											>
+												{#if downloadingPdf?.id === m.id && downloadingPdf.dok === 'rueckennummern'}
+													<Spinner size="sm" />
+												{:else}
+													<Icon name="tag" />
+												{/if}
+											</Button>
+										{/if}
 										{#if canManageMannschaften}
 											<Button
 												color="outline-danger"
