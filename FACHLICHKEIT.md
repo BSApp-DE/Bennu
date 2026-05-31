@@ -50,9 +50,27 @@ Neue Permissions bei neuen Features → **immer in `seed_roles.py` ergänzen**.
 - `wettkampf`: view/add/change/delete Match, Passe (für Durchführung)
 
 ### Ausrichter-Rechte
-- `vereinsverwaltung`: view Verein + Vereinsmitglied
+- `vereinsverwaltung`: view Verein + Vereinsmitglied, add Vereinsmitglied (Nachmeldung)
 - `wettkampf`: view Disziplin, Liga, Veranstaltung, Wettkampftag, Mannschaft, Mannschaftsmitglied
-- *(Pfeil-Tracking-Permissions werden nach Feature-Migration ergänzt)*
+- `wettkampf`: add/change Mannschaftsmitglied, view/change Match, view/add/change Passe
+- `wettkampf.run_wettkampftag` — Custom-Permission (Rollendiskriminator)
+
+### Scoping-Regeln pro Rolle
+
+| Rolle | Scope | Erkannt über |
+|---|---|---|
+| Ligaleiter | Alle Objekte in eigener Region (+ Sub-Regionen) | `verwaltete_ligen` → BFS Regionen |
+| Sportleiter | Nur eigene `zugeordnete_vereine` | `Verein.mitarbeiter` (ManyToMany) |
+| Ausrichter | Nur Wettkampftage wo Verein = Ausrichter | `Verein.mitarbeiter` (ManyToMany) |
+
+### Ausrichter-Zeitfenster (±1 Tag)
+Der Ausrichter darf schreibend auf Wettkampfdaten zugreifen **nur ±1 Tag um das Datum seines Wettkampftags** — Backend erzwingt das serverseitig:
+- `save_schusszettel`: prüft `wettkampftag.datum ± 1 Tag` + Ausrichter-Zuständigkeit
+- `add_mitglied` (Nachmeldung): prüft aktiven Wettkampftag der Veranstaltung
+- `create_mitglied` (neues Vereinsmitglied): prüft aktiven Wettkampftag mit Mannschaft des Vereins
+
+Frontend zeigt außerhalb des Fensters: Hinweisbox + deaktivierter Speichern-Button + Tastatur gesperrt.
+In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sichtbar.
 
 ---
 
@@ -225,6 +243,40 @@ Die Externe App ist eine eigenständige Anwendung (z.B. Smartphone-App) zur digi
 - Schwellwert bewusst hoch gewählt: viele legitime Nutzer kommen bei Wettkampftagen von derselben NAT-IP
 
 ---
+
+## Druckdaten (PDFs)
+
+### Dokumente pro Wettkampftag
+`GET /api/wettkampftage/{id}/print/{dokument}` — erzeugt PDF via WeasyPrint. Dokumente: `rueckennummern`, `lizenzen`, `setzliste`, `bogenkontrollliste`, `meldezettel`, `schusszettel`.
+
+### Mannschaft-spezifische PDFs
+`GET /api/mannschaften/{id}/print/{lizenzen|rueckennummern}` — PDF nur für diese Mannschaft (kein Wettkampftag-Kontext nötig). Gedacht für Sportleiter, die ihre Mannschafts-Unterlagen drucken wollen. Buttons erscheinen in der Verein-Detailseite (`/verwaltung/vereine/[id]`) für Mannschaften mit Veranstaltungszuordnung.
+
+### Rückennummer-Karte
+- Zeigt: Liga-Name, Saison (Format `2025/2026`), Liga-Logo, Schützen-Name, Rückennummer
+- **Kein Ausrichter-Feld** — die Rückennummer gilt für alle Wettkampftage der Veranstaltung, jeder Tag hat einen anderen Ausrichter
+- Template: `wettkampf/templates/wettkampf/print/rueckennummern.html`
+
+### Lizenznummer-Format
+`{H1H2H3}{liga_id:02d}-{H4H5H6}{veranstaltung_id:03d}-{H7H8H9}{rueckennummer:02d}` — SHA256-Hash von `LN:{liga_id}:{veranstaltung_id}:{mannschaft_id}:{rueckennummer}`. Reproduzierbar, nicht geheim.
+
+## Schussreihenfolge in der Schützenauswahl
+
+Die Reihenfolge, in der die 3 Schützen für Heim und Gast ausgewählt (oder umsortiert) werden, bestimmt die **Position im Schusszettel** (Position 1, 2, 3).
+
+- Ausgewählte Schützen zeigen einen Positions-Badge (①②③) direkt auf dem Button
+- Unterhalb der Auswahl: Schussreihenfolge-Liste mit ↑/↓-Pfeilen zum Tauschen
+- Die Reihenfolge entspricht dem `heimSel[]`/`gastSel[]`-Array → Index 0 = Position 1
+
+## Authentifizierung (MFA)
+
+Alle Benutzer mit einer E-Mail-Adresse oder aktivem TOTP müssen beim Login einen zweiten Faktor eingeben:
+- **TOTP aktiv:** 6-stelliger RFC-6238-Code aus der Authenticator-App (z. B. Aegis, Google Authenticator)
+- **TOTP inaktiv + E-Mail:** 6-stelliger Einmal-Code per Mail (5 min gültig, in Dev: Konsolenausgabe)
+- **Weder noch:** direkter Login (kein zweiter Faktor)
+
+TOTP-Einrichtung im Profil (`/profile`). Admin kann TOTP eines Users zurücksetzen (Benutzerverwaltung → shield-x-Icon).
+Django-Admin (`/django-admin/`) ist ebenfalls MFA-geschützt (Middleware).
 
 ## Offene Feature-Migrationen
 

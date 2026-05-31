@@ -46,10 +46,10 @@ source .venv/bin/activate
 python manage.py migrate
 python manage.py runserver          # http://localhost:8000
 python manage.py check              # Django system checks
-python manage.py test               # Alle Tests ausführen
+python manage.py test accounts wettkampf vereinsverwaltung user_management  # Alle Tests
 python manage.py test accounts      # Nur accounts-Tests
 python manage.py test accounts.tests.test_auth.LoginTests  # Einzelne Test-Klasse
-SECRET_KEY=... python -m coverage run --source=backend --omit="*/migrations/*,*/tests/*" manage.py test && python -m coverage report  # Mit Coverage
+SECRET_KEY=... python -m coverage run --source=. --omit="*/migrations/*,*/tests/*,manage.py" manage.py test accounts wettkampf vereinsverwaltung user_management && python -m coverage report --fail-under=80
 ```
 
 ### Frontend
@@ -152,8 +152,21 @@ Basis für alle Tests. Stellt bereit:
 - `src/lib/config.ts` — reads `PUBLIC_API_URL` and `PUBLIC_ALLOW_REGISTRATION` from env
 - `src/routes/` — file-based routing; `+layout.svelte` initializes auth state and renders navbar
 
-### Auth flow
-Login → `POST /auth/login` → Access-Token in Memory + Refresh-Token als HttpOnly-Cookie (Path `/api/auth/`, 7 Tage). Bei jedem Seitenaufruf holt `AuthStore.init()` einen frischen Access-Token via `POST /auth/token-refresh` (Cookie wird automatisch mitgesendet). Logout: `POST /auth/token-logout` löscht Cookie serverseitig.
+### Auth flow (MFA)
+Login jetzt zweistufig:
+1. `POST /auth/login` → Bei User mit aktivem TOTP: `{mfa_required:true, mfa_token, method:'totp'}`. Bei User mit E-Mail: `{mfa_required:true, mfa_token, method:'mail'}` (Mail-OTP automatisch gesendet). Bei User ohne beides: direkter Cookie-Login wie bisher.
+2. `POST /auth/mfa/verify` → Code prüfen → Access-Token + Refresh-Cookie.
+
+**MFA-Cache:** OTP-Tokens liegen im Django-Cache. Mit mehreren Gunicorn-Workern **muss** ein shared Cache verwendet werden (DB-Cache, Redis o.ä.) — `LocMemCache` ist worker-lokal, Token-Lookup schlägt dann fehl.
+- In `docker-compose.yml`: `CACHE_BACKEND=django.core.cache.backends.db.DatabaseCache`
+- `entrypoint.sh` führt `python manage.py createcachetable` aus
+
+**Django-Admin MFA:** `accounts.middleware.AdminMFAMiddleware` greift nach dem Django-Admin-Login, prüft `session['admin_mfa_verified']`. MFA-View unter `/django-admin/mfa-verify/`.
+
+**Externe API** (`POST /api/extern/auth`): Code→Bearer-Token-Tausch, kein Benutzername/Passwort → **kein MFA**.
+
+TOTP: Standard RFC 6238, 6-stellig, via `pyotp`. Setup/Confirm/Delete unter `/api/auth/mfa/totp/...`.
+Admin kann TOTP eines Users zurücksetzen: `DELETE /api/users/{id}/totp` (Staff-only).
 
 **SvelteKit — `goto()` innerhalb derselben Route:** Wenn `goto()` nur einen URL-Parameter wechselt (z.B. `[match_id]`), wird die Komponente **nicht** neu gemountet — `onMount` läuft nicht, alle `$state`-Variablen behalten ihre Werte. Daher muss `loadData()` am Anfang **alle** relevanten State-Variablen explizit zurücksetzen (phase, selections, vals, etc.) bevor die neuen Daten geladen werden.
 
@@ -200,6 +213,41 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 - **Wenn neue Modelle/Permissions hinzukommen → immer die betroffenen Rollen in `seed_roles.py` aktualisieren.**
 - Rollen: Sportleiter, Ligaleiter, Ausrichter, Admin — Details in `FACHLICHKEIT.md`
 
+### Custom Semantic Permissions (Rollendiskriminatoren)
+
+Statt `hasGroup()` verwenden wir im Frontend immer **`hasPermission()`** — das entkoppelt UI-Logik von Gruppen-Namen und ist zukunftssicher.
+
+| Rolle | Permission | Codename |
+|---|---|---|
+| Ligaleiter | `wettkampf.change_liga` | bereits existierend, nur Ligaleiter hat sie |
+| Ausrichter | `wettkampf.run_wettkampftag` | Custom, in `Wettkampftag.Meta.permissions` |
+| Sportleiter | `vereinsverwaltung.manage_own_verein` | Custom, in `Verein.Meta.permissions` |
+
+**Wichtig:** Bei `!hasPermission(X)` als Ausschluss-Check — **Admin hat ALLE Permissions** inkl. Custom-Permissions. Daher nie `!hasPermission(X)` allein, sondern immer `(is_staff || !hasPermission(X))`:
+
+```typescript
+// FALSCH — Admin (is_staff) hat auch run_wettkampftag → wird ausgeschlossen:
+!auth.hasPermission('wettkampf.run_wettkampftag') && ...
+
+// RICHTIG:
+(auth.user?.is_staff || !auth.hasPermission('wettkampf.run_wettkampftag')) && ...
+```
+
+### Rollen-Scoping (Backend-Helpers)
+
+Alle Scoping-Hilfsfunktionen in `vereinsverwaltung/utils.py`:
+
+```python
+is_ligaleiter(user)          # nicht staff, hat change_liga
+is_sportleiter(user)         # nicht staff, hat manage_own_verein
+is_ausrichter(user)          # nicht staff, hat run_wettkampftag
+ligaleiter_region_ids(user)  # set[int] — BFS über verwaltete_ligen
+sportleiter_verein_ids(user) # set[int] — user.zugeordnete_vereine
+ausrichter_verein_ids(user)  # set[int] — user.zugeordnete_vereine
+```
+
+Die Zuordnung läuft immer über `Verein.mitarbeiter` (ManyToMany `zugeordnete_vereine`), nicht über `vereinsmitglied.verein`.
+
 ### Ligaleiter-Filter-Muster
 `Veranstaltung.ligaleiter` (FK) und `Liga.verantwortlicher` (FK) sind **zwei verschiedene Felder**. Für die Frage „Welche Veranstaltungen/Wettkampftage gehören zu einem Ligaleiter?" immer `verwaltete_ligen` nutzen, nie `veranstaltung.ligaleiter`:
 
@@ -233,7 +281,13 @@ if is_ligaleiter(request.user):
 ### Backend-Endpoints
 
 **accounts:**
-- `POST /api/auth/login` — Login; setzt HttpOnly Refresh-Cookie, gibt `{access}` zurück (auth=None)
+- `POST /api/auth/login` — Login; direkter Cookie wenn kein MFA, sonst `{mfa_required, mfa_token, method}` (auth=None)
+- `POST /api/auth/mfa/verify` — MFA-Code prüfen; setzt Cookie bei Erfolg (auth=None)
+- `POST /api/auth/mfa/resend` — Mail-OTP erneut senden (auth=None)
+- `GET /api/auth/mfa/totp` — TOTP-Status (JWTAuth)
+- `POST /api/auth/mfa/totp/setup` — TOTP-Setup starten; gibt secret + QR-Code zurück (JWTAuth)
+- `POST /api/auth/mfa/totp/confirm` — TOTP aktivieren mit Code (JWTAuth)
+- `DELETE /api/auth/mfa/totp` — TOTP deaktivieren (JWTAuth)
 - `POST /api/auth/token-refresh` — Refresh via Cookie; gibt neues `{access}` zurück + rotiert Cookie (auth=None)
 - `POST /api/auth/token-logout` — löscht Refresh-Cookie (204, auth=None)
 - `GET /api/auth/me` — eingeloggten User abrufen (JWTAuth)
@@ -245,6 +299,7 @@ if is_ligaleiter(request.user):
 - `POST /api/users` — User anlegen (`auth.add_user` oder is_staff)
 - `PATCH /api/users/{id}` — User bearbeiten: `is_staff`, `is_active`, `groups` (IDs) (`auth.change_user` oder is_staff)
 - `DELETE /api/users/{id}` — User löschen, eigener Account nicht löschbar (`auth.delete_user` oder is_staff)
+- `DELETE /api/users/{id}/totp` — TOTP eines Users zurücksetzen (nur is_staff)
 - `GET /api/groups` — alle Rollen auflisten inkl. Berechtigungen (`auth.view_group` oder is_staff)
 - `POST /api/groups` — Rolle anlegen mit Berechtigungen (`auth.add_group` oder is_staff)
 - `PATCH /api/groups/{id}` — Rolle bearbeiten: Name + Berechtigungen (`auth.change_group` oder is_staff)
