@@ -99,7 +99,7 @@
 <div class="page">
   <div class="header">
     <div class="liga">{{ liga_name }}</div>
-    <div class="ausrichter">Ausrichter: {{ ausrichter_name }}</div>
+    {% if ausrichter_name %}<div class="ausrichter">Ausrichter: {{ ausrichter_name }}</div>{% endif %}
   </div>
 
   <div class="main">
