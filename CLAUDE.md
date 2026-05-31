@@ -125,6 +125,8 @@ Basis für alle Tests. Stellt bereit:
 - **File-Uploads** via `encode_multipart(BOUNDARY, {'logo': SimpleUploadedFile(...)})` + `content_type=MULTIPART_CONTENT` (Django Test-Client PATCH/POST).
 - **RBAC testen:** Immer Forbidden-Fall für nicht-berechtigte User und Staff-Fall prüfen.
 - **Phase-Abhängigkeiten:** Veranstaltungs-Phase (`GEPLANT`/`LAUFEND`/`ABGESCHLOSSEN`) bestimmt, welche Operationen erlaubt sind — alle Phase-Übergänge testen.
+- **`seed_roles` läuft nicht in Tests:** Django Groups (Sportleiter, Ligaleiter, Ausrichter, Admin) existieren nicht automatisch in der Test-DB. Wenn Code `Group.objects.get(name='Sportleiter')` aufruft, muss die Gruppe in `setUp()` angelegt werden: `Group.objects.get_or_create(name='Sportleiter')`.
+- **E-Mail-Tests:** `@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')` auf die Testklasse setzen. Gesendete Mails landen in `django.core.mail.outbox` (Liste, wird vor jedem Test automatisch geleert).
 
 ## Architecture
 
@@ -137,6 +139,8 @@ Basis für alle Tests. Stellt bereit:
 **New Django app convention:** When adding a new top-level `/api/` resource, create a new Django app (`__init__.py`, `schemas.py`, `api.py`), register its controller in `backend/api.py`. `apps.py` is optional — only needed for signals or custom `ready()` hooks.
 
 **Django ORM — Kind-Datensätze ersetzen:** Wenn ein Endpoint "alle Kind-Objekte eines Elternobjekts neu setzen" implementiert (z.B. alle Passen eines Matches), immer `filter(...).delete()` + `create()` verwenden — **niemals `update_or_create()`**. `update_or_create` löscht keine alten Einträge und akkumuliert veraltete Datensätze.
+
+**Django ORM — Constraints bei Regeländerungen:** Wenn eine Eindeutigkeitsregel auf Applikationsebene entfernt wird (z.B. `if ... exists(): raise HttpError(409)`), immer auch `class Meta: constraints` im betroffenen Model prüfen. DB-Level-`UniqueConstraint` separat entfernen + `makemigrations` + `migrate` — sonst `IntegrityError` trotz entferntem App-Check.
 
 **Django Admin vs. Frontend:** Django Admin (`/admin/`) ist nur für reine Admin-Stammdaten gedacht, die ausschließlich von der Rolle „Admin" gepflegt werden und kein eigenes Frontend brauchen (z. B. `Region`). Alle anderen Modelle — also alles was normale Benutzer, Vereinsverantwortliche oder andere Rollen verwalten — müssen vollständig über das SvelteKit-Frontend verwaltbar sein. Kein „ich mach das schnell im Admin" als Ersatz für fehlendes Frontend.
 
@@ -196,6 +200,21 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 - **Wenn neue Modelle/Permissions hinzukommen → immer die betroffenen Rollen in `seed_roles.py` aktualisieren.**
 - Rollen: Sportleiter, Ligaleiter, Ausrichter, Admin — Details in `FACHLICHKEIT.md`
 
+### Ligaleiter-Filter-Muster
+`Veranstaltung.ligaleiter` (FK) und `Liga.verantwortlicher` (FK) sind **zwei verschiedene Felder**. Für die Frage „Welche Veranstaltungen/Wettkampftage gehören zu einem Ligaleiter?" immer `verwaltete_ligen` nutzen, nie `veranstaltung.ligaleiter`:
+
+```python
+# FALSCH — filtert auf das explizit gesetzte Formularfeld:
+qs = qs.filter(ligaleiter=request.user)
+
+# RICHTIG — filtert auf die tatsächliche organisatorische Zuständigkeit:
+if is_ligaleiter(request.user):
+    liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+    qs = qs.filter(liga_id__in=liga_ids)  # oder veranstaltung__liga_id__in=...
+```
+
+`is_ligaleiter()` und `ligaleiter_region_ids()` kommen aus `vereinsverwaltung/utils.py`.
+
 ### Backend
 - Permissions haben das Format `app_label.codename` (z.B. `accounts.view_report`)
 - `user.get_all_permissions()` gibt alle Rechte inkl. Gruppenrechte zurück
@@ -238,6 +257,7 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 - `/ligen/[liga_id]/match/[match_id]` — Match-Detailseite: Pfeilwerte beider Teams je Satz + Schnitt
 - `/vereine` — Wizard: Region-Auswahl → Vereinsliste; Freitext-Suche zeigt Regionen + Vereine
 - `/vereine/[id]` — Vereins-Detailseite (Schützen-Schnitt-Tabelle, Tabellenverlauf)
+- `/einladung/[token]` — Registrierung via Einladungs-Token; lädt Vereinsname + Rolle, nimmt Username + Passwort an; funktioniert auch wenn `ALLOW_REGISTRATION=False`
 
 ### Frontend-Seiten (Login erforderlich)
 - `/profile` — E-Mail + Passwort ändern, Gruppen anzeigen
@@ -304,6 +324,26 @@ def my_view(self, request, data: MySchema, response: HttpResponse):
     return {...}
 ```
 `response: HttpResponse` wird von Django Ninja als Spezialparameter injiziert.
+
+### DSGVO-Anonymisierung (statt Löschen bei PROTECT)
+Wenn `delete()` auf ein Objekt mit `on_delete=PROTECT`-Referenzen trifft → `ProtectedError` abfangen, Personendaten überschreiben, Objekt erhalten (historische FK-Referenzen bleiben intakt):
+
+```python
+from django.db.models import ProtectedError
+try:
+    obj.delete()
+    return 204, None
+except ProtectedError:
+    obj.vorname = 'Anonym'
+    obj.nachname = '[DSGVO-gelöscht]'
+    obj.geburtsdatum = date(1900, 1, 1)
+    obj.user = None
+    # ... weitere Felder
+    obj.save()
+    return 200, {'status': 'anonymisiert', 'message': '...'}
+```
+
+Django Ninja unterstützt mehrere Response-Codes: `response={204: None, 200: MeinSchema}`. Frontend muss beide Fälle behandeln (204 = gelöscht, 200 + status = anonymisiert).
 
 ### Rate-Limiting (Django Cache)
 ```python

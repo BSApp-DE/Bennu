@@ -44,9 +44,10 @@ Neue Permissions bei neuen Features → **immer in `seed_roles.py` ergänzen**.
 - `wettkampf`: view/add/change/delete Mannschaft + Mannschaftsmitglied
 
 ### Ligaleiter-Rechte
-- `vereinsverwaltung`: view Verein + Vereinsmitglied (nur lesen)
+- `vereinsverwaltung`: view/add/change Verein (kein delete), view/add/change/delete Vereinsmitglied — alle scoped auf eigene Region(en)
 - `wettkampf`: view/add/change/delete Liga, Veranstaltung, Wettkampftag
-- `wettkampf`: view/change Mannschaft (zuweisen/abmelden), view Mannschaftsmitglied
+- `wettkampf`: view/add/change/delete Mannschaft + Mannschaftsmitglied — scoped auf eigene Region(en)
+- `wettkampf`: view/add/change/delete Match, Passe (für Durchführung)
 
 ### Ausrichter-Rechte
 - `vereinsverwaltung`: view Verein + Vereinsmitglied
@@ -78,6 +79,25 @@ Neue Permissions bei neuen Features → **immer in `seed_roles.py` ergänzen**.
 - Die Kapazität pro Veranstaltung ist begrenzt (`groesse`: 4, 6 oder 8 Teams).
 - Eine Mannschaft hat eine **Nummer** (Position in der Liga-Hierarchie des Vereins).
 - **Rückennummern** der Mitglieder: kleinste freie ganze Zahl wird automatisch vorgeschlagen.
+- **Zwei Mannschaften desselben Vereins** in einer Veranstaltung sind erlaubt. Das Frontend zeigt eine gelbe Warnung, blockiert den Vorgang aber nicht.
+- **Platzhalter-Mannschaften:** Wenn eine Veranstaltung weniger Mannschaften hat als ihre `groesse`, kann ein Platzhalter eingefügt werden (Button in der Veranstaltungs-Verwaltung). Das Backend legt automatisch einen Platzhalter-Verein `PLATZ-R{region_id}` in der Region der Liga an (wird wiederverwendet) und weist 3 Platzhalter-Schützen zu. Zweck: Spielplan-Generierung und Schusszetteleingabe funktionieren ohne Fehler.
+- **Pool-Filter:** Der Pool zeigt nur Mannschaften aus Vereinen in der Region (+ Sub-Regionen) der Liga — nicht alle Mannschaften des Systems.
+
+### Benutzer-Vereins-Zuordnung (n:m)
+- Benutzer können einem oder mehreren Vereinen zugeordnet sein (`Verein.mitarbeiter` ManyToMany).
+- Zweck: Sportleiter und Ausrichter bekommen dadurch Kontext für „ihren" Verein.
+- **Einladungssystem:** Ligaleiter und Sportleiter (nur eigener Verein) können Benutzer per E-Mail einladen.
+  - Eingabe: E-Mail-Adresse + Rolle (Sportleiter oder Ausrichter)
+  - User existiert bereits → direkt dem Verein zuordnen + Rolle vergeben (kein Token)
+  - User existiert nicht → Einladungs-E-Mail mit Token-Link (gültig 7 Tage)
+  - Registrierung via Token funktioniert auch wenn `ALLOW_REGISTRATION=False`
+  - Endpunkte: `POST /api/vereine/{id}/einladen`, `GET /api/auth/einladung/{token}`, `POST /api/auth/einladung/{token}/registrieren`
+
+### DSGVO-Löschregel (Vereinsmitglieder)
+- Vereinsmitglieder, die bereits in einer Mannschaft eingesetzt wurden (`Mannschaftsmitglied`), **können nicht gelöscht werden** — historische Wettkampfdaten würden fehlen.
+- Stattdessen werden die Personendaten **anonymisiert**: Vorname/Nachname/Geburtsdatum/Mitgliedsnummer werden überschrieben, Benutzerkonto-Verlinkung entfernt.
+- Das Frontend zeigt eine gelbe Warnung mit dem Hinweis auf die DSGVO-Anonymisierung.
+- Mitglieder ohne Mannschafts-Einsatz werden normal gelöscht (204).
 
 ### Kampfrichterlizenz
 - Das Feld `kampfrichter` (bool) am Vereinsmitglied darf **nur gesetzt werden**, wenn das Mitglied mit einem Benutzerkonto verknüpft ist.
@@ -215,7 +235,7 @@ Die Externe App ist eine eigenständige Anwendung (z.B. Smartphone-App) zur digi
 | Match-Detail-Seite `/ligen/[liga_id]/match/[match_id]` | ✅ fertig | Pfeilwerte je Satz + Schnitt |
 | Schützen-Profil-Seite (persönliche Statistiken über mehrere Jahre) | ⏳ offen | Von Match-Detail verlinkbar |
 | Pfeil-Tracking (Trefferaufnahme) | ⏳ offen | docs.bsapp.de → OLD/ |
-| SMTP-Versand | ⏳ offen | Einstellungen-Infrastruktur vorhanden |
+| SMTP-Versand | ✅ fertig | Einladungssystem; Konfiguration via Env-Variablen (console-Backend in Dev) |
 
 ---
 
