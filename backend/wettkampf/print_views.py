@@ -151,7 +151,6 @@ def build_rueckennummern_fuer_mannschaft(mannschaft: Mannschaft) -> HttpResponse
         'wettkampftag_datum': '',
         'wettkampftag_uhrzeit': '',
         'wettkampftag_ort': '',
-        'ausrichter_name': '',
         'print_date': date.today().strftime('%d.%m.%Y'),
     }
     schuetzen = []
