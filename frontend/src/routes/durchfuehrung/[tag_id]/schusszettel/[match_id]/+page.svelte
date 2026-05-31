@@ -276,6 +276,18 @@
 		else if (gastSel.length < 3) gastSel = [...gastSel, mm];
 	}
 
+	function swapHeim(i: number, j: number) {
+		const arr = [...heimSel];
+		[arr[i], arr[j]] = [arr[j], arr[i]];
+		heimSel = arr;
+	}
+
+	function swapGast(i: number, j: number) {
+		const arr = [...gastSel];
+		[arr[i], arr[j]] = [arr[j], arr[i]];
+		gastSel = arr;
+	}
+
 	function selectByNummer(input: string, side: 'heim' | 'gast') {
 		const nr = parseInt(input, 10);
 		if (isNaN(nr)) return;
@@ -513,8 +525,10 @@
 							</div>
 							<div class="d-flex flex-wrap gap-2">
 								{#each heimMitglieder as mm (mm.id)}
-									{#if heimSel.some((s) => s.id === mm.id)}
+									{@const selIdx = heimSel.findIndex((s) => s.id === mm.id)}
+									{#if selIdx >= 0}
 										<button class="btn btn-primary btn-sm" onclick={() => toggleHeim(mm)}>
+											<span class="badge bg-white text-primary me-1">{selIdx + 1}</span>
 											{#if mm.rueckennummer !== null}<span class="me-1 fw-bold">#{mm.rueckennummer}</span>{/if}
 											{mm.vereinsmitglied_name}
 										</button>
@@ -526,6 +540,29 @@
 									{/if}
 								{/each}
 							</div>
+							{#if heimSel.length > 0}
+								<div class="mt-3 border-top pt-3">
+									<p class="small text-muted mb-2">Schussreihenfolge</p>
+									{#each heimSel as mm, i (mm.id)}
+										<div class="d-flex align-items-center gap-2 mb-1">
+											<span class="badge bg-primary" style="min-width:1.4rem">{i + 1}</span>
+											<span class="small">{#if mm.rueckennummer !== null}<span class="text-muted me-1">#{mm.rueckennummer}</span>{/if}{mm.vereinsmitglied_name}</span>
+											<div class="ms-auto d-flex gap-1">
+												{#if i > 0}
+													<button class="btn btn-outline-secondary btn-sm py-0 px-1" onclick={() => swapHeim(i - 1, i)} title="Nach oben">
+														<Icon name="arrow-up" />
+													</button>
+												{/if}
+												{#if i < heimSel.length - 1}
+													<button class="btn btn-outline-secondary btn-sm py-0 px-1" onclick={() => swapHeim(i, i + 1)} title="Nach unten">
+														<Icon name="arrow-down" />
+													</button>
+												{/if}
+											</div>
+										</div>
+									{/each}
+								</div>
+							{/if}
 						{/if}
 					</CardBody>
 				</Card>
@@ -560,8 +597,10 @@
 							</div>
 							<div class="d-flex flex-wrap gap-2">
 								{#each gastMitglieder as mm (mm.id)}
-									{#if gastSel.some((s) => s.id === mm.id)}
+									{@const selIdx = gastSel.findIndex((s) => s.id === mm.id)}
+									{#if selIdx >= 0}
 										<button class="btn btn-secondary btn-sm" onclick={() => toggleGast(mm)}>
+											<span class="badge bg-white text-secondary me-1">{selIdx + 1}</span>
 											{#if mm.rueckennummer !== null}<span class="me-1 fw-bold">#{mm.rueckennummer}</span>{/if}
 											{mm.vereinsmitglied_name}
 										</button>
@@ -573,6 +612,29 @@
 									{/if}
 								{/each}
 							</div>
+							{#if gastSel.length > 0}
+								<div class="mt-3 border-top pt-3">
+									<p class="small text-muted mb-2">Schussreihenfolge</p>
+									{#each gastSel as mm, i (mm.id)}
+										<div class="d-flex align-items-center gap-2 mb-1">
+											<span class="badge bg-secondary" style="min-width:1.4rem">{i + 1}</span>
+											<span class="small">{#if mm.rueckennummer !== null}<span class="text-muted me-1">#{mm.rueckennummer}</span>{/if}{mm.vereinsmitglied_name}</span>
+											<div class="ms-auto d-flex gap-1">
+												{#if i > 0}
+													<button class="btn btn-outline-secondary btn-sm py-0 px-1" onclick={() => swapGast(i - 1, i)} title="Nach oben">
+														<Icon name="arrow-up" />
+													</button>
+												{/if}
+												{#if i < gastSel.length - 1}
+													<button class="btn btn-outline-secondary btn-sm py-0 px-1" onclick={() => swapGast(i, i + 1)} title="Nach unten">
+														<Icon name="arrow-down" />
+													</button>
+												{/if}
+											</div>
+										</div>
+									{/each}
+								</div>
+							{/if}
 						{/if}
 					</CardBody>
 				</Card>
