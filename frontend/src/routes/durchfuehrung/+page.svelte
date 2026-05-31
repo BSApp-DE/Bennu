@@ -123,9 +123,11 @@
 										{/if}
 									</td>
 									<td class="text-end">
-										<Button color="primary" size="sm" href="/durchfuehrung/{t.id}">
-											<Icon name="play-fill" class="me-1" />{$_('durchfuehrung.nav')}
-										</Button>
+										{#if !auth.hasGroup('Ausrichter') || t.total_matches > 0}
+											<Button color="primary" size="sm" href="/durchfuehrung/{t.id}">
+												<Icon name="play-fill" class="me-1" />{$_('durchfuehrung.nav')}
+											</Button>
+										{/if}
 									</td>
 								</tr>
 							{/each}

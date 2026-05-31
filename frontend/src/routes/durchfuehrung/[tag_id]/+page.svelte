@@ -136,6 +136,11 @@
 		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag'))
 	);
 
+	// Spielplan erstellen/löschen und Startaufstellung verwalten: nur Ligaleiter/Staff
+	const canManageSpielplan = $derived(
+		!!(auth.user?.is_staff || auth.hasGroup('Ligaleiter'))
+	);
+
 	const canEnterResults = $derived(
 		!!(
 			auth.user?.is_staff ||
@@ -143,6 +148,20 @@
 			auth.hasPermission('wettkampf.add_passe')
 		)
 	);
+
+	// Nachmeldung: Ligaleiter/Staff immer; Ausrichter nur ±1 Tag um den Wettkampftag
+	const canNachmelden = $derived(() => {
+		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag')) return true;
+		if (auth.hasGroup('Ausrichter') && wettkampftag?.datum) {
+			const tagDate = new Date(wettkampftag.datum);
+			const today = new Date();
+			tagDate.setHours(0, 0, 0, 0);
+			today.setHours(0, 0, 0, 0);
+			const diffDays = Math.abs(tagDate.getTime() - today.getTime()) / (24 * 60 * 60 * 1000);
+			return diffDays <= 1;
+		}
+		return false;
+	});
 
 	// ── computed ──────────────────────────────────────────────────────────────
 
@@ -326,7 +345,7 @@
 			<Card class="mb-4 shadow-sm border-0">
 				<CardHeader class="bg-transparent d-flex justify-content-between align-items-center">
 					<span class="fw-semibold">{$_('durchfuehrung.startaufstellung')}</span>
-					{#if canManage}
+					{#if canManageSpielplan}
 						<div class="d-flex gap-2 align-items-center">
 							{#if startaufstellungSaved}
 								<span class="text-success small"><Icon name="check-circle" class="me-1" />{$_('durchfuehrung.startaufstellung_saved')}</span>
@@ -347,14 +366,14 @@
 					{#if tabelle.length === 0}
 						<p class="text-muted text-center py-4 mb-0">{$_('datatable.empty')}</p>
 					{:else}
-						{#if canManage}
+						{#if canManageSpielplan}
 							<p class="text-muted small px-3 pt-3 mb-0">{$_('durchfuehrung.startaufstellung_hint')}</p>
 						{/if}
 						<div class="table-responsive">
 							<table class="table table-striped table-hover align-middle mb-0">
 								<thead class="table-light">
 									<tr>
-										{#if canManage}<th style="width:36px"></th>{/if}
+										{#if canManageSpielplan}<th style="width:36px"></th>{/if}
 										<th style="width:50px">{$_('durchfuehrung.tabelle_pos')}</th>
 										<th>{$_('durchfuehrung.tabelle_mannschaft')}</th>
 										<th class="text-end">{$_('durchfuehrung.tabelle_mp')}</th>
@@ -365,14 +384,14 @@
 									{#each tabelle as eintrag, i (eintrag.mannschaft_id)}
 										<tr
 											class={dragOverIdx === i && dragSourceIdx !== i ? 'table-info' : ''}
-											draggable={canManage}
+											draggable={canManageSpielplan}
 											ondragstart={() => onDragStart(i)}
 											ondragover={(e) => onDragOver(e, i)}
 											ondrop={() => onDrop(i)}
 											ondragend={onDragEnd}
-											style={canManage ? 'cursor:grab' : ''}
+											style={canManageSpielplan ? 'cursor:grab' : ''}
 										>
-											{#if canManage}
+											{#if canManageSpielplan}
 												<td class="text-muted ps-3"><Icon name="grip-vertical" /></td>
 											{/if}
 											<td class="fw-bold">{i + 1}</td>
@@ -405,7 +424,7 @@
 						</Badge>
 					{/if}
 				</span>
-				{#if canManage}
+				{#if canManageSpielplan}
 					{#if spielplanExists}
 						<Button
 							color="outline-danger"
@@ -539,7 +558,7 @@
 			</CardBody>
 		</Card>
 		<!-- ── Nachmeldung ────────────────────────────────────────────────────── -->
-		{#if canManage && veranstaltung}
+		{#if canNachmelden() && veranstaltung}
 			<Card class="shadow-sm border-0 mt-4">
 				<CardHeader class="bg-transparent">
 					<span class="fw-semibold"><Icon name="person-plus" class="me-2" />Nachmeldung</span>

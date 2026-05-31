@@ -38,7 +38,7 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.models import Region, Verein, Vereinsmitglied
-from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids
+from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids, is_ausrichter, ausrichter_verein_ids
 from .models import Disziplin, Liga, LigaDatei, Veranstaltung, Wettkampftag, WettkampftagToken, Mannschaft, Mannschaftsmitglied, Match, Passe
 from . import print_views
 from .schemas import (
@@ -551,6 +551,9 @@ class WettkampftagController:
             # Ligaleiter sehen Wettkampftage aller Veranstaltungen ihrer verwalteten Ligen
             liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
             qs = qs.filter(veranstaltung__liga_id__in=liga_ids)
+        elif is_ausrichter(request.user):
+            # Ausrichter sehen nur Wettkampftage, für die ihr Verein als Ausrichter eingetragen ist
+            qs = qs.filter(ausrichter_id__in=ausrichter_verein_ids(request.user))
         qs = qs.annotate(
             _total_matches=Count('matches', distinct=True),
             _scored_matches=Count('matches', filter=Q(matches__matchpunkte__isnull=False), distinct=True),

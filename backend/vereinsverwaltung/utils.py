@@ -13,6 +13,15 @@ def sportleiter_verein_ids(user) -> set[int]:
     return set(user.zugeordnete_vereine.values_list('id', flat=True))
 
 
+def is_ausrichter(user) -> bool:
+    """Ausrichter: kein Staff, kein Ligaleiter, hat add_passe (Sportleiter hat das nicht)."""
+    return not user.is_staff and not is_ligaleiter(user) and user.has_perm('wettkampf.add_passe')
+
+
+def ausrichter_verein_ids(user) -> set[int]:
+    return set(user.zugeordnete_vereine.values_list('id', flat=True))
+
+
 def ligaleiter_region_ids(user) -> set[int]:
     """BFS from the regions of the user's own Ligen down to all sub-regions.
     Uses user.verwaltete_ligen (reverse FK on Liga.verantwortlicher) — no wettkampf import needed."""

@@ -30,6 +30,7 @@
 	let isNavOpen = $state(false);
 
 	const showVerwaltungLink = $derived(
+		!auth.hasGroup('Ausrichter') &&
 		!!(
 			auth.user?.is_staff ||
 			auth.hasPermission('auth.view_user') ||
