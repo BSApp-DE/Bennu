@@ -27,6 +27,7 @@ ROLES: dict[str, list[str] | str] = {
     # Kann Ligen und Veranstaltungen lesen (zum Anmelden), aber nicht bearbeiten.
     'Sportleiter': [
         # Eigenen Verein lesen und bearbeiten (kein Anlegen/Löschen — bleibt beim Admin)
+        'vereinsverwaltung.manage_own_verein',
         'vereinsverwaltung.view_verein',
         'vereinsverwaltung.change_verein',
         # Vereinsmitglieder vollständig verwalten
@@ -107,6 +108,8 @@ ROLES: dict[str, list[str] | str] = {
     # Darf Nachmeldungen durchführen: neue Vereinsmitglieder anlegen und
     # Schützen einer Mannschaft hinzufügen.
     'Ausrichter': [
+        # Semantische Rolle: Wettkampftag-Durchführung
+        'wettkampf.run_wettkampftag',
         # Wettkampfdaten lesen
         'vereinsverwaltung.view_verein',
         'vereinsverwaltung.view_vereinsmitglied',

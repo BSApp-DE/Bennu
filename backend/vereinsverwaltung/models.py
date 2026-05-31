@@ -36,6 +36,7 @@ class Verein(models.Model):
 
     class Meta:
         ordering = ['name']
+        permissions = [('manage_own_verein', 'Kann eigenen Verein verwalten (Sportleiter)')]
 
     def __str__(self):
         return self.name

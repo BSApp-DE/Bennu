@@ -132,11 +132,11 @@
 										{/if}
 									</td>
 									<td class="text-end">
-										{#if !auth.hasGroup('Ausrichter') || (t.total_matches > 0 && isInZeitfenster(t.datum))}
+										{#if !auth.hasPermission('wettkampf.run_wettkampftag') || (t.total_matches > 0 && isInZeitfenster(t.datum))}
 											<Button color="primary" size="sm" href="/durchfuehrung/{t.id}">
 												<Icon name="play-fill" class="me-1" />{$_('durchfuehrung.nav')}
 											</Button>
-										{:else if auth.hasGroup('Ausrichter') && t.total_matches > 0}
+										{:else if auth.hasPermission('wettkampf.run_wettkampftag') && t.total_matches > 0}
 											<span class="text-muted small">Außerhalb Zeitfenster</span>
 										{/if}
 									</td>

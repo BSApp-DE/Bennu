@@ -152,7 +152,7 @@
 
 	// Ausrichter: Schreiben nur innerhalb ±1 Tag des Wettkampftags
 	const isAusrichterZeitfensterAktiv = $derived(() => {
-		if (!auth.hasGroup('Ausrichter')) return true;
+		if (!auth.hasPermission('wettkampf.run_wettkampftag')) return true;
 		if (!wettkampftag?.datum) return false;
 		const tagDate = new Date(wettkampftag.datum);
 		const today = new Date();
@@ -902,7 +902,7 @@
 		</Card>
 
 		<!-- Aktionen -->
-		{#if auth.hasGroup('Ausrichter') && !isAusrichterZeitfensterAktiv()}
+		{#if auth.hasPermission('wettkampf.run_wettkampftag') && !isAusrichterZeitfensterAktiv()}
 			<div class="alert alert-warning py-2 px-3 mb-3 d-flex align-items-center gap-2">
 				<Icon name="clock" />
 				<span class="small">Ergebnisse können nur am Wettkampftag (±1 Tag) gespeichert werden.</span>

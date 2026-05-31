@@ -109,6 +109,7 @@ class Wettkampftag(models.Model):
 
     class Meta:
         ordering = ['tag']
+        permissions = [('run_wettkampftag', 'Kann Wettkampftag als Ausrichter durchführen')]
         constraints = [
             models.UniqueConstraint(
                 fields=['veranstaltung', 'tag'], name='unique_veranstaltung_tag'

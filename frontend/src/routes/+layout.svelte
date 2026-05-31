@@ -30,7 +30,7 @@
 	let isNavOpen = $state(false);
 
 	const showVerwaltungLink = $derived(
-		!auth.hasGroup('Ausrichter') &&
+		!auth.hasPermission('wettkampf.run_wettkampftag') &&
 		!!(
 			auth.user?.is_staff ||
 			auth.hasPermission('auth.view_user') ||
@@ -45,8 +45,8 @@
 	const showDurchfuehrungLink = $derived(
 		!!(
 			auth.user?.is_staff ||
-			auth.hasGroup('Ligaleiter') ||
-			auth.hasGroup('Ausrichter')
+			auth.hasPermission('wettkampf.change_liga') ||
+			auth.hasPermission('wettkampf.run_wettkampftag')
 		)
 	);
 

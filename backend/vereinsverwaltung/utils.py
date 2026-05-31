@@ -6,7 +6,7 @@ def is_ligaleiter(user) -> bool:
 
 
 def is_sportleiter(user) -> bool:
-    return not user.is_staff and not is_ligaleiter(user) and user.has_perm('vereinsverwaltung.change_verein')
+    return not user.is_staff and user.has_perm('vereinsverwaltung.manage_own_verein')
 
 
 def sportleiter_verein_ids(user) -> set[int]:
@@ -14,8 +14,7 @@ def sportleiter_verein_ids(user) -> set[int]:
 
 
 def is_ausrichter(user) -> bool:
-    """Ausrichter: kein Staff, kein Ligaleiter, hat add_passe (Sportleiter hat das nicht)."""
-    return not user.is_staff and not is_ligaleiter(user) and user.has_perm('wettkampf.add_passe')
+    return not user.is_staff and user.has_perm('wettkampf.run_wettkampftag')
 
 
 def ausrichter_verein_ids(user) -> set[int]:

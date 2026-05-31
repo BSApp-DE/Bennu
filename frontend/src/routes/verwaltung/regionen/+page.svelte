@@ -9,7 +9,7 @@
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 
 	// Only Ligaleiter (upload_region_logo) or Admin
-	const canAccess = $derived(!!(auth.user?.is_staff || auth.hasGroup('Ligaleiter')));
+	const canAccess = $derived(!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga')));
 
 	$effect(() => {
 		if (auth.initialized && !canAccess) goto('/verwaltung');

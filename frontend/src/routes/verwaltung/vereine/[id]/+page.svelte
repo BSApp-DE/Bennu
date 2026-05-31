@@ -243,7 +243,7 @@
 	// ── Benutzer-Zuordnung ────────────────────────────────────────────────────
 	// Sportleiter darf für seinen eigenen Verein einladen (Backend prüft mitarbeiter-Zugehörigkeit)
 	const canManageBenutzer = $derived(
-		!!(auth.user?.is_staff || auth.hasGroup('Ligaleiter') || auth.hasGroup('Sportleiter'))
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga') || auth.hasPermission('vereinsverwaltung.manage_own_verein'))
 	);
 
 	let vereinBenutzer = $state<VereinBenutzer[]>([]);

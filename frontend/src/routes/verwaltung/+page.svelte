@@ -21,10 +21,10 @@
 		)
 	);
 	const canSeeLigen = $derived(
-		!!(auth.user?.is_staff || auth.hasGroup('Ligaleiter'))
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga'))
 	);
 	const canSeeVeranstaltungen = $derived(
-		!!(auth.user?.is_staff || auth.hasGroup('Ligaleiter'))
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga'))
 	);
 
 	const isAdmin = $derived(!!auth.user?.is_staff);

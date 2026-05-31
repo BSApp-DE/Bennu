@@ -138,7 +138,7 @@
 
 	// Spielplan erstellen/löschen und Startaufstellung verwalten: nur Ligaleiter/Staff
 	const canManageSpielplan = $derived(
-		!!(auth.user?.is_staff || auth.hasGroup('Ligaleiter'))
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga'))
 	);
 
 	const canEnterResults = $derived(
@@ -152,7 +152,7 @@
 	// Nachmeldung: Ligaleiter/Staff immer; Ausrichter nur ±1 Tag um den Wettkampftag
 	const canNachmelden = $derived(() => {
 		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag')) return true;
-		if (auth.hasGroup('Ausrichter') && wettkampftag?.datum) {
+		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.datum) {
 			const tagDate = new Date(wettkampftag.datum);
 			const today = new Date();
 			tagDate.setHours(0, 0, 0, 0);
