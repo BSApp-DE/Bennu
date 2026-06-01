@@ -1,31 +1,35 @@
-annotated-types==0.7.0
-cairocffi==1.7.1
-cairosvg==2.9.0
-defusedxml==0.7.1
-nh3==0.3.5
-psycopg2-binary==2.9.10
-weasyprint==68.1
-qrcode==8.2
-Pillow==12.2.0
-gunicorn==25.3.0
-whitenoise==6.12.0
-django-cors-headers==4.9.0
-asgiref==3.11.1
-cffi==2.0.0
-contextlib2==21.6.0
-cryptography==46.0.7
-Django==6.0.4
-django-ninja==1.6.2
-django-ninja-extra==0.31.4
-django-ninja-jwt==5.4.4
-injector==0.24.0
-pycparser==3.0
-pydantic==2.13.3
-pydantic-settings==2.14.0
-pydantic_core==2.46.3
-PyJWT==2.12.1
-python-dotenv==1.2.2
-sqlparse==0.5.5
-typing-inspection==0.4.2
-typing_extensions==4.15.0
-tzdata==2026.2
+# Web Framework
+django
+django-ninja
+django-ninja-extra
+django-ninja-jwt
+django-cors-headers
+
+# Server & Static Files
+gunicorn
+whitenoise
+
+# Datenbank
+psycopg2-binary
+
+# Konfiguration
+python-dotenv
+pydantic
+pydantic-settings
+tzdata
+
+# MFA
+pyotp
+
+# HTML-Sanitierung
+nh3
+
+# Bild- & SVG-Verarbeitung
+pillow
+cairosvg
+
+# PDF-Generierung
+weasyprint
+
+# QR-Codes
+qrcode[pil]
