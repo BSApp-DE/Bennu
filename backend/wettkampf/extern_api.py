@@ -461,6 +461,8 @@ class ExternController:
     def save_match(self, request, match_id: int, data: ExternMatchSaveSchema):
         from ninja.errors import HttpError
         wt_token: WettkampftagToken = request.auth
+        if wt_token.wettkampftag.datum != datetime.date.today():
+            raise HttpError(403, 'Pfeilwerte können nur am Wettkampftag gespeichert werden')
         match = get_object_or_404(
             Match.objects.select_related('mannschaft__verein')
             .prefetch_related('mannschaft__mitglieder__vereinsmitglied'),

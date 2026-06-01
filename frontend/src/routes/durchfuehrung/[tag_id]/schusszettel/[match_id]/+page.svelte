@@ -151,7 +151,9 @@
 	});
 
 	// Ausrichter: Schreiben nur innerhalb ±1 Tag des Wettkampftags
+	// Ligaleiter (change_wettkampftag) und Staff haben immer Zugriff
 	const isAusrichterZeitfensterAktiv = $derived(() => {
+		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag')) return true;
 		if (!auth.hasPermission('wettkampf.run_wettkampftag')) return true;
 		if (!wettkampftag?.datum) return false;
 		const tagDate = new Date(wettkampftag.datum);

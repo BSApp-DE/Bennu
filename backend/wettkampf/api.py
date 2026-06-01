@@ -931,7 +931,7 @@ class MannschaftController:
         # Nachmeldungen sind in Laufend erlaubt; nur Abgeschlossen sperrt
         if m.veranstaltung and m.veranstaltung.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
             raise HttpError(409, 'Nachmeldung nach Abschluss der Veranstaltung nicht möglich')
-        if is_ausrichter(request.user) and m.veranstaltung:
+        if is_ausrichter(request.user) and not request.user.has_perm('wettkampf.change_wettkampftag') and m.veranstaltung:
             from datetime import date as _date, timedelta
             today = _date.today()
             aktiv = Wettkampftag.objects.filter(
@@ -1421,7 +1421,7 @@ class SchusszettelController:
         if match_home.wettkampftag_id != match_away.wettkampftag_id or match_home.begegnung != match_away.begegnung:
             raise HttpError(400, 'Matches gehören nicht zur gleichen Begegnung')
 
-        if is_ausrichter(request.user):
+        if is_ausrichter(request.user) and not request.user.has_perm('wettkampf.change_wettkampftag'):
             from datetime import date as _date, timedelta
             wtag = match_home.wettkampftag
             if wtag.ausrichter_id not in ausrichter_verein_ids(request.user):

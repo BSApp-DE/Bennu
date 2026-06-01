@@ -132,7 +132,7 @@
 										{/if}
 									</td>
 									<td class="text-end">
-										{#if !auth.hasPermission('wettkampf.run_wettkampftag') || (t.total_matches > 0 && isInZeitfenster(t.datum))}
+										{#if auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag') || !auth.hasPermission('wettkampf.run_wettkampftag') || (t.total_matches > 0 && isInZeitfenster(t.datum))}
 											<Button color="primary" size="sm" href="/durchfuehrung/{t.id}">
 												<Icon name="play-fill" class="me-1" />{$_('durchfuehrung.nav')}
 											</Button>

@@ -205,6 +205,8 @@ Speichert Pfeilwerte und Strafpunkte für ein Match.
 
 Satz- und Matchpunkte werden **automatisch berechnet**, sobald beide Matches einer Begegnung Passen haben.
 
+> **Einschränkung:** Dieser Endpunkt ist nur am **Datum des Wettkampftags** aufrufbar. An allen anderen Tagen antwortet er mit `403`, auch wenn der Token selbst noch gültig ist.
+
 **Request-Body:**
 ```json
 {
@@ -238,6 +240,7 @@ Satz- und Matchpunkte werden **automatisch berechnet**, sobald beide Matches ein
 **Fehler:**
 | Status | Bedeutung |
 |---|---|
+| `403` | Nicht am Datum des Wettkampftags |
 | `404` | Match oder Mannschaftsmitglied nicht gefunden |
 
 ---
@@ -344,6 +347,7 @@ Der Schwellwert ist bewusst hoch gesetzt, da bei Wettkampftagen viele legitime N
 | `200` | Erfolg |
 | `204` | Erfolg (kein Body) |
 | `401` | Ungültiger/abgelaufener Code oder Token |
+| `403` | Aktion außerhalb des erlaubten Zeitfensters (nur `PATCH /matches/{id}`) |
 | `404` | Ressource nicht gefunden oder außerhalb des Token-Scopes |
 | `422` | Validierungsfehler im Request-Body |
 | `429` | Rate-Limit erreicht |
