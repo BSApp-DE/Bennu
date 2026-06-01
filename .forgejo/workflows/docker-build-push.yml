@@ -41,4 +41,4 @@ jobs:
             ${{ env.IMAGE }}:${{ github.run_number }}
           # Build-Cache im Registry (GHA-Cache auf Forgejo nicht zuverlässig)
           cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
-          cache-to: type=registry,ref=${{ env.IMAGE }}:buildcache,mode=max
+          cache-to: type=registry,ref=${{ env.IMAGE }}:buildcache,mode=min
