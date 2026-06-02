@@ -44,7 +44,7 @@
 
 	// ── Stammdaten ────────────────────────────────────────────────────────────
 	let name = $state('');
-	let identifier = $state('');
+	let identifierSuffix = $state('');
 	let regionId = $state<number | null>(null);
 	let website = $state('');
 	let description = $state('');
@@ -52,6 +52,9 @@
 	let regionen = $state<Region[]>([]);
 	let loading = $state(true);
 	let saving = $state(false);
+
+	// Regionskürzel als Prefix — wird live aus dem ausgewählten Dropdown abgeleitet
+	const identifierPrefix = $derived(regionen.find((r) => r.id === regionId)?.region_kuerzel_volles ?? '');
 
 	// ── Logo ─────────────────────────────────────────────────────────────────
 	let logoUrl = $state<string | null>(null);
@@ -124,8 +127,10 @@
 			if (!isNew) {
 				const v = await vereineApi.getVerein(auth.accessToken!, Number(routeId));
 				name = v.name;
-				identifier = v.identifier;
 				regionId = v.region_id;
+				// Identifier in Prefix (Regionskürzel) + Suffix (eigener Teil) aufteilen
+				const prefix = v.region_kuerzel_volles;
+				identifierSuffix = v.identifier.startsWith(prefix) ? v.identifier.slice(prefix.length) : v.identifier;
 				website = v.website;
 				description = v.description;
 				logoUrl = v.logo_url;
@@ -143,7 +148,7 @@
 		if (!regionId) return;
 		saving = true;
 		try {
-			const data = { name, identifier, region_id: regionId, website, description };
+			const data = { name, identifier: identifierPrefix + identifierSuffix, region_id: regionId, website, description };
 			if (isNew) {
 				await vereineApi.createVerein(auth.accessToken!, data);
 			} else {
@@ -339,17 +344,22 @@
 
 					<FormGroup>
 						<Label for="identifier">{$_('vereine.identifier')} *</Label>
-						<Input
-							id="identifier"
-							type="text"
-							bind:value={identifier}
-							placeholder={$_('vereine.identifier_placeholder')}
-							required
-							pattern="(?=.*[0-9])[A-Z0-9]{'{8,20}'}"
-							maxlength={20}
-							style="font-family: monospace"
-						/>
-						<div class="form-text text-muted">8–20 Zeichen, nur Großbuchstaben und Ziffern, mind. eine Ziffer</div>
+						<div class="input-group">
+							<span class="input-group-text font-monospace fw-semibold text-primary">
+								{identifierPrefix || '…'}
+							</span>
+							<Input
+								id="identifier"
+								type="text"
+								bind:value={identifierSuffix}
+								placeholder={$_('vereine.identifier_placeholder')}
+								required
+								pattern="[A-Z0-9]{'{1,20}'}"
+								maxlength={20}
+								style="font-family: monospace"
+							/>
+						</div>
+						<div class="form-text text-muted">{$_('vereine.identifier_hint')}</div>
 					</FormGroup>
 
 					<FormGroup>
@@ -390,7 +400,7 @@
 					</FormGroup>
 
 					<div class="d-flex gap-2 mt-3">
-						<Button type="submit" color="success" disabled={saving || !name || !identifier || !regionId}>
+						<Button type="submit" color="success" disabled={saving || !name || !identifierSuffix || !regionId}>
 							{#if saving}
 								<Spinner size="sm" class="me-1" />{$_('vereine.saving')}
 							{:else}

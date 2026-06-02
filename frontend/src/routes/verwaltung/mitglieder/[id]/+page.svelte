@@ -42,7 +42,7 @@
 	let nachname = $state('');
 	let geburtsdatum = $state('');
 	let nationalitaet = $state('DE');
-	let mitgliedsnummer = $state('');
+	let mitgliedsnummerSuffix = $state('');
 	let vereinId = $state<number | null>(null);
 	let beitrittsdatum = $state('');
 	let kampfrichter = $state(false);
@@ -51,6 +51,9 @@
 	let vereine = $state<Verein[]>([]);
 	let loading = $state(true);
 	let saving = $state(false);
+
+	// Vereins-Identifier als Prefix — wird live aus dem ausgewählten Verein abgeleitet
+	const mitgliedsnummerPrefix = $derived(vereine.find((v) => v.id === vereinId)?.identifier ?? '');
 
 	onMount(async () => {
 		if (!auth.initialized) return;
@@ -73,8 +76,10 @@
 				nachname = m.nachname;
 				geburtsdatum = m.geburtsdatum;
 				nationalitaet = m.nationalitaet;
-				mitgliedsnummer = m.mitgliedsnummer;
 				vereinId = m.verein_id;
+				// Mitgliedsnummer in Prefix (Vereinsidentifier) + Suffix (eigene Nummer) aufteilen
+				const prefix = vereine.find((v) => v.id === m.verein_id)?.identifier ?? '';
+				mitgliedsnummerSuffix = m.mitgliedsnummer.startsWith(prefix) ? m.mitgliedsnummer.slice(prefix.length) : m.mitgliedsnummer;
 				beitrittsdatum = m.beitrittsdatum;
 				kampfrichter = m.kampfrichter;
 				hasUser = m.user_id !== null;
@@ -88,10 +93,10 @@
 		}
 	}
 
-	// Mitgliedsnummer: Leerzeichen beim Tippen entfernen (Geschäftsregel)
+	// Mitgliedsnummer-Suffix: Leerzeichen beim Tippen entfernen (Geschäftsregel)
 	function onMitgliedsnummerInput(e: Event) {
 		const input = e.target as HTMLInputElement;
-		mitgliedsnummer = input.value.replace(/\s/g, '');
+		mitgliedsnummerSuffix = input.value.replace(/\s/g, '');
 	}
 
 	async function save() {
@@ -103,7 +108,7 @@
 				nachname,
 				geburtsdatum,
 				nationalitaet,
-				mitgliedsnummer,
+				mitgliedsnummer: mitgliedsnummerPrefix + mitgliedsnummerSuffix,
 				verein_id: vereinId,
 				beitrittsdatum,
 				kampfrichter
@@ -127,7 +132,7 @@
 
 	const canSave = $derived(
 		!!vorname && !!nachname && !!geburtsdatum && !!nationalitaet &&
-		!!mitgliedsnummer && !!vereinId && !!beitrittsdatum
+		!!mitgliedsnummerSuffix && !!vereinId && !!beitrittsdatum
 	);
 </script>
 
@@ -209,17 +214,22 @@
 
 					<FormGroup>
 						<Label for="mitgliedsnummer">{$_('mitglieder.mitgliedsnummer')} *</Label>
-						<Input
-							id="mitgliedsnummer"
-							type="text"
-							value={mitgliedsnummer}
-							oninput={onMitgliedsnummerInput}
-							placeholder={$_('mitglieder.mitgliedsnummer_placeholder')}
-							required
-							pattern="(?=.*[0-9])[A-Za-z0-9\-_]{'{1,50}'}"
-							maxlength={50}
-							style="font-family: monospace"
-						/>
+						<div class="input-group">
+							<span class="input-group-text font-monospace fw-semibold text-primary">
+								{mitgliedsnummerPrefix || '…'}
+							</span>
+							<Input
+								id="mitgliedsnummer"
+								type="text"
+								value={mitgliedsnummerSuffix}
+								oninput={onMitgliedsnummerInput}
+								placeholder={$_('mitglieder.mitgliedsnummer_placeholder')}
+								required
+								pattern="(?=.*[0-9])[A-Za-z0-9\-_]{'{1,50}'}"
+								maxlength={50}
+								style="font-family: monospace"
+							/>
+						</div>
 						<FormText>Mind. eine Ziffer, alphanumerisch + - _, max 50 Zeichen. Leerzeichen werden automatisch entfernt.</FormText>
 					</FormGroup>
 

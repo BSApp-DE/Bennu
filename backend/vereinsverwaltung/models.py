@@ -20,6 +20,15 @@ class Region(models.Model):
     def __str__(self):
         return self.region_name
 
+    def get_volles_kuerzel(self) -> str:
+        """Berechnet das vollständige hierarchische Kürzel (z.B. 'DWTST' für Stuttgart unter Württemberg unter DSB)."""
+        parts = [self.region_kuerzel]
+        current = self
+        while current.region_uebergeordnet_id is not None:
+            current = Region.objects.get(pk=current.region_uebergeordnet_id)
+            parts.append(current.region_kuerzel)
+        return ''.join(reversed(parts))
+
 
 class Verein(models.Model):
     name = models.CharField(max_length=50)

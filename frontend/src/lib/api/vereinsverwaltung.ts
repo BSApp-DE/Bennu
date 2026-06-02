@@ -4,6 +4,7 @@ export interface Region {
 	id: number;
 	region_name: string;
 	region_kuerzel: string;
+	region_kuerzel_volles: string;
 	region_typ: string;
 	region_uebergeordnet: number | null;
 	logo_url: string | null;
@@ -15,6 +16,7 @@ export interface Verein {
 	identifier: string;
 	region_id: number;
 	region_name: string;
+	region_kuerzel_volles: string;
 	website: string;
 	description: string;
 	logo_url: string | null;

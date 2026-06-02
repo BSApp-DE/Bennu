@@ -27,11 +27,33 @@ from .schemas import (
 User = get_user_model()
 
 
-def _region_to_dict(r: Region) -> dict:
+def _compute_volles_kuerzel_map(regions: list) -> dict:
+    """Berechnet {region_id: volles_kuerzel} ohne N+1-Queries."""
+    id_map = {r.id: r for r in regions}
+    cache: dict[int, str] = {}
+
+    def get_kuerzel(rid: int) -> str:
+        if rid in cache:
+            return cache[rid]
+        r = id_map.get(rid)
+        if r is None:
+            return ''
+        if r.region_uebergeordnet_id is None:
+            result = r.region_kuerzel
+        else:
+            result = get_kuerzel(r.region_uebergeordnet_id) + r.region_kuerzel
+        cache[rid] = result
+        return result
+
+    return {r.id: get_kuerzel(r.id) for r in regions}
+
+
+def _region_to_dict(r: Region, volles_kuerzel: str | None = None) -> dict:
     return {
         'id': r.id,
         'region_name': r.region_name,
         'region_kuerzel': r.region_kuerzel,
+        'region_kuerzel_volles': volles_kuerzel if volles_kuerzel is not None else r.get_volles_kuerzel(),
         'region_typ': r.region_typ,
         'region_uebergeordnet': r.region_uebergeordnet_id,
         'logo_url': r.logo.url if r.logo else None,
@@ -45,6 +67,7 @@ def _verein_to_dict(v: Verein) -> dict:
         'identifier': v.identifier,
         'region_id': v.region_id,
         'region_name': v.region.region_name,
+        'region_kuerzel_volles': v.region.get_volles_kuerzel(),
         'website': v.website,
         'description': v.description,
         'logo_url': v.logo.url if v.logo else None,
@@ -88,11 +111,19 @@ class RegionController:
 
     @route.get('', response=list[RegionSchema], auth=JWTAuth())
     def list_regionen(self, request):
+        # Alle Regionen für korrekte Kürzel-Hierarchie-Berechnung laden
+        all_regions = list(Region.objects.all())
+        kuerzel_map = _compute_volles_kuerzel_map(all_regions)
+
         qs = Region.objects.all()
         if is_ligaleiter(request.user):
             region_ids = ligaleiter_region_ids(request.user)
             qs = qs.filter(id__in=region_ids)
-        return [_region_to_dict(r) for r in qs]
+        elif is_sportleiter(request.user):
+            verein_ids = sportleiter_verein_ids(request.user)
+            region_ids = set(Verein.objects.filter(id__in=verein_ids).values_list('region_id', flat=True))
+            qs = qs.filter(id__in=region_ids)
+        return [_region_to_dict(r, kuerzel_map.get(r.id)) for r in qs]
 
     @route.patch('/{region_id}/logo', response=RegionSchema, auth=JWTAuth())
     def upload_region_logo(self, request, region_id: int, logo: UploadedFile = File(...)):
@@ -195,6 +226,7 @@ class VereinController:
             raise HttpError(403, 'Forbidden')
         if data.name is not None:
             verein.name = data.name
+        old_identifier = verein.identifier
         if data.identifier is not None:
             if Verein.objects.filter(identifier=data.identifier).exclude(pk=verein_id).exists():
                 raise HttpError(409, 'Identifier already taken')
@@ -209,6 +241,16 @@ class VereinController:
         if data.description is not None:
             verein.description = data.description
         verein.save()
+        # Kaskadierung: Mitgliedsnummern anpassen wenn Vereinsidentifier geändert wurde
+        if verein.identifier != old_identifier:
+            mitglieder = list(verein.mitglieder.all())
+            updated = []
+            for m in mitglieder:
+                if m.mitgliedsnummer.startswith(old_identifier):
+                    m.mitgliedsnummer = verein.identifier + m.mitgliedsnummer[len(old_identifier):]
+                    updated.append(m)
+            if updated:
+                Vereinsmitglied.objects.bulk_update(updated, ['mitgliedsnummer'])
         return _verein_to_dict(verein)
 
     @route.delete('/{verein_id}', response={204: None}, auth=JWTAuth())
