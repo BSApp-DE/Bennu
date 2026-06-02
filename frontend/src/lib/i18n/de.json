@@ -686,5 +686,9 @@
     "reset_confirm_msg": "Den abweichenden Spielplan wirklich löschen und auf den Standard zurücksetzen?",
     "reset_success": "Spielplan-Template auf Standard zurückgesetzt.",
     "custom_badge_hint": "Dieser Wettkampftag verwendet einen benutzerdefinierten Spielplan."
+  },
+  "footer": {
+    "impressum": "Impressum",
+    "datenschutz": "Datenschutz"
   }
 }

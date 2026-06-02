@@ -15,6 +15,8 @@ SECRET_KEY = _secret_key
 
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 ALLOW_REGISTRATION = os.getenv('ALLOW_REGISTRATION', 'False') == 'True'
+IMPRESSUM_URL = os.getenv('IMPRESSUM_URL', '')
+DATENSCHUTZ_URL = os.getenv('DATENSCHUTZ_URL', '')
 
 ALLOWED_HOSTS = [h for h in os.getenv('ALLOWED_HOSTS', '').split(',') if h]
 

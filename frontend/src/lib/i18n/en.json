@@ -685,5 +685,9 @@
     "reset_confirm_msg": "Really delete the custom schedule and reset to the standard template?",
     "reset_success": "Schedule template reset to standard.",
     "custom_badge_hint": "This competition day uses a custom match schedule."
+  },
+  "footer": {
+    "impressum": "Imprint",
+    "datenschutz": "Privacy Policy"
   }
 }

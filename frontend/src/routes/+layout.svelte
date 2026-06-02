@@ -175,4 +175,21 @@
 	{@render children()}
 </main>
 
+{#if appConfig.impressumUrl || appConfig.datenschutzUrl}
+	<footer class="border-top mt-auto py-3 bg-light">
+		<div class="container d-flex gap-3 justify-content-center flex-wrap">
+			{#if appConfig.impressumUrl}
+				<a href={appConfig.impressumUrl} class="text-muted small" target="_blank" rel="noopener noreferrer">
+					{$_('footer.impressum')}
+				</a>
+			{/if}
+			{#if appConfig.datenschutzUrl}
+				<a href={appConfig.datenschutzUrl} class="text-muted small" target="_blank" rel="noopener noreferrer">
+					{$_('footer.datenschutz')}
+				</a>
+			{/if}
+		</div>
+	</footer>
+{/if}
+
 <ToastContainer />

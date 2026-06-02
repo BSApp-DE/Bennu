@@ -54,4 +54,6 @@ def get_config(request):
     return {
         'allow_registration': getattr(settings, 'ALLOW_REGISTRATION', False),
         'aktuelles_sportjahr': int(AppSetting.get('aktuelles_sportjahr', year_default)),
+        'impressum_url': getattr(settings, 'IMPRESSUM_URL', ''),
+        'datenschutz_url': getattr(settings, 'DATENSCHUTZ_URL', ''),
     }

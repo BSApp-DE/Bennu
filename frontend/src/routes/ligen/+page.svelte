@@ -39,10 +39,11 @@
 
 	// ── Navigation ───────────────────────────────────────────────────────────
 
-	function selectLiga(liga: PublicLiga) {
+	function selectLiga(liga: PublicLiga, depth: number = 0) {
 		searchQuery = '';
 		if (hasChildren(liga.id)) {
-			ligaPath = [...ligaPath, liga];
+			// Pfad ab dieser Tiefe ersetzen — verhindert veraltete Unterpfade
+			ligaPath = [...ligaPath.slice(0, depth), liga];
 		} else {
 			goto(`/ligen/${liga.id}`);
 		}
@@ -273,7 +274,7 @@
 										type="button"
 										class="wizard-card card border-0 shadow-sm h-100 w-100 p-0"
 										class:selected={isSelected}
-										onclick={() => selectLiga(liga)}
+										onclick={() => selectLiga(liga, sIdx)}
 									>
 										<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
 											{#if liga.logo_url}
