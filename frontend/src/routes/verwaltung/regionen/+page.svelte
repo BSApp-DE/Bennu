@@ -74,7 +74,7 @@
 	<title>{$_('regionen.title')} – BSApp-Liga</title>
 </svelte:head>
 
-<div class="container py-4">
+<div class="container py-4" style="max-width:960px">
 	<Breadcrumb items={[
 		{ label: $_('verwaltung.title'), href: '/verwaltung' },
 		{ label: $_('regionen.title') }

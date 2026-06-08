@@ -46,7 +46,7 @@
 	});
 </script>
 
-<Container class="py-4" style="max-width:900px">
+<Container class="py-4" style="max-width:960px">
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else if liga}

@@ -79,7 +79,6 @@
     "title": "Match {nr} – Encounter {beg}",
     "error_load": "Failed to load match.",
     "not_found": "This match was not found.",
-    "back": "Back",
     "datum": "Date",
     "wettkampftag": "Competition day",
     "liga": "League",

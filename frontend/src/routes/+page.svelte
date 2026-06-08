@@ -44,7 +44,7 @@
 	<title>BSApp-Liga</title>
 </svelte:head>
 
-<Container class="py-4" style="max-width:900px">
+<Container class="py-4" style="max-width:960px">
 
 	<!-- Schnellzugriff für eingeloggte User -->
 	{#if auth.isAuthenticated}

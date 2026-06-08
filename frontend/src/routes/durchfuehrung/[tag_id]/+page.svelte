@@ -297,7 +297,7 @@
 	}
 </script>
 
-<Container class="py-4" style="max-width:900px">
+<Container class="py-4" style="max-width:960px">
 	<Breadcrumb
 		items={[
 			{ label: $_('durchfuehrung.nav'), href: '/durchfuehrung' },

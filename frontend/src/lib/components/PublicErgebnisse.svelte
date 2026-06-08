@@ -206,15 +206,13 @@
 						</thead>
 						<tbody>
 							{#each ergebnisse as row (`${row.nr}-${row.begegnung}`)}
-								<tr>
-									<td class="text-center">
-										<button
-											type="button"
-											class="btn btn-link btn-sm p-0 fw-bold match-nr-link"
-											onclick={() => goto(`/ligen/${ligaId}/match/${row.match_id}`)}
-										>
-											{row.nr}
-										</button>
+								<tr
+									class="match-row"
+									onclick={() => goto(`/ligen/${ligaId}/match/${row.match_id}`)}
+								>
+									<td class="text-center fw-bold">
+										{row.nr}
+										<Icon name="chevron-right" class="match-chevron text-muted ms-1" style="font-size: 0.7rem;" />
 									</td>
 									<td class="fw-semibold">{row.mannschaft_name ?? '–'}</td>
 									<td class="text-end">{val(row.satz1)}</td>
@@ -251,11 +249,10 @@
 	.ergebnisse-table .points-col {
 		min-width: 56px;
 	}
-	.match-nr-link {
-		text-decoration: underline dotted;
-		color: inherit;
+	.match-row {
+		cursor: pointer;
 	}
-	.match-nr-link:hover {
-		color: var(--bs-primary);
+	.match-row:hover :global(.match-chevron) {
+		color: var(--bs-primary) !important;
 	}
 </style>

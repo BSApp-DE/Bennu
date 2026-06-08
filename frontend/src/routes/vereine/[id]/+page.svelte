@@ -45,7 +45,7 @@
 	<title>{verein?.name ?? $_('verein.loading')} – BSApp-Liga</title>
 </svelte:head>
 
-<div class="container py-4">
+<div class="container py-4" style="max-width:960px">
 	<!-- Breadcrumb -->
 	<nav aria-label="breadcrumb" class="mb-3">
 		<ol class="breadcrumb">
