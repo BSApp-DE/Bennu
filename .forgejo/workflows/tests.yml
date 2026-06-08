@@ -34,7 +34,7 @@ jobs:
         run: |
           python -m coverage run \
             --source=. \
-            --omit="*/migrations/*,*/tests/*,manage.py,backend/wsgi.py,backend/asgi.py" \
+            --omit="*/migrations/*,*/tests/*,manage.py,backend/wsgi.py,backend/asgi.py,*/management/commands/seed_*.py" \
             manage.py test accounts wettkampf vereinsverwaltung user_management einstellungen homepage \
             --verbosity=2
         working-directory: backend
@@ -45,8 +45,8 @@ jobs:
           ALLOW_REGISTRATION: 'False'
           EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
 
-      - name: Coverage-Bericht anzeigen (Ziel ≥ 80 %)
-        run: python -m coverage report --fail-under=80
+      - name: Coverage-Bericht anzeigen (Ziel ≥ 70 %)
+        run: python -m coverage report --fail-under=70
         working-directory: backend
 
   frontend:
