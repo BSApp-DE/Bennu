@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { publicApi, type PublicMatchDetail, type MatchTeam } from '$lib/api/public';
-	import { Spinner, Button, Icon } from '@sveltestrap/sveltestrap';
+	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	let ligaId = $derived(Number($page.params.liga_id));
@@ -41,18 +41,21 @@
 	{/if}
 </svelte:head>
 
-<div class="container py-4">
-
-	<!-- Zurück -->
-	<Button color="outline-secondary" size="sm" class="mb-4" onclick={() => goto(`/ligen/${ligaId}`)}>
-		<Icon name="arrow-left" class="me-1" />{$_('match_detail.back')}
-	</Button>
+<div class="container py-4" style="max-width:960px">
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else if !match}
 		<p class="text-muted text-center py-4">{$_('match_detail.not_found')}</p>
 	{:else}
+
+		<Breadcrumb
+			items={[
+				{ label: $_('ligen_uebersicht.title'), href: '/ligen' },
+				{ label: match.liga_name, href: `/ligen/${ligaId}` },
+				{ label: $_('match_detail.title', { values: { nr: match.nr, beg: match.begegnung } }) }
+			]}
+		/>
 
 		<!-- Header -->
 		<h2 class="mb-1 fw-semibold">

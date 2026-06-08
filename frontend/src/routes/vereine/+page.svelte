@@ -136,7 +136,7 @@
 	<title>{$_('vereine_hub.title')} – BSApp-Liga</title>
 </svelte:head>
 
-<div class="container py-4">
+<div class="container py-4" style="max-width:960px">
 	<h1 class="mb-1">{$_('vereine_hub.title')}</h1>
 	<p class="text-muted mb-4">{$_('vereine_hub.subtitle')}</p>
 
