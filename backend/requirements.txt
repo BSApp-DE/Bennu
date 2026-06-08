@@ -33,3 +33,6 @@ weasyprint
 
 # QR-Codes
 qrcode[pil]
+
+# Tests
+coverage
