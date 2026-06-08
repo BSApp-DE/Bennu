@@ -35,7 +35,7 @@ jobs:
           python -m coverage run \
             --source=. \
             --omit="*/migrations/*,*/tests/*,manage.py,backend/wsgi.py,backend/asgi.py" \
-            manage.py test accounts wettkampf vereinsverwaltung user_management \
+            manage.py test accounts wettkampf vereinsverwaltung user_management einstellungen homepage \
             --verbosity=2
         working-directory: backend
         env:
