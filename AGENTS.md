@@ -17,6 +17,19 @@ Wir migrieren aktuell von einer alten Codebasis (Spring Boot / Angular) auf dies
 4. **Backend Contract (Pydantic):** Erstelle in Django die Pydantic-Schemas (`schemas.py`), die exakt auf die TS-Interfaces des Frontends mappen.
 5. **Backend Implementation (Django-Ninja):** Implementiere den API-Endpunkt (`api.py`) und übersetze die alte Business-Logik aus Spring in modernes Python/Django. Erfinde keine neuen Regeln, halte dich an die Logik des alten Codes.
 
+## Git-Workflow (Branch-Schutz)
+
+**Der `main`-Branch ist geschützt.** Direkte Commits oder Pushes auf `main` sind verboten — alle Änderungen laufen ausschließlich über Pull Requests.
+
+**Vor jeder Arbeit prüfen:**
+1. `git branch --show-current` ausführen — bin ich auf `main`?
+2. Falls ja: **sofort stoppen** und einen neuen Feature-Branch erstellen (`git checkout -b feature/<beschreibung>`).
+3. Niemals `git push origin main` oder `git commit` auf `main` ausführen.
+
+**Ablauf:**
+- Feature-Branch von `main` abspalten → dort committen → PR erstellen → Review → Merge.
+- Nach dem Merge: lokalen Branch aufräumen, `main` pullen.
+
 ## Fachliche Domänenlogik
 
 → **Siehe [`FACHLICHKEIT.md`](./FACHLICHKEIT.md)** für Rollen, Geschäftsregeln, Schlüsselentitäten und offene Migrationen.

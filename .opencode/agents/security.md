@@ -1,5 +1,5 @@
 ---
-description: >
+description:
   IT-Security-Reviewer. Wird automatisch aufgerufen nach Änderungen an
   Authentifizierung, Autorisierung, API-Endpoints, Datenbankzugriffen,
   Middleware, Settings oder Konfigurationsdateien. Prüft auf Sicherheitslücken
