@@ -437,6 +437,18 @@ def build_schusszettel(wtag: Wettkampftag, base_url: str) -> HttpResponse:
     for m in matches:
         pairs_dict[(m.nr, m.begegnung)].append(m)
 
+    # match_id → (nr, begegnung) für "Sieger aus Runde X, Begegnung Y"-Platzhalter
+    match_round_lookup: dict[int, tuple[int, int]] = {m.id: (m.nr, m.begegnung) for m in matches}
+
+    def _team_label(m: Match, is_home: bool) -> str:
+        if m.mannschaft:
+            return f'{m.mannschaft.verein.name} {m.mannschaft.nummer}'
+        parent_id = m.bracket_parent_home_id if is_home else m.bracket_parent_away_id
+        parent = match_round_lookup.get(parent_id) if parent_id else None
+        if parent:
+            return f'Sieger aus Runde {parent[0]}, Begegnung {parent[1]}'
+        return '—'
+
     def _schuetzen_for_match(m: Match) -> list[dict]:
         passen = passen_by_match.get(m.id, [])
         by_mm: dict[int, dict] = {}
@@ -481,8 +493,7 @@ def build_schusszettel(wtag: Wettkampftag, base_url: str) -> HttpResponse:
                 totals.append('')
         return totals
 
-    def _make_sz(m: Match, heim_name: str, gast_name: str, qr_base64: str | None) -> dict:
-        team_name = f'{m.mannschaft.verein.name} {m.mannschaft.nummer}' if m.mannschaft else '—'
+    def _make_sz(m: Match, team_name: str, heim_name: str, gast_name: str, qr_base64: str | None) -> dict:
         return {
             'team_name': team_name,
             'heim_name': heim_name,
@@ -498,6 +509,7 @@ def build_schusszettel(wtag: Wettkampftag, base_url: str) -> HttpResponse:
             'heim_mp': None,
             'gast_mp': None,
             'qr_base64': qr_base64,
+            'stechen_ausstehend': m.stechen_ausstehend,
         }
 
     # Collect all matches that need a Schusszettel
@@ -528,11 +540,12 @@ def build_schusszettel(wtag: Wettkampftag, base_url: str) -> HttpResponse:
         home = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
         away = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
 
-        heim_name = f'{home.mannschaft.verein.name} {home.mannschaft.nummer}' if home.mannschaft else '—'
-        gast_name = f'{away.mannschaft.verein.name} {away.mannschaft.nummer}' if away.mannschaft else '—'
+        heim_name = _team_label(home, is_home=True)
+        gast_name = _team_label(away, is_home=False)
 
-        for m, h, g in [(home, heim_name, gast_name), (away, heim_name, gast_name)]:
-            sz = _make_sz(m, h, g, qr_by_match_id[m.id])
+        for m, is_home, h, g in [(home, True, heim_name, gast_name), (away, False, heim_name, gast_name)]:
+            team_name = h if is_home else g
+            sz = _make_sz(m, team_name, h, g, qr_by_match_id[m.id])
             sz['heim_sp'] = home.satzpunkte
             sz['gast_sp'] = away.satzpunkte
             sz['heim_mp'] = home.matchpunkte

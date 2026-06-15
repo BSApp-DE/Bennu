@@ -497,6 +497,10 @@
 		"confirm_delete_spielplan_title": "Spielplan löschen",
 		"confirm_delete_spielplan": "Den Spielplan wirklich löschen? Alle eingetragenen Ergebnisse dieses Wettkampftages gehen verloren.",
 		"runde": "Runde",
+		"runde_viertelfinale": "Viertelfinale",
+		"runde_halbfinale": "Halbfinale",
+		"runde_goldfinale": "Goldfinale",
+		"runde_bronzefinale": "Bronzefinale",
 		"schusszettel": "Schusszettel",
 		"error_load": "Daten konnten nicht geladen werden.",
 		"error_spielplan": "Spielplan konnte nicht erstellt werden.",
@@ -527,7 +531,12 @@
 		"app_zugangscode_error_delete": "Code konnte nicht widerrufen werden.",
 		"app_zugangscode_qr_link": "QR-Code-Template (von externer App gesetzt, {match_id} wird pro Schusszettel ersetzt)",
 		"app_zugangscode_qr_none": "Kein QR-Code-Template gesetzt — QR-Code erscheint nicht auf dem Schusszettel.",
-		"beamer_btn": "Beamer-Ansicht"
+		"beamer_btn": "Beamer-Ansicht",
+		"bracket_advance": "Nächste Runde freischalten",
+		"bracket_advance_loading": "Schalte frei…",
+		"bracket_advanced_success": "Runde {nr} freigeschaltet.",
+		"bracket_advance_pending_stechen": "Stechen ausstehend — bitte zuerst im Schusszettel eintragen.",
+		"error_advance_bracket": "Bracket konnte nicht fortgeschaltet werden."
 	},
 	"beamer": {
 		"title": "Aktuelle Tabelle",

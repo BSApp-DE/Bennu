@@ -496,6 +496,10 @@
 		"confirm_delete_spielplan_title": "Delete schedule",
 		"confirm_delete_spielplan": "Really delete the schedule? All results entered for this competition day will be lost.",
 		"runde": "Round",
+		"runde_viertelfinale": "Quarterfinal",
+		"runde_halbfinale": "Semifinal",
+		"runde_goldfinale": "Gold final",
+		"runde_bronzefinale": "Bronze final",
 		"schusszettel": "Score sheet",
 		"error_load": "Failed to load data.",
 		"error_spielplan": "Failed to create schedule.",
@@ -526,7 +530,12 @@
 		"app_zugangscode_error_delete": "Could not revoke code.",
 		"app_zugangscode_qr_link": "QR code template (set by external app, {match_id} is replaced per score sheet)",
 		"app_zugangscode_qr_none": "No QR code template set — QR code will not appear on the score sheet.",
-		"beamer_btn": "Projector View"
+		"beamer_btn": "Projector View",
+		"bracket_advance": "Unlock next round",
+		"bracket_advance_loading": "Unlocking…",
+		"bracket_advanced_success": "Round {nr} unlocked.",
+		"bracket_advance_pending_stechen": "Shoot-off pending — please record it in the Schusszettel first.",
+		"error_advance_bracket": "Could not advance the bracket."
 	},
 	"beamer": {
 		"title": "Current Standings",

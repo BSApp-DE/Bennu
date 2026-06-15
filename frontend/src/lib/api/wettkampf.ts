@@ -259,6 +259,11 @@ export interface SchusszettelSaveData {
 	match_away: MatchInput;
 }
 
+export interface AdvanceBracketResponse {
+	advanced_rounds: number;
+	updated_matches: number[];
+}
+
 export const wettkampfApi = {
 	// Disziplinen
 	listDisziplinen: (token: string) => client.get<Disziplin[]>('/disziplinen', token),
@@ -390,6 +395,12 @@ export const wettkampfApi = {
 		client.post<Begegnung[]>(`/wettkampftage/${wettkampftagId}/spielplan`, {}, token),
 	deleteSpielplan: (token: string, wettkampftagId: number) =>
 		client.delete(`/wettkampftage/${wettkampftagId}/spielplan`, token),
+	advanceBracket: (token: string, wettkampftagId: number, dryRun = false) =>
+		client.post<AdvanceBracketResponse>(
+			`/wettkampftage/${wettkampftagId}/advance-bracket${dryRun ? '?dry_run=true' : ''}`,
+			{},
+			token
+		),
 
 	// Schusszettel
 	getSchusszettel: (token: string, matchId: number) =>

@@ -697,7 +697,11 @@ class WettkampftagController:
         v = wtag.veranstaltung
         is_own = v.ligaleiter_id == request.user.id
         if not request.user.is_staff and not request.user.has_perm('wettkampf.change_match') and not is_own:
-            raise HttpError(403, 'Forbidden')
+            if not is_ausrichter(request.user) or wtag.ausrichter_id not in ausrichter_verein_ids(request.user):
+                raise HttpError(403, 'Forbidden')
+            from datetime import date as _date
+            if not wtag.datum or abs((wtag.datum - _date.today()).days) > 1:
+                raise HttpError(403, 'Bracket-Fortschaltung nur am Wettkampftag (±1 Tag) möglich')
         if not _is_ko_wettkampftag(wtag):
             raise HttpError(400, 'Bracket-Fortschaltung nur im KO-Modus verfügbar')
         if v.phase != Veranstaltung.Phase.LAUFEND:
@@ -1130,8 +1134,8 @@ _KO_SPIELPLAN_8: list[tuple[int, int, int, int, int, int, int, int, int]] = [
     (1, 3, 3, 6, 5, 6, 0, 0, 0),
     (1, 4, 4, 5, 7, 8, 0, 0, 0),
     # Runde 2: Halbfinale
-    (2, 1, 0, 0, 3, 4, 1, 1, 2),
-    (2, 2, 0, 0, 5, 6, 1, 3, 4),
+    (2, 1, 0, 0, 3, 4, 1, 1, 4),
+    (2, 2, 0, 0, 5, 6, 1, 2, 3),
     # Runde 3: Finale
     (3, 1, 0, 0, 3, 4, 2, 1, 2),
     # Runde 4: Spiel um Platz 3
@@ -1344,13 +1348,8 @@ def _advance_bracket_round(
     updated: list[int] = []
 
     for m in matches_by_round[target_round]:
-        parent_id = m.bracket_parent_home_id
-        if parent_id and parent_id in parent_winners:
-            if not dry_run:
-                m.mannschaft = parent_winners[parent_id]
-                m.save(update_fields=['mannschaft'])
-            updated.append(m.id)
-        parent_id = m.bracket_parent_away_id
+        is_home = m.scheibennummer % 2 == 1
+        parent_id = m.bracket_parent_home_id if is_home else m.bracket_parent_away_id
         if parent_id and parent_id in parent_winners:
             if not dry_run:
                 m.mannschaft = parent_winners[parent_id]
@@ -1360,13 +1359,8 @@ def _advance_bracket_round(
     f3_round = target_round + 1
     if f3_round in matches_by_round and matches_by_round[f3_round]:
         for m in matches_by_round[f3_round]:
-            parent_id = m.bracket_parent_home_id
-            if parent_id and parent_id in parent_losers:
-                if not dry_run:
-                    m.mannschaft = parent_losers[parent_id]
-                    m.save(update_fields=['mannschaft'])
-                updated.append(m.id)
-            parent_id = m.bracket_parent_away_id
+            is_home = m.scheibennummer % 2 == 1
+            parent_id = m.bracket_parent_home_id if is_home else m.bracket_parent_away_id
             if parent_id and parent_id in parent_losers:
                 if not dry_run:
                     m.mannschaft = parent_losers[parent_id]
