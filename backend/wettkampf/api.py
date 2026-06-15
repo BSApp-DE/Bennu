@@ -89,6 +89,7 @@ def _liga_out(l: Liga) -> dict:
         'logo_url': l.logo.url if l.logo else None,
         'dateien': dateien,
         'modus': l.modus,
+        'hat_veranstaltungen': Veranstaltung.objects.filter(liga=l).exists(),
     }
 
 
@@ -240,7 +241,11 @@ class LigaController:
             )
         if data.beschreibung is not None:
             l.beschreibung = _sanitize_html(data.beschreibung)
-        if data.modus is not None:
+        if data.modus is not None and data.modus != l.modus:
+            if Veranstaltung.objects.filter(liga=l).exists():
+                raise HttpError(
+                    409, 'Modus kann nicht mehr geändert werden, da bereits Veranstaltungen existieren'
+                )
             l.modus = data.modus
         l.save()
         return _liga_out(Liga.objects.select_related(

@@ -41,9 +41,15 @@
 		"zur_tabelle_lang": "Open League Table",
 		"tab_uebersicht": "Overview",
 		"tab_tabelle": "Table",
+		"tab_bracket": "Bracket",
 		"tab_ergebnisse": "Results",
 		"tab_statistiken": "Statistics",
 		"tab_coming_soon": "This section will be available soon."
+	},
+	"bracket": {
+		"keine_daten": "No bracket is available yet for this league.",
+		"error_load": "Failed to load the bracket.",
+		"stechen_ausstehend": "Tiebreaker pending"
 	},
 	"tabelle": {
 		"title": "League Table",
@@ -333,6 +339,10 @@
 		"uebergeordnete_liga_none": "— none —",
 		"verantwortlicher": "Responsible person",
 		"verantwortlicher_none": "— none —",
+		"modus": "Mode",
+		"modus_satzsystem": "Set system",
+		"modus_kosystem": "Knockout system",
+		"modus_locked_hint": "The mode can no longer be changed because events already exist for this league.",
 		"beschreibung": "Description",
 		"beschreibung_placeholder": "Short description (max. 500 characters)",
 		"back": "Back to overview",

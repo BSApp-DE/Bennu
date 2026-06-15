@@ -33,6 +33,7 @@ class LigaSchema(Schema):
     beschreibung: str
     logo_url: Optional[str] = None
     dateien: list[LigaDateiSchema] = []
+    hat_veranstaltungen: bool = False
     modus: int
 
 

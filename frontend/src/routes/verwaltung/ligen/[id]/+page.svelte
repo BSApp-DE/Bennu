@@ -33,6 +33,8 @@
 	let uebergeordneteLigaId = $state<number | null>(null);
 	let verantwortlicherId = $state<number | null>(null);
 	let beschreibung = $state('');
+	let modus = $state(1);
+	let hatVeranstaltungen = $state(false);
 
 	// reference data
 	let regionen = $state<Region[]>([]);
@@ -164,6 +166,8 @@
 				uebergeordneteLigaId = liga.uebergeordnete_liga_id;
 				verantwortlicherId = liga.verantwortlicher_id;
 				beschreibung = liga.beschreibung;
+				modus = liga.modus;
+				hatVeranstaltungen = liga.hat_veranstaltungen;
 				logoUrl = liga.logo_url;
 				dateien = liga.dateien ?? [];
 			} else {
@@ -188,7 +192,8 @@
 				disziplin_id: disziplinId!,
 				uebergeordnete_liga_id: uebergeordneteLigaId,
 				verantwortlicher_id: verantwortlicherId,
-				beschreibung
+				beschreibung,
+				modus
 			};
 			if (isNew) {
 				await wettkampfApi.createLiga(auth.accessToken!, payload);
@@ -243,6 +248,17 @@
 						<option value={d.id}>{d.name}</option>
 					{/each}
 				</select>
+			</FormGroup>
+
+			<FormGroup class="mb-3">
+				<Label for="modus">{$_('ligen.modus')}</Label>
+				<select id="modus" class="form-select" bind:value={modus} disabled={hatVeranstaltungen}>
+					<option value={1}>{$_('ligen.modus_satzsystem')}</option>
+					<option value={2}>{$_('ligen.modus_kosystem')}</option>
+				</select>
+				{#if hatVeranstaltungen}
+					<div class="form-text">{$_('ligen.modus_locked_hint')}</div>
+				{/if}
 			</FormGroup>
 
 			<FormGroup class="mb-3">

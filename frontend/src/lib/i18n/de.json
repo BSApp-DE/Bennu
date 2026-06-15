@@ -41,9 +41,15 @@
 		"zur_tabelle_lang": "Ligatabelle öffnen",
 		"tab_uebersicht": "Überblick",
 		"tab_tabelle": "Tabelle",
+		"tab_bracket": "Turnierbaum",
 		"tab_ergebnisse": "Ergebnisse",
 		"tab_statistiken": "Statistiken",
 		"tab_coming_soon": "Dieser Bereich ist in Kürze verfügbar."
+	},
+	"bracket": {
+		"keine_daten": "Für diese Liga liegt noch kein Turnierbaum vor.",
+		"error_load": "Fehler beim Laden des Turnierbaums.",
+		"stechen_ausstehend": "Stechen ausstehend"
 	},
 	"tabelle": {
 		"title": "Ligatabelle",
@@ -334,6 +340,10 @@
 		"uebergeordnete_liga_none": "— keine —",
 		"verantwortlicher": "Verantwortlicher",
 		"verantwortlicher_none": "— keiner —",
+		"modus": "Modus",
+		"modus_satzsystem": "Satzsystem",
+		"modus_kosystem": "KO-System",
+		"modus_locked_hint": "Der Modus kann nicht mehr geändert werden, da für diese Liga bereits Veranstaltungen existieren.",
 		"beschreibung": "Beschreibung",
 		"beschreibung_placeholder": "Beschreibung der Liga …",
 		"back": "Zurück zur Übersicht",

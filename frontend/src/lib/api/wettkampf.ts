@@ -28,6 +28,8 @@ export interface Liga {
 	dateien: LigaDatei[];
 	total_matches: number;
 	scored_matches: number;
+	modus: number;
+	hat_veranstaltungen: boolean;
 }
 
 export interface CreateLigaData {
@@ -37,6 +39,7 @@ export interface CreateLigaData {
 	uebergeordnete_liga_id?: number | null;
 	verantwortlicher_id?: number | null;
 	beschreibung?: string;
+	modus?: number;
 }
 
 export interface UpdateLigaData {
@@ -46,6 +49,7 @@ export interface UpdateLigaData {
 	uebergeordnete_liga_id?: number | null;
 	verantwortlicher_id?: number | null;
 	beschreibung?: string;
+	modus?: number;
 }
 
 export interface Veranstaltung {

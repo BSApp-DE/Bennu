@@ -48,6 +48,41 @@ export interface PublicLigaDetail {
 	logo_url: string | null;
 	dateien: PublicLigaDatei[];
 	aktuelle_veranstaltung: PublicVeranstaltungDetail | null;
+	modus: number;
+}
+
+export interface BracketTeam {
+	mannschaft_id: number | null;
+	mannschaft_name: string | null;
+	placeholder: string | null;
+	satzpunkte: number | null;
+	matchpunkte: number | null;
+	ist_sieger: boolean;
+}
+
+export interface BracketMatch {
+	match_id: number;
+	nr: number;
+	begegnung: number;
+	heim: BracketTeam;
+	gast: BracketTeam;
+	stechen_ausstehend: boolean;
+	bracket_parent_home_id: number | null;
+	bracket_parent_away_id: number | null;
+}
+
+export interface BracketRund {
+	nr: number;
+	label: string;
+	ist_f3_runde: boolean;
+	matches: BracketMatch[];
+}
+
+export interface PublicBracket {
+	liga_id: number;
+	veranstaltung_id: number;
+	groesse: number;
+	runden: BracketRund[];
 }
 
 export interface PublicVeranstaltung {
@@ -195,6 +230,11 @@ export const publicApi = {
 	listLigen: () => apiClient.get<PublicLiga[]>('/public/ligen'),
 
 	getLiga: (ligaId: number) => apiClient.get<PublicLigaDetail>(`/public/ligen/${ligaId}`),
+
+	getBracket: (ligaId: number, veranstaltungId?: number) =>
+		apiClient.get<PublicBracket>(
+			`/public/ligen/${ligaId}/bracket${veranstaltungId !== undefined ? `?veranstaltung_id=${veranstaltungId}` : ''}`
+		),
 
 	listVeranstaltungen: (ligaId: number) =>
 		apiClient.get<PublicVeranstaltung[]>(`/public/veranstaltungen?liga_id=${ligaId}`),

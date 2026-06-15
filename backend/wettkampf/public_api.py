@@ -71,6 +71,7 @@ class PublicLigaDetailSchema(Schema):
     logo_url: Optional[str]
     dateien: list[PublicLigaDateiSchema]
     aktuelle_veranstaltung: Optional[PublicVeranstaltungDetailSchema]
+    modus: int
 
 
 class PublicMannschaftSchema(Schema):
@@ -345,6 +346,7 @@ class PublicController:
             'logo_url': l.logo.url if l.logo else None,
             'dateien': [{'id': d.id, 'name': d.name, 'url': d.datei.url} for d in l.dateien.all()],
             'aktuelle_veranstaltung': aktuelle_veranstaltung,
+            'modus': l.modus,
         }
 
     @route.get('/ligen/{liga_id}/bracket', response=PublicBracketSchema)

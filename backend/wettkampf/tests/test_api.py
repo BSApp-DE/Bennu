@@ -83,6 +83,31 @@ class LigaCRUDTests(BaseAPITestCase):
         liga.refresh_from_db()
         self.assertEqual(liga.name, 'Neu')
 
+    def test_update_liga_modus_without_veranstaltungen(self):
+        liga = self.make_liga(region=self.region, disziplin=self.disziplin, name='Modus-Liga')
+        r = self.patch_json(f'{LIGEN_URL}/{liga.id}', {'modus': 2}, user=self.staff)
+        self.assertEqual(r.status_code, 200)
+        liga.refresh_from_db()
+        self.assertEqual(liga.modus, 2)
+        self.assertFalse(r.json()['hat_veranstaltungen'])
+
+    def test_update_liga_modus_with_veranstaltungen_forbidden(self):
+        liga = self.make_liga(region=self.region, disziplin=self.disziplin, name='Modus-Liga-2')
+        self.make_veranstaltung(liga=liga, ligaleiter=self.staff)
+        r = self.patch_json(f'{LIGEN_URL}/{liga.id}', {'modus': 2}, user=self.staff)
+        self.assertEqual(r.status_code, 409)
+        liga.refresh_from_db()
+        self.assertEqual(liga.modus, 1)
+
+    def test_update_liga_modus_same_value_with_veranstaltungen_ok(self):
+        liga = self.make_liga(region=self.region, disziplin=self.disziplin, name='Modus-Liga-3')
+        self.make_veranstaltung(liga=liga, ligaleiter=self.staff)
+        r = self.patch_json(f'{LIGEN_URL}/{liga.id}', {'modus': 1, 'name': 'Umbenannt'}, user=self.staff)
+        self.assertEqual(r.status_code, 200)
+        liga.refresh_from_db()
+        self.assertEqual(liga.name, 'Umbenannt')
+        self.assertTrue(r.json()['hat_veranstaltungen'])
+
     def test_delete_liga(self):
         liga = self.make_liga(region=self.region, disziplin=self.disziplin, name='ToDelete')
         r = self.delete(f'{LIGEN_URL}/{liga.id}', user=self.staff)
