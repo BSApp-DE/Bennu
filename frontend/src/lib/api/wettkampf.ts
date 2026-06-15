@@ -109,6 +109,7 @@ export interface Wettkampftag {
 	ausrichter_name: string | null;
 	total_matches: number;
 	scored_matches: number;
+	liga_modus: number;
 }
 
 export interface WettkampftagToken {
@@ -208,6 +209,10 @@ export interface WettkampfMatch {
 	strafpunkte_satz4: number;
 	strafpunkte_satz5: number;
 	passen: Passe[];
+	bracket_parent_home_id: number | null;
+	bracket_parent_away_id: number | null;
+	vorteil_heim: boolean | null;
+	stechen_ausstehend: boolean;
 }
 
 export interface Begegnung {
@@ -246,6 +251,7 @@ export interface MatchInput {
 	strafpunkte_satz4: number;
 	strafpunkte_satz5: number;
 	passen: PasseInput[];
+	vorteil_heim?: boolean | null;
 }
 
 export interface SchusszettelSaveData {
@@ -255,20 +261,15 @@ export interface SchusszettelSaveData {
 
 export const wettkampfApi = {
 	// Disziplinen
-	listDisziplinen: (token: string) =>
-		client.get<Disziplin[]>('/disziplinen', token),
+	listDisziplinen: (token: string) => client.get<Disziplin[]>('/disziplinen', token),
 
 	// Ligen
-	listLigen: (token: string) =>
-		client.get<Liga[]>('/ligen', token),
-	getLiga: (token: string, id: number) =>
-		client.get<Liga>(`/ligen/${id}`, token),
-	createLiga: (token: string, data: CreateLigaData) =>
-		client.post<Liga>('/ligen', data, token),
+	listLigen: (token: string) => client.get<Liga[]>('/ligen', token),
+	getLiga: (token: string, id: number) => client.get<Liga>(`/ligen/${id}`, token),
+	createLiga: (token: string, data: CreateLigaData) => client.post<Liga>('/ligen', data, token),
 	updateLiga: (token: string, id: number, data: UpdateLigaData) =>
 		client.patch<Liga>(`/ligen/${id}`, data, token),
-	deleteLiga: (token: string, id: number) =>
-		client.delete(`/ligen/${id}`, token),
+	deleteLiga: (token: string, id: number) => client.delete(`/ligen/${id}`, token),
 	uploadLigaLogo: (token: string, ligaId: number, file: File) => {
 		const fd = new FormData();
 		fd.append('logo', file);
@@ -289,10 +290,9 @@ export const wettkampfApi = {
 	listVeranstaltungen: (token: string, sportjahr?: number) =>
 		client.get<Veranstaltung[]>(
 			sportjahr ? `/veranstaltungen?sportjahr=${sportjahr}` : '/veranstaltungen',
-			token,
+			token
 		),
-	listSportjahre: (token: string) =>
-		client.get<number[]>('/veranstaltungen/sportjahre', token),
+	listSportjahre: (token: string) => client.get<number[]>('/veranstaltungen/sportjahre', token),
 	getVeranstaltung: (token: string, id: number) =>
 		client.get<Veranstaltung>(`/veranstaltungen/${id}`, token),
 	createVeranstaltung: (token: string, data: CreateVeranstaltungData) =>
@@ -311,8 +311,7 @@ export const wettkampfApi = {
 	// Wettkampftage
 	listWettkampftage: (token: string, veranstaltungId: number) =>
 		client.get<Wettkampftag[]>(`/wettkampftage?veranstaltung_id=${veranstaltungId}`, token),
-	listAlleWettkampftage: (token: string) =>
-		client.get<Wettkampftag[]>('/wettkampftage', token),
+	listAlleWettkampftage: (token: string) => client.get<Wettkampftag[]>('/wettkampftage', token),
 	getWettkampftag: (token: string, id: number) =>
 		client.get<Wettkampftag>(`/wettkampftage/${id}`, token),
 	// veranstaltung_id wird im Body mitgeschickt (nicht in der URL), um den Routing-Konflikt
@@ -321,8 +320,7 @@ export const wettkampfApi = {
 		client.post<Wettkampftag>('/wettkampftage', data, token),
 	updateWettkampftag: (token: string, id: number, data: UpdateWettkampftagData) =>
 		client.patch<Wettkampftag>(`/wettkampftage/${id}`, data, token),
-	deleteWettkampftag: (token: string, id: number) =>
-		client.delete(`/wettkampftage/${id}`, token),
+	deleteWettkampftag: (token: string, id: number) => client.delete(`/wettkampftage/${id}`, token),
 	getWettkampftagToken: (token: string, id: number) =>
 		client.get<WettkampftagToken>(`/wettkampftage/${id}/token`, token),
 	generateWettkampftagToken: (token: string, id: number) =>
@@ -333,7 +331,12 @@ export const wettkampfApi = {
 	// Mannschaften
 	listMannschaften: (
 		token: string,
-		params: { verein_id?: number; sportjahr?: number; veranstaltung_id?: number; pool?: boolean } = {}
+		params: {
+			verein_id?: number;
+			sportjahr?: number;
+			veranstaltung_id?: number;
+			pool?: boolean;
+		} = {}
 	) => {
 		const q = new URLSearchParams();
 		if (params.verein_id) q.set('verein_id', String(params.verein_id));
@@ -347,8 +350,7 @@ export const wettkampfApi = {
 		client.get<Mannschaft>(`/mannschaften/${id}`, token),
 	createMannschaft: (token: string, data: CreateMannschaftData) =>
 		client.post<Mannschaft>('/mannschaften', data, token),
-	deleteMannschaft: (token: string, id: number) =>
-		client.delete(`/mannschaften/${id}`, token),
+	deleteMannschaft: (token: string, id: number) => client.delete(`/mannschaften/${id}`, token),
 	assignMannschaft: (token: string, id: number, data: AssignMannschaftData) =>
 		client.post<Mannschaft>(`/mannschaften/${id}/assign`, data, token),
 	unassignMannschaft: (token: string, id: number) =>
@@ -399,7 +401,13 @@ export const wettkampfApi = {
 	downloadDruckdaten: (
 		token: string,
 		wettkampftagId: number,
-		dokument: 'rueckennummern' | 'lizenzen' | 'setzliste' | 'bogenkontrollliste' | 'meldezettel' | 'schusszettel'
+		dokument:
+			| 'rueckennummern'
+			| 'lizenzen'
+			| 'setzliste'
+			| 'bogenkontrollliste'
+			| 'meldezettel'
+			| 'schusszettel'
 	) =>
 		client.downloadBlob(
 			`/wettkampftage/${wettkampftagId}/print/${dokument}`,
@@ -412,9 +420,5 @@ export const wettkampfApi = {
 		mannschaftId: number,
 		dokument: 'lizenzen' | 'rueckennummern'
 	) =>
-		client.downloadBlob(
-			`/mannschaften/${mannschaftId}/print/${dokument}`,
-			`${dokument}.pdf`,
-			token
-		),
+		client.downloadBlob(`/mannschaften/${mannschaftId}/print/${dokument}`, `${dokument}.pdf`, token)
 };

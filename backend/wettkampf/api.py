@@ -140,6 +140,7 @@ def _wettkampftag_out(w: Wettkampftag) -> dict:
         'ausrichter_name': w.ausrichter.name if w.ausrichter else None,
         'total_matches': total,
         'scored_matches': scored,
+        'liga_modus': w.veranstaltung.liga.modus,
     }
 
 
@@ -550,7 +551,7 @@ class WettkampftagController:
         from django.db.models import Q
         if not _can(request.user, 'wettkampf.view_wettkampftag'):
             raise HttpError(403, 'Forbidden')
-        qs = Wettkampftag.objects.select_related('veranstaltung', 'ausrichter')
+        qs = Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter')
         if veranstaltung_id is not None:
             qs = qs.filter(veranstaltung_id=veranstaltung_id)
         elif is_ligaleiter(request.user):
@@ -571,7 +572,7 @@ class WettkampftagController:
         if not _can(request.user, 'wettkampf.view_wettkampftag'):
             raise HttpError(403, 'Forbidden')
         w = get_object_or_404(
-            Wettkampftag.objects.select_related('veranstaltung', 'ausrichter'),
+            Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter'),
             id=wettkampftag_id,
         )
         return _wettkampftag_out(w)
@@ -605,13 +606,13 @@ class WettkampftagController:
             ausrichter=ausrichter,
         )
         return _wettkampftag_out(
-            Wettkampftag.objects.select_related('veranstaltung', 'ausrichter').get(id=w.id)
+            Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter').get(id=w.id)
         )
 
     @route.patch('/{wettkampftag_id}', response=WettkampftagSchema)
     def update_wettkampftag(self, request, wettkampftag_id: int, data: UpdateWettkampftagSchema):
         w = get_object_or_404(
-            Wettkampftag.objects.select_related('veranstaltung', 'ausrichter'),
+            Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter'),
             id=wettkampftag_id,
         )
         is_own = w.veranstaltung.ligaleiter_id == request.user.id
@@ -638,7 +639,7 @@ class WettkampftagController:
             w.ausrichter = get_object_or_404(Verein, id=data.ausrichter_id) if data.ausrichter_id else None
         w.save()
         return _wettkampftag_out(
-            Wettkampftag.objects.select_related('veranstaltung', 'ausrichter').get(id=w.id)
+            Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter').get(id=w.id)
         )
 
     @route.delete('/{wettkampftag_id}', response={204: None})
