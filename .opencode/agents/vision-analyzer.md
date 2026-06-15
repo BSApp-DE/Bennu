@@ -1,7 +1,7 @@
 ---
 name: Vision Analyzer
 description: Analysiert Mockups, Wireframes und Screenshots und gibt strukturierte, textuelle UI-Beschreibungen zurück. Wird vom Feature Architect als Subagent für visuelle Inputs aufgerufen.
-model: opencode-go/glm-5
+model: openrouter/z-ai/glm-4.5v
 hidden: True
 temperature: 0.1
 ---

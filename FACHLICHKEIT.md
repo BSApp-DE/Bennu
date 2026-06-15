@@ -74,7 +74,7 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
 
 ---
 
-## Schlüssel-Fachlichkeiten (gesammelt aus Migration)
+## Schlüssel-Fachlichkeiten
 
 ### Sportjahr
 - Das **aktuelle Sportjahr** entspricht **nicht zwingend dem Kalenderjahr** (z. B. Saison 2025/26 = Sportjahr 2025).
@@ -278,15 +278,15 @@ Alle Benutzer mit einer E-Mail-Adresse oder aktivem TOTP müssen beim Login eine
 TOTP-Einrichtung im Profil (`/profile`). Admin kann TOTP eines Users zurücksetzen (Benutzerverwaltung → shield-x-Icon).
 Django-Admin (`/django-admin/`) ist ebenfalls MFA-geschützt (Middleware).
 
-## Offene Feature-Migrationen
+## Offene Features
 
-| Feature | Status | Quelle |
+| Feature | Status | Hinweis |
 |---|---|---|
 | Ergebnisse-Tab (Match-Ergebnisse pro Tag) | ✅ fertig | `PublicErgebnisse.svelte` |
 | Statistiken-Tab (Schützen-Schnitt, Pfeilwerte) | ✅ fertig | `PublicStatistiken.svelte` |
 | Match-Detail-Seite `/ligen/[liga_id]/match/[match_id]` | ✅ fertig | Pfeilwerte je Satz + Schnitt |
 | Schützen-Profil-Seite (persönliche Statistiken über mehrere Jahre) | ⏳ offen | Von Match-Detail verlinkbar |
-| Pfeil-Tracking (Trefferaufnahme) | ⏳ offen | docs.bsapp.de → OLD/ |
+| Pfeil-Tracking (Trefferaufnahme) | ⏳ offen | siehe docs.bsapp.de |
 | SMTP-Versand | ✅ fertig | Einladungssystem; Konfiguration via Env-Variablen (console-Backend in Dev) |
 
 ---

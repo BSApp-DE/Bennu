@@ -59,7 +59,10 @@
       "Bash(npx vitest *)",
       "Bash(SECRET_KEY=dev-only /home/gero/PycharmProjects/bsapp-liga/.venv/bin/python manage.py seed_roles)",
       "Bash(SECRET_KEY=dev-only /home/gero/PycharmProjects/bsapp-liga/.venv/bin/python *)",
-      "Bash(git *)"
+      "Bash(git *)",
+      "WebFetch(domain:codeberg.org)",
+      "mcp__codeberg-issues__comment_issue",
+      "mcp__codeberg-issues__edit_issue"
     ]
   }
 }

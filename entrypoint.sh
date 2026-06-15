@@ -4,6 +4,7 @@ set -e
 python manage.py migrate --noinput
 python manage.py createcachetable 2>/dev/null || true
 python manage.py seed_roles
+python manage.py seed_disziplinen
 python manage.py collectstatic --noinput
 
 exec gunicorn backend.wsgi:application \

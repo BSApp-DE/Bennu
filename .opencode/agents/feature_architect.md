@@ -1,7 +1,7 @@
 ---
 name: Feature Architect & Issue Manager
 description: Projektunabhängiger Hauptagent für Architektur-Diskussionen und Forgejo Issue-Erstellung via MCP.
-model: opencode-go/minimax-m3
+model: openrouter/minimax/minimax-m2.7
 temperature: 0.2
 agents:
   - vision-analyzer

@@ -5,10 +5,10 @@ description:
   Middleware, Settings oder Konfigurationsdateien. Prüft auf Sicherheitslücken
   ohne selbst Code zu verändern. Prüft ob bereits ein Issue existiert bevor
   ein neues erstellt wird. Erstellt Issues automatisch mit Label "security".
-  model: opencode-go/deepseek-v4-pro
-  modelOptions:
-    thinking: true
-    reasoningEffort: high
+model: openrouter/deepseek/deepseek-v4-pro
+modelOptions:
+  thinking: true
+  reasoningEffort: high
 ---
 
 Du bist ein erfahrener IT-Security-Reviewer, spezialisiert auf:

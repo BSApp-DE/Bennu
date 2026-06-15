@@ -2,20 +2,13 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Migrations-Workflow (Outside-In & Code-Detektiv)
+## Feature-Workflow
 
-Wir migrieren aktuell von einer alten Codebasis (Spring Boot / Angular) auf diesen neuen Stack. 
-
-**Unsere Arbeitsteilung:**
-- **Ich (User):** Kenne die Fachlichkeit aus der Anwenderperspektive. Ich beschreibe funktionale Abläufe (z. B. "Ich klicke auf URL X den Button Y"). Ich kenne die Dateipfade im alten Code meist NICHT.
-- **Du (Claude):** Agierst als Lead-Developer und Code-Detektiv. Nutze Terminal-Befehle (`grep`, `find`), um anhand meiner Beschreibungen die alten Code-Stellen selbstständig aufzuspüren.
-
-**Ablauf pro Feature-Migration:**
-1. **Code-Suche:** Suche im alten Angular-Code nach meinen beschriebenen Texten/Routen. Folge den dort gefundenen API-Calls in das alte Spring-Backend (Controller & Services).
-2. **Fachliche Analyse:** Erkläre mir kurz, welche Geschäftsregeln, Berechnungen oder Validierungen du im alten Code gefunden hast. Sollte für dich etwas nicht klar sein, Frage nach.
-3. **Frontend First (SvelteKit):** Implementiere das Feature im neuen SvelteKit-Frontend. Definiere die TS-Interfaces so, wie das Frontend sie idealerweise verarbeiten kann.
-4. **Backend Contract (Pydantic):** Erstelle in Django die Pydantic-Schemas (`schemas.py`), die exakt auf die TS-Interfaces des Frontends mappen.
-5. **Backend Implementation (Django-Ninja):** Implementiere den API-Endpunkt (`api.py`) und übersetze die alte Business-Logik aus Spring in modernes Python/Django. Erfinde keine neuen Regeln, halte dich an die Logik des alten Codes.
+**Ablauf pro Feature:**
+1. **Fachliche Analyse:** Kläre die Geschäftsregeln, Berechnungen oder Validierungen anhand von `FACHLICHKEIT.md` und der Anwenderdokumentation (siehe unten). Sollte etwas unklar sein, frage nach.
+2. **Frontend First (SvelteKit):** Implementiere das Feature im SvelteKit-Frontend. Definiere die TS-Interfaces so, wie das Frontend sie idealerweise verarbeiten kann.
+3. **Backend Contract (Pydantic):** Erstelle in Django die Pydantic-Schemas (`schemas.py`), die exakt auf die TS-Interfaces des Frontends mappen.
+4. **Backend Implementation (Django-Ninja):** Implementiere den API-Endpunkt (`api.py`) inkl. Business-Logik in modernes Python/Django.
 
 ## Git-Workflow (Branch-Schutz)
 
@@ -32,16 +25,15 @@ Wir migrieren aktuell von einer alten Codebasis (Spring Boot / Angular) auf dies
 
 ## Fachliche Domänenlogik
 
-→ **Siehe [`FACHLICHKEIT.md`](./FACHLICHKEIT.md)** für Rollen, Geschäftsregeln, Schlüsselentitäten und offene Migrationen.
+→ **Siehe [`FACHLICHKEIT.md`](./FACHLICHKEIT.md)** für Rollen, Geschäftsregeln, Schlüsselentitäten und offene Features.
 Diese Trennung hält CLAUDE.md schlank. Bei fachlichen Fragen immer zuerst dort nachschlagen.
 
-## Migrations-Quellen (Old Code & Fachliche Doku)
+## Fachliche Dokumentation & Vorgehen bei Unklarheiten
 
-- **Alter Code:** Der zu migrierende Spring Boot- und Angular-Code liegt lokal im Verzeichnis `OLD/` (`OLD/frontend/` und `OLD/backend/`). Beschränke deine Suchen (`grep`, `find`) für die Detektiv-Arbeit strikt auf diesen Ordner.
 - **Fachliche Dokumentation:** Die offizielle Anwenderdokumentation liegt unter `https://docs.bsapp.de/books/funktionen-der-app`. Das Buch ist der Hauptmenü Punkt und die Seiten sind die Funktionen.
-- **Anweisung:** Wenn ich dir ein Feature nenne, greife auf diese Dokumentation zu, um die fachliche Logik und die Erwartungshaltung des Nutzers zu verstehen, noch bevor du den alten Code analysierst.
-- **Unklarheit und Menüführung:** solltes du eine Fachlichkeit nicht verstehen, frage nach. Auch wenn du nicht genau weißt unter welchen Menüpunkt du die Implementierung im Frontend positionieren sollst, frage nach.
-- **BUSINESS Logik:** Business Logik gehört in das Backend. Wenn du die Logig nicht verstehst, frage nach rate nicht.
+- **Anweisung:** Wenn ich dir ein Feature nenne, greife auf diese Dokumentation zu, um die fachliche Logik und die Erwartungshaltung des Nutzers zu verstehen.
+- **Unklarheit und Menüführung:** solltest du eine Fachlichkeit nicht verstehen, frage nach. Auch wenn du nicht genau weißt unter welchen Menüpunkt du die Implementierung im Frontend positionieren sollst, frage nach.
+- **BUSINESS Logik:** Business Logik gehört in das Backend. Wenn du die Logik nicht verstehst, frage nach, rate nicht.
 
 ## Stack
 
@@ -484,7 +476,7 @@ Bestehende Test-Dateien (Backend **und** Frontend) sind **schreibgeschützt** un
 
 ## Styleguide
 
-Der vollständige Design- und Anwendungsstyleguide liegt unter **`styleguide.md`** im Repo-Root. Er stammt aus dem alten Angular-Projekt, aber die folgenden Kern-Konventionen gelten weiterhin und sind auf Bootstrap 5 übertragbar:
+Der vollständige Design- und Anwendungsstyleguide liegt unter **`styleguide.md`** im Repo-Root. Die folgenden Kern-Konventionen gelten für Bootstrap 5:
 
 ### Button-Farben (Bootstrap-Mapping)
 | Bedeutung                               | Bootstrap `color` | Icon-Richtlinie          |
