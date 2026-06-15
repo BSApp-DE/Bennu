@@ -33,6 +33,7 @@ class LigaSchema(Schema):
     beschreibung: str
     logo_url: Optional[str] = None
     dateien: list[LigaDateiSchema] = []
+    modus: int
 
 
 class CreateLigaSchema(Schema):
@@ -42,6 +43,14 @@ class CreateLigaSchema(Schema):
     uebergeordnete_liga_id: Optional[int] = None
     verantwortlicher_id: Optional[int] = None
     beschreibung: str = ''
+    modus: int = 1
+
+    @field_validator('modus')
+    @classmethod
+    def modus_valid(cls, v: int) -> int:
+        if v not in (1, 2):
+            raise ValueError('Modus muss 1 (Satzsystem) oder 2 (KO-System) sein')
+        return v
 
 
 class UpdateLigaSchema(Schema):
@@ -51,6 +60,14 @@ class UpdateLigaSchema(Schema):
     uebergeordnete_liga_id: Optional[int] = None
     verantwortlicher_id: Optional[int] = None
     beschreibung: Optional[str] = None
+    modus: Optional[int] = None
+
+    @field_validator('modus', mode='before')
+    @classmethod
+    def modus_valid(cls, v: Optional[int]) -> Optional[int]:
+        if v is not None and v not in (1, 2):
+            raise ValueError('Modus muss 1 (Satzsystem) oder 2 (KO-System) sein')
+        return v
 
 
 # ── Veranstaltung ────────────────────────────────────────────────────────────
@@ -62,6 +79,7 @@ class VeranstaltungSchema(Schema):
     sportjahr: int
     liga_id: int
     liga_name: str
+    liga_modus: int
     ligaleiter_id: int
     ligaleiter_email: str
     meldedeadline: date
@@ -186,6 +204,7 @@ class MannschaftSchema(Schema):
     liga_id: Optional[int] = None
     liga_name: Optional[str] = None
     mitglieder_count: int
+    startposition: Optional[int] = None
 
 
 class CreateMannschaftSchema(Schema):
@@ -195,6 +214,10 @@ class CreateMannschaftSchema(Schema):
 
 class AssignMannschaftSchema(Schema):
     veranstaltung_id: int
+
+
+class UpdateMannschaftSchema(Schema):
+    startposition: Optional[int] = None
 
 
 # ── Mannschaftsmitglied ──────────────────────────────────────────────────────
@@ -266,6 +289,10 @@ class MatchSchema(Schema):
     strafpunkte_satz4: int
     strafpunkte_satz5: int
     passen: list[PasseSchema] = []
+    bracket_parent_home_id: Optional[int] = None
+    bracket_parent_away_id: Optional[int] = None
+    vorteil_heim: Optional[bool] = None
+    stechen_ausstehend: bool = False
 
 
 class BegegnungSchema(Schema):
@@ -302,8 +329,17 @@ class MatchInputSchema(Schema):
     strafpunkte_satz4: int = 0
     strafpunkte_satz5: int = 0
     passen: list[PasseInputSchema] = []
+    vorteil_heim: Optional[bool] = None
 
 
 class SchusszettelSaveSchema(Schema):
     match_home: MatchInputSchema
     match_away: MatchInputSchema
+
+
+# ── Bracket-Fortschaltung ─────────────────────────────────────────────────────
+
+
+class AdvanceBracketResponse(Schema):
+    advanced_rounds: int
+    updated_matches: list[int]

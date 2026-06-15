@@ -46,12 +46,13 @@ from .schemas import (
     DisziplinSchema, LigaSchema, LigaDateiSchema, UpdateLigaSchema,
     UpdateVeranstaltungSchema, UpdateWettkampftagSchema,
     VeranstaltungSchema, WettkampftagSchema,
-    MannschaftSchema, CreateMannschaftSchema, AssignMannschaftSchema,
+    MannschaftSchema, CreateMannschaftSchema, AssignMannschaftSchema, UpdateMannschaftSchema,
     MannschaftsmitgliedSchema, CreateMannschaftsmitgliedSchema, UpdateMannschaftsmitgliedSchema,
     TabellenEintragSchema, StartaufstellungSchema,
     MatchSchema, BegegnungSchema, SchusszettelSaveSchema,
     WettkampftagTokenSchema,
     SpielplanTemplateIn, SpielplanTemplateOut, SpielplanTemplateRow,
+    AdvanceBracketResponse,
 )
 
 User = get_user_model()
@@ -87,6 +88,7 @@ def _liga_out(l: Liga) -> dict:
         'beschreibung': l.beschreibung,
         'logo_url': l.logo.url if l.logo else None,
         'dateien': dateien,
+        'modus': l.modus,
     }
 
 
@@ -106,6 +108,7 @@ def _veranstaltung_out(v: Veranstaltung) -> dict:
         'sportjahr': v.sportjahr,
         'liga_id': v.liga_id,
         'liga_name': v.liga.name,
+        'liga_modus': v.liga.modus,
         'ligaleiter_id': v.ligaleiter_id,
         'ligaleiter_email': v.ligaleiter.email,
         'meldedeadline': v.meldedeadline,
@@ -204,6 +207,7 @@ class LigaController:
             uebergeordnete_liga=uebergeordnete,
             verantwortlicher=verantwortlicher,
             beschreibung=_sanitize_html(data.beschreibung),
+            modus=data.modus,
         )
         l.refresh_from_db()
         return _liga_out(Liga.objects.select_related(
@@ -235,6 +239,8 @@ class LigaController:
             )
         if data.beschreibung is not None:
             l.beschreibung = _sanitize_html(data.beschreibung)
+        if data.modus is not None:
+            l.modus = data.modus
         l.save()
         return _liga_out(Liga.objects.select_related(
             'region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher'
@@ -574,12 +580,16 @@ class WettkampftagController:
     def create_wettkampftag(self, request, data: CreateWettkampftagSchema):
         # veranstaltung_id kommt aus dem Body (nicht aus der URL), da POST /{id} und
         # PATCH /{id} sonst dasselbe URL-Pattern belegen → Django gibt 405 zurück.
-        v = get_object_or_404(Veranstaltung, id=data.veranstaltung_id)
+        v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=data.veranstaltung_id)
         is_own = v.ligaleiter_id == request.user.id
         if not request.user.is_staff and not request.user.has_perm('wettkampf.add_wettkampftag') and not is_own:
             raise HttpError(403, 'Forbidden')
         if v.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
             raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht mehr bearbeitet werden')
+        if v.liga.modus == Liga.Modus.KOSYSTEM:
+            existing_count = Wettkampftag.objects.filter(veranstaltung=v).count()
+            if existing_count >= 1:
+                raise HttpError(409, 'KO-Modus erlaubt nur 1 Wettkampftag pro Veranstaltung')
         if Wettkampftag.objects.filter(veranstaltung=v, tag=data.tag).exists():
             raise HttpError(409, f'Tag {data.tag} existiert bereits')
         ausrichter = get_object_or_404(Verein, id=data.ausrichter_id) if data.ausrichter_id else None
@@ -677,6 +687,49 @@ class WettkampftagController:
             raise HttpError(404, 'Kein Token vorhanden')
         return 204, None
 
+    @route.post('/{wettkampftag_id}/advance-bracket', response=AdvanceBracketResponse, tags=['Durchführung'])
+    def advance_bracket(self, request, wettkampftag_id: int, dry_run: bool = False):
+        wtag = get_object_or_404(
+            Wettkampftag.objects.select_related('veranstaltung__liga'),
+            id=wettkampftag_id,
+        )
+        v = wtag.veranstaltung
+        is_own = v.ligaleiter_id == request.user.id
+        if not request.user.is_staff and not request.user.has_perm('wettkampf.change_match') and not is_own:
+            raise HttpError(403, 'Forbidden')
+        if not _is_ko_wettkampftag(wtag):
+            raise HttpError(400, 'Bracket-Fortschaltung nur im KO-Modus verfügbar')
+        if v.phase != Veranstaltung.Phase.LAUFEND:
+            raise HttpError(409, 'Bracket-Fortschaltung nur in Phase Laufend möglich')
+
+        all_matches = list(
+            Match.objects.filter(wettkampftag=wtag)
+            .select_related('mannschaft')
+            .order_by('nr', 'begegnung', 'scheibennummer')
+        )
+
+        matches_by_round: dict[int, list[Match]] = defaultdict(list)
+        for m in all_matches:
+            matches_by_round[m.nr].append(m)
+
+        highest_scored = 0
+        for nr in sorted(matches_by_round.keys(), reverse=True):
+            if all(m.matchpunkte is not None for m in matches_by_round[nr]):
+                highest_scored = nr
+                break
+
+        if highest_scored == 0:
+            raise HttpError(400, 'Keine vollständig gescorte Runde gefunden')
+
+        advanced_rounds, updated_matches = _advance_bracket_round(
+            wtag, highest_scored, dry_run=dry_run
+        )
+
+        return {
+            'advanced_rounds': advanced_rounds,
+            'updated_matches': updated_matches,
+        }
+
 
 # ── Mannschaft helpers ────────────────────────────────────────────────────────
 
@@ -760,6 +813,7 @@ def _mannschaft_out(m: Mannschaft) -> dict:
         'liga_id': m.veranstaltung.liga_id if m.veranstaltung else None,
         'liga_name': m.veranstaltung.liga.name if m.veranstaltung else None,
         'mitglieder_count': getattr(m, 'mitglieder_count', None) or m.mitglieder.count(),
+        'startposition': m.startposition,
     }
 
 
@@ -819,6 +873,26 @@ class MannschaftController:
             id=mannschaft_id,
         )
         return _mannschaft_out(m)
+
+    @route.patch('/{mannschaft_id}', response=MannschaftSchema)
+    def update_mannschaft(self, request, mannschaft_id: int, data: UpdateMannschaftSchema):
+        if not _can(request.user, 'wettkampf.change_mannschaft'):
+            raise HttpError(403, 'Forbidden')
+        m = get_object_or_404(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga'),
+            id=mannschaft_id,
+        )
+        if is_ligaleiter(request.user) and m.verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if m.veranstaltung and m.veranstaltung.phase != Veranstaltung.Phase.GEPLANT:
+            raise HttpError(409, 'Setzliste nur in Phase Geplant änderbar')
+        m.startposition = data.startposition
+        m.save(update_fields=['startposition'])
+        return _mannschaft_out(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
+            .annotate(mitglieder_count=Count('mitglieder'))
+            .get(id=m.id)
+        )
 
     @route.post('', response=MannschaftSchema)
     def create_mannschaft(self, request, data: CreateMannschaftSchema):
@@ -1032,6 +1106,43 @@ _SPIELPLAENE: dict[int, list[tuple[int, int, int, int]]] = {
 }
 
 
+# ── KO-Spielplan-Templates ────────────────────────────────────────────────────
+# Tupel: (nr, begegnung, home_pos, away_pos, scheibe_home, scheibe_away, parent_nr, parent_beg_home, parent_beg_away)
+# Position ist 1-basiert (1 = Setzlistenerste)
+# parent_nr/parent_beg = 0 → keine Parents (Vorrunde)
+# parent_nr/parent_beg != 0 → Eltern-Begegnung aus der specified Runde
+
+_KO_SPIELPLAN_4: list[tuple[int, int, int, int, int, int, int, int, int]] = [
+    # Runde 1: Halbfinale
+    (1, 1, 1, 4, 3, 4, 0, 0, 0),
+    (1, 2, 2, 3, 5, 6, 0, 0, 0),
+    # Runde 2: Finale
+    (2, 1, 0, 0, 3, 4, 1, 1, 2),
+    # Runde 3: Spiel um Platz 3
+    (3, 1, 0, 0, 3, 4, 1, 1, 2),
+]
+
+_KO_SPIELPLAN_8: list[tuple[int, int, int, int, int, int, int, int, int]] = [
+    # Runde 1: Viertelfinale
+    (1, 1, 1, 8, 1, 2, 0, 0, 0),
+    (1, 2, 2, 7, 3, 4, 0, 0, 0),
+    (1, 3, 3, 6, 5, 6, 0, 0, 0),
+    (1, 4, 4, 5, 7, 8, 0, 0, 0),
+    # Runde 2: Halbfinale
+    (2, 1, 0, 0, 3, 4, 1, 1, 2),
+    (2, 2, 0, 0, 5, 6, 1, 3, 4),
+    # Runde 3: Finale
+    (3, 1, 0, 0, 3, 4, 2, 1, 2),
+    # Runde 4: Spiel um Platz 3
+    (4, 1, 0, 0, 3, 4, 2, 1, 2),
+]
+
+_KO_SPIELPLAENE: dict[int, list[tuple[int, int, int, int, int, int, int, int, int]]] = {
+    4: _KO_SPIELPLAN_4,
+    8: _KO_SPIELPLAN_8,
+}
+
+
 # ── Durchführungs-Helpers ─────────────────────────────────────────────────────
 
 def _passe_out(p: Passe) -> dict:
@@ -1074,6 +1185,10 @@ def _match_out(m: Match) -> dict:
         'strafpunkte_satz4': m.strafpunkte_satz4,
         'strafpunkte_satz5': m.strafpunkte_satz5,
         'passen': passen,
+        'bracket_parent_home_id': m.bracket_parent_home_id,
+        'bracket_parent_away_id': m.bracket_parent_away_id,
+        'vorteil_heim': m.vorteil_heim,
+        'stechen_ausstehend': m.stechen_ausstehend,
     }
 
 
@@ -1091,8 +1206,8 @@ def _calc_satz_summe(match: Match, satz_nr: int, passen_by_match: dict) -> int |
     return max(0, total - straf)
 
 
-def _calc_und_speichere_punkte(match_home: Match, match_away: Match) -> None:
-    """Berechnet Satz- und Matchpunkte für beide Matches und speichert sie."""
+def _calc_satzpunkte_only(match_home: Match, match_away: Match) -> tuple[int, int]:
+    """Berechnet Satzpunkte beider Matches ohne zu speichern. Gibt (sp_home, sp_away)."""
     passen_by_match: dict = defaultdict(list)
     for p in Passe.objects.filter(
         match__in=[match_home, match_away]
@@ -1113,6 +1228,13 @@ def _calc_und_speichere_punkte(match_home: Match, match_away: Match) -> None:
             sp_home += 1
             sp_away += 1
 
+    return sp_home, sp_away
+
+
+def _calc_und_speichere_punkte(match_home: Match, match_away: Match) -> None:
+    """Berechnet Satz- und Matchpunkte für beide Matches und speichert sie."""
+    sp_home, sp_away = _calc_satzpunkte_only(match_home, match_away)
+
     match_home.satzpunkte = sp_home
     match_away.satzpunkte = sp_away
 
@@ -1123,14 +1245,134 @@ def _calc_und_speichere_punkte(match_home: Match, match_away: Match) -> None:
         match_home.matchpunkte = 0
         match_away.matchpunkte = 2
     elif sp_home == 5 and sp_away == 5:
-        match_home.matchpunkte = 1
-        match_away.matchpunkte = 1
+        vh = match_home.vorteil_heim
+        if vh is not None:
+            match_home.matchpunkte = 1 if vh else 0
+            match_away.matchpunkte = 0 if vh else 1
+        else:
+            is_ko = _is_ko_match(match_home)
+            if is_ko:
+                match_home.matchpunkte = None
+                match_away.matchpunkte = None
+            else:
+                match_home.matchpunkte = 1
+                match_away.matchpunkte = 1
     else:
         match_home.matchpunkte = None
         match_away.matchpunkte = None
 
     match_home.save(update_fields=['satzpunkte', 'matchpunkte'])
     match_away.save(update_fields=['satzpunkte', 'matchpunkte'])
+
+
+def _is_ko_match(match: Match) -> bool:
+    return match.wettkampftag.veranstaltung.liga.modus == Liga.Modus.KOSYSTEM
+
+
+def _is_ko_wettkampftag(wtag: Wettkampftag) -> bool:
+    return wtag.veranstaltung.liga.modus == Liga.Modus.KOSYSTEM
+
+
+def _get_encounter_winner_loser(parent_match: Match) -> tuple:
+    pair = list(
+        Match.objects.filter(
+            wettkampftag_id=parent_match.wettkampftag_id,
+            nr=parent_match.nr,
+            begegnung=parent_match.begegnung,
+        ).select_related('mannschaft').order_by('scheibennummer')
+    )
+    if len(pair) != 2:
+        return None, None
+    home, away = pair[0], pair[1]
+
+    mp_home = home.matchpunkte or -1
+    mp_away = away.matchpunkte or -1
+
+    if mp_home > mp_away:
+        return home.mannschaft, away.mannschaft
+    elif mp_away > mp_home:
+        return away.mannschaft, home.mannschaft
+    elif home.vorteil_heim is True:
+        return home.mannschaft, away.mannschaft
+    elif home.vorteil_heim is False:
+        return away.mannschaft, home.mannschaft
+    else:
+        return None, None
+
+
+def _advance_bracket_round(
+    wtag: Wettkampftag,
+    highest_scored: int,
+    dry_run: bool = False,
+) -> tuple[int, list[int]]:
+    all_matches = list(
+        Match.objects.filter(wettkampftag=wtag)
+        .select_related('mannschaft')
+        .order_by('nr', 'begegnung', 'scheibennummer')
+    )
+
+    matches_by_round: dict[int, list[Match]] = defaultdict(list)
+    for m in all_matches:
+        matches_by_round[m.nr].append(m)
+
+    rounds = sorted(matches_by_round.keys())
+    if highest_scored not in matches_by_round or highest_scored + 1 not in matches_by_round:
+        raise HttpError(400, 'Keine nächste Runde vorhanden')
+
+    for m in matches_by_round[highest_scored]:
+        if m.stechen_ausstehend:
+            raise HttpError(
+                400,
+                f'Stechen ausstehend in Begegnung R{m.nr}/B{m.begegnung} (Match {m.id})',
+            )
+
+    parent_winners: dict[int, Mannschaft] = {}
+    parent_losers: dict[int, Mannschaft] = {}
+    for m in matches_by_round[highest_scored]:
+        home_pm = m
+        winner, loser = _get_encounter_winner_loser(home_pm)
+        if winner is None or loser is None:
+            raise HttpError(
+                400,
+                f'Stechen ausstehend in Begegnung R{m.nr}/B{m.begegnung}',
+            )
+        parent_winners[home_pm.id] = winner
+        parent_losers[home_pm.id] = loser
+
+    target_round = highest_scored + 1
+    updated: list[int] = []
+
+    for m in matches_by_round[target_round]:
+        parent_id = m.bracket_parent_home_id
+        if parent_id and parent_id in parent_winners:
+            if not dry_run:
+                m.mannschaft = parent_winners[parent_id]
+                m.save(update_fields=['mannschaft'])
+            updated.append(m.id)
+        parent_id = m.bracket_parent_away_id
+        if parent_id and parent_id in parent_winners:
+            if not dry_run:
+                m.mannschaft = parent_winners[parent_id]
+                m.save(update_fields=['mannschaft'])
+            updated.append(m.id)
+
+    f3_round = target_round + 1
+    if f3_round in matches_by_round and matches_by_round[f3_round]:
+        for m in matches_by_round[f3_round]:
+            parent_id = m.bracket_parent_home_id
+            if parent_id and parent_id in parent_losers:
+                if not dry_run:
+                    m.mannschaft = parent_losers[parent_id]
+                    m.save(update_fields=['mannschaft'])
+                updated.append(m.id)
+            parent_id = m.bracket_parent_away_id
+            if parent_id and parent_id in parent_losers:
+                if not dry_run:
+                    m.mannschaft = parent_losers[parent_id]
+                    m.save(update_fields=['mannschaft'])
+                updated.append(m.id)
+
+    return target_round, updated
 
 
 def _get_tabelle(veranstaltung: Veranstaltung, before_tag: int | None = None) -> list[dict]:
@@ -1274,7 +1516,7 @@ class SpielplanController:
 
     @route.post('', response=list[BegegnungSchema])
     def create_spielplan(self, request, wettkampftag_id: int):
-        wtag = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
+        wtag = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung__liga'), id=wettkampftag_id)
         v = wtag.veranstaltung
         is_own = v.ligaleiter_id == request.user.id
         if not request.user.is_staff and not request.user.has_perm('wettkampf.change_wettkampftag') and not is_own:
@@ -1289,6 +1531,14 @@ class SpielplanController:
                 f'Anzahl Mannschaften ({len(mannschaften)}) stimmt nicht mit Ligagröße ({v.groesse}) überein'
             )
 
+        Match.objects.filter(wettkampftag=wtag).delete()
+
+        if v.liga.modus == Liga.Modus.KOSYSTEM:
+            return self._create_ko_spielplan(wtag, v, mannschaften)
+        else:
+            return self._create_satzsystem_spielplan(wtag, v, mannschaften)
+
+    def _create_satzsystem_spielplan(self, wtag, v, mannschaften):
         ranked = _get_ranked_mannschaften(v, before_tag=wtag.tag)
         if v.custom_spielplan is not None:
             template = [tuple(r) for r in v.custom_spielplan]
@@ -1297,12 +1547,9 @@ class SpielplanController:
         if not template:
             raise HttpError(400, f'Kein Spielplan für Ligagröße {v.groesse}')
 
-        Match.objects.filter(wettkampftag=wtag).delete()
-
         for nr, begegnung, home_pos, away_pos in template:
             scheibe_home = (begegnung - 1) * 2 + 1
             scheibe_away = (begegnung - 1) * 2 + 2
-            # 0 = Freilos → kein Team (mannschaft=None)
             home_mannschaft = ranked[home_pos - 1] if home_pos != 0 else None
             away_mannschaft = ranked[away_pos - 1] if away_pos != 0 else None
             Match.objects.create(
@@ -1313,6 +1560,54 @@ class SpielplanController:
                 wettkampftag=wtag, nr=nr, begegnung=begegnung,
                 mannschaft=away_mannschaft, scheibennummer=scheibe_away,
             )
+
+        return _matches_to_begegnungen(wtag)
+
+    def _create_ko_spielplan(self, wtag, v, mannschaften):
+        positions = sorted([m.startposition for m in mannschaften if m.startposition is not None])
+        expected = list(range(1, v.groesse + 1))
+        if positions != expected:
+            raise HttpError(
+                400,
+                f'Setzliste unvollständig: erwartet Positionen 1..{v.groesse}, gefunden {positions}'
+            )
+
+        template = _KO_SPIELPLAENE.get(v.groesse)
+        if not template:
+            raise HttpError(400, f'Kein KO-Spielplan für {v.groesse} Mannschaften')
+
+        ranked = sorted(mannschaften, key=lambda m: m.startposition or 999)
+
+        matches_by_beg: dict[tuple[int, int], tuple] = {}
+
+        for nr, beg, home_pos, away_pos, scheibe_home, scheibe_away, parent_nr, parent_home, parent_away in template:
+            home_mannschaft = ranked[home_pos - 1] if home_pos != 0 else None
+            away_mannschaft = ranked[away_pos - 1] if away_pos != 0 else None
+
+            home_match = Match.objects.create(
+                wettkampftag=wtag, nr=nr, begegnung=beg,
+                mannschaft=home_mannschaft, scheibennummer=scheibe_home,
+            )
+            away_match = Match.objects.create(
+                wettkampftag=wtag, nr=nr, begegnung=beg,
+                mannschaft=away_mannschaft, scheibennummer=scheibe_away,
+            )
+            matches_by_beg[(nr, beg)] = (home_match, away_match)
+
+        for nr, beg, home_pos, away_pos, scheibe_home, scheibe_away, parent_nr, parent_home, parent_away in template:
+            if parent_nr != 0 and parent_home != 0 and parent_away != 0:
+                parent_home_tuple = matches_by_beg.get((parent_nr, parent_home))
+                parent_away_tuple = matches_by_beg.get((parent_nr, parent_away))
+                if parent_home_tuple and parent_away_tuple:
+                    current_tuple = matches_by_beg[(nr, beg)]
+                    parent_home_match = parent_home_tuple[0]
+                    parent_away_match = parent_away_tuple[0]
+                    current_tuple[0].bracket_parent_home = parent_home_match
+                    current_tuple[0].bracket_parent_away = parent_away_match
+                    current_tuple[0].save()
+                    current_tuple[1].bracket_parent_home = parent_home_match
+                    current_tuple[1].bracket_parent_away = parent_away_match
+                    current_tuple[1].save()
 
         return _matches_to_begegnungen(wtag)
 
@@ -1376,6 +1671,10 @@ def _match_out_with_passen(m: Match) -> dict:
         'strafpunkte_satz4': m.strafpunkte_satz4,
         'strafpunkte_satz5': m.strafpunkte_satz5,
         'passen': [_passe_out(p) for p in m.passen.all()],
+        'bracket_parent_home_id': m.bracket_parent_home_id,
+        'bracket_parent_away_id': m.bracket_parent_away_id,
+        'vorteil_heim': m.vorteil_heim,
+        'stechen_ausstehend': m.stechen_ausstehend,
     }
 
 
@@ -1412,10 +1711,10 @@ class SchusszettelController:
             raise HttpError(403, 'Forbidden')
 
         match_home = get_object_or_404(
-            Match.objects.select_related('wettkampftag__veranstaltung', 'mannschaft__verein'), id=data.match_home.id
+            Match.objects.select_related('wettkampftag__veranstaltung__liga', 'mannschaft__verein'), id=data.match_home.id
         )
         match_away = get_object_or_404(
-            Match.objects.select_related('wettkampftag__veranstaltung', 'mannschaft__verein'), id=data.match_away.id
+            Match.objects.select_related('wettkampftag__veranstaltung__liga', 'mannschaft__verein'), id=data.match_away.id
         )
 
         if match_home.wettkampftag_id != match_away.wettkampftag_id or match_home.begegnung != match_away.begegnung:
@@ -1449,6 +1748,17 @@ class SchusszettelController:
                     ringzahl_pfeil1=passe_input.ringzahl_pfeil1,
                     ringzahl_pfeil2=passe_input.ringzahl_pfeil2,
                 )
+
+        if _is_ko_match(match_home):
+            sp_home, sp_away = _calc_satzpunkte_only(match_home, match_away)
+            if sp_home == 5 and sp_away == 5:
+                vh = data.match_home.vorteil_heim
+                if vh is None:
+                    raise HttpError(400, 'Vorteil bei 5:5-Satzgleichstand erforderlich (KO-Modus)')
+                match_home.vorteil_heim = vh
+                match_away.vorteil_heim = vh
+                match_home.save(update_fields=['vorteil_heim'])
+                match_away.save(update_fields=['vorteil_heim'])
 
         _calc_und_speichere_punkte(match_home, match_away)
 

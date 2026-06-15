@@ -78,7 +78,7 @@ class BaseAPITestCase(TestCase):
             region_typ='Landesverband',
         )
 
-    def make_verein(self, region=None, name='TV Test', identifier=None):
+    def make_verein(self, name='TV Test', region=None, identifier=None):
         if region is None:
             region = self.make_region()
         if identifier is None:
@@ -103,22 +103,28 @@ class BaseAPITestCase(TestCase):
         d, _ = Disziplin.objects.get_or_create(name=name)
         return d
 
-    def make_liga(self, region=None, disziplin=None, name='Testliga'):
+    def make_liga(self, name='Testliga', region=None, disziplin=None, modus=None):
         region = region or self.make_region()
         disziplin = disziplin or self.make_disziplin()
-        return Liga.objects.create(name=name, region=region, disziplin=disziplin)
+        kwargs = {'name': name, 'region': region, 'disziplin': disziplin}
+        if modus is not None:
+            kwargs['modus'] = modus
+        return Liga.objects.create(**kwargs)
 
-    def make_veranstaltung(self, liga=None, ligaleiter=None, groesse=4, sportjahr=2025):
+    def make_veranstaltung(self, name='Testveranstaltung', liga=None, ligaleiter=None, groesse=4, sportjahr=2025, phase=None):
         liga = liga or self.make_liga()
         ligaleiter = ligaleiter or self.make_staff()
-        return Veranstaltung.objects.create(
-            name='Testveranstaltung',
-            sportjahr=sportjahr,
-            liga=liga,
-            ligaleiter=ligaleiter,
-            meldedeadline=datetime.date(2025, 6, 1),
-            groesse=groesse,
-        )
+        kwargs = {
+            'name': name,
+            'sportjahr': sportjahr,
+            'liga': liga,
+            'ligaleiter': ligaleiter,
+            'meldedeadline': datetime.date(2025, 6, 1),
+            'groesse': groesse,
+        }
+        if phase is not None:
+            kwargs['phase'] = phase
+        return Veranstaltung.objects.create(**kwargs)
 
     def make_wettkampftag(self, veranstaltung=None, tag=1):
         veranstaltung = veranstaltung or self.make_veranstaltung()
@@ -128,11 +134,15 @@ class BaseAPITestCase(TestCase):
             datum=datetime.date(2025, 9, 1),
         )
 
-    def make_mannschaft(self, verein=None, sportjahr=2025, veranstaltung=None, nummer=1):
+    def make_mannschaft(self, verein=None, veranstaltung=None, sportjahr=2025, nummer=1, startposition=None):
         verein = verein or self.make_verein()
-        return Mannschaft.objects.create(
-            verein=verein,
-            sportjahr=sportjahr,
-            nummer=nummer,
-            veranstaltung=veranstaltung,
-        )
+        kwargs = {
+            'verein': verein,
+            'sportjahr': sportjahr,
+            'nummer': nummer,
+        }
+        if veranstaltung is not None:
+            kwargs['veranstaltung'] = veranstaltung
+        if startposition is not None:
+            kwargs['startposition'] = startposition
+        return Mannschaft.objects.create(**kwargs)
