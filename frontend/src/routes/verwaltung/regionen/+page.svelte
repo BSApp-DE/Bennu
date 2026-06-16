@@ -4,7 +4,7 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { goto } from '$app/navigation';
 	import { vereineApi, type Region } from '$lib/api/vereinsverwaltung';
-	import { Spinner, Button, Icon } from '@sveltestrap/sveltestrap';
+	import { Container, Spinner, Button, Icon } from '@sveltestrap/sveltestrap';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 
@@ -74,7 +74,7 @@
 	<title>{$_('regionen.title')} – BSApp-Liga</title>
 </svelte:head>
 
-<div class="container py-4" style="max-width:960px">
+<Container xl class="py-4">
 	<Breadcrumb items={[
 		{ label: $_('verwaltung.title'), href: '/verwaltung' },
 		{ label: $_('regionen.title') }
@@ -157,7 +157,7 @@
 			{/each}
 		</div>
 	{/if}
-</div>
+</Container>
 
 <style>
 	.region-logo {

@@ -73,7 +73,7 @@
 	});
 </script>
 
-<Container class="py-4" style="max-width:960px">
+<Container xl class="py-4">
 	<Breadcrumb items={[{ label: $_('durchfuehrung.nav') }]} />
 
 	<h1 class="h4 mb-1">{$_('durchfuehrung.nav')}</h1>

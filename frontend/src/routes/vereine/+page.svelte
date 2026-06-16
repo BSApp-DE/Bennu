@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { publicApi, type PublicRegion, type PublicVerein } from '$lib/api/public';
-	import { Spinner, Icon, Button } from '@sveltestrap/sveltestrap';
+	import { Container, Spinner, Icon, Button } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	// ── State ────────────────────────────────────────────────────────────────
@@ -136,7 +136,7 @@
 	<title>{$_('vereine_hub.title')} – BSApp-Liga</title>
 </svelte:head>
 
-<div class="container py-4" style="max-width:960px">
+<Container xl class="py-4">
 	<h1 class="mb-1">{$_('vereine_hub.title')}</h1>
 	<p class="text-muted mb-4">{$_('vereine_hub.subtitle')}</p>
 
@@ -363,7 +363,7 @@
 
 		{/if}
 	{/if}
-</div>
+</Container>
 
 <style>
 	.wizard-card {
