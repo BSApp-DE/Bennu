@@ -8,6 +8,7 @@
 	import { APIError } from '$lib/api/client';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import FormFooter from '$lib/components/FormFooter.svelte';
 	import { NATIONEN } from '$lib/i18n/nationen';
 	import {
 		Container,
@@ -276,18 +277,14 @@
 						{/if}
 					</FormGroup>
 
-					<div class="d-flex gap-2 mt-3">
-						<Button type="submit" color="success" disabled={saving || !canSave}>
-							{#if saving}
-								<Spinner size="sm" class="me-1" />{$_('mitglieder.saving')}
-							{:else}
-								<Icon name="check-lg" class="me-1" />{$_('mitglieder.save')}
-							{/if}
-						</Button>
-						<Button color="outline-secondary" href="/verwaltung/mitglieder">
-							{$_('mitglieder.cancel')}
-						</Button>
-					</div>
+					<FormFooter
+						{saving}
+						disabled={!canSave}
+						cancelHref="/verwaltung/mitglieder"
+						saveLabel={$_('mitglieder.save')}
+						savingLabel={$_('mitglieder.saving')}
+						cancelLabel={$_('mitglieder.cancel')}
+					/>
 				</Form>
 			{/if}
 		</CardBody>

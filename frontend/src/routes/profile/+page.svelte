@@ -158,7 +158,7 @@
 	}
 </script>
 
-<Container class="py-4" style="max-width:960px">
+<Container xl class="py-4">
 	<h4 class="mb-4">{$_('profile.title')}</h4>
 	<Row>
 		<Col lg={6} class="mb-4">

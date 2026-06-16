@@ -62,7 +62,21 @@
       "Bash(git *)",
       "WebFetch(domain:codeberg.org)",
       "mcp__codeberg-issues__comment_issue",
-      "mcp__codeberg-issues__edit_issue"
+      "mcp__codeberg-issues__edit_issue",
+      "mcp__codeberg-issues__get_issue",
+      "Bash(grep -n \"advance.bracket\\\\|advanceBracket\\\\|Bracket fortschalten\\\\|nächste Runde\\\\|naechste_runde\\\\|advance_bracket\" -ri frontend/src/routes/durchfuehrung/\\\\[tag_id\\\\]/+page.svelte frontend/src/lib/api/wettkampf.ts frontend/src/lib/i18n/de.json)",
+      "Bash(grep -n \"bracket\\\\|vorteil\\\\|stechen\\\\|Sieger\" backend/wettkampf/print_views.py backend/wettkampf/templates/wettkampf/print/schusszettel.html)",
+      "Bash(SECRET_KEY=test-secret-key python manage.py test wettkampf.tests.test_ko_spielplan)",
+      "Bash(SECRET_KEY=test-secret-key python manage.py test wettkampf.tests.test_ko_bracket_seeding)",
+      "Bash(SECRET_KEY=test-secret-key python manage.py test wettkampf)",
+      "Bash(SECRET_KEY=test-secret-key python manage.py test wettkampf.tests.test_advance_bracket)",
+      "Bash(npx prettier *)",
+      "Bash(SECRET_KEY=test-key python manage.py test wettkampf.tests.test_seed_ko_testdata --verbosity=2)",
+      "Bash(SECRET_KEY=test-key python manage.py test accounts wettkampf vereinsverwaltung user_management einstellungen homepage)",
+      "mcp__codeberg-issues__list_issue_comments",
+      "Bash(SECRET_KEY=test-secret-key python *)",
+      "Bash(awk 'NR>=586 && NR<=700' /home/gero/PycharmProjects/Liga/frontend/src/routes/durchfuehrung/\\\\[tag_id\\\\]/schusszettel/\\\\[match_id\\\\]/+page.svelte)",
+      "Bash(awk 'NR>=701 && NR<=840' /home/gero/PycharmProjects/Liga/frontend/src/routes/durchfuehrung/\\\\[tag_id\\\\]/schusszettel/\\\\[match_id\\\\]/+page.svelte)"
     ]
   }
 }

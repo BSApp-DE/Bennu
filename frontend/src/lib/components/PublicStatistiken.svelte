@@ -7,6 +7,7 @@
 		type PublicVeranstaltung,
 		type PublicWettkampftag,
 		type SchuetzeSchnitt,
+		type SchuetzeSchnittAlle,
 		type SchuetzePfeilwerteMatch
 	} from '$lib/api/public';
 	import { Spinner } from '@sveltestrap/sveltestrap';
@@ -21,8 +22,10 @@
 	let wettkampftage = $state<PublicWettkampftag[]>([]);
 	let mannschaften = $state<PublicMannschaft[]>([]);
 	let schnitte = $state<SchuetzeSchnitt[]>([]);
+	let alleSchnitte = $state<SchuetzeSchnittAlle[]>([]);
 	let pfeilwerte = $state<SchuetzePfeilwerteMatch[]>([]);
 	let selectedVaId = $state<number | null>(null);
+	// 0 = "Alle Vereine", >0 = Mannschaft-ID
 	let selectedMannschaftId = $state<number | null>(null);
 	let selectedPfeilwerteTagId = $state<number | null>(null);
 	let loadingVa = $state(true);
@@ -77,7 +80,13 @@
 	async function loadSchnitte(vaId: number, mannschaftId: number) {
 		loadingSchnitte = true;
 		try {
-			schnitte = await publicApi.getStatistikSchnitte(vaId, mannschaftId);
+			if (mannschaftId === 0) {
+				alleSchnitte = await publicApi.getStatistikSchnitteAlle(vaId);
+				schnitte = [];
+			} else {
+				schnitte = await publicApi.getStatistikSchnitte(vaId, mannschaftId);
+				alleSchnitte = [];
+			}
 		} catch (e) {
 			toastFromError(e);
 		} finally {
@@ -113,14 +122,19 @@
 
 	async function onMannschaftChange(e: Event) {
 		const id = Number((e.target as HTMLSelectElement).value);
-		if (!id || !selectedVaId || id === selectedMannschaftId) return;
+		if (id === selectedMannschaftId || !selectedVaId) return;
 		selectedMannschaftId = id;
-		await Promise.all([
-			loadSchnitte(selectedVaId, id),
-			selectedPfeilwerteTagId
-				? loadPfeilwerte(selectedVaId, id, selectedPfeilwerteTagId)
-				: Promise.resolve()
-		]);
+		if (id === 0) {
+			pfeilwerte = [];
+			await loadSchnitte(selectedVaId, 0);
+		} else {
+			await Promise.all([
+				loadSchnitte(selectedVaId, id),
+				selectedPfeilwerteTagId
+					? loadPfeilwerte(selectedVaId, id, selectedPfeilwerteTagId)
+					: Promise.resolve()
+			]);
+		}
 	}
 
 	async function selectPfeilwerteTag(tagId: number) {
@@ -178,6 +192,7 @@
 					value={selectedMannschaftId ?? ''}
 					onchange={onMannschaftChange}
 				>
+					<option value={0}>{$_('statistiken.alle_vereine')}</option>
 					{#each mannschaften as m (m.id)}
 						<option value={m.id}>{m.name}</option>
 					{/each}
@@ -190,6 +205,47 @@
 	<h6 class="fw-semibold mb-2">{$_('statistiken.section_schnitt')}</h6>
 	{#if loadingSchnitte}
 		<div class="text-center py-4"><Spinner /></div>
+	{:else if selectedMannschaftId === 0}
+		<!-- Alle Vereine -->
+		{#if alleSchnitte.length === 0}
+			<p class="text-muted text-center py-3">{$_('statistiken.keine_statistiken_alle')}</p>
+		{:else}
+			<div class="card shadow-sm border-0 mb-2">
+				<div class="card-body p-0">
+					<div class="table-responsive">
+						<table class="table table-striped table-hover align-middle mb-0">
+							<thead class="table-light">
+								<tr>
+									<th class="text-center" style="width:32px">#</th>
+									<th>{$_('statistiken.col_name')}</th>
+									<th>{$_('statistiken.col_verein')}</th>
+									{#each wettkampftage as wt (wt.id)}
+										<th class="text-end schnitt-col">
+											{$_('statistiken.col_tag', { values: { n: wt.tag } })}
+										</th>
+									{/each}
+									<th class="text-end schnitt-col fw-bold">{$_('statistiken.col_saisonschnitt')}</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each alleSchnitte as row, i (row.vereinsmitglied_id + '-' + row.verein_name)}
+									<tr>
+										<td class="text-center text-muted small">{i + 1}</td>
+										<td class="fw-semibold">{row.name}</td>
+										<td class="text-muted">{row.verein_name}</td>
+										{#each row.tag_schnitte as s}
+											<td class="text-end">{fmt(s)}</td>
+										{/each}
+										<td class="text-end fw-bold">{fmt(row.saison_schnitt)}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+			<p class="text-muted small mb-4">{$_('statistiken.hinweis_schnitt')}</p>
+		{/if}
 	{:else if schnitte.length === 0}
 		<p class="text-muted text-center py-3">{$_('statistiken.keine_statistiken')}</p>
 	{:else}
@@ -229,6 +285,7 @@
 	{/if}
 
 	<!-- ── Pfeilwerte pro Match ───────────────────────────────────────────── -->
+	{#if selectedMannschaftId === 0}<!-- Pfeilwerte nicht verfügbar im Gesamtvergleich -->{:else}
 	<h6 class="fw-semibold mb-2 mt-2">{$_('statistiken.section_pfeilwerte')}</h6>
 
 	{#if wettkampftage.length > 0}
@@ -301,6 +358,7 @@
 			</div>
 		</div>
 		<p class="text-muted small">{$_('statistiken.hinweis_pfeilwerte')}</p>
+	{/if}
 	{/if}
 {/if}
 

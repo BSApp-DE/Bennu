@@ -1,0 +1,224 @@
+from django.http import FileResponse
+from django.shortcuts import get_object_or_404
+from ninja.errors import HttpError
+from ninja.files import UploadedFile
+from ninja import File, Form
+from ninja_extra import api_controller, route
+from ninja_jwt.authentication import JWTAuth
+
+from vereinsverwaltung.models import Region
+from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids
+from ..models import Disziplin, Liga, LigaDatei, Veranstaltung
+from ..schemas import (
+    CreateLigaSchema, DisziplinSchema, LigaSchema, LigaDateiSchema, UpdateLigaSchema,
+)
+from ._helpers import _can, _sanitize_html, _svg_to_png
+
+
+def _datei_out(d: LigaDatei) -> dict:
+    return {
+        'id': d.id,
+        'name': d.name,
+        'url': d.datei.url,
+        'uploaded_at': d.uploaded_at,
+    }
+
+
+def _liga_out(l: Liga) -> dict:
+    if hasattr(l, '_prefetched_objects_cache') and 'dateien' in l._prefetched_objects_cache:
+        dateien = [_datei_out(d) for d in l.dateien.all()]
+    else:
+        dateien = []
+    return {
+        'id': l.id,
+        'name': l.name,
+        'region_id': l.region_id,
+        'region_name': l.region.region_name,
+        'disziplin_id': l.disziplin_id,
+        'disziplin_name': l.disziplin.name,
+        'uebergeordnete_liga_id': l.uebergeordnete_liga_id,
+        'uebergeordnete_liga_name': l.uebergeordnete_liga.name if l.uebergeordnete_liga else None,
+        'verantwortlicher_id': l.verantwortlicher_id,
+        'verantwortlicher_email': l.verantwortlicher.email if l.verantwortlicher else None,
+        'beschreibung': l.beschreibung,
+        'logo_url': l.logo.url if l.logo else None,
+        'dateien': dateien,
+        'modus': l.modus,
+        'hat_veranstaltungen': Veranstaltung.objects.filter(liga=l).exists(),
+    }
+
+
+@api_controller('/disziplinen', auth=JWTAuth(), tags=['Disziplinen'])
+class DisziplinController:
+
+    @route.get('', response=list[DisziplinSchema])
+    def list_disziplinen(self, request):
+        return list(Disziplin.objects.all())
+
+
+@api_controller('/ligen', auth=JWTAuth(), tags=['Ligen'])
+class LigaController:
+
+    @route.get('', response=list[LigaSchema])
+    def list_ligen(self, request):
+        if not _can(request.user, 'wettkampf.view_liga'):
+            raise HttpError(403, 'Forbidden')
+        qs = Liga.objects.select_related(
+            'region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher'
+        )
+        if not request.user.is_staff and request.user.has_perm('wettkampf.change_liga'):
+            qs = qs.filter(verantwortlicher=request.user)
+        return [_liga_out(l) for l in qs]
+
+    @route.get('/{liga_id}', response=LigaSchema)
+    def get_liga(self, request, liga_id: int):
+        if not _can(request.user, 'wettkampf.view_liga'):
+            raise HttpError(403, 'Forbidden')
+        l = get_object_or_404(
+            Liga.objects.select_related('region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher')
+                .prefetch_related('dateien'),
+            id=liga_id,
+        )
+        return _liga_out(l)
+
+    @route.post('', response=LigaSchema)
+    def create_liga(self, request, data: CreateLigaSchema):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        if not _can(request.user, 'wettkampf.add_liga'):
+            raise HttpError(403, 'Forbidden')
+        if is_ligaleiter(request.user) and data.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Region nicht erlaubt')
+        region = get_object_or_404(Region, id=data.region_id)
+        disziplin = get_object_or_404(Disziplin, id=data.disziplin_id)
+        uebergeordnete = (
+            get_object_or_404(Liga, id=data.uebergeordnete_liga_id)
+            if data.uebergeordnete_liga_id else None
+        )
+        verantwortlicher = (
+            get_object_or_404(User, id=data.verantwortlicher_id)
+            if data.verantwortlicher_id else None
+        )
+        l = Liga.objects.create(
+            name=data.name,
+            region=region,
+            disziplin=disziplin,
+            uebergeordnete_liga=uebergeordnete,
+            verantwortlicher=verantwortlicher,
+            beschreibung=_sanitize_html(data.beschreibung),
+            modus=data.modus,
+        )
+        l.refresh_from_db()
+        return _liga_out(Liga.objects.select_related(
+            'region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher'
+        ).get(id=l.id))
+
+    @route.patch('/{liga_id}', response=LigaSchema)
+    def update_liga(self, request, liga_id: int, data: UpdateLigaSchema):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        if not _can(request.user, 'wettkampf.change_liga'):
+            raise HttpError(403, 'Forbidden')
+        l = get_object_or_404(Liga, id=liga_id)
+        if data.name is not None:
+            l.name = data.name
+        if data.region_id is not None:
+            if is_ligaleiter(request.user) and data.region_id not in ligaleiter_region_ids(request.user):
+                raise HttpError(403, 'Region nicht erlaubt')
+            l.region = get_object_or_404(Region, id=data.region_id)
+        if data.disziplin_id is not None:
+            l.disziplin = get_object_or_404(Disziplin, id=data.disziplin_id)
+        if 'uebergeordnete_liga_id' in data.model_fields_set:
+            l.uebergeordnete_liga = (
+                get_object_or_404(Liga, id=data.uebergeordnete_liga_id)
+                if data.uebergeordnete_liga_id else None
+            )
+        if 'verantwortlicher_id' in data.model_fields_set:
+            l.verantwortlicher = (
+                get_object_or_404(User, id=data.verantwortlicher_id)
+                if data.verantwortlicher_id else None
+            )
+        if data.beschreibung is not None:
+            l.beschreibung = _sanitize_html(data.beschreibung)
+        if data.modus is not None and data.modus != l.modus:
+            if Veranstaltung.objects.filter(liga=l).exists():
+                raise HttpError(
+                    409, 'Modus kann nicht mehr geändert werden, da bereits Veranstaltungen existieren'
+                )
+            l.modus = data.modus
+        l.save()
+        return _liga_out(Liga.objects.select_related(
+            'region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher'
+        ).get(id=l.id))
+
+    @route.delete('/{liga_id}', response={204: None})
+    def delete_liga(self, request, liga_id: int):
+        if not _can(request.user, 'wettkampf.delete_liga'):
+            raise HttpError(403, 'Forbidden')
+        l = get_object_or_404(Liga, id=liga_id)
+        try:
+            l.delete()
+        except Exception:
+            raise HttpError(409, 'Liga wird noch verwendet')
+        return 204, None
+
+    @route.patch('/{liga_id}/logo', response=LigaSchema)
+    def upload_logo(self, request, liga_id: int, logo: UploadedFile = File(...)):
+        if not _can(request.user, 'wettkampf.change_liga'):
+            raise HttpError(403, 'Forbidden')
+        l = get_object_or_404(
+            Liga.objects.select_related('region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher'),
+            id=liga_id,
+        )
+        allowed = {'image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'}
+        if logo.content_type not in allowed:
+            raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: JPG, PNG, WebP, SVG, GIF')
+        if logo.size > 2 * 1024 * 1024:
+            raise HttpError(400, 'Logo darf maximal 2 MB groß sein')
+        if logo.content_type == 'image/svg+xml':
+            logo = _svg_to_png(logo)
+        if l.logo:
+            l.logo.delete(save=False)
+        l.logo = logo
+        l.save(update_fields=['logo'])
+        return _liga_out(l)
+
+    @route.delete('/{liga_id}/logo', response={204: None})
+    def delete_logo(self, request, liga_id: int):
+        if not _can(request.user, 'wettkampf.change_liga'):
+            raise HttpError(403, 'Forbidden')
+        l = get_object_or_404(Liga, id=liga_id)
+        if l.logo:
+            l.logo.delete(save=False)
+            l.logo = None
+            l.save(update_fields=['logo'])
+        return 204, None
+
+    @route.patch('/{liga_id}/dateien', response=LigaDateiSchema)
+    def upload_datei(self, request, liga_id: int, name: str = Form(...), datei: UploadedFile = File(...)):
+        if not _can(request.user, 'wettkampf.change_liga'):
+            raise HttpError(403, 'Forbidden')
+        l = get_object_or_404(Liga, id=liga_id)
+        allowed = {'application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif'}
+        if datei.content_type not in allowed:
+            raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: PDF, JPG, PNG, WebP, GIF')
+        if datei.size > 10 * 1024 * 1024:
+            raise HttpError(400, 'Datei darf maximal 10 MB groß sein')
+        d = LigaDatei.objects.create(liga=l, name=name, datei=datei)
+        return _datei_out(d)
+
+    @route.get('/{liga_id}/dateien/{datei_id}/download', auth=None)
+    def download_datei(self, request, liga_id: int, datei_id: int):
+        d = get_object_or_404(LigaDatei, id=datei_id, liga_id=liga_id)
+        file_path = d.datei.path
+        response = FileResponse(open(file_path, 'rb'), as_attachment=True, filename=d.datei.name.split('/')[-1])
+        return response
+
+    @route.delete('/{liga_id}/dateien/{datei_id}', response={204: None})
+    def delete_datei(self, request, liga_id: int, datei_id: int):
+        if not _can(request.user, 'wettkampf.change_liga'):
+            raise HttpError(403, 'Forbidden')
+        d = get_object_or_404(LigaDatei, id=datei_id, liga_id=liga_id)
+        d.datei.delete(save=False)
+        d.delete()
+        return 204, None

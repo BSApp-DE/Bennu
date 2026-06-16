@@ -7,6 +7,7 @@
 	import { APIError } from '$lib/api/client';
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import { Container, Button, Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import { toastFromError } from '$lib/stores/toast.svelte';
@@ -79,19 +80,16 @@
 	}
 </script>
 
-<Container class="py-4" style="max-width:960px">
+<Container xl class="py-4">
 	<Breadcrumb items={[
 		{ label: $_('verwaltung.title'), href: '/verwaltung' },
 		{ label: $_('ligen.title') }
 	]} />
-	<div class="d-flex justify-content-between align-items-center mb-3">
-		<h1 class="h3 mb-0">{$_('ligen.title')}</h1>
-		{#if canCreate}
-			<Button color="success" size="sm" href="/verwaltung/ligen/neu">
-				<Icon name="plus-lg" class="me-1" />{$_('ligen.new')}
-			</Button>
-		{/if}
-	</div>
+	<PageHeader
+		title={$_('ligen.title')}
+		createHref={canCreate ? '/verwaltung/ligen/neu' : undefined}
+		createLabel={canCreate ? $_('ligen.new') : undefined}
+	/>
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
