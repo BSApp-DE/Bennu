@@ -10,6 +10,7 @@
 	import { APIError } from '$lib/api/client';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import FormFooter from '$lib/components/FormFooter.svelte';
 	import {
 		Container,
 		Card,
@@ -399,18 +400,14 @@
 						<div class="form-text text-muted text-end">{description.length}/300</div>
 					</FormGroup>
 
-					<div class="d-flex gap-2 mt-3">
-						<Button type="submit" color="success" disabled={saving || !name || !identifierSuffix || !regionId}>
-							{#if saving}
-								<Spinner size="sm" class="me-1" />{$_('vereine.saving')}
-							{:else}
-								<Icon name="check-lg" class="me-1" />{$_('vereine.save')}
-							{/if}
-						</Button>
-						<Button color="outline-secondary" href="/verwaltung/vereine">
-							{$_('vereine.cancel')}
-						</Button>
-					</div>
+					<FormFooter
+						{saving}
+						disabled={!name || !identifierSuffix || !regionId}
+						cancelHref="/verwaltung/vereine"
+						saveLabel={$_('vereine.save')}
+						savingLabel={$_('vereine.saving')}
+						cancelLabel={$_('vereine.cancel')}
+					/>
 				</Form>
 			{/if}
 		</CardBody>

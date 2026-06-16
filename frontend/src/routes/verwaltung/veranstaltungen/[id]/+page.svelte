@@ -22,6 +22,7 @@
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import FormField from '$lib/components/FormField.svelte';
+	import FormFooter from '$lib/components/FormFooter.svelte';
 
 	const PHASE_COLORS: Record<number, string> = { 1: 'secondary', 2: 'primary', 3: 'success' };
 	const GROESSE_OPTIONS = [4, 6, 8];
@@ -528,15 +529,13 @@
 					</FormGroup>
 
 					{#if !isLocked}
-						<div class="d-flex gap-2">
-							<Button type="submit" color="success" disabled={saving || !canSave}>
-								{#if saving}<Spinner size="sm" class="me-1" />{/if}
-								{$_('vereine.save')}
-							</Button>
-							<Button color="outline-secondary" href="/verwaltung/veranstaltungen">
-								{$_('vereine.cancel')}
-							</Button>
-						</div>
+						<FormFooter
+						{saving}
+						disabled={!canSave}
+						cancelHref="/verwaltung/veranstaltungen"
+						saveLabel={$_('vereine.save')}
+						cancelLabel={$_('vereine.cancel')}
+					/>
 					{/if}
 				</Form>
 			</CardBody>

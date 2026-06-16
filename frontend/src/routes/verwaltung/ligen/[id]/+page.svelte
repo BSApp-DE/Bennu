@@ -13,6 +13,7 @@
 	} from '@sveltestrap/sveltestrap';
 	import FormField from '$lib/components/FormField.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import FormFooter from '$lib/components/FormFooter.svelte';
 	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 
 	const isNew = $derived($page.params.id === 'neu');
@@ -294,15 +295,13 @@
 				<RichTextEditor bind:value={beschreibung} />
 			</FormGroup>
 
-			<div class="d-flex gap-2">
-				<Button type="submit" color="success" disabled={saving || !canSave}>
-					{#if saving}
-						<Spinner size="sm" class="me-1" />
-					{/if}
-					{$_('vereine.save')}
-				</Button>
-				<Button color="outline-secondary" href="/verwaltung/ligen">{$_('vereine.cancel')}</Button>
-			</div>
+			<FormFooter
+				{saving}
+				disabled={!canSave}
+				cancelHref="/verwaltung/ligen"
+				saveLabel={$_('vereine.save')}
+				cancelLabel={$_('vereine.cancel')}
+			/>
 		</Form>
 
 		{#if !isNew && ligaId}

@@ -6,6 +6,7 @@
 	import { vereineApi, type Vereinsmitglied } from '$lib/api/vereinsverwaltung';
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import { Container, Button, Spinner, Icon, Badge } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
@@ -84,14 +85,11 @@
 		{ label: $_('verwaltung.title'), href: '/verwaltung' },
 		{ label: $_('mitglieder.title') }
 	]} />
-	<div class="d-flex justify-content-between align-items-center mb-3">
-		<h1 class="h3 mb-0">{$_('mitglieder.title')}</h1>
-		{#if canCreate}
-			<Button color="success" size="sm" href="/verwaltung/mitglieder/neu">
-				<Icon name="plus-lg" class="me-1" />{$_('mitglieder.new')}
-			</Button>
-		{/if}
-	</div>
+	<PageHeader
+		title={$_('mitglieder.title')}
+		createHref={canCreate ? '/verwaltung/mitglieder/neu' : undefined}
+		createLabel={canCreate ? $_('mitglieder.new') : undefined}
+	/>
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>

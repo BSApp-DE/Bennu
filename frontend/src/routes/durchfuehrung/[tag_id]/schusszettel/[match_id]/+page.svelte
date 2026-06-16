@@ -25,6 +25,7 @@
 		CardHeader
 	} from '@sveltestrap/sveltestrap';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import SchuetzeAuswahlPanel from '$lib/components/SchuetzeAuswahlPanel.svelte';
 
 	const wettkampftagId = $derived(Number($page.params.tag_id));
 	const matchId = $derived(Number($page.params.match_id));
@@ -585,231 +586,37 @@
 	{:else if phase === 'auswahl'}
 		<!-- ── Phase 1: Schützenauswahl ───────────────────────────────────────── -->
 		<div class="row g-4 mb-4">
-			<!-- Heim -->
 			<div class="col-md-6">
-				<Card class="shadow-sm border-0 h-100">
-					<CardHeader
-						class="bg-transparent fw-semibold d-flex justify-content-between align-items-center"
-					>
-						<div class="d-flex align-items-center gap-2">
-							<Badge color="primary"
-								>{$_('schusszettel.scheibe', { values: { nr: heimScheibennummer } })}</Badge
-							>
-							{heimMannschaftName}
-						</div>
-						<span class="badge {heimSel.length === 3 ? 'bg-success' : 'bg-secondary'}"
-							>{heimSel.length} / 3</span
-						>
-					</CardHeader>
-					<CardBody>
-						{#if heimMannschaftId === null && siegerPlaceholder(heimBracketParentId)}
-							<div class="alert alert-info py-2 px-3 mb-0 d-flex align-items-center gap-2">
-								<Icon name="hourglass-split" />
-								<span class="small"
-									>{siegerPlaceholder(heimBracketParentId)} — {$_(
-										'schusszettel.warten_auf_sieger'
-									)}</span
-								>
-							</div>
-						{:else if heimMitglieder.length === 0}
-							<p class="text-muted mb-0">{$_('schusszettel.no_mitglieder')}</p>
-						{:else}
-							<div class="d-flex align-items-center gap-2 mb-3">
-								<label class="text-muted small mb-0 text-nowrap" for="heim-nr-input"
-									>{$_('schusszettel.nr_eingabe')}</label
-								>
-								<input
-									id="heim-nr-input"
-									type="number"
-									min="1"
-									class="form-control form-control-sm"
-									style="width: 80px"
-									bind:value={heimNrInput}
-									onkeydown={(e) => {
-										if (e.key === 'Enter') {
-											selectByNummer(heimNrInput, 'heim');
-											e.preventDefault();
-										}
-									}}
-									placeholder="#"
-									disabled={heimSel.length >= 3}
-								/>
-							</div>
-							<div class="d-flex flex-wrap gap-2">
-								{#each heimMitglieder as mm (mm.id)}
-									{@const selIdx = heimSel.findIndex((s) => s.id === mm.id)}
-									{#if selIdx >= 0}
-										<button class="btn btn-primary btn-sm" onclick={() => toggleHeim(mm)}>
-											<span class="badge bg-white text-primary me-1">{selIdx + 1}</span>
-											{#if mm.rueckennummer !== null}<span class="me-1 fw-bold"
-													>#{mm.rueckennummer}</span
-												>{/if}
-											{mm.vereinsmitglied_name}
-										</button>
-									{:else}
-										<button
-											class="btn btn-outline-secondary btn-sm"
-											onclick={() => toggleHeim(mm)}
-											disabled={heimSel.length >= 3}
-										>
-											{#if mm.rueckennummer !== null}<span class="me-1">#{mm.rueckennummer}</span
-												>{/if}
-											{mm.vereinsmitglied_name}
-										</button>
-									{/if}
-								{/each}
-							</div>
-							{#if heimSel.length > 0}
-								<div class="mt-3 border-top pt-3">
-									<p class="small text-muted mb-2">Schussreihenfolge</p>
-									{#each heimSel as mm, i (mm.id)}
-										<div class="d-flex align-items-center gap-2 mb-1">
-											<span class="badge bg-primary" style="min-width:1.4rem">{i + 1}</span>
-											<span class="small"
-												>{#if mm.rueckennummer !== null}<span class="text-muted me-1"
-														>#{mm.rueckennummer}</span
-													>{/if}{mm.vereinsmitglied_name}</span
-											>
-											<div class="ms-auto d-flex gap-1">
-												{#if i > 0}
-													<button
-														class="btn btn-outline-secondary btn-sm py-0 px-1"
-														onclick={() => swapHeim(i - 1, i)}
-														title="Nach oben"
-													>
-														<Icon name="arrow-up" />
-													</button>
-												{/if}
-												{#if i < heimSel.length - 1}
-													<button
-														class="btn btn-outline-secondary btn-sm py-0 px-1"
-														onclick={() => swapHeim(i, i + 1)}
-														title="Nach unten"
-													>
-														<Icon name="arrow-down" />
-													</button>
-												{/if}
-											</div>
-										</div>
-									{/each}
-								</div>
-							{/if}
-						{/if}
-					</CardBody>
-				</Card>
+				<SchuetzeAuswahlPanel
+					scheibennummer={heimScheibennummer}
+					mannschaftName={heimMannschaftName}
+					mannschaftId={heimMannschaftId}
+					mitglieder={heimMitglieder}
+					selected={heimSel}
+					bind:nrInput={heimNrInput}
+					color="primary"
+					inputId="heim-nr-input"
+					siegerPlaceholderText={siegerPlaceholder(heimBracketParentId)}
+					ontoggle={toggleHeim}
+					onswap={swapHeim}
+					onselectbynr={(nr) => selectByNummer(nr, 'heim')}
+				/>
 			</div>
-			<!-- Gast -->
 			<div class="col-md-6">
-				<Card class="shadow-sm border-0 h-100">
-					<CardHeader
-						class="bg-transparent fw-semibold d-flex justify-content-between align-items-center"
-					>
-						<div class="d-flex align-items-center gap-2">
-							<Badge color="secondary"
-								>{$_('schusszettel.scheibe', { values: { nr: gastScheibennummer } })}</Badge
-							>
-							{gastMannschaftName}
-						</div>
-						<span class="badge {gastSel.length === 3 ? 'bg-success' : 'bg-secondary'}"
-							>{gastSel.length} / 3</span
-						>
-					</CardHeader>
-					<CardBody>
-						{#if gastMannschaftId === null && siegerPlaceholder(gastBracketParentId)}
-							<div class="alert alert-info py-2 px-3 mb-0 d-flex align-items-center gap-2">
-								<Icon name="hourglass-split" />
-								<span class="small"
-									>{siegerPlaceholder(gastBracketParentId)} — {$_(
-										'schusszettel.warten_auf_sieger'
-									)}</span
-								>
-							</div>
-						{:else if gastMitglieder.length === 0}
-							<p class="text-muted mb-0">{$_('schusszettel.no_mitglieder')}</p>
-						{:else}
-							<div class="d-flex align-items-center gap-2 mb-3">
-								<label class="text-muted small mb-0 text-nowrap" for="gast-nr-input"
-									>{$_('schusszettel.nr_eingabe')}</label
-								>
-								<input
-									id="gast-nr-input"
-									type="number"
-									min="1"
-									class="form-control form-control-sm"
-									style="width: 80px"
-									bind:value={gastNrInput}
-									onkeydown={(e) => {
-										if (e.key === 'Enter') {
-											selectByNummer(gastNrInput, 'gast');
-											e.preventDefault();
-										}
-									}}
-									placeholder="#"
-									disabled={gastSel.length >= 3}
-								/>
-							</div>
-							<div class="d-flex flex-wrap gap-2">
-								{#each gastMitglieder as mm (mm.id)}
-									{@const selIdx = gastSel.findIndex((s) => s.id === mm.id)}
-									{#if selIdx >= 0}
-										<button class="btn btn-secondary btn-sm" onclick={() => toggleGast(mm)}>
-											<span class="badge bg-white text-secondary me-1">{selIdx + 1}</span>
-											{#if mm.rueckennummer !== null}<span class="me-1 fw-bold"
-													>#{mm.rueckennummer}</span
-												>{/if}
-											{mm.vereinsmitglied_name}
-										</button>
-									{:else}
-										<button
-											class="btn btn-outline-secondary btn-sm"
-											onclick={() => toggleGast(mm)}
-											disabled={gastSel.length >= 3}
-										>
-											{#if mm.rueckennummer !== null}<span class="me-1">#{mm.rueckennummer}</span
-												>{/if}
-											{mm.vereinsmitglied_name}
-										</button>
-									{/if}
-								{/each}
-							</div>
-							{#if gastSel.length > 0}
-								<div class="mt-3 border-top pt-3">
-									<p class="small text-muted mb-2">Schussreihenfolge</p>
-									{#each gastSel as mm, i (mm.id)}
-										<div class="d-flex align-items-center gap-2 mb-1">
-											<span class="badge bg-secondary" style="min-width:1.4rem">{i + 1}</span>
-											<span class="small"
-												>{#if mm.rueckennummer !== null}<span class="text-muted me-1"
-														>#{mm.rueckennummer}</span
-													>{/if}{mm.vereinsmitglied_name}</span
-											>
-											<div class="ms-auto d-flex gap-1">
-												{#if i > 0}
-													<button
-														class="btn btn-outline-secondary btn-sm py-0 px-1"
-														onclick={() => swapGast(i - 1, i)}
-														title="Nach oben"
-													>
-														<Icon name="arrow-up" />
-													</button>
-												{/if}
-												{#if i < gastSel.length - 1}
-													<button
-														class="btn btn-outline-secondary btn-sm py-0 px-1"
-														onclick={() => swapGast(i, i + 1)}
-														title="Nach unten"
-													>
-														<Icon name="arrow-down" />
-													</button>
-												{/if}
-											</div>
-										</div>
-									{/each}
-								</div>
-							{/if}
-						{/if}
-					</CardBody>
-				</Card>
+				<SchuetzeAuswahlPanel
+					scheibennummer={gastScheibennummer}
+					mannschaftName={gastMannschaftName}
+					mannschaftId={gastMannschaftId}
+					mitglieder={gastMitglieder}
+					selected={gastSel}
+					bind:nrInput={gastNrInput}
+					color="secondary"
+					inputId="gast-nr-input"
+					siegerPlaceholderText={siegerPlaceholder(gastBracketParentId)}
+					ontoggle={toggleGast}
+					onswap={swapGast}
+					onselectbynr={(nr) => selectByNummer(nr, 'gast')}
+				/>
 			</div>
 		</div>
 

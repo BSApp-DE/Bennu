@@ -1,0 +1,321 @@
+from datetime import date as _date, timedelta
+
+from django.db.models import Count
+from django.shortcuts import get_object_or_404
+from ninja.errors import HttpError
+from ninja_extra import api_controller, route
+from ninja_jwt.authentication import JWTAuth
+
+from vereinsverwaltung.models import Verein, Vereinsmitglied
+from vereinsverwaltung.utils import (
+    ausrichter_verein_ids, is_ausrichter, is_ligaleiter, is_sportleiter,
+    ligaleiter_region_ids, sportleiter_verein_ids,
+)
+from ..models import Liga, Mannschaft, Mannschaftsmitglied, Veranstaltung, Wettkampftag
+from .. import print_views
+from ..schemas import (
+    AssignMannschaftSchema, CreateMannschaftSchema, CreateMannschaftsmitgliedSchema,
+    MannschaftSchema, MannschaftsmitgliedSchema, UpdateMannschaftSchema, UpdateMannschaftsmitgliedSchema,
+)
+from ._helpers import _can
+
+
+def _get_liga_levels() -> dict[int, int]:
+    parents = {l.id: l.uebergeordnete_liga_id for l in Liga.objects.only('id', 'uebergeordnete_liga_id')}
+    levels: dict[int, int] = {}
+    for liga_id in parents:
+        level = 0
+        current = liga_id
+        seen: set[int] = set()
+        while parents.get(current) is not None and current not in seen:
+            seen.add(current)
+            current = parents[current]  # type: ignore[assignment]
+            level += 1
+        levels[liga_id] = level
+    return levels
+
+
+def _region_subtree(root_id: int) -> set[int]:
+    from vereinsverwaltung.models import Region
+    all_ids = {root_id}
+    queue = [root_id]
+    while queue:
+        children = list(
+            Region.objects.filter(region_uebergeordnet_id__in=queue).values_list('id', flat=True)
+        )
+        new = [c for c in children if c not in all_ids]
+        all_ids.update(new)
+        queue = new
+    return all_ids
+
+
+def _renumber(verein_id: int, sportjahr: int) -> None:
+    levels = _get_liga_levels()
+    assigned = list(
+        Mannschaft.objects.filter(
+            verein_id=verein_id, sportjahr=sportjahr, veranstaltung__isnull=False
+        ).select_related('veranstaltung__liga')
+    )
+    assigned.sort(key=lambda m: levels.get(m.veranstaltung.liga_id, 999))
+    for i, m in enumerate(assigned, 1):
+        Mannschaft.objects.filter(id=m.id).update(nummer=i)
+
+    pool = list(
+        Mannschaft.objects.filter(
+            verein_id=verein_id, sportjahr=sportjahr, veranstaltung__isnull=True
+        ).order_by('id')
+    )
+    next_num = len(assigned) + 1
+    for m in pool:
+        Mannschaft.objects.filter(id=m.id).update(nummer=next_num)
+        next_num += 1
+
+
+def _mannschaft_out(m: Mannschaft) -> dict:
+    return {
+        'id': m.id,
+        'verein_id': m.verein_id,
+        'verein_name': m.verein.name,
+        'sportjahr': m.sportjahr,
+        'nummer': m.nummer,
+        'veranstaltung_id': m.veranstaltung_id,
+        'veranstaltung_name': m.veranstaltung.name if m.veranstaltung else None,
+        'veranstaltung_phase': m.veranstaltung.phase if m.veranstaltung else None,
+        'liga_id': m.veranstaltung.liga_id if m.veranstaltung else None,
+        'liga_name': m.veranstaltung.liga.name if m.veranstaltung else None,
+        'mitglieder_count': getattr(m, 'mitglieder_count', None) or m.mitglieder.count(),
+        'startposition': m.startposition,
+    }
+
+
+def _mitglied_out(mm: Mannschaftsmitglied) -> dict:
+    vm = mm.vereinsmitglied
+    return {
+        'id': mm.id,
+        'mannschaft_id': mm.mannschaft_id,
+        'vereinsmitglied_id': mm.vereinsmitglied_id,
+        'vereinsmitglied_name': f'{vm.vorname} {vm.nachname}',
+        'rueckennummer': mm.rueckennummer,
+    }
+
+
+@api_controller('/mannschaften', auth=JWTAuth(), tags=['Mannschaften'])
+class MannschaftController:
+
+    @route.get('', response=list[MannschaftSchema])
+    def list_mannschaften(
+        self, request,
+        verein_id: int | None = None,
+        sportjahr: int | None = None,
+        veranstaltung_id: int | None = None,
+        pool: bool = False,
+    ):
+        if not _can(request.user, 'wettkampf.view_mannschaft'):
+            raise HttpError(403, 'Forbidden')
+        qs = Mannschaft.objects.select_related('verein', 'veranstaltung__liga').annotate(
+            mitglieder_count=Count('mitglieder')
+        )
+        if verein_id:
+            qs = qs.filter(verein_id=verein_id)
+        if sportjahr:
+            qs = qs.filter(sportjahr=sportjahr)
+        if pool:
+            qs = qs.filter(veranstaltung__isnull=True)
+            if veranstaltung_id:
+                v = get_object_or_404(Veranstaltung.objects.select_related('liga__region'), id=veranstaltung_id)
+                region_ids = _region_subtree(v.liga.region_id)
+                qs = qs.filter(verein__region_id__in=region_ids)
+        elif veranstaltung_id:
+            qs = qs.filter(veranstaltung_id=veranstaltung_id)
+        return [_mannschaft_out(m) for m in qs]
+
+    @route.get('/{mannschaft_id}', response=MannschaftSchema)
+    def get_mannschaft(self, request, mannschaft_id: int):
+        if not _can(request.user, 'wettkampf.view_mannschaft'):
+            raise HttpError(403, 'Forbidden')
+        m = get_object_or_404(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga').annotate(
+                mitglieder_count=Count('mitglieder')
+            ),
+            id=mannschaft_id,
+        )
+        return _mannschaft_out(m)
+
+    @route.patch('/{mannschaft_id}', response=MannschaftSchema)
+    def update_mannschaft(self, request, mannschaft_id: int, data: UpdateMannschaftSchema):
+        if not _can(request.user, 'wettkampf.change_mannschaft'):
+            raise HttpError(403, 'Forbidden')
+        m = get_object_or_404(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga'),
+            id=mannschaft_id,
+        )
+        if is_ligaleiter(request.user) and m.verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if m.veranstaltung and m.veranstaltung.phase != Veranstaltung.Phase.GEPLANT:
+            raise HttpError(409, 'Setzliste nur in Phase Geplant änderbar')
+        m.startposition = data.startposition
+        m.save(update_fields=['startposition'])
+        return _mannschaft_out(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
+            .annotate(mitglieder_count=Count('mitglieder'))
+            .get(id=m.id)
+        )
+
+    @route.post('', response=MannschaftSchema)
+    def create_mannschaft(self, request, data: CreateMannschaftSchema):
+        if not _can(request.user, 'wettkampf.add_mannschaft'):
+            raise HttpError(403, 'Forbidden')
+        verein = get_object_or_404(Verein, id=data.verein_id)
+        if is_ligaleiter(request.user) and verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        existing = Mannschaft.objects.filter(verein=verein, sportjahr=data.sportjahr).count()
+        m = Mannschaft.objects.create(verein=verein, sportjahr=data.sportjahr, nummer=existing + 1)
+        _renumber(verein.id, data.sportjahr)
+        return _mannschaft_out(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga').annotate(
+                mitglieder_count=Count('mitglieder')
+            ).get(id=m.id)
+        )
+
+    @route.get('/{mannschaft_id}/print/{dokument}')
+    def print_mannschaft_dokument(self, request, mannschaft_id: int, dokument: str):
+        if dokument not in ('lizenzen', 'rueckennummern'):
+            raise HttpError(400, 'Gültige Dokumente: lizenzen, rueckennummern')
+        if not _can(request.user, 'wettkampf.change_mannschaft'):
+            raise HttpError(403, 'Forbidden')
+        mann = get_object_or_404(Mannschaft, id=mannschaft_id)
+        if is_sportleiter(request.user) and mann.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if dokument == 'rueckennummern':
+            return print_views.build_rueckennummern_fuer_mannschaft(mann)
+        return print_views.build_lizenzen_fuer_mannschaft(mann)
+
+    @route.delete('/{mannschaft_id}', response={204: None})
+    def delete_mannschaft(self, request, mannschaft_id: int):
+        if not _can(request.user, 'wettkampf.delete_mannschaft'):
+            raise HttpError(403, 'Forbidden')
+        m = get_object_or_404(Mannschaft.objects.select_related('veranstaltung', 'verein'), id=mannschaft_id)
+        if is_ligaleiter(request.user) and m.verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if m.veranstaltung and m.veranstaltung.phase != Veranstaltung.Phase.GEPLANT:
+            raise HttpError(409, 'Nur in Phase Geplant löschbar')
+        verein_id, sportjahr = m.verein_id, m.sportjahr
+        m.delete()
+        _renumber(verein_id, sportjahr)
+        return 204, None
+
+    @route.post('/{mannschaft_id}/assign', response=MannschaftSchema)
+    def assign_mannschaft(self, request, mannschaft_id: int, data: AssignMannschaftSchema):
+        m = get_object_or_404(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga'),
+            id=mannschaft_id,
+        )
+        v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=data.veranstaltung_id)
+        is_own = v.ligaleiter_id == request.user.id
+        if not request.user.is_staff and not request.user.has_perm('wettkampf.change_mannschaft') and not is_own:
+            raise HttpError(403, 'Forbidden')
+        if v.phase != Veranstaltung.Phase.GEPLANT:
+            raise HttpError(409, 'Nur in Phase Geplant anmeldbar')
+        if m.sportjahr != v.sportjahr:
+            raise HttpError(409, f'Sportjahr stimmt nicht überein ({m.sportjahr} ≠ {v.sportjahr})')
+        if Mannschaft.objects.filter(veranstaltung=v).count() >= v.groesse:
+            raise HttpError(409, f'Veranstaltung ist voll ({v.groesse} Teams)')
+        m.veranstaltung = v
+        m.save()
+        _renumber(m.verein_id, m.sportjahr)
+        return _mannschaft_out(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga').annotate(
+                mitglieder_count=Count('mitglieder')
+            ).get(id=m.id)
+        )
+
+    @route.post('/{mannschaft_id}/unassign', response=MannschaftSchema)
+    def unassign_mannschaft(self, request, mannschaft_id: int):
+        m = get_object_or_404(
+            Mannschaft.objects.select_related('verein', 'veranstaltung'),
+            id=mannschaft_id,
+        )
+        if m.veranstaltung:
+            is_own = m.veranstaltung.ligaleiter_id == request.user.id
+            if not request.user.is_staff and not request.user.has_perm('wettkampf.change_mannschaft') and not is_own:
+                raise HttpError(403, 'Forbidden')
+            if m.veranstaltung.phase != Veranstaltung.Phase.GEPLANT:
+                raise HttpError(409, 'Nur in Phase Geplant abmeldbar')
+        verein_id, sportjahr = m.verein_id, m.sportjahr
+        m.veranstaltung = None
+        m.save()
+        _renumber(verein_id, sportjahr)
+        return _mannschaft_out(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga').annotate(
+                mitglieder_count=Count('mitglieder')
+            ).get(id=m.id)
+        )
+
+    @route.get('/{mannschaft_id}/mitglieder', response=list[MannschaftsmitgliedSchema])
+    def list_mitglieder(self, request, mannschaft_id: int):
+        if not _can(request.user, 'wettkampf.view_mannschaft'):
+            raise HttpError(403, 'Forbidden')
+        get_object_or_404(Mannschaft, id=mannschaft_id)
+        qs = Mannschaftsmitglied.objects.select_related('vereinsmitglied').filter(
+            mannschaft_id=mannschaft_id
+        )
+        return [_mitglied_out(mm) for mm in qs]
+
+    @route.post('/{mannschaft_id}/mitglieder', response=MannschaftsmitgliedSchema)
+    def add_mitglied(self, request, mannschaft_id: int, data: CreateMannschaftsmitgliedSchema):
+        if not (_can(request.user, 'wettkampf.change_mannschaft') or _can(request.user, 'wettkampf.add_mannschaftsmitglied')):
+            raise HttpError(403, 'Forbidden')
+        m = get_object_or_404(Mannschaft.objects.select_related('verein', 'veranstaltung'), id=mannschaft_id)
+        if m.veranstaltung and m.veranstaltung.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
+            raise HttpError(409, 'Nachmeldung nach Abschluss der Veranstaltung nicht möglich')
+        if is_ausrichter(request.user) and not request.user.has_perm('wettkampf.change_wettkampftag') and m.veranstaltung:
+            today = _date.today()
+            aktiv = Wettkampftag.objects.filter(
+                veranstaltung=m.veranstaltung,
+                ausrichter_id__in=ausrichter_verein_ids(request.user),
+                datum__gte=today - timedelta(days=1),
+                datum__lte=today + timedelta(days=1),
+            ).exists()
+            if not aktiv:
+                raise HttpError(403, 'Nachmeldungen nur am Wettkampftag (±1 Tag) möglich')
+        vm = get_object_or_404(Vereinsmitglied, id=data.vereinsmitglied_id, verein=m.verein)
+        if Mannschaftsmitglied.objects.filter(mannschaft=m, vereinsmitglied=vm).exists():
+            raise HttpError(409, 'Mitglied bereits in der Mannschaft')
+        mm = Mannschaftsmitglied.objects.create(
+            mannschaft=m, vereinsmitglied=vm, rueckennummer=data.rueckennummer
+        )
+        return _mitglied_out(
+            Mannschaftsmitglied.objects.select_related('vereinsmitglied').get(id=mm.id)
+        )
+
+
+@api_controller('/mannschaftsmitglieder', auth=JWTAuth(), tags=['Mannschaftsmitglieder'])
+class MannschaftsmitgliedController:
+
+    @route.patch('/{mm_id}', response=MannschaftsmitgliedSchema)
+    def update_mitglied(self, request, mm_id: int, data: UpdateMannschaftsmitgliedSchema):
+        if not _can(request.user, 'wettkampf.change_mannschaft'):
+            raise HttpError(403, 'Forbidden')
+        mm = get_object_or_404(
+            Mannschaftsmitglied.objects.select_related('mannschaft__veranstaltung', 'vereinsmitglied'),
+            id=mm_id,
+        )
+        if mm.mannschaft.veranstaltung and mm.mannschaft.veranstaltung.phase >= Veranstaltung.Phase.LAUFEND:
+            raise HttpError(409, 'Mannschaftsaufstellung nur in Phase Geplant bearbeitbar')
+        if 'rueckennummer' in data.model_fields_set:
+            mm.rueckennummer = data.rueckennummer
+        mm.save()
+        return _mitglied_out(mm)
+
+    @route.delete('/{mm_id}', response={204: None})
+    def remove_mitglied(self, request, mm_id: int):
+        if not _can(request.user, 'wettkampf.change_mannschaft'):
+            raise HttpError(403, 'Forbidden')
+        mm = get_object_or_404(
+            Mannschaftsmitglied.objects.select_related('mannschaft__veranstaltung'),
+            id=mm_id,
+        )
+        if mm.mannschaft.veranstaltung and mm.mannschaft.veranstaltung.phase >= Veranstaltung.Phase.LAUFEND:
+            raise HttpError(409, 'Mannschaftsaufstellung nur in Phase Geplant bearbeitbar')
+        mm.delete()
+        return 204, None

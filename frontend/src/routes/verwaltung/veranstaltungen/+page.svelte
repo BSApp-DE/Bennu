@@ -6,6 +6,7 @@
 	import { wettkampfApi, type Veranstaltung } from '$lib/api/wettkampf';
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import { Container, Button, Spinner, Icon, Badge } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import { toastFromError } from '$lib/stores/toast.svelte';
@@ -101,9 +102,12 @@
 		{ label: $_('verwaltung.title'), href: '/verwaltung' },
 		{ label: $_('veranstaltungen.title') }
 	]} />
-	<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-		<h1 class="h3 mb-0">{$_('veranstaltungen.title')}</h1>
-		<div class="d-flex gap-2 align-items-center">
+	<PageHeader
+		title={$_('veranstaltungen.title')}
+		createHref={canCreate ? '/verwaltung/veranstaltungen/neu' : undefined}
+		createLabel={canCreate ? $_('veranstaltungen.new') : undefined}
+	>
+		{#snippet actions()}
 			<select
 				class="form-select form-select-sm"
 				style="width:auto"
@@ -115,13 +119,8 @@
 					<option value={jahr}>{jahr}</option>
 				{/each}
 			</select>
-			{#if canCreate}
-				<Button color="success" size="sm" href="/verwaltung/veranstaltungen/neu">
-					<Icon name="plus-lg" class="me-1" />{$_('veranstaltungen.new')}
-				</Button>
-			{/if}
-		</div>
-	</div>
+		{/snippet}
+	</PageHeader>
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>

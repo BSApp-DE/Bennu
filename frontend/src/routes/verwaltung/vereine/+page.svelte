@@ -7,6 +7,7 @@
 	import { toastFromError } from '$lib/stores/toast.svelte';
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import { Container, Button, Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 
@@ -77,14 +78,11 @@
 		{ label: $_('verwaltung.title'), href: '/verwaltung' },
 		{ label: $_('vereine.title') }
 	]} />
-	<div class="d-flex justify-content-between align-items-center mb-3">
-		<h1 class="h3 mb-0">{$_('vereine.title')}</h1>
-		{#if canCreate}
-			<Button color="success" size="sm" href="/verwaltung/vereine/neu">
-				<Icon name="plus-lg" class="me-1" />{$_('vereine.new')}
-			</Button>
-		{/if}
-	</div>
+	<PageHeader
+		title={$_('vereine.title')}
+		createHref={canCreate ? '/verwaltung/vereine/neu' : undefined}
+		createLabel={canCreate ? $_('vereine.new') : undefined}
+	/>
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
