@@ -23,6 +23,7 @@ export function setTokenRefresher(fn: TokenRefresher) {
 
 export function clearTokenRefresher() {
 	_tokenRefresher = null;
+	_refreshPromise = null;
 }
 
 async function request<T>(
@@ -51,11 +52,12 @@ async function request<T>(
 			}
 			const newToken = await _refreshPromise;
 			if (newToken) {
+				// options.headers must come first so Authorization with the fresh token wins.
 				const retryHeaders: Record<string, string> = {
 					'Content-Type': 'application/json',
+					...((options.headers as Record<string, string>) ?? {}),
 					Authorization: `Bearer ${newToken}`
 				};
-				Object.assign(retryHeaders, options.headers ?? {});
 				const retryRes = await fetch(`${API_URL}${endpoint}`, {
 					credentials: 'include',
 					...options,
