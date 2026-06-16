@@ -4,7 +4,7 @@
 	import { page } from '$app/stores';
 	import { goto, replaceState } from '$app/navigation';
 	import { publicApi, type PublicVerein } from '$lib/api/public';
-	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { Container, Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 	import VereinSchuetzen from '$lib/components/VereinSchuetzen.svelte';
 	import VereinTabellenverlauf from '$lib/components/VereinTabellenverlauf.svelte';
@@ -45,7 +45,7 @@
 	<title>{verein?.name ?? $_('verein.loading')} – BSApp-Liga</title>
 </svelte:head>
 
-<div class="container py-4" style="max-width:960px">
+<Container xl class="py-4">
 	<!-- Breadcrumb -->
 	<nav aria-label="breadcrumb" class="mb-3">
 		<ol class="breadcrumb">
@@ -100,4 +100,4 @@
 			<VereinTabellenverlauf {vereinId} />
 		{/if}
 	{/if}
-</div>
+</Container>

@@ -4,7 +4,7 @@
 	import { page } from '$app/stores';
 	import { publicApi, type PublicMatchDetail, type MatchTeam } from '$lib/api/public';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
-	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { Container, Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	let ligaId = $derived(Number($page.params.liga_id));
@@ -41,7 +41,7 @@
 	{/if}
 </svelte:head>
 
-<div class="container py-4" style="max-width:960px">
+<Container xl class="py-4">
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
@@ -214,4 +214,4 @@
 
 		</div>
 	{/if}
-</div>
+</Container>

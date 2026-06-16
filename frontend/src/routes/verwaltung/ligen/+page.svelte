@@ -79,7 +79,7 @@
 	}
 </script>
 
-<Container class="py-4" style="max-width:960px">
+<Container xl class="py-4">
 	<Breadcrumb items={[
 		{ label: $_('verwaltung.title'), href: '/verwaltung' },
 		{ label: $_('ligen.title') }

@@ -557,7 +557,7 @@
 	const SCHUETZEN = [0, 1, 2] as const;
 </script>
 
-<Container class="py-4" style="max-width:960px">
+<Container xl class="py-4">
 	<Breadcrumb
 		items={[
 			{ label: $_('durchfuehrung.nav'), href: '/durchfuehrung' },
