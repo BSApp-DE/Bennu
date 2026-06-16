@@ -87,6 +87,14 @@ class SchuetzeSchnittSchema(Schema):
     saison_schnitt: Optional[float]
 
 
+class SchuetzeSchnittAlleSchema(Schema):
+    vereinsmitglied_id: int
+    name: str
+    verein_name: str
+    tag_schnitte: list[Optional[float]]
+    saison_schnitt: Optional[float]
+
+
 class PfeilwertSatzSchema(Schema):
     pfeil1: Optional[int]
     pfeil2: Optional[int]
@@ -566,6 +574,73 @@ class PublicController:
                 'tag_schnitte': tag_schnitte,
                 'saison_schnitt': round(total_all / (count_all * 2), 2) if count_all else None,
             })
+        return result
+
+    @route.get('/statistik/schnitte/alle', response=list[SchuetzeSchnittAlleSchema])
+    def get_statistik_schnitte_alle(self, request, veranstaltung_id: int):
+        from django.db.models import Sum, Count, F
+
+        va = get_object_or_404(Veranstaltung, id=veranstaltung_id, phase__in=[2, 3])
+
+        wettkampftage = list(Wettkampftag.objects.filter(veranstaltung=va).order_by('tag'))
+        tag_numbers = [wt.tag for wt in wettkampftage]
+
+        passen_agg = (
+            Passe.objects
+            .filter(
+                match__wettkampftag__veranstaltung=va,
+                ringzahl_pfeil1__isnull=False,
+                ringzahl_pfeil2__isnull=False,
+            )
+            .values(
+                'mannschaftsmitglied__vereinsmitglied_id',
+                'mannschaftsmitglied__vereinsmitglied__vorname',
+                'mannschaftsmitglied__vereinsmitglied__nachname',
+                'mannschaftsmitglied__mannschaft__verein__name',
+                'match__wettkampftag__tag',
+            )
+            .annotate(
+                total=Sum(F('ringzahl_pfeil1') + F('ringzahl_pfeil2')),
+                count=Count('id'),
+            )
+        )
+
+        shooters: dict = {}
+        data: dict = {}
+        for row in passen_agg:
+            vm_id = row['mannschaftsmitglied__vereinsmitglied_id']
+            tag = row['match__wettkampftag__tag']
+            if vm_id not in shooters:
+                shooters[vm_id] = {
+                    'name': (
+                        f"{row['mannschaftsmitglied__vereinsmitglied__vorname']} "
+                        f"{row['mannschaftsmitglied__vereinsmitglied__nachname']}"
+                    ),
+                    'verein_name': row['mannschaftsmitglied__mannschaft__verein__name'],
+                }
+            data[(vm_id, tag)] = (row['total'], row['count'])
+
+        result = []
+        for vm_id, info in shooters.items():
+            tag_schnitte = []
+            total_all, count_all = 0, 0
+            for tag_nr in tag_numbers:
+                if (vm_id, tag_nr) in data:
+                    total, count = data[(vm_id, tag_nr)]
+                    tag_schnitte.append(round(total / (count * 2), 2))
+                    total_all += total
+                    count_all += count
+                else:
+                    tag_schnitte.append(None)
+            result.append({
+                'vereinsmitglied_id': vm_id,
+                'name': info['name'],
+                'verein_name': info['verein_name'],
+                'tag_schnitte': tag_schnitte,
+                'saison_schnitt': round(total_all / (count_all * 2), 2) if count_all else None,
+            })
+
+        result.sort(key=lambda x: (x['saison_schnitt'] is None, -(x['saison_schnitt'] or 0)))
         return result
 
     @route.get('/statistik/pfeilwerte', response=list[SchuetzePfeilwerteMatchSchema])

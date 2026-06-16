@@ -110,6 +110,14 @@ export interface SchuetzeSchnitt {
 	saison_schnitt: number | null;
 }
 
+export interface SchuetzeSchnittAlle {
+	vereinsmitglied_id: number;
+	name: string;
+	verein_name: string;
+	tag_schnitte: (number | null)[];
+	saison_schnitt: number | null;
+}
+
 export interface PfeilwertSatz {
 	pfeil1: number | null;
 	pfeil2: number | null;
@@ -256,6 +264,11 @@ export const publicApi = {
 	getStatistikSchnitte: (veranstaltungId: number, mannschaftId: number) =>
 		apiClient.get<SchuetzeSchnitt[]>(
 			`/public/statistik/schnitte?veranstaltung_id=${veranstaltungId}&mannschaft_id=${mannschaftId}`
+		),
+
+	getStatistikSchnitteAlle: (veranstaltungId: number) =>
+		apiClient.get<SchuetzeSchnittAlle[]>(
+			`/public/statistik/schnitte/alle?veranstaltung_id=${veranstaltungId}`
 		),
 
 	getStatistikPfeilwerte: (veranstaltungId: number, mannschaftId: number, wettkampftagId: number) =>
