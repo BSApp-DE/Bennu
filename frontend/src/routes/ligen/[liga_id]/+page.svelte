@@ -11,6 +11,9 @@
 	import PublicTabelle from '$lib/components/PublicTabelle.svelte';
 	import PublicErgebnisse from '$lib/components/PublicErgebnisse.svelte';
 	import PublicStatistiken from '$lib/components/PublicStatistiken.svelte';
+	import PublicFinalBaum from '$lib/components/PublicFinalBaum.svelte';
+
+	const KO_MODUS = 2;
 
 	const PHASE_LABELS: Record<number, string> = { 1: 'Geplant', 2: 'Laufend', 3: 'Abgeschlossen' };
 
@@ -93,7 +96,8 @@
 					class:active={activeTab === 'tabelle'}
 					onclick={() => setTab('tabelle')}
 				>
-					<Icon name="bar-chart-line" class="me-1" />{$_('liga_detail.tab_tabelle')}
+					<Icon name={liga.modus === KO_MODUS ? 'diagram-2' : 'bar-chart-line'} class="me-1" />
+					{liga.modus === KO_MODUS ? $_('liga_detail.tab_bracket') : $_('liga_detail.tab_tabelle')}
 				</button>
 			</li>
 			<li class="nav-item">
@@ -260,7 +264,11 @@
 			{/if}
 
 		{:else if activeTab === 'tabelle'}
-			<PublicTabelle ligaId={liga.id} />
+			{#if liga.modus === KO_MODUS}
+				<PublicFinalBaum ligaId={liga.id} />
+			{:else}
+				<PublicTabelle ligaId={liga.id} />
+			{/if}
 
 		{:else if activeTab === 'ergebnisse'}
 			<PublicErgebnisse ligaId={liga.id} />

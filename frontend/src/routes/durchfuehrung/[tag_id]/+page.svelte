@@ -12,7 +12,16 @@
 		type TabellenEintrag,
 		type Begegnung
 	} from '$lib/api/wettkampf';
-	import { Container, Button, Spinner, Badge, Icon, Card, CardBody, CardHeader } from '@sveltestrap/sveltestrap';
+	import {
+		Container,
+		Button,
+		Spinner,
+		Badge,
+		Icon,
+		Card,
+		CardBody,
+		CardHeader
+	} from '@sveltestrap/sveltestrap';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
@@ -42,6 +51,7 @@
 	let creatingSpielplan = $state(false);
 	let deletingSpielplan = $state(false);
 	let confirmDeleteSpielplan = $state(false);
+	let advancingBracket = $state(false);
 
 	// ── nachmeldung ───────────────────────────────────────────────────────────
 
@@ -49,7 +59,13 @@
 
 	// ── druckdaten ────────────────────────────────────────────────────────────
 
-	type Dokument = 'rueckennummern' | 'lizenzen' | 'setzliste' | 'bogenkontrollliste' | 'meldezettel' | 'schusszettel';
+	type Dokument =
+		| 'rueckennummern'
+		| 'lizenzen'
+		| 'setzliste'
+		| 'bogenkontrollliste'
+		| 'meldezettel'
+		| 'schusszettel';
 	let downloadingDoc = $state<Dokument | null>(null);
 	let downloadProgress = $state(0);
 
@@ -59,7 +75,7 @@
 		rueckennummern: 3000,
 		meldezettel: 3500,
 		bogenkontrollliste: 2500,
-		setzliste: 2000,
+		setzliste: 2000
 	};
 
 	async function downloadDruckdaten(dok: Dokument) {
@@ -163,6 +179,20 @@
 		return false;
 	});
 
+	// Bracket fortschalten: Ligaleiter/Staff immer; Ausrichter nur ±1 Tag um den Wettkampftag
+	const canAdvanceBracket = $derived(() => {
+		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_match')) return true;
+		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.datum) {
+			const tagDate = new Date(wettkampftag.datum);
+			const today = new Date();
+			tagDate.setHours(0, 0, 0, 0);
+			today.setHours(0, 0, 0, 0);
+			const diffDays = Math.abs(tagDate.getTime() - today.getTime()) / (24 * 60 * 60 * 1000);
+			return diffDays <= 1;
+		}
+		return false;
+	});
+
 	// ── computed ──────────────────────────────────────────────────────────────
 
 	const spielplanExists = $derived(begegnungen.length > 0);
@@ -176,6 +206,46 @@
 		return Array.from(map.entries())
 			.sort(([a], [b]) => a - b)
 			.map(([nr, items]) => ({ nr, items }));
+	});
+
+	// KO-Rundenbezeichnungen (Viertelfinale/Halbfinale/Goldfinale/Bronzefinale) statt "Runde X" —
+	// erleichtert das Auffinden der richtigen Begegnung. Im Satzsystem bleibt "Runde X".
+	function roundLabel(nr: number): string {
+		if (wettkampftag?.liga_modus !== 2) {
+			return `${$_('durchfuehrung.runde')} ${nr}`;
+		}
+		const maxRound = Math.max(...rounds().map((r) => r.nr));
+		if (nr === maxRound) return $_('durchfuehrung.runde_bronzefinale');
+		if (nr === maxRound - 1) return $_('durchfuehrung.runde_goldfinale');
+		if (nr === maxRound - 2) return $_('durchfuehrung.runde_halbfinale');
+		if (nr === maxRound - 3) return $_('durchfuehrung.runde_viertelfinale');
+		return `${$_('durchfuehrung.runde')} ${nr}`;
+	}
+
+	// Nächste freischaltbare Runde im KO-Modus: höchste vollständig gescorte Runde,
+	// deren Folgerunde noch leere Slots hat.
+	const advanceBracketInfo = $derived(() => {
+		if (!wettkampftag || wettkampftag.liga_modus !== 2 || !spielplanExists) return null;
+		const rs = rounds();
+		let highestScored: number | null = null;
+		for (const r of rs) {
+			const allScored = r.items.every(
+				(b) => b.match_home.matchpunkte !== null && b.match_away.matchpunkte !== null
+			);
+			if (allScored) highestScored = r.nr;
+		}
+		if (highestScored === null) return null;
+		const nextRound = rs.find((r) => r.nr === highestScored + 1);
+		if (!nextRound) return null;
+		const hasEmptySlots = nextRound.items.some(
+			(b) => b.match_home.mannschaft_id === null || b.match_away.mannschaft_id === null
+		);
+		if (!hasEmptySlots) return null;
+		const currentRound = rs.find((r) => r.nr === highestScored);
+		const pendingStechen = !!currentRound?.items.some(
+			(b) => b.match_home.stechen_ausstehend || b.match_away.stechen_ausstehend
+		);
+		return { nextRoundNr: highestScored + 1, pendingStechen };
 	});
 
 	// ── lifecycle ─────────────────────────────────────────────────────────────
@@ -295,6 +365,23 @@
 			deletingSpielplan = false;
 		}
 	}
+
+	async function advanceBracket() {
+		const info = advanceBracketInfo();
+		if (!info) return;
+		advancingBracket = true;
+		try {
+			await wettkampfApi.advanceBracket(auth.accessToken!, wettkampftagId);
+			begegnungen = await wettkampfApi.getSpielplan(auth.accessToken!, wettkampftagId);
+			toasts.success(
+				$_('durchfuehrung.bracket_advanced_success', { values: { nr: info.nextRoundNr } })
+			);
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			advancingBracket = false;
+		}
+	}
 </script>
 
 <Container class="py-4" style="max-width:960px">
@@ -325,10 +412,7 @@
 				size="sm"
 				class="ms-auto"
 				onclick={() =>
-					window.open(
-						`/beamer/${va.id}?liga=${encodeURIComponent(va.liga_name)}`,
-						'_blank'
-					)}
+					window.open(`/beamer/${va.id}?liga=${encodeURIComponent(va.liga_name)}`, '_blank')}
 			>
 				<Icon name="display" class="me-1" />{$_('durchfuehrung.beamer_btn')}
 			</Button>
@@ -348,7 +432,11 @@
 					{#if canManageSpielplan}
 						<div class="d-flex gap-2 align-items-center">
 							{#if startaufstellungSaved}
-								<span class="text-success small"><Icon name="check-circle" class="me-1" />{$_('durchfuehrung.startaufstellung_saved')}</span>
+								<span class="text-success small"
+									><Icon name="check-circle" class="me-1" />{$_(
+										'durchfuehrung.startaufstellung_saved'
+									)}</span
+								>
 							{/if}
 							<Button
 								color="success"
@@ -367,7 +455,9 @@
 						<p class="text-muted text-center py-4 mb-0">{$_('datatable.empty')}</p>
 					{:else}
 						{#if canManageSpielplan}
-							<p class="text-muted small px-3 pt-3 mb-0">{$_('durchfuehrung.startaufstellung_hint')}</p>
+							<p class="text-muted small px-3 pt-3 mb-0">
+								{$_('durchfuehrung.startaufstellung_hint')}
+							</p>
 						{/if}
 						<div class="table-responsive">
 							<table class="table table-striped table-hover align-middle mb-0">
@@ -398,10 +488,14 @@
 											<td>{eintrag.mannschaft_name}</td>
 											<td class="text-end text-nowrap">
 												{eintrag.matchpunkte}
-												<span class="text-muted small ms-1">({eintrag.matchpunkte}:{eintrag.matchpunkte_neg})</span>
+												<span class="text-muted small ms-1"
+													>({eintrag.matchpunkte}:{eintrag.matchpunkte_neg})</span
+												>
 											</td>
 											<td class="text-end">
-												{eintrag.satzpunkte_netto >= 0 ? '+' + eintrag.satzpunkte_netto : eintrag.satzpunkte_netto}
+												{eintrag.satzpunkte_netto >= 0
+													? '+' + eintrag.satzpunkte_netto
+													: eintrag.satzpunkte_netto}
 											</td>
 										</tr>
 									{/each}
@@ -415,7 +509,9 @@
 
 		<!-- ── Spielplan ────────────────────────────────────────────────────── -->
 		<Card class="shadow-sm border-0">
-			<CardHeader class="bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
+			<CardHeader
+				class="bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2"
+			>
 				<span class="fw-semibold">
 					{$_('durchfuehrung.spielplan')}
 					{#if veranstaltung?.has_custom_spielplan}
@@ -451,6 +547,24 @@
 						</Button>
 					{/if}
 				{/if}
+				{#if canAdvanceBracket() && advanceBracketInfo()}
+					<Button
+						color="primary"
+						size="sm"
+						onclick={advanceBracket}
+						disabled={advancingBracket || advanceBracketInfo()?.pendingStechen}
+						title={advanceBracketInfo()?.pendingStechen
+							? $_('durchfuehrung.bracket_advance_pending_stechen')
+							: undefined}
+					>
+						{#if advancingBracket}
+							<Spinner size="sm" class="me-1" />
+							{$_('durchfuehrung.bracket_advance_loading')}
+						{:else}
+							<Icon name="unlock" class="me-1" />{$_('durchfuehrung.bracket_advance')}
+						{/if}
+					</Button>
+				{/if}
 			</CardHeader>
 			<CardBody>
 				{#if !spielplanExists}
@@ -460,7 +574,7 @@
 						<div class="mb-4">
 							<h6 class="text-muted mb-2">
 								<Icon name="arrow-right-circle" class="me-1" />
-								{$_('durchfuehrung.runde')} {round.nr}
+								{roundLabel(round.nr)}
 							</h6>
 							<div class="table-responsive">
 								<table class="table table-hover align-middle mb-0 border rounded">
@@ -475,11 +589,23 @@
 												</td>
 												<td class="text-center" style="width:120px">
 													{#if beg.match_home.satzpunkte !== null && beg.match_away.satzpunkte !== null}
-														<span class="badge {beg.match_home.matchpunkte === 2 ? 'bg-success' : beg.match_home.matchpunkte === 0 ? 'bg-danger' : 'bg-secondary'} me-1">
+														<span
+															class="badge {beg.match_home.matchpunkte === 2
+																? 'bg-success'
+																: beg.match_home.matchpunkte === 0
+																	? 'bg-danger'
+																	: 'bg-secondary'} me-1"
+														>
 															{beg.match_home.satzpunkte}
 														</span>
 														<span class="text-muted">:</span>
-														<span class="badge {beg.match_away.matchpunkte === 2 ? 'bg-success' : beg.match_away.matchpunkte === 0 ? 'bg-danger' : 'bg-secondary'} ms-1">
+														<span
+															class="badge {beg.match_away.matchpunkte === 2
+																? 'bg-success'
+																: beg.match_away.matchpunkte === 0
+																	? 'bg-danger'
+																	: 'bg-secondary'} ms-1"
+														>
 															{beg.match_away.satzpunkte}
 														</span>
 													{:else}
@@ -494,9 +620,12 @@
 														<Button
 															color="outline-primary"
 															size="sm"
-															href="/durchfuehrung/{wettkampftagId}/schusszettel/{beg.match_home.id}"
+															href="/durchfuehrung/{wettkampftagId}/schusszettel/{beg.match_home
+																.id}"
 														>
-															<Icon name="pencil-square" class="me-1" />{$_('durchfuehrung.schusszettel')}
+															<Icon name="pencil-square" class="me-1" />{$_(
+																'durchfuehrung.schusszettel'
+															)}
 														</Button>
 													</td>
 												{/if}
@@ -518,14 +647,7 @@
 			</CardHeader>
 			<CardBody>
 				<div class="d-flex flex-wrap gap-2 mb-3">
-					{#each [
-						{ dok: 'setzliste', icon: 'table', label: $_('durchfuehrung.dok_setzliste') },
-						{ dok: 'schusszettel', icon: 'file-earmark-ruled', label: $_('durchfuehrung.dok_schusszettel') },
-						{ dok: 'bogenkontrollliste', icon: 'clipboard-check', label: $_('durchfuehrung.dok_bogenkontrollliste') },
-						{ dok: 'meldezettel', icon: 'card-text', label: $_('durchfuehrung.dok_meldezettel') },
-						{ dok: 'rueckennummern', icon: 'tag', label: $_('durchfuehrung.dok_rueckennummern') },
-						{ dok: 'lizenzen', icon: 'patch-check', label: $_('durchfuehrung.dok_lizenzen') },
-					] as { dok, icon, label } (dok)}
+					{#each [{ dok: 'setzliste', icon: 'table', label: $_('durchfuehrung.dok_setzliste') }, { dok: 'schusszettel', icon: 'file-earmark-ruled', label: $_('durchfuehrung.dok_schusszettel') }, { dok: 'bogenkontrollliste', icon: 'clipboard-check', label: $_('durchfuehrung.dok_bogenkontrollliste') }, { dok: 'meldezettel', icon: 'card-text', label: $_('durchfuehrung.dok_meldezettel') }, { dok: 'rueckennummern', icon: 'tag', label: $_('durchfuehrung.dok_rueckennummern') }, { dok: 'lizenzen', icon: 'patch-check', label: $_('durchfuehrung.dok_lizenzen') }] as { dok, icon, label } (dok)}
 						<Button
 							color="outline-primary"
 							size="sm"
@@ -543,7 +665,8 @@
 						<div class="d-flex justify-content-between align-items-baseline mb-1">
 							<small class="text-muted fw-semibold">
 								<Icon name="file-earmark-pdf" class="me-1" />
-								{$_('durchfuehrung.dok_' + downloadingDoc)} {$_('durchfuehrung.generating')}
+								{$_('durchfuehrung.dok_' + downloadingDoc)}
+								{$_('durchfuehrung.generating')}
 							</small>
 							<small class="text-muted">{downloadProgress}%</small>
 						</div>
@@ -579,7 +702,9 @@
 		{#if canManage}
 			<Card class="shadow-sm border-0 mt-4">
 				<CardHeader class="bg-transparent">
-					<span class="fw-semibold"><Icon name="phone" class="me-2" />{$_('durchfuehrung.app_zugangscode')}</span>
+					<span class="fw-semibold"
+						><Icon name="phone" class="me-2" />{$_('durchfuehrung.app_zugangscode')}</span
+					>
 				</CardHeader>
 				<CardBody>
 					{#if appTokenLoading}
@@ -609,7 +734,9 @@
 								<div class="d-flex align-items-start gap-2 mb-3 p-2 bg-light rounded border">
 									<Icon name="qr-code" class="text-primary mt-1 flex-shrink-0" />
 									<div class="small text-break">
-										<div class="fw-semibold text-muted mb-1">{$_('durchfuehrung.app_zugangscode_qr_link')}</div>
+										<div class="fw-semibold text-muted mb-1">
+											{$_('durchfuehrung.app_zugangscode_qr_link')}
+										</div>
 										<span class="font-monospace">{appToken.app_link}</span>
 									</div>
 								</div>
@@ -627,7 +754,9 @@
 									disabled={generatingToken || deletingToken}
 								>
 									{#if generatingToken}<Spinner size="sm" class="me-1" />{/if}
-									<Icon name="arrow-repeat" class="me-1" />{$_('durchfuehrung.app_zugangscode_regenerate')}
+									<Icon name="arrow-repeat" class="me-1" />{$_(
+										'durchfuehrung.app_zugangscode_regenerate'
+									)}
 								</Button>
 								<Button
 									color="outline-danger"

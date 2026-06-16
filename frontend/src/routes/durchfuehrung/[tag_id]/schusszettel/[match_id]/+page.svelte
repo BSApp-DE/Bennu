@@ -53,6 +53,12 @@
 	let gastMannschaftId = $state<number | null>(null);
 	let heimMannschaftName = $state('');
 	let gastMannschaftName = $state('');
+	let heimScheibennummer = $state(0);
+	let gastScheibennummer = $state(0);
+	let heimBracketParentId = $state<number | null>(null);
+	let gastBracketParentId = $state<number | null>(null);
+	let vorteilHeim = $state<boolean | null>(null);
+	let stechenAusstehend = $state(false);
 
 	let heimMitglieder = $state<Mannschaftsmitglied[]>([]);
 	let gastMitglieder = $state<Mannschaftsmitglied[]>([]);
@@ -78,7 +84,11 @@
 
 	// ── computed ──────────────────────────────────────────────────────────────
 
-	function calcSatzSumme(vals: (number | null)[][][], satzIdx: number, straf: number): number | null {
+	function calcSatzSumme(
+		vals: (number | null)[][][],
+		satzIdx: number,
+		straf: number
+	): number | null {
 		let total = 0;
 		for (let si = 0; si < 3; si++) {
 			const p1 = vals[si][satzIdx][0];
@@ -115,14 +125,14 @@
 		spGast >= 6 ? 2 : spHeim >= 6 ? 0 : spHeim === 5 && spGast === 5 ? 1 : null
 	);
 	const canWeiter = $derived(heimSel.length === 3 && gastSel.length === 3);
+	const isKoModus = $derived(wettkampftag?.liga_modus === 2);
+	const needsVorteil = $derived(isKoModus && spHeim === 5 && spGast === 5);
 
 	// ── Spielplan-Navigation ──────────────────────────────────────────────────
 	const sortedBegegnungen = $derived(
-		[...spielplan].sort((a, b) => a.nr !== b.nr ? a.nr - b.nr : a.begegnung - b.begegnung)
+		[...spielplan].sort((a, b) => (a.nr !== b.nr ? a.nr - b.nr : a.begegnung - b.begegnung))
 	);
-	const currentNavIndex = $derived(
-		sortedBegegnungen.findIndex((b) => b.match_home.id === matchId)
-	);
+	const currentNavIndex = $derived(sortedBegegnungen.findIndex((b) => b.match_home.id === matchId));
 	const prevMatchId = $derived(
 		currentNavIndex > 0 ? sortedBegegnungen[currentNavIndex - 1].match_home.id : null
 	);
@@ -197,6 +207,10 @@
 		gastStraf = [0, 0, 0, 0, 0];
 		cursor = { side: 'heim', schuetzeIdx: 0, satzIdx: 0, pfeilIdx: 0 };
 		allDone = false;
+		heimBracketParentId = null;
+		gastBracketParentId = null;
+		vorteilHeim = null;
+		stechenAusstehend = false;
 		try {
 			const [beg, sp, wtag] = await Promise.all([
 				wettkampfApi.getSchusszettel(auth.accessToken!, matchId),
@@ -211,6 +225,12 @@
 			gastMannschaftId = beg.match_away.mannschaft_id;
 			heimMannschaftName = beg.match_home.mannschaft_name ?? '';
 			gastMannschaftName = beg.match_away.mannschaft_name ?? '';
+			heimScheibennummer = beg.match_home.scheibennummer;
+			gastScheibennummer = beg.match_away.scheibennummer;
+			heimBracketParentId = beg.match_home.bracket_parent_home_id;
+			gastBracketParentId = beg.match_away.bracket_parent_away_id;
+			vorteilHeim = beg.match_home.vorteil_heim;
+			stechenAusstehend = beg.match_home.stechen_ausstehend;
 
 			const [hm, gm] = await Promise.all([
 				beg.match_home.mannschaft_id
@@ -325,7 +345,9 @@
 		if (heimSel.length !== origHeimSel.length || gastSel.length !== origGastSel.length) return true;
 		const origHeimIds = new Set(origHeimSel.map((s) => s.id));
 		const origGastIds = new Set(origGastSel.map((s) => s.id));
-		return heimSel.some((s) => !origHeimIds.has(s.id)) || gastSel.some((s) => !origGastIds.has(s.id));
+		return (
+			heimSel.some((s) => !origHeimIds.has(s.id)) || gastSel.some((s) => !origGastIds.has(s.id))
+		);
 	}
 
 	async function startEingabe() {
@@ -373,10 +395,22 @@
 	// Traverse: Satz-by-Satz — within each Satz all 3 Schützen, then next Satz
 	function advance() {
 		const c = cursor;
-		if (c.pfeilIdx === 0) { cursor = { ...c, pfeilIdx: 1 }; return; }
-		if (c.schuetzeIdx < 2) { cursor = { ...c, schuetzeIdx: c.schuetzeIdx + 1, pfeilIdx: 0 }; return; }
-		if (c.satzIdx < 4) { cursor = { ...c, satzIdx: c.satzIdx + 1, schuetzeIdx: 0, pfeilIdx: 0 }; return; }
-		if (c.side === 'heim') { cursor = { side: 'gast', schuetzeIdx: 0, satzIdx: 0, pfeilIdx: 0 }; return; }
+		if (c.pfeilIdx === 0) {
+			cursor = { ...c, pfeilIdx: 1 };
+			return;
+		}
+		if (c.schuetzeIdx < 2) {
+			cursor = { ...c, schuetzeIdx: c.schuetzeIdx + 1, pfeilIdx: 0 };
+			return;
+		}
+		if (c.satzIdx < 4) {
+			cursor = { ...c, satzIdx: c.satzIdx + 1, schuetzeIdx: 0, pfeilIdx: 0 };
+			return;
+		}
+		if (c.side === 'heim') {
+			cursor = { side: 'gast', schuetzeIdx: 0, satzIdx: 0, pfeilIdx: 0 };
+			return;
+		}
 		allDone = true;
 	}
 
@@ -387,10 +421,21 @@
 			return;
 		}
 		const c = cursor;
-		if (c.pfeilIdx === 1) { cursor = { ...c, pfeilIdx: 0 }; return; }
-		if (c.schuetzeIdx > 0) { cursor = { ...c, schuetzeIdx: c.schuetzeIdx - 1, pfeilIdx: 1 }; return; }
-		if (c.satzIdx > 0) { cursor = { ...c, satzIdx: c.satzIdx - 1, schuetzeIdx: 2, pfeilIdx: 1 }; return; }
-		if (c.side === 'gast') { cursor = { side: 'heim', schuetzeIdx: 2, satzIdx: 4, pfeilIdx: 1 }; }
+		if (c.pfeilIdx === 1) {
+			cursor = { ...c, pfeilIdx: 0 };
+			return;
+		}
+		if (c.schuetzeIdx > 0) {
+			cursor = { ...c, schuetzeIdx: c.schuetzeIdx - 1, pfeilIdx: 1 };
+			return;
+		}
+		if (c.satzIdx > 0) {
+			cursor = { ...c, satzIdx: c.satzIdx - 1, schuetzeIdx: 2, pfeilIdx: 1 };
+			return;
+		}
+		if (c.side === 'gast') {
+			cursor = { side: 'heim', schuetzeIdx: 2, satzIdx: 4, pfeilIdx: 1 };
+		}
 	}
 
 	function clickCell(
@@ -423,13 +468,36 @@
 		return String(val);
 	}
 
+	// Im KO-Modus: Mannschaft noch nicht zugewiesen → "Sieger aus Runde X, Begegnung Y" anzeigen
+	function siegerPlaceholder(parentMatchId: number | null): string | null {
+		if (!parentMatchId) return null;
+		for (const b of spielplan) {
+			if (b.match_home.id === parentMatchId || b.match_away.id === parentMatchId) {
+				return $_('schusszettel.sieger_aus', { values: { nr: b.nr, begegnung: b.begegnung } });
+			}
+		}
+		return null;
+	}
+
 	function satzSumClass(satzIdx: number, side: 'heim' | 'gast'): string {
 		const sh = satzSummen[satzIdx].heim;
 		const sg = satzSummen[satzIdx].gast;
 		if (sh === null || sg === null) return 'text-muted';
 		if (side === 'heim')
-			return sh > sg ? 'text-success fw-bold' : sh < sg ? 'text-danger' : sh > 0 ? 'text-warning fw-bold' : '';
-		return sg > sh ? 'text-success fw-bold' : sg < sh ? 'text-danger' : sg > 0 ? 'text-warning fw-bold' : '';
+			return sh > sg
+				? 'text-success fw-bold'
+				: sh < sg
+					? 'text-danger'
+					: sh > 0
+						? 'text-warning fw-bold'
+						: '';
+		return sg > sh
+			? 'text-success fw-bold'
+			: sg < sh
+				? 'text-danger'
+				: sg > 0
+					? 'text-warning fw-bold'
+					: '';
 	}
 
 	// ── save ──────────────────────────────────────────────────────────────────
@@ -438,7 +506,8 @@
 		id: number,
 		sel: Mannschaftsmitglied[],
 		vals: (number | null)[][][],
-		straf: number[]
+		straf: number[],
+		vorteil: boolean | null = null
 	): MatchInput {
 		const passen: PasseInput[] = [];
 		for (let si = 0; si < sel.length; si++) {
@@ -458,7 +527,8 @@
 			strafpunkte_satz3: straf[2],
 			strafpunkte_satz4: straf[3],
 			strafpunkte_satz5: straf[4],
-			passen
+			passen,
+			vorteil_heim: vorteil
 		};
 	}
 
@@ -466,8 +536,8 @@
 		saving = true;
 		try {
 			await wettkampfApi.saveSchusszettel(auth.accessToken!, {
-				match_home: buildMatchInput(heimMatchId, heimSel, heimVals, heimStraf),
-				match_away: buildMatchInput(gastMatchId, gastSel, gastVals, gastStraf)
+				match_home: buildMatchInput(heimMatchId, heimSel, heimVals, heimStraf, vorteilHeim),
+				match_away: buildMatchInput(gastMatchId, gastSel, gastVals, gastStraf, vorteilHeim)
 			});
 			isDirty = false;
 			toasts.success($_('schusszettel.saved'));
@@ -503,7 +573,9 @@
 		{/if}
 		{#if sortedBegegnungen.length > 0 && currentNavIndex >= 0}
 			<span class="badge bg-secondary-subtle text-secondary-emphasis ms-auto">
-				{$_('schusszettel.nav_position', { values: { current: currentNavIndex + 1, total: sortedBegegnungen.length } })}
+				{$_('schusszettel.nav_position', {
+					values: { current: currentNavIndex + 1, total: sortedBegegnungen.length }
+				})}
 			</span>
 		{/if}
 	</div>
@@ -516,19 +588,36 @@
 			<!-- Heim -->
 			<div class="col-md-6">
 				<Card class="shadow-sm border-0 h-100">
-					<CardHeader class="bg-transparent fw-semibold d-flex justify-content-between align-items-center">
+					<CardHeader
+						class="bg-transparent fw-semibold d-flex justify-content-between align-items-center"
+					>
 						<div class="d-flex align-items-center gap-2">
-							<Badge color="primary">{$_('schusszettel.heim')}</Badge>
+							<Badge color="primary"
+								>{$_('schusszettel.scheibe', { values: { nr: heimScheibennummer } })}</Badge
+							>
 							{heimMannschaftName}
 						</div>
-						<span class="badge {heimSel.length === 3 ? 'bg-success' : 'bg-secondary'}">{heimSel.length} / 3</span>
+						<span class="badge {heimSel.length === 3 ? 'bg-success' : 'bg-secondary'}"
+							>{heimSel.length} / 3</span
+						>
 					</CardHeader>
 					<CardBody>
-						{#if heimMitglieder.length === 0}
+						{#if heimMannschaftId === null && siegerPlaceholder(heimBracketParentId)}
+							<div class="alert alert-info py-2 px-3 mb-0 d-flex align-items-center gap-2">
+								<Icon name="hourglass-split" />
+								<span class="small"
+									>{siegerPlaceholder(heimBracketParentId)} — {$_(
+										'schusszettel.warten_auf_sieger'
+									)}</span
+								>
+							</div>
+						{:else if heimMitglieder.length === 0}
 							<p class="text-muted mb-0">{$_('schusszettel.no_mitglieder')}</p>
 						{:else}
 							<div class="d-flex align-items-center gap-2 mb-3">
-								<label class="text-muted small mb-0 text-nowrap" for="heim-nr-input">{$_('schusszettel.nr_eingabe')}</label>
+								<label class="text-muted small mb-0 text-nowrap" for="heim-nr-input"
+									>{$_('schusszettel.nr_eingabe')}</label
+								>
 								<input
 									id="heim-nr-input"
 									type="number"
@@ -536,7 +625,12 @@
 									class="form-control form-control-sm"
 									style="width: 80px"
 									bind:value={heimNrInput}
-									onkeydown={(e) => { if (e.key === 'Enter') { selectByNummer(heimNrInput, 'heim'); e.preventDefault(); } }}
+									onkeydown={(e) => {
+										if (e.key === 'Enter') {
+											selectByNummer(heimNrInput, 'heim');
+											e.preventDefault();
+										}
+									}}
 									placeholder="#"
 									disabled={heimSel.length >= 3}
 								/>
@@ -547,12 +641,19 @@
 									{#if selIdx >= 0}
 										<button class="btn btn-primary btn-sm" onclick={() => toggleHeim(mm)}>
 											<span class="badge bg-white text-primary me-1">{selIdx + 1}</span>
-											{#if mm.rueckennummer !== null}<span class="me-1 fw-bold">#{mm.rueckennummer}</span>{/if}
+											{#if mm.rueckennummer !== null}<span class="me-1 fw-bold"
+													>#{mm.rueckennummer}</span
+												>{/if}
 											{mm.vereinsmitglied_name}
 										</button>
 									{:else}
-										<button class="btn btn-outline-secondary btn-sm" onclick={() => toggleHeim(mm)} disabled={heimSel.length >= 3}>
-											{#if mm.rueckennummer !== null}<span class="me-1">#{mm.rueckennummer}</span>{/if}
+										<button
+											class="btn btn-outline-secondary btn-sm"
+											onclick={() => toggleHeim(mm)}
+											disabled={heimSel.length >= 3}
+										>
+											{#if mm.rueckennummer !== null}<span class="me-1">#{mm.rueckennummer}</span
+												>{/if}
 											{mm.vereinsmitglied_name}
 										</button>
 									{/if}
@@ -564,15 +665,27 @@
 									{#each heimSel as mm, i (mm.id)}
 										<div class="d-flex align-items-center gap-2 mb-1">
 											<span class="badge bg-primary" style="min-width:1.4rem">{i + 1}</span>
-											<span class="small">{#if mm.rueckennummer !== null}<span class="text-muted me-1">#{mm.rueckennummer}</span>{/if}{mm.vereinsmitglied_name}</span>
+											<span class="small"
+												>{#if mm.rueckennummer !== null}<span class="text-muted me-1"
+														>#{mm.rueckennummer}</span
+													>{/if}{mm.vereinsmitglied_name}</span
+											>
 											<div class="ms-auto d-flex gap-1">
 												{#if i > 0}
-													<button class="btn btn-outline-secondary btn-sm py-0 px-1" onclick={() => swapHeim(i - 1, i)} title="Nach oben">
+													<button
+														class="btn btn-outline-secondary btn-sm py-0 px-1"
+														onclick={() => swapHeim(i - 1, i)}
+														title="Nach oben"
+													>
 														<Icon name="arrow-up" />
 													</button>
 												{/if}
 												{#if i < heimSel.length - 1}
-													<button class="btn btn-outline-secondary btn-sm py-0 px-1" onclick={() => swapHeim(i, i + 1)} title="Nach unten">
+													<button
+														class="btn btn-outline-secondary btn-sm py-0 px-1"
+														onclick={() => swapHeim(i, i + 1)}
+														title="Nach unten"
+													>
 														<Icon name="arrow-down" />
 													</button>
 												{/if}
@@ -588,19 +701,36 @@
 			<!-- Gast -->
 			<div class="col-md-6">
 				<Card class="shadow-sm border-0 h-100">
-					<CardHeader class="bg-transparent fw-semibold d-flex justify-content-between align-items-center">
+					<CardHeader
+						class="bg-transparent fw-semibold d-flex justify-content-between align-items-center"
+					>
 						<div class="d-flex align-items-center gap-2">
-							<Badge color="secondary">{$_('schusszettel.gast')}</Badge>
+							<Badge color="secondary"
+								>{$_('schusszettel.scheibe', { values: { nr: gastScheibennummer } })}</Badge
+							>
 							{gastMannschaftName}
 						</div>
-						<span class="badge {gastSel.length === 3 ? 'bg-success' : 'bg-secondary'}">{gastSel.length} / 3</span>
+						<span class="badge {gastSel.length === 3 ? 'bg-success' : 'bg-secondary'}"
+							>{gastSel.length} / 3</span
+						>
 					</CardHeader>
 					<CardBody>
-						{#if gastMitglieder.length === 0}
+						{#if gastMannschaftId === null && siegerPlaceholder(gastBracketParentId)}
+							<div class="alert alert-info py-2 px-3 mb-0 d-flex align-items-center gap-2">
+								<Icon name="hourglass-split" />
+								<span class="small"
+									>{siegerPlaceholder(gastBracketParentId)} — {$_(
+										'schusszettel.warten_auf_sieger'
+									)}</span
+								>
+							</div>
+						{:else if gastMitglieder.length === 0}
 							<p class="text-muted mb-0">{$_('schusszettel.no_mitglieder')}</p>
 						{:else}
 							<div class="d-flex align-items-center gap-2 mb-3">
-								<label class="text-muted small mb-0 text-nowrap" for="gast-nr-input">{$_('schusszettel.nr_eingabe')}</label>
+								<label class="text-muted small mb-0 text-nowrap" for="gast-nr-input"
+									>{$_('schusszettel.nr_eingabe')}</label
+								>
 								<input
 									id="gast-nr-input"
 									type="number"
@@ -608,7 +738,12 @@
 									class="form-control form-control-sm"
 									style="width: 80px"
 									bind:value={gastNrInput}
-									onkeydown={(e) => { if (e.key === 'Enter') { selectByNummer(gastNrInput, 'gast'); e.preventDefault(); } }}
+									onkeydown={(e) => {
+										if (e.key === 'Enter') {
+											selectByNummer(gastNrInput, 'gast');
+											e.preventDefault();
+										}
+									}}
 									placeholder="#"
 									disabled={gastSel.length >= 3}
 								/>
@@ -619,12 +754,19 @@
 									{#if selIdx >= 0}
 										<button class="btn btn-secondary btn-sm" onclick={() => toggleGast(mm)}>
 											<span class="badge bg-white text-secondary me-1">{selIdx + 1}</span>
-											{#if mm.rueckennummer !== null}<span class="me-1 fw-bold">#{mm.rueckennummer}</span>{/if}
+											{#if mm.rueckennummer !== null}<span class="me-1 fw-bold"
+													>#{mm.rueckennummer}</span
+												>{/if}
 											{mm.vereinsmitglied_name}
 										</button>
 									{:else}
-										<button class="btn btn-outline-secondary btn-sm" onclick={() => toggleGast(mm)} disabled={gastSel.length >= 3}>
-											{#if mm.rueckennummer !== null}<span class="me-1">#{mm.rueckennummer}</span>{/if}
+										<button
+											class="btn btn-outline-secondary btn-sm"
+											onclick={() => toggleGast(mm)}
+											disabled={gastSel.length >= 3}
+										>
+											{#if mm.rueckennummer !== null}<span class="me-1">#{mm.rueckennummer}</span
+												>{/if}
 											{mm.vereinsmitglied_name}
 										</button>
 									{/if}
@@ -636,15 +778,27 @@
 									{#each gastSel as mm, i (mm.id)}
 										<div class="d-flex align-items-center gap-2 mb-1">
 											<span class="badge bg-secondary" style="min-width:1.4rem">{i + 1}</span>
-											<span class="small">{#if mm.rueckennummer !== null}<span class="text-muted me-1">#{mm.rueckennummer}</span>{/if}{mm.vereinsmitglied_name}</span>
+											<span class="small"
+												>{#if mm.rueckennummer !== null}<span class="text-muted me-1"
+														>#{mm.rueckennummer}</span
+													>{/if}{mm.vereinsmitglied_name}</span
+											>
 											<div class="ms-auto d-flex gap-1">
 												{#if i > 0}
-													<button class="btn btn-outline-secondary btn-sm py-0 px-1" onclick={() => swapGast(i - 1, i)} title="Nach oben">
+													<button
+														class="btn btn-outline-secondary btn-sm py-0 px-1"
+														onclick={() => swapGast(i - 1, i)}
+														title="Nach oben"
+													>
 														<Icon name="arrow-up" />
 													</button>
 												{/if}
 												{#if i < gastSel.length - 1}
-													<button class="btn btn-outline-secondary btn-sm py-0 px-1" onclick={() => swapGast(i, i + 1)} title="Nach unten">
+													<button
+														class="btn btn-outline-secondary btn-sm py-0 px-1"
+														onclick={() => swapGast(i, i + 1)}
+														title="Nach unten"
+													>
 														<Icon name="arrow-down" />
 													</button>
 												{/if}
@@ -667,10 +821,20 @@
 				<Icon name="arrow-right" class="me-1" />{$_('schusszettel.auswahl_weiter')}
 			</Button>
 			<div class="ms-auto d-flex gap-2">
-				<Button color="outline-primary" size="sm" disabled={!prevMatchId} onclick={() => prevMatchId && navigateToMatch(prevMatchId)}>
+				<Button
+					color="outline-primary"
+					size="sm"
+					disabled={!prevMatchId}
+					onclick={() => prevMatchId && navigateToMatch(prevMatchId)}
+				>
 					<Icon name="chevron-left" class="me-1" />{$_('schusszettel.nav_prev')}
 				</Button>
-				<Button color="outline-primary" size="sm" disabled={!nextMatchId} onclick={() => nextMatchId && navigateToMatch(nextMatchId)}>
+				<Button
+					color="outline-primary"
+					size="sm"
+					disabled={!nextMatchId}
+					onclick={() => nextMatchId && navigateToMatch(nextMatchId)}
+				>
 					{$_('schusszettel.nav_next')}<Icon name="chevron-right" class="ms-1" />
 				</Button>
 			</div>
@@ -678,23 +842,36 @@
 	{:else}
 		<!-- ── Phase 2: Eingabe ───────────────────────────────────────────────── -->
 
-		<div class="mb-3 p-3 rounded border {allDone ? 'border-success bg-success-subtle' : cursor.side === 'heim' ? 'border-primary bg-primary-subtle' : 'border-secondary bg-secondary-subtle'}">
+		<div
+			class="mb-3 p-3 rounded border {allDone
+				? 'border-success bg-success-subtle'
+				: cursor.side === 'heim'
+					? 'border-primary bg-primary-subtle'
+					: 'border-secondary bg-secondary-subtle'}"
+		>
 			{#if allDone}
 				<div class="d-flex align-items-center gap-2">
 					<Icon name="check-circle-fill" class="text-success fs-5" />
-					<span class="fw-semibold">Alle Pfeile eingegeben — Strafpunkte prüfen und speichern.</span>
+					<span class="fw-semibold">Alle Pfeile eingegeben — Strafpunkte prüfen und speichern.</span
+					>
 				</div>
 			{:else}
 				<div class="d-flex align-items-center gap-3 flex-wrap">
 					<div>
 						<span class="badge {cursor.side === 'heim' ? 'bg-primary' : 'bg-secondary'} me-1">
-							{cursor.side === 'heim' ? $_('schusszettel.heim') : $_('schusszettel.gast')}
+							{cursor.side === 'heim'
+								? $_('schusszettel.scheibe', { values: { nr: heimScheibennummer } })
+								: $_('schusszettel.scheibe', { values: { nr: gastScheibennummer } })}
 						</span>
 						{#if (cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]?.rueckennummer != null}
-							<span class="fw-bold me-1 text-muted">#{(cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx].rueckennummer}</span>
+							<span class="fw-bold me-1 text-muted"
+								>#{(cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]
+									.rueckennummer}</span
+							>
 						{/if}
 						<span class="fw-semibold">
-							{(cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]?.vereinsmitglied_name ?? '—'}
+							{(cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]
+								?.vereinsmitglied_name ?? '—'}
 						</span>
 					</div>
 					<div class="text-muted">
@@ -711,13 +888,16 @@
 		</div>
 
 		<p class="text-muted small mb-3">
-			<Icon name="keyboard" class="me-1" />Numpad: <kbd>0</kbd>–<kbd>9</kbd> · <kbd>+</kbd> für 10 · <kbd>Backspace</kbd> löschen · Klick auf Zelle springt Cursor
+			<Icon name="keyboard" class="me-1" />Numpad: <kbd>0</kbd>–<kbd>9</kbd> · <kbd>+</kbd> für 10 ·
+			<kbd>Backspace</kbd> löschen · Klick auf Zelle springt Cursor
 		</p>
 
 		<!-- Heim Tabelle -->
 		<Card class="mb-3 shadow-sm border-0">
 			<CardHeader class="bg-transparent fw-semibold d-flex align-items-center gap-2">
-				<Badge color="primary">{$_('schusszettel.heim')}</Badge>
+				<Badge color="primary"
+					>{$_('schusszettel.scheibe', { values: { nr: heimScheibennummer } })}</Badge
+				>
 				{heimMannschaftName}
 			</CardHeader>
 			<CardBody class="p-0">
@@ -749,14 +929,18 @@
 									</td>
 									{#each SAETZE as satzIdx}
 										<td
-											class="text-center p-1 {isCursor('heim', si, satzIdx, 0) ? 'cell-active' : ''}"
+											class="text-center p-1 {isCursor('heim', si, satzIdx, 0)
+												? 'cell-active'
+												: ''}"
 											onclick={() => clickCell('heim', si, satzIdx, 0)}
 											style="cursor:pointer"
 										>
 											{displayVal(heimVals[si][satzIdx][0])}
 										</td>
 										<td
-											class="text-center p-1 {isCursor('heim', si, satzIdx, 1) ? 'cell-active' : ''}"
+											class="text-center p-1 {isCursor('heim', si, satzIdx, 1)
+												? 'cell-active'
+												: ''}"
 											onclick={() => clickCell('heim', si, satzIdx, 1)}
 											style="cursor:pointer"
 										>
@@ -798,7 +982,9 @@
 		<!-- Gast Tabelle -->
 		<Card class="mb-3 shadow-sm border-0">
 			<CardHeader class="bg-transparent fw-semibold d-flex align-items-center gap-2">
-				<Badge color="secondary">{$_('schusszettel.gast')}</Badge>
+				<Badge color="secondary"
+					>{$_('schusszettel.scheibe', { values: { nr: gastScheibennummer } })}</Badge
+				>
 				{gastMannschaftName}
 			</CardHeader>
 			<CardBody class="p-0">
@@ -830,14 +1016,18 @@
 									</td>
 									{#each SAETZE as satzIdx}
 										<td
-											class="text-center p-1 {isCursor('gast', si, satzIdx, 0) ? 'cell-active' : ''}"
+											class="text-center p-1 {isCursor('gast', si, satzIdx, 0)
+												? 'cell-active'
+												: ''}"
 											onclick={() => clickCell('gast', si, satzIdx, 0)}
 											style="cursor:pointer"
 										>
 											{displayVal(gastVals[si][satzIdx][0])}
 										</td>
 										<td
-											class="text-center p-1 {isCursor('gast', si, satzIdx, 1) ? 'cell-active' : ''}"
+											class="text-center p-1 {isCursor('gast', si, satzIdx, 1)
+												? 'cell-active'
+												: ''}"
 											onclick={() => clickCell('gast', si, satzIdx, 1)}
 											style="cursor:pointer"
 										>
@@ -887,7 +1077,10 @@
 					</div>
 					<div class="col-4">
 						{#if mpHeim !== null && mpGast !== null}
-							<Badge color={mpHeim === 2 ? 'success' : mpGast === 2 ? 'danger' : 'warning'} class="px-3 py-2 fs-6">
+							<Badge
+								color={mpHeim === 2 ? 'success' : mpGast === 2 ? 'danger' : 'warning'}
+								class="px-3 py-2 fs-6"
+							>
 								{mpHeim} : {mpGast} MP
 							</Badge>
 						{:else}
@@ -903,11 +1096,53 @@
 			</CardBody>
 		</Card>
 
+		<!-- Stechen bei 5:5-Satzgleichstand (KO-Modus) -->
+		{#if needsVorteil}
+			<Card class="mb-3 shadow-sm {stechenAusstehend ? 'border-warning' : 'border-0'}">
+				<CardBody>
+					{#if stechenAusstehend}
+						<div class="alert alert-warning py-2 px-3 mb-3 d-flex align-items-center gap-2">
+							<Icon name="exclamation-triangle" />
+							<span class="small">{$_('schusszettel.stechen_ausstehend_warning')}</span>
+						</div>
+					{/if}
+					<p class="fw-semibold mb-1">{$_('schusszettel.stechen_title')}</p>
+					<p class="text-muted small mb-3">{$_('schusszettel.stechen_hint')}</p>
+					<div class="d-flex gap-2 flex-wrap">
+						<Button
+							color={vorteilHeim === true ? 'primary' : 'outline-primary'}
+							onclick={() => {
+								vorteilHeim = true;
+								isDirty = true;
+							}}
+						>
+							{heimMannschaftName}
+							{$_('schusszettel.stechen_gewinner')}
+						</Button>
+						<Button
+							color={vorteilHeim === false ? 'secondary' : 'outline-secondary'}
+							onclick={() => {
+								vorteilHeim = false;
+								isDirty = true;
+							}}
+						>
+							{gastMannschaftName}
+							{$_('schusszettel.stechen_gewinner')}
+						</Button>
+					</div>
+					{#if vorteilHeim === null}
+						<p class="text-danger small mt-2 mb-0">{$_('schusszettel.stechen_required')}</p>
+					{/if}
+				</CardBody>
+			</Card>
+		{/if}
+
 		<!-- Aktionen -->
 		{#if auth.hasPermission('wettkampf.run_wettkampftag') && !isAusrichterZeitfensterAktiv()}
 			<div class="alert alert-warning py-2 px-3 mb-3 d-flex align-items-center gap-2">
 				<Icon name="clock" />
-				<span class="small">Ergebnisse können nur am Wettkampftag (±1 Tag) gespeichert werden.</span>
+				<span class="small">Ergebnisse können nur am Wettkampftag (±1 Tag) gespeichert werden.</span
+				>
 			</div>
 		{/if}
 		<div class="d-flex gap-2 align-items-center flex-wrap">
@@ -917,7 +1152,13 @@
 			<Button color="outline-secondary" onclick={() => (phase = 'auswahl')}>
 				<Icon name="people" class="me-1" />{$_('schusszettel.zurueck_auswahl')}
 			</Button>
-			<Button color="success" onclick={save} disabled={saving || !isAusrichterZeitfensterAktiv()}>
+			<Button
+				color="success"
+				onclick={save}
+				disabled={saving ||
+					!isAusrichterZeitfensterAktiv() ||
+					(needsVorteil && vorteilHeim === null)}
+			>
 				{#if saving}
 					<Spinner size="sm" class="me-1" />{$_('schusszettel.saving')}
 				{:else}
@@ -925,10 +1166,20 @@
 				{/if}
 			</Button>
 			<div class="ms-auto d-flex gap-2">
-				<Button color="outline-primary" size="sm" disabled={!prevMatchId} onclick={() => prevMatchId && navigateToMatch(prevMatchId)}>
+				<Button
+					color="outline-primary"
+					size="sm"
+					disabled={!prevMatchId}
+					onclick={() => prevMatchId && navigateToMatch(prevMatchId)}
+				>
 					<Icon name="chevron-left" class="me-1" />{$_('schusszettel.nav_prev')}
 				</Button>
-				<Button color="outline-primary" size="sm" disabled={!nextMatchId} onclick={() => nextMatchId && navigateToMatch(nextMatchId)}>
+				<Button
+					color="outline-primary"
+					size="sm"
+					disabled={!nextMatchId}
+					onclick={() => nextMatchId && navigateToMatch(nextMatchId)}
+				>
 					{$_('schusszettel.nav_next')}<Icon name="chevron-right" class="ms-1" />
 				</Button>
 			</div>

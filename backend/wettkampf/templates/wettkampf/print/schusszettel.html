@@ -56,6 +56,20 @@
     min-height: 0;
   }
 
+  .sz-box.stechen-pending {
+    border-color: #c79100;
+    background: #fff9e6;
+  }
+  .stechen-hinweis {
+    font-size: 7pt;
+    font-weight: bold;
+    color: #8a6500;
+    background: #ffe9a8;
+    border: 0.5pt solid #c79100;
+    padding: 0.5mm 2mm;
+    margin-bottom: 1mm;
+  }
+
   /* Spacer pushes footer to bottom */
   .footer-spacer { flex: 1; }
 
@@ -230,7 +244,11 @@
       <td class="oh-right">Scheibe {{ sz.scheibennummer }}</td>
     </tr></tbody></table>
 
-    <div class="sz-box">
+    <div class="sz-box{% if sz.stechen_ausstehend %} stechen-pending{% endif %}">
+
+      {% if sz.stechen_ausstehend %}
+      <div class="stechen-hinweis">Stechen ausstehend bei 5:5-Satzgleichstand</div>
+      {% endif %}
 
       <!-- Match header -->
       <table class="match-hdr"><tbody><tr>
@@ -357,7 +375,11 @@
       <td class="oh-right">Scheibe {{ sz.scheibennummer }}</td>
     </tr></tbody></table>
 
-    <div class="sz-box">
+    <div class="sz-box{% if sz.stechen_ausstehend %} stechen-pending{% endif %}">
+
+      {% if sz.stechen_ausstehend %}
+      <div class="stechen-hinweis">Stechen ausstehend bei 5:5-Satzgleichstand</div>
+      {% endif %}
 
       <table class="match-hdr"><tbody><tr>
         <td class="mh-nr">{{ sz.nr }}. Match</td>

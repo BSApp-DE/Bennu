@@ -18,6 +18,10 @@ class Disziplin(models.Model):
 
 
 class Liga(models.Model):
+    class Modus(models.IntegerChoices):
+        SATZSYSTEM = 1, 'Satzsystem'
+        KOSYSTEM = 2, 'KO-System'
+
     name = models.CharField(max_length=200)
     region = models.ForeignKey(
         'vereinsverwaltung.Region', on_delete=models.PROTECT, related_name='ligen'
@@ -34,6 +38,7 @@ class Liga(models.Model):
     )
     beschreibung = models.TextField(blank=True, default='')
     logo = models.ImageField(upload_to='liga_logos/', null=True, blank=True)
+    modus = models.IntegerField(choices=Modus.choices, default=Modus.SATZSYSTEM)
 
     class Meta:
         ordering = ['name']
@@ -154,6 +159,15 @@ class Match(models.Model):
     strafpunkte_satz3 = models.IntegerField(default=0)
     strafpunkte_satz4 = models.IntegerField(default=0)
     strafpunkte_satz5 = models.IntegerField(default=0)
+    bracket_parent_home = models.ForeignKey(
+        'self', null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='bracket_children_home'
+    )
+    bracket_parent_away = models.ForeignKey(
+        'self', null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='bracket_children_away'
+    )
+    vorteil_heim = models.BooleanField(null=True, blank=True)
 
     class Meta:
         ordering = ['nr', 'scheibennummer']
@@ -166,6 +180,10 @@ class Match(models.Model):
 
     def __str__(self):
         return f'Match {self.nr}/{self.begegnung} – {self.wettkampftag}'
+
+    @property
+    def stechen_ausstehend(self) -> bool:
+        return self.satzpunkte == 5 and self.matchpunkte is None and self.vorteil_heim is None
 
 
 class Mannschaftsmitglied(models.Model):

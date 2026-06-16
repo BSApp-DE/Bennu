@@ -1,0 +1,331 @@
+<script lang="ts">
+	import { _ } from 'svelte-i18n';
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import {
+		publicApi,
+		type PublicBracket,
+		type BracketTeam,
+		type BracketRund,
+		type PublicVeranstaltung
+	} from '$lib/api/public';
+	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { toastFromError } from '$lib/stores/toast.svelte';
+
+	const PHASE_LABELS: Record<number, string> = { 2: 'Laufend', 3: 'Abgeschlossen' };
+	const LS_SPORTJAHR = 'bracket_sportjahr';
+	const MATCH_HEIGHT_REM = 4.5;
+	const MATCH_GAP_REM = 1.25;
+
+	interface Props {
+		ligaId: number;
+	}
+	let { ligaId }: Props = $props();
+
+	let veranstaltungen = $state<PublicVeranstaltung[]>([]);
+	let selectedVaId = $state<number | null>(null);
+	let bracket = $state<PublicBracket | null>(null);
+	let loadingVa = $state(true);
+	let loadingBracket = $state(false);
+
+	const verfuegbareVeranstaltungen = $derived(
+		veranstaltungen.filter((v) => v.phase === 2 || v.phase === 3)
+	);
+	const selectedVa = $derived(
+		verfuegbareVeranstaltungen.find((v) => v.id === selectedVaId) ?? null
+	);
+	const sportjahre = $derived(
+		[...new Set(verfuegbareVeranstaltungen.map((v) => v.sportjahr))].sort((a, b) => b - a)
+	);
+
+	const columnHeightRem = $derived.by(() => {
+		const n1 = bracket?.runden[0]?.matches.length ?? 1;
+		return n1 * MATCH_HEIGHT_REM + Math.max(0, n1 - 1) * MATCH_GAP_REM;
+	});
+
+	onMount(async () => {
+		loadingVa = true;
+		try {
+			veranstaltungen = await publicApi.listVeranstaltungen(ligaId);
+			const verfuegbar = veranstaltungen.filter((v) => v.phase === 2 || v.phase === 3);
+			if (!verfuegbar.length) return;
+
+			const storedSj = localStorage.getItem(LS_SPORTJAHR);
+			const storedVa = storedSj
+				? verfuegbar.find((v) => v.sportjahr === Number(storedSj))
+				: undefined;
+			const laufend = verfuegbar.find((v) => v.phase === 2);
+			selectedVaId = (storedVa ?? laufend ?? verfuegbar[0]).id;
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			loadingVa = false;
+		}
+	});
+
+	$effect(() => {
+		const vaId = selectedVaId;
+		if (!vaId) {
+			bracket = null;
+			return;
+		}
+		loadBracket(vaId);
+	});
+
+	async function loadBracket(vaId: number) {
+		loadingBracket = true;
+		try {
+			bracket = await publicApi.getBracket(ligaId, vaId);
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			loadingBracket = false;
+		}
+	}
+
+	function onSportjahrChange(e: Event) {
+		const sj = Number((e.target as HTMLSelectElement).value);
+		localStorage.setItem(LS_SPORTJAHR, String(sj));
+		const va = verfuegbareVeranstaltungen.find((v) => v.sportjahr === sj);
+		if (va) selectedVaId = va.id;
+	}
+
+	function teamLabel(team: BracketTeam): string {
+		return team.mannschaft_name ?? team.placeholder ?? '–';
+	}
+
+	function score(team: BracketTeam): string | null {
+		if (team.satzpunkte === null) return null;
+		return String(team.satzpunkte);
+	}
+
+	// Striche zwischen den Runden: Verbindung A→B iff A kein F3 und B kein F3.
+	// Spiel um Platz 3 wird aus HF-Verlierern gebildet (cross-bracket), kein Strich.
+	function hasRightConnector(ri: number): boolean {
+		if (!bracket) return false;
+		const runden = bracket.runden;
+		if (ri >= runden.length - 1) return false;
+		return !runden[ri].ist_f3_runde && !runden[ri + 1].ist_f3_runde;
+	}
+
+	function hasLeftConnector(ri: number): boolean {
+		if (!bracket || ri === 0) return false;
+		const runden = bracket.runden;
+		return !runden[ri].ist_f3_runde && !runden[ri - 1].ist_f3_runde;
+	}
+
+	// Vertikale Verbinder pro Begegnungspaar; Position passt exakt zur
+	// Mitte der jeweils zwei Begegnungen dieser Runde (space-around-Layout).
+	function connectorPairs(runde: BracketRund): { top: number; height: number }[] {
+		const n = runde.matches.length;
+		const pairs: { top: number; height: number }[] = [];
+		for (let p = 0; p * 2 < n; p++) {
+			pairs.push({ top: ((4 * p + 1) * 50) / n, height: 100 / n });
+		}
+		return pairs;
+	}
+</script>
+
+{#if loadingVa}
+	<div class="text-center py-5"><Spinner /></div>
+{:else if !selectedVa}
+	<p class="text-muted text-center py-5">
+		<Icon name="calendar-x" class="d-block mx-auto mb-2 fs-3" />
+		{$_('tabelle.no_veranstaltung')}
+	</p>
+{:else}
+	<div class="d-flex flex-wrap gap-3 align-items-end mb-4">
+		{#if sportjahre.length > 1}
+			<div>
+				<label class="form-label fw-semibold mb-1" for="bracket-sj-select">
+					{$_('tabelle.sportjahr_label')}
+				</label>
+				<select
+					id="bracket-sj-select"
+					class="form-select form-select-sm"
+					style="width:auto"
+					value={selectedVa.sportjahr}
+					onchange={onSportjahrChange}
+				>
+					{#each sportjahre as sj (sj)}
+						<option value={sj}>{sj}/{sj + 1}</option>
+					{/each}
+				</select>
+			</div>
+		{:else}
+			<span class="fw-semibold">{selectedVa.sportjahr}/{selectedVa.sportjahr + 1}</span>
+		{/if}
+
+		<span
+			class="badge"
+			class:bg-success={selectedVa.phase === 2}
+			class:bg-secondary={selectedVa.phase !== 2}
+		>
+			{PHASE_LABELS[selectedVa.phase] ?? ''}
+		</span>
+	</div>
+
+	{#if loadingBracket}
+		<div class="text-center py-5"><Spinner /></div>
+	{:else if !bracket || bracket.runden.length === 0}
+		<p class="text-muted text-center py-5">{$_('bracket.keine_daten')}</p>
+	{:else}
+		<div class="bracket-scroll">
+			<div
+				class="bracket-grid"
+				style={`grid-template-columns: repeat(${bracket.runden.length}, minmax(200px, 1fr));`}
+			>
+				{#each bracket.runden as runde, ri (runde.nr)}
+					{@const rightConnector = hasRightConnector(ri)}
+					{@const leftConnector = hasLeftConnector(ri)}
+					<div class="bracket-column">
+						<h3 class="bracket-round-title h6 text-center fw-semibold mb-3">{runde.label}</h3>
+						<div class="bracket-matches" style={`height: ${columnHeightRem}rem;`}>
+							{#each runde.matches as match (match.match_id)}
+								<button
+									type="button"
+									class="bracket-match card border-0 shadow-sm w-100 text-start"
+									class:bracket-match--right={rightConnector}
+									class:bracket-match--left={leftConnector}
+									onclick={() => goto(`/ligen/${ligaId}/match/${match.match_id}`)}
+								>
+									{#if match.stechen_ausstehend}
+										<div class="bracket-stechen-badge badge bg-warning text-dark">
+											<Icon name="exclamation-triangle" class="me-1" />{$_(
+												'bracket.stechen_ausstehend'
+											)}
+										</div>
+									{/if}
+									<div
+										class="bracket-team d-flex justify-content-between align-items-center px-2 py-1"
+										class:bracket-team--sieger={match.heim.ist_sieger}
+										class:bracket-team--placeholder={!match.heim.mannschaft_name}
+									>
+										<span class="bracket-team-name text-truncate">{teamLabel(match.heim)}</span>
+										{#if score(match.heim) !== null}
+											<span class="bracket-team-score ms-2">{score(match.heim)}</span>
+										{/if}
+									</div>
+									<div
+										class="bracket-team d-flex justify-content-between align-items-center px-2 py-1 border-top"
+										class:bracket-team--sieger={match.gast.ist_sieger}
+										class:bracket-team--placeholder={!match.gast.mannschaft_name}
+									>
+										<span class="bracket-team-name text-truncate">{teamLabel(match.gast)}</span>
+										{#if score(match.gast) !== null}
+											<span class="bracket-team-score ms-2">{score(match.gast)}</span>
+										{/if}
+									</div>
+								</button>
+							{/each}
+							{#if rightConnector && runde.matches.length % 2 === 0}
+								<div class="bracket-connectors">
+									{#each connectorPairs(runde) as pair, pi (pi)}
+										<div
+											class="bracket-connector-line"
+											style={`top:${pair.top}%; height:${pair.height}%;`}
+										></div>
+									{/each}
+								</div>
+							{/if}
+						</div>
+					</div>
+				{/each}
+			</div>
+		</div>
+	{/if}
+{/if}
+
+<style>
+	.bracket-scroll {
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		padding-bottom: 0.5rem;
+	}
+	.bracket-grid {
+		display: grid;
+		gap: 2rem;
+		min-width: max-content;
+	}
+	.bracket-column {
+		display: flex;
+		flex-direction: column;
+	}
+	.bracket-matches {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-around;
+		position: relative;
+	}
+	.bracket-match {
+		display: block;
+		position: relative;
+		min-height: 4.5rem;
+		border-radius: 0.5rem;
+		cursor: pointer;
+		background: var(--bs-body-bg);
+		transition: box-shadow 0.15s ease;
+	}
+	.bracket-match:hover {
+		box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.1) !important;
+	}
+	.bracket-match--right::after {
+		content: '';
+		position: absolute;
+		top: 50%;
+		right: -1rem;
+		width: 1rem;
+		height: 2px;
+		background: var(--bs-border-color);
+		transform: translateY(-1px);
+	}
+	.bracket-match--left::before {
+		content: '';
+		position: absolute;
+		top: 50%;
+		left: -1rem;
+		width: 1rem;
+		height: 2px;
+		background: var(--bs-border-color);
+		transform: translateY(-1px);
+	}
+	.bracket-connectors {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		right: -1rem;
+		width: 0;
+		pointer-events: none;
+	}
+	.bracket-connector-line {
+		position: absolute;
+		left: 0;
+		width: 2px;
+		background: var(--bs-border-color);
+	}
+	.bracket-stechen-badge {
+		display: block;
+		font-size: 0.7rem;
+		text-align: center;
+		border-radius: 0.5rem 0.5rem 0 0;
+	}
+	.bracket-team {
+		font-size: 0.9rem;
+		min-height: 2.25rem;
+	}
+	.bracket-team--sieger {
+		font-weight: 700;
+		color: var(--bs-success);
+	}
+	.bracket-team--placeholder {
+		color: var(--bs-secondary-color);
+		font-style: italic;
+	}
+	.bracket-team-name {
+		min-width: 0;
+	}
+	.bracket-team-score {
+		font-weight: 700;
+		flex-shrink: 0;
+	}
+</style>

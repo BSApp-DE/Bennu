@@ -1,0 +1,525 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Feature-Workflow
+
+**Ablauf pro Feature:**
+1. **Fachliche Analyse:** Kläre die Geschäftsregeln, Berechnungen oder Validierungen anhand von `FACHLICHKEIT.md` und der Anwenderdokumentation (siehe unten). Sollte etwas unklar sein, frage nach.
+2. **Frontend First (SvelteKit):** Implementiere das Feature im SvelteKit-Frontend. Definiere die TS-Interfaces so, wie das Frontend sie idealerweise verarbeiten kann.
+3. **Backend Contract (Pydantic):** Erstelle in Django die Pydantic-Schemas (`schemas.py`), die exakt auf die TS-Interfaces des Frontends mappen.
+4. **Backend Implementation (Django-Ninja):** Implementiere den API-Endpunkt (`api.py`) inkl. Business-Logik in modernes Python/Django.
+
+## Git-Workflow (Branch-Schutz)
+
+**Der `main`-Branch ist geschützt.** Direkte Commits oder Pushes auf `main` sind verboten — alle Änderungen laufen ausschließlich über Pull Requests.
+
+**Vor jeder Arbeit prüfen:**
+1. `git branch --show-current` ausführen — bin ich auf `main`?
+2. Falls ja: **sofort stoppen** und einen neuen Feature-Branch erstellen (`git checkout -b feature/<beschreibung>`).
+3. Niemals `git push origin main` oder `git commit` auf `main` ausführen.
+
+**Ablauf:**
+- Feature-Branch von `main` abspalten → dort committen → PR erstellen → Review → Merge.
+- Nach dem Merge: lokalen Branch aufräumen, `main` pullen.
+
+## Fachliche Domänenlogik
+
+→ **Siehe [`FACHLICHKEIT.md`](./FACHLICHKEIT.md)** für Rollen, Geschäftsregeln, Schlüsselentitäten und offene Features.
+Diese Trennung hält CLAUDE.md schlank. Bei fachlichen Fragen immer zuerst dort nachschlagen.
+
+## Fachliche Dokumentation & Vorgehen bei Unklarheiten
+
+- **Fachliche Dokumentation:** Die offizielle Anwenderdokumentation liegt unter `https://docs.bsapp.de/books/funktionen-der-app`. Das Buch ist der Hauptmenü Punkt und die Seiten sind die Funktionen.
+- **Anweisung:** Wenn ich dir ein Feature nenne, greife auf diese Dokumentation zu, um die fachliche Logik und die Erwartungshaltung des Nutzers zu verstehen.
+- **Unklarheit und Menüführung:** solltest du eine Fachlichkeit nicht verstehen, frage nach. Auch wenn du nicht genau weißt unter welchen Menüpunkt du die Implementierung im Frontend positionieren sollst, frage nach.
+- **BUSINESS Logik:** Business Logik gehört in das Backend. Wenn du die Logik nicht verstehst, frage nach, rate nicht.
+
+## Stack
+
+- **Backend:** Django 6 + Django Ninja (REST/OpenAPI) + django-ninja-jwt
+- **Frontend:** SvelteKit 2 + Svelte 5 (runes mode) + TypeScript + Bootstrap 5 / Sveltestrap
+- **Database:** SQLite (dev); swap to PostgreSQL/MySQL for production
+- **Auth:** JWT access tokens (15 min) + refresh tokens (7 days, rotating)
+
+## Commands
+
+### Backend
+```bash
+cd backend
+source .venv/bin/activate
+python manage.py migrate
+python manage.py runserver          # http://localhost:8000
+python manage.py check              # Django system checks
+python manage.py test accounts wettkampf vereinsverwaltung user_management  # Alle Tests
+python manage.py test accounts      # Nur accounts-Tests
+python manage.py test accounts.tests.test_auth.LoginTests  # Einzelne Test-Klasse
+SECRET_KEY=... python -m coverage run --source=. --omit="*/migrations/*,*/tests/*,manage.py,*/management/commands/seed_*.py" manage.py test accounts wettkampf vereinsverwaltung user_management einstellungen homepage && python -m coverage report --fail-under=70
+```
+
+### Frontend
+```bash
+cd frontend
+npm run dev        # http://localhost:5173
+npm run build
+npm run check      # TypeScript + Svelte type checking
+npm run lint       # Prettier + ESLint (check only)
+npm run format     # Auto-format
+npm test                 # Alle Tests einmalig (CI/CD)
+npm run test:watch       # Tests im Watch-Mode
+npm run test:coverage    # Tests mit Coverage-Report
+```
+
+API docs (Swagger UI): `http://localhost:8000/api/docs`
+
+## Frontend Testing
+
+**Stack:** Vitest + @testing-library/svelte (v5, Svelte 5-kompatibel) + happy-dom
+
+**Konfiguration:** `frontend/vitest.config.ts` (separate von `vite.config.ts`, da `sveltekit()` SSR-kompiliert — Tests brauchen `svelte()` direkt mit `resolve.conditions: ['browser']`)
+
+**Struktur:**
+```
+frontend/src/tests/
+  setup.ts                    ← jest-dom Matchers + i18n-Init
+  mocks/                      ← Statische Mocks für $app/navigation, $app/environment, $app/stores
+  components/                 ← Tests für Breadcrumb, AuthCard, FormField, PermGuard, DataTable, ConfirmModal, ToastContainer
+  routes/                     ← Tests für alle Seiten (home, login, register, profile, ligen, vereine, ...)
+  stores/                     ← Tests für auth, toast
+  api/                        ← Tests für client (APIError, HTTP-Methoden)
+```
+
+**Konventionen:**
+- `vi.hoisted()` für Mock-Objekte in `vi.mock()`-Factories (wegen Hoisting)
+- Wrapper-`.svelte`-Dateien für Snippet-basierte Komponenten (AuthCard, PermGuard)
+- Tests prüfen echte DE i18n-Strings (kein Key-Matching)
+- `waitFor()` für asynchrone Lade-States (Spinner verschwindet)
+- Jede neue Seite/Komponente bekommt Tests: Happy-Path + wichtige Edge-Cases
+
+## Backend Testing
+
+**Ziel:** ≥ 70% Gesamt-Abdeckung (CI-Schwelle `--fail-under=70`, Stand 2026-06-08; war zwischenzeitlich auf 85% bei strengerer Schwelle 80%, aber neue Module wie `einstellungen`/`homepage`/`print_views`/`public_api`/`extern_api` wuchsen schneller als die Testsuite — Schwelle wurde abgesenkt, um die Pipeline grün zu halten, statt Tests künstlich zu erzwingen). Seed-/Dev-Tool-Management-Commands (`*/management/commands/seed_*.py`) werden per `--omit` aus der Coverage-Messung ausgeschlossen, da sie reine Einmal-Skripte ohne Fachlogik sind.
+
+**Bekannte Coverage-Lücken** (Kandidaten für künftige Test-Ergänzungen): `wettkampf/print_views.py` (~10%, WeasyPrint-PDF-Rendering), `wettkampf/public_api.py` (~26-50%), `wettkampf/extern_api.py` (~36-56%).
+
+### Struktur
+
+Jede Django-App hat ein `tests/`-Verzeichnis:
+```
+backend/
+  accounts/tests/test_auth.py
+  user_management/tests/test_api.py
+  vereinsverwaltung/tests/test_api.py, test_edge_cases.py, test_logo_and_ligaleiter.py
+  wettkampf/tests/test_api.py, test_scoring.py, test_schusszettel.py, test_edge_cases.py
+  tests_base.py          ← gemeinsame BaseAPITestCase + Fixture-Helpers
+```
+
+### BaseAPITestCase (`backend/tests_base.py`)
+
+Basis für alle Tests. Stellt bereit:
+- `self.make_user(username, password, **kwargs)` — normaler User
+- `self.make_staff(username='staff')` — Staff-User
+- `self.auth(user)` → `{'HTTP_AUTHORIZATION': 'Bearer <token>'}` — JWT-Auth-Header für `self.client.*`-Aufrufe
+- `self.grant(user, 'codename', ...)` — Permissions vergeben + Cache leeren
+- `self.post_json(url, data, user=None)`, `self.patch_json(...)`, `self.get(...)`, `self.delete(...)` — HTTP-Shortcuts
+- Fixture-Helpers: `make_region`, `make_verein`, `make_mitglied`, `make_disziplin`, `make_liga`, `make_veranstaltung`, `make_wettkampftag`, `make_mannschaft`
+
+### Konventionen
+
+- **`setUp()` vermeidet User-Kollisionen:** Wenn `setUp()` bereits `self.staff = self.make_staff()` anlegt, muss `make_veranstaltung` mit `ligaleiter=self.staff` aufgerufen werden — sonst versucht der Helper einen zweiten User namens 'staff' anzulegen → IntegrityError.
+- **Jeder neue Controller braucht Tests** für: Happy-Path (200/204), Forbidden (403), Not Found (404), Duplikat-Validierungen (409/400), Unauthenticated (401).
+- **Scoring-Logik** direkt über `_calc_und_speichere_punkte`, `_get_tabelle`, `_validate_spielplan_template` testen (Unit-Tests ohne HTTP).
+- **File-Uploads** via `encode_multipart(BOUNDARY, {'logo': SimpleUploadedFile(...)})` + `content_type=MULTIPART_CONTENT` (Django Test-Client PATCH/POST).
+- **RBAC testen:** Immer Forbidden-Fall für nicht-berechtigte User und Staff-Fall prüfen.
+- **Phase-Abhängigkeiten:** Veranstaltungs-Phase (`GEPLANT`/`LAUFEND`/`ABGESCHLOSSEN`) bestimmt, welche Operationen erlaubt sind — alle Phase-Übergänge testen.
+- **`seed_roles` läuft nicht in Tests:** Django Groups (Sportleiter, Ligaleiter, Ausrichter, Admin) existieren nicht automatisch in der Test-DB. Wenn Code `Group.objects.get(name='Sportleiter')` aufruft, muss die Gruppe in `setUp()` angelegt werden: `Group.objects.get_or_create(name='Sportleiter')`.
+- **E-Mail-Tests:** `@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')` auf die Testklasse setzen. Gesendete Mails landen in `django.core.mail.outbox` (Liste, wird vor jedem Test automatisch geleert).
+
+## Architecture
+
+### Backend layout
+- `backend/backend/` — project config: `settings.py`, `urls.py` (routes `/api/` and `/django-admin/`). Django Admin ist unter `http://localhost:8000/django-admin/` erreichbar (Trailing Slash zwingend, sonst greift der SPA-Catch-All).
+- `backend/api.py` — central `NinjaExtraAPI` instance; registers JWT controller and all app controllers here
+- `backend/accounts/` — auth module: `api.py` (AuthController with `/auth/register`, `/auth/me`, `/auth/profile`, `/auth/change-password`), `schemas.py` (Pydantic: RegisterSchema, UserSchema)
+- `backend/user_management/` — user/group management: `api.py` (UserController at `/users`, GroupController at `/groups`), `schemas.py`
+
+**New Django app convention:** When adding a new top-level `/api/` resource, create a new Django app (`__init__.py`, `schemas.py`, `api.py`), register its controller in `backend/api.py`. `apps.py` is optional — only needed for signals or custom `ready()` hooks.
+
+**Django ORM — Kind-Datensätze ersetzen:** Wenn ein Endpoint "alle Kind-Objekte eines Elternobjekts neu setzen" implementiert (z.B. alle Passen eines Matches), immer `filter(...).delete()` + `create()` verwenden — **niemals `update_or_create()`**. `update_or_create` löscht keine alten Einträge und akkumuliert veraltete Datensätze.
+
+**Django ORM — Constraints bei Regeländerungen:** Wenn eine Eindeutigkeitsregel auf Applikationsebene entfernt wird (z.B. `if ... exists(): raise HttpError(409)`), immer auch `class Meta: constraints` im betroffenen Model prüfen. DB-Level-`UniqueConstraint` separat entfernen + `makemigrations` + `migrate` — sonst `IntegrityError` trotz entferntem App-Check.
+
+**Django Admin vs. Frontend:** Django Admin (`/admin/`) ist nur für reine Admin-Stammdaten gedacht, die ausschließlich von der Rolle „Admin" gepflegt werden und kein eigenes Frontend brauchen (z. B. `Region`). Alle anderen Modelle — also alles was normale Benutzer, Vereinsverantwortliche oder andere Rollen verwalten — müssen vollständig über das SvelteKit-Frontend verwaltbar sein. Kein „ich mach das schnell im Admin" als Ersatz für fehlendes Frontend.
+
+### Frontend layout
+- `src/lib/api/client.ts` — low-level `HTTPClient`; throws `APIError` on non-2xx; setzt `credentials: 'include'` global (für HttpOnly-Cookie)
+- `src/lib/api/auth.ts` — typed wrappers: `login`, `cookieRefresh`, `cookieLogout`, `me`, `register`
+- `src/lib/api/public.ts` — public API wrappers (no auth token); all types for public-facing data
+- `src/lib/stores/auth.svelte.ts` — `AuthStore` (Svelte 5 runes); Access-Token nur im Memory (`$state`), kein `localStorage`; `init()` holt Token immer via Cookie-Refresh
+- `src/lib/config.ts` — reads `PUBLIC_API_URL` and `PUBLIC_ALLOW_REGISTRATION` from env
+- `src/routes/` — file-based routing; `+layout.svelte` initializes auth state and renders navbar
+
+### Auth flow (MFA)
+Login jetzt zweistufig:
+1. `POST /auth/login` → Bei User mit aktivem TOTP: `{mfa_required:true, mfa_token, method:'totp'}`. Bei User mit E-Mail: `{mfa_required:true, mfa_token, method:'mail'}` (Mail-OTP automatisch gesendet). Bei User ohne beides: direkter Cookie-Login wie bisher.
+2. `POST /auth/mfa/verify` → Code prüfen → Access-Token + Refresh-Cookie.
+
+**MFA-Cache:** OTP-Tokens liegen im Django-Cache. Mit mehreren Gunicorn-Workern **muss** ein shared Cache verwendet werden (DB-Cache, Redis o.ä.) — `LocMemCache` ist worker-lokal, Token-Lookup schlägt dann fehl.
+- In `docker-compose.yml`: `CACHE_BACKEND=django.core.cache.backends.db.DatabaseCache`
+- `entrypoint.sh` führt `python manage.py createcachetable` aus
+
+**Django-Admin MFA:** `accounts.middleware.AdminMFAMiddleware` greift nach dem Django-Admin-Login, prüft `session['admin_mfa_verified']`. MFA-View unter `/django-admin/mfa-verify/`.
+
+**Externe API** (`POST /api/extern/auth`): Code→Bearer-Token-Tausch, kein Benutzername/Passwort → **kein MFA**.
+
+TOTP: Standard RFC 6238, 6-stellig, via `pyotp`. Setup/Confirm/Delete unter `/api/auth/mfa/totp/...`.
+Admin kann TOTP eines Users zurücksetzen: `DELETE /api/users/{id}/totp` (Staff-only).
+
+**SvelteKit — `goto()` innerhalb derselben Route:** Wenn `goto()` nur einen URL-Parameter wechselt (z.B. `[match_id]`), wird die Komponente **nicht** neu gemountet — `onMount` läuft nicht, alle `$state`-Variablen behalten ihre Werte. Daher muss `loadData()` am Anfang **alle** relevanten State-Variablen explizit zurücksetzen (phase, selections, vals, etc.) bevor die neuen Daten geladen werden.
+
+## Docker
+
+The app runs as a single container: Django serves both the REST API and the SvelteKit SPA.
+
+```bash
+docker build -t webapp .
+docker run -p 8000:8000 \
+  -e SECRET_KEY=changeme \
+  -e ALLOWED_HOSTS=localhost \
+  -e ALLOW_REGISTRATION=False \
+  webapp
+
+# Or with docker-compose:
+docker compose up --build
+```
+
+**Build flow:** Node (stage 1) builds the SvelteKit static files → Python image (stage 2) runs Django. The frontend `build/` directory is copied to `/app/frontend_build/` and served by whitenoise from the root URL. Django's catch-all view (`urls.py`) serves `index.html` for SPA routes. Django admin static files are served at `/static/` (collected on startup).
+
+**Gunicorn-Timeout (`entrypoint.sh`):** `--timeout 120` ist bewusst hochgesetzt (Default 30s reicht nicht). WeasyPrint-PDF-Generierung (`wettkampf/print_views.py`) ist CPU-bound und kann bei vielen Seiten (z.B. Schusszettel mit 20+ Begegnungen) >30s dauern. Bei Timeout schickt der Gunicorn-Arbiter erst `SIGABRT` (erzeugt einen irreführenden Stacktrace mitten im WeasyPrint-Layout-Code) und dann `SIGKILL` — geloggt als *"Perhaps out of memory?"*, obwohl der RAM stabil bleibt. Symptom zur Unterscheidung von echtem OOM: ein CPU-Kern bei 100%, RAM unverändert.
+
+**`ALLOW_REGISTRATION`** (default `False`) is read by Django at runtime and exposed via `GET /api/config` so the frontend can show/hide the Register link without a rebuild.
+
+## Environment
+
+Copy `.env.example` to `.env` in the repo root. Key variables:
+- `SECRET_KEY` — Django secret key (**Pflicht** — fehlt er, startet Django nicht)
+- `DEBUG` — `True` in dev, `False` in prod (Default: `False`)
+- `ALLOW_REGISTRATION` — set to `False` to disable public sign-up
+- `CORS_ALLOWED_ORIGINS` — add frontend origin in production
+- `CACHE_BACKEND` / `CACHE_LOCATION` — optional; Default: `LocMemCache`. In Prod mit mehreren Gunicorn-Workern Redis/Memcached empfohlen (Rate-Limiter zählt sonst pro Prozess)
+
+In Docker the frontend API URL is hardcoded to `/api` (same origin); the Vite dev server proxies `/api` → `http://localhost:8000` locally so no env var is needed in dev either.
+
+**Vite dev proxy** (`frontend/vite.config.ts`): Proxies both `/api` and `/media` to `http://localhost:8000`. The `/media` proxy is essential for uploaded logo images (Django `MEDIA_URL=/media/`) to load in development.
+
+## RBAC / Berechtigungen
+
+Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Rechte werden über `/api/auth/me` ans Frontend geliefert.
+
+### Rollen-Seeding
+- Standard-Rollen werden per `python manage.py seed_roles` angelegt (idempotent, läuft im Docker-Entrypoint automatisch).
+- Rollendefinition: `backend/accounts/management/commands/seed_roles.py`
+- **Wenn neue Modelle/Permissions hinzukommen → immer die betroffenen Rollen in `seed_roles.py` aktualisieren.**
+- Rollen: Sportleiter, Ligaleiter, Ausrichter, Admin — Details in `FACHLICHKEIT.md`
+
+### Custom Semantic Permissions (Rollendiskriminatoren)
+
+Statt `hasGroup()` verwenden wir im Frontend immer **`hasPermission()`** — das entkoppelt UI-Logik von Gruppen-Namen und ist zukunftssicher.
+
+| Rolle | Permission | Codename |
+|---|---|---|
+| Ligaleiter | `wettkampf.change_liga` | bereits existierend, nur Ligaleiter hat sie |
+| Ausrichter | `wettkampf.run_wettkampftag` | Custom, in `Wettkampftag.Meta.permissions` |
+| Sportleiter | `vereinsverwaltung.manage_own_verein` | Custom, in `Verein.Meta.permissions` |
+
+**Wichtig:** Bei `!hasPermission(X)` als Ausschluss-Check — **Admin hat ALLE Permissions** inkl. Custom-Permissions. Daher nie `!hasPermission(X)` allein, sondern immer `(is_staff || !hasPermission(X))`:
+
+```typescript
+// FALSCH — Admin (is_staff) hat auch run_wettkampftag → wird ausgeschlossen:
+!auth.hasPermission('wettkampf.run_wettkampftag') && ...
+
+// RICHTIG:
+(auth.user?.is_staff || !auth.hasPermission('wettkampf.run_wettkampftag')) && ...
+```
+
+### Rollen-Scoping (Backend-Helpers)
+
+Alle Scoping-Hilfsfunktionen in `vereinsverwaltung/utils.py`:
+
+```python
+is_ligaleiter(user)          # nicht staff, hat change_liga
+is_sportleiter(user)         # nicht staff, hat manage_own_verein
+is_ausrichter(user)          # nicht staff, hat run_wettkampftag
+ligaleiter_region_ids(user)  # set[int] — BFS über verwaltete_ligen
+sportleiter_verein_ids(user) # set[int] — user.zugeordnete_vereine
+ausrichter_verein_ids(user)  # set[int] — user.zugeordnete_vereine
+```
+
+Die Zuordnung läuft immer über `Verein.mitarbeiter` (ManyToMany `zugeordnete_vereine`), nicht über `vereinsmitglied.verein`.
+
+### Ligaleiter-Filter-Muster
+`Veranstaltung.ligaleiter` (FK) und `Liga.verantwortlicher` (FK) sind **zwei verschiedene Felder**. Für die Frage „Welche Veranstaltungen/Wettkampftage gehören zu einem Ligaleiter?" immer `verwaltete_ligen` nutzen, nie `veranstaltung.ligaleiter`:
+
+```python
+# FALSCH — filtert auf das explizit gesetzte Formularfeld:
+qs = qs.filter(ligaleiter=request.user)
+
+# RICHTIG — filtert auf die tatsächliche organisatorische Zuständigkeit:
+if is_ligaleiter(request.user):
+    liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+    qs = qs.filter(liga_id__in=liga_ids)  # oder veranstaltung__liga_id__in=...
+```
+
+`is_ligaleiter()` und `ligaleiter_region_ids()` kommen aus `vereinsverwaltung/utils.py`.
+
+### Backend
+- Permissions haben das Format `app_label.codename` (z.B. `accounts.view_report`)
+- `user.get_all_permissions()` gibt alle Rechte inkl. Gruppenrechte zurück
+- API-Endpoints per Decorator absichern:
+  ```python
+  from ninja_jwt.authentication import JWTAuth
+  from ninja_extra import route
+  # Nur eingeloggte User:
+  @route.get('/data', auth=JWTAuth())
+  # Nur Staff:
+  def my_view(self, request):
+      if not request.user.is_staff:
+          raise HttpError(403, 'Forbidden')
+  ```
+
+### Backend-Endpoints
+
+**accounts:**
+- `POST /api/auth/login` — Login; direkter Cookie wenn kein MFA, sonst `{mfa_required, mfa_token, method}` (auth=None)
+- `POST /api/auth/mfa/verify` — MFA-Code prüfen; setzt Cookie bei Erfolg (auth=None)
+- `POST /api/auth/mfa/resend` — Mail-OTP erneut senden (auth=None)
+- `GET /api/auth/mfa/totp` — TOTP-Status (JWTAuth)
+- `POST /api/auth/mfa/totp/setup` — TOTP-Setup starten; gibt secret + QR-Code zurück (JWTAuth)
+- `POST /api/auth/mfa/totp/confirm` — TOTP aktivieren mit Code (JWTAuth)
+- `DELETE /api/auth/mfa/totp` — TOTP deaktivieren (JWTAuth)
+- `POST /api/auth/token-refresh` — Refresh via Cookie; gibt neues `{access}` zurück + rotiert Cookie (auth=None)
+- `POST /api/auth/token-logout` — löscht Refresh-Cookie (204, auth=None)
+- `GET /api/auth/me` — eingeloggten User abrufen (JWTAuth)
+- `PATCH /api/auth/profile` — E-Mail ändern (JWTAuth)
+- `POST /api/auth/change-password` — Passwort ändern (JWTAuth, benötigt `current_password`)
+
+**user_management:**
+- `GET /api/users` — alle User auflisten (`auth.view_user` oder is_staff)
+- `POST /api/users` — User anlegen (`auth.add_user` oder is_staff)
+- `PATCH /api/users/{id}` — User bearbeiten: `is_staff`, `is_active`, `groups` (IDs) (`auth.change_user` oder is_staff)
+- `DELETE /api/users/{id}` — User löschen, eigener Account nicht löschbar (`auth.delete_user` oder is_staff)
+- `DELETE /api/users/{id}/totp` — TOTP eines Users zurücksetzen (nur is_staff)
+- `GET /api/groups` — alle Rollen auflisten inkl. Berechtigungen (`auth.view_group` oder is_staff)
+- `POST /api/groups` — Rolle anlegen mit Berechtigungen (`auth.add_group` oder is_staff)
+- `PATCH /api/groups/{id}` — Rolle bearbeiten: Name + Berechtigungen (`auth.change_group` oder is_staff)
+- `DELETE /api/groups/{id}` — Rolle löschen (`auth.delete_group` oder is_staff)
+- `GET /api/permissions` — alle vergabbaren Berechtigungen auflisten (`auth.add_group` oder `auth.change_group` oder is_staff); interne Apps (admin, contenttypes, sessions) werden gefiltert
+
+### Frontend-Seiten (öffentlich, kein Login)
+- `/ligen` — Kaskadierender Card-Picker durch die Liga-Hierarchie; Suche über Name + Region
+- `/ligen/[liga_id]` — Liga-Hub: Tabs für Überblick, Tabelle, Ergebnisse, Statistiken
+- `/ligen/[liga_id]/match/[match_id]` — Match-Detailseite: Pfeilwerte beider Teams je Satz + Schnitt
+- `/vereine` — Wizard: Region-Auswahl → Vereinsliste; Freitext-Suche zeigt Regionen + Vereine
+- `/vereine/[id]` — Vereins-Detailseite (Schützen-Schnitt-Tabelle, Tabellenverlauf)
+- `/einladung/[token]` — Registrierung via Einladungs-Token; lädt Vereinsname + Rolle, nimmt Username + Passwort an; funktioniert auch wenn `ALLOW_REGISTRATION=False`
+
+### Frontend-Seiten (Login erforderlich)
+- `/profile` — E-Mail + Passwort ändern, Gruppen anzeigen
+- `/verwaltung` — Übersichtsseite mit Kacheln für alle Verwaltungsbereiche (Stammdaten)
+  - `/verwaltung/benutzer` — Benutzerverwaltung (Tabelle + Edit-Modal), Gruppenübersicht
+  - `/verwaltung/vereine` — Vereinsübersicht und Formular (`/verwaltung/vereine/[id]`, `/verwaltung/vereine/neu`)
+  - `/verwaltung/mitglieder` — Vereinsmitglieder-Übersicht und Formular (`/verwaltung/mitglieder/[id]`, `/verwaltung/mitglieder/neu`)
+  - `/verwaltung/ligen` — Liga-Übersicht und Formular (`/verwaltung/ligen/[id]`, `/verwaltung/ligen/neu`); inkl. Logo-Upload
+  - `/verwaltung/regionen` — Logo-Verwaltung für Regionen (Staff + Ligaleiter)
+  - `/verwaltung/veranstaltungen` — Veranstaltungs-Übersicht mit Sportjahr-Filter; Detailseite mit Wettkampftage-Verwaltung und Mannschafts-Zuordnung
+- `/durchfuehrung` — Übersicht aller Wettkampftage (Wettkampfbetrieb, sichtbar für Ligaleiter + Ausrichter)
+  - `/durchfuehrung/[tag_id]` — Wettkampftag-Durchführung: Startaufstellung per Drag & Drop, Spielplan generieren, PDFs drucken
+  - `/durchfuehrung/[tag_id]/schusszettel/[match_id]` — Pfeilwerte für eine Begegnung eingeben
+
+### Frontend-Store
+- `auth.hasPermission('app.codename')` — prüft ein einzelnes Recht
+- `auth.hasGroup('Gruppenname')` — prüft Gruppenmitgliedschaft
+- `auth.user.is_staff` — prüft Django-Staff-Flag
+
+**Template-Level Guard** (`src/lib/components/PermGuard.svelte`):
+```svelte
+<!-- Inhalt nur bei Berechtigung anzeigen -->
+<PermGuard permission="accounts.view_report">
+  <ReportTable />
+</PermGuard>
+
+<!-- Mit Fallback -->
+<PermGuard group="Redakteure" fallback={noAccessSnippet}>
+  <EditButton />
+</PermGuard>
+```
+
+**Routen-Guard** (in `+page.svelte` oder `+layout.svelte`):
+```svelte
+import { goto } from '$app/navigation';
+import { auth } from '$lib/stores/auth.svelte';
+
+$effect(() => {
+  if (auth.initialized && !auth.hasPermission('myapp.view_dashboard')) {
+    goto('/');
+  }
+});
+```
+
+## Sicherheitskonventionen
+
+### HTML-Sanitierung (WYSIWYG-Inhalte)
+- **Backend:** `nh3.clean(html, tags=_ALLOWED_HTML_TAGS)` vor dem Speichern (Allowlist: `p, br, strong, em, h2, h3, ul, ol, li`)
+- **Frontend:** `{@html DOMPurify.sanitize(value)}` — niemals `{@html value}` direkt auf User-generierten Inhalten
+
+### Datei-Uploads
+- **Größenlimits:** Logos max. 2 MB, Dateien max. 10 MB — im Backend per `file.size`-Check + im Frontend vor dem API-Call
+- **SVG-Logos:** werden serverseitig via `cairosvg` zu PNG gerendert (`unsafe=False`, max. 1000px) — kein Script-Execution-Risiko
+- **SVG in Datei-Uploads:** verboten (aus Allowlist entfernt)
+- **Datei-Downloads:** immer über `/api/ligen/{id}/dateien/{id}/download` (setzt `Content-Disposition: attachment`), nie direkt über `/media/`-URL
+
+### Django Ninja — Response-Cookies setzen
+```python
+from django.http import HttpResponse
+
+@route.post('/endpoint', response=MySchema, auth=None)
+def my_view(self, request, data: MySchema, response: HttpResponse):
+    response.set_cookie('name', value, httponly=True, secure=not settings.DEBUG, samesite='Lax')
+    return {...}
+```
+`response: HttpResponse` wird von Django Ninja als Spezialparameter injiziert.
+
+### DSGVO-Anonymisierung (statt Löschen bei PROTECT)
+Wenn `delete()` auf ein Objekt mit `on_delete=PROTECT`-Referenzen trifft → `ProtectedError` abfangen, Personendaten überschreiben, Objekt erhalten (historische FK-Referenzen bleiben intakt):
+
+```python
+from django.db.models import ProtectedError
+try:
+    obj.delete()
+    return 204, None
+except ProtectedError:
+    obj.vorname = 'Anonym'
+    obj.nachname = '[DSGVO-gelöscht]'
+    obj.geburtsdatum = date(1900, 1, 1)
+    obj.user = None
+    # ... weitere Felder
+    obj.save()
+    return 200, {'status': 'anonymisiert', 'message': '...'}
+```
+
+Django Ninja unterstützt mehrere Response-Codes: `response={204: None, 200: MeinSchema}`. Frontend muss beide Fälle behandeln (204 = gelöscht, 200 + status = anonymisiert).
+
+### Rate-Limiting (Django Cache)
+```python
+from django.core.cache import cache
+
+def _check_rate_limit(request, key_prefix, max_attempts, window_seconds):
+    ip = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR')
+    key = f'{key_prefix}:{ip}'
+    if cache.get(key, 0) >= max_attempts:
+        raise HttpError(429, 'Zu viele Versuche.')
+
+def _record_failure(request, key_prefix, window_seconds):
+    ip = ...
+    key = f'{key_prefix}:{ip}'
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=window_seconds)
+```
+Cache via `settings.CACHES` konfigurierbar (LocMemCache default, Redis/Memcached in Prod).
+
+## Security Rules (non-negotiable)
+
+Diese Regeln gelten für JEDEN generierten Code ohne Ausnahme. Bei Unsicherheit
+lieber nachfragen als eine unsichere Implementierung vorschlagen.
+
+- **Kein Raw-SQL** — ausschließlich Django ORM oder parametrisierte Queries
+- **Keine Secrets im Code** — SECRET_KEY, Passwörter, API-Keys gehören in `.env`, nie in den Code oder Kommentare
+- **Jeder neue API-Endpoint** braucht explizit `auth=JWTAuth()` — niemals vergessen
+- **Berechtigungsprüfung** vor jedem Datenzugriff — `is_staff` oder Permission-Check
+- **Pydantic-Schemas** für alle Benutzereingaben auf Django-Seite — keine ungefilterten Daten
+- **CORS** nie auf `*` setzen — nur explizite Origins in `CORS_ALLOWED_ORIGINS`
+- **MFA-Pflicht** darf nicht umgangen werden — kein Endpoint darf den MFA-Schritt überspringen
+- **IDOR verhindern** — bei Objektzugriffen immer prüfen ob der anfragende User der Eigentümer ist
+- **`DEBUG=True`** niemals in produktionsrelevantem Code vorschlagen
+- **Passwörter** nur mit Django's `make_password` / `check_password` — niemals selbst hashen
+
+Nach jeder Implementierung: Rufe den @security Subagenten auf um die Änderungen zu prüfen.
+
+## Working with OpenCode
+
+- Whenever a conversation surfaces information useful for this file, update `AGENTS.md` immediately without waiting to be asked.
+- **Fachliche Informationen** (Domänenregeln, Berechnungslogik, Exportformate, Prozessbeschreibungen) gehören in **[FACHLICHKEIT.md](FACHLICHKEIT.md)** — dort automatisch ergänzen, sobald sie im Chat auftauchen.
+- **Planung vor Umsetzung:** Vor jeder Implementierung zuerst kurz und knapp erklären, wie die Umsetzung geplant ist. Erst nach ausdrücklicher Genehmigung beginnen.
+- **Security-Review nach jeder Umsetzung:** Nach dem Implementieren eines Features den @security Subagenten aufrufen oder `/security-check` ausführen — vor dem git commit.
+
+## Teststrategie & Umgang mit Tests
+
+Bestehende Test-Dateien (Backend **und** Frontend) sind **schreibgeschützt** und dürfen nicht eigenständig verändert werden.
+
+- **Bricht eine Systemänderung einen bestehenden Test**, muss das zuerst mit dem User erörtert und eine Genehmigung eingeholt werden — bevor der Test angefasst wird.
+- **Niemals um einen Test herumarbeiten**, um ihn grün zu halten (z.B. Rückgabeformat still anpassen, Funktion umbenennen ohne inhaltliche Notwendigkeit). Ein brechender Test ist ein Signal, kein Hindernis.
+- **Neue Tests für neue Features** sind erwünscht und dürfen ohne Rückfrage erstellt werden.
+- Ist eine Umstrukturierung sinnvoll, die einen Test veralten lässt → lieber erörtern als einen Workaround bauen.
+
+## Internationalisierung (i18n)
+
+- Bibliothek: **svelte-i18n** (Runtime-basiert, Svelte Store `$_`)
+- Sprachen: **DE** und **EN** (leicht erweiterbar)
+- Übersetzungsdateien: `frontend/src/lib/i18n/en.json` und `de.json`
+- Setup-Modul: `frontend/src/lib/i18n/index.ts` — `setupI18n()` wird in `+layout.ts` (nicht `.svelte`) aufgerufen, danach `await waitLocale()` um Hydration-Fehler zu vermeiden
+- Sprachpersistenz: `localStorage` (`locale`-Key), wird in `setupI18n()` wiederhergestellt
+- Kein URL-Routing (`/de/`, `/en/`) — Sprachumschalter (DE | EN) sitzt in der Navbar
+- Fehlermeldungen: Translation Keys statt fester Strings; API-Detail-Meldungen vom Backend werden direkt angezeigt (kein Frontend-i18n)
+- Neue Übersetzungen immer in **beide** JSON-Dateien eintragen
+
+## Styleguide
+
+Der vollständige Design- und Anwendungsstyleguide liegt unter **`styleguide.md`** im Repo-Root. Die folgenden Kern-Konventionen gelten für Bootstrap 5:
+
+### Button-Farben (Bootstrap-Mapping)
+| Bedeutung                               | Bootstrap `color` | Icon-Richtlinie          |
+| --------------------------------------- | ----------------- | ------------------------ |
+| Erstellen / Neu / Speichern             | `success`         | `plus-lg`, `floppy`      |
+| Löschen / Entfernen                     | `danger`          | `trash`                  |
+| Abbrechen / Zurück                      | `secondary`       | `x-lg`, `arrow-left`     |
+| Navigation / Download / Standard-Aktion | `primary`         | `pencil`, `arrow-right`  |
+| Warnung / Hilfe                         | `warning`         | `question-circle`        |
+
+### Typografie
+- **Poppins** (Semibold) für Überschriften und Buttons
+- **Bitter** (Regular) für Fließtext und Labels
+- Fonts liegen lokal vor (kein Google Fonts CDN)
+
+### Tabellen
+- Tabellen sollen gestreift sein (`table-striped`) und hover-Effekt haben (`table-hover`)
+- Für die Streifenfarbe soll der Bootstrap-Standard genutzt werden (kein Custom-CSS nötig)
+
+### Feedback / Farb-Semantik
+- Grün = Erfolg / Hinzufügen
+- Rot = Fehler / Löschen
+- Gelb/Gold = Warnung / Hilfe
+- Blau = Standard-Aktion / Navigation
+
+### Sprache / Ansprache
+- Nutzer werden mit **„Du"** angesprochen (auch in Fehlermeldungen und Labels)
+
+## Frontend component conventions
+
+- **Sveltestrap first**: Use Sveltestrap components (`Navbar`, `Button`, `Card`, `Alert`, `Form`, `Spinner`, …) — never plain HTML if a Sveltestrap equivalent exists
+- **Bootstrap utilities**: Use Bootstrap utility classes (`d-flex`, `w-100`, `text-muted`, `mt-3`, …) for layout and spacing
+- **Custom CSS only as last resort**: `<style>` blocks only for things Bootstrap cannot express (e.g. `min-height: calc(100vh - 56px)`)
+- **Bootstrap Icons**: Use Sveltestrap `<Icon name="…" />` (requires `bootstrap-icons` package, already installed)
+- **Reusable components** live in `src/lib/components/`:
+  - `FormField.svelte` — `FormGroup` + `Label` + icon-prefixed `input.form-control`; props: `id`, `label`, `type`, `value` (bindable), `placeholder`, `required`, `autocomplete`, `icon`
+  - `AuthCard.svelte` — centered Card layout for login/register; prop: `title`, snippet: `children`
+  - `PermGuard.svelte` — renders children only if permission/group check passes; props: `permission`, `group`, snippet: `fallback`
+  - `DataTable.svelte` — generic sortable/filterable/paginated table; props: `data: T[]`, `columns: Column[]`, `sortable`, `filterable`, `paginated`, `pageSize` (all default `true`/`10`); snippets: `cell(row, key)` for custom cell rendering, `actions(row)` for actions column; exports `Column` type
+
+## Code conventions
+
+- Frontend uses **Svelte 5 runes** (`$state`, `$derived`, `$effect`) — do not use legacy stores or `writable()`
+- Svelte files are forced into runes mode globally via `svelte.config.js`
+- Prettier: tabs, single quotes, 100-char line width (configured in `frontend/.prettierrc`)
+- German locale and `Europe/Berlin` timezone are set in Django settings
