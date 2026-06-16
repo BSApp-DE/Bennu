@@ -1,4 +1,6 @@
+import { goto } from '$app/navigation';
 import { authApi, type User } from '$lib/api/auth';
+import { setTokenRefresher, clearTokenRefresher } from '$lib/api/client';
 
 class AuthStore {
 	accessToken = $state<string | null>(null);
@@ -22,7 +24,19 @@ class AuthStore {
 		try {
 			// Access-Token lebt nur im Memory — bei jedem Seitenaufruf via Cookie erneuern.
 			const ok = await this.tryRefresh();
-			if (!ok) this.clear();
+			if (!ok) {
+				this.clear();
+			} else {
+				setTokenRefresher(async () => {
+					const refreshed = await this.tryRefresh();
+					if (!refreshed) {
+						this.clear();
+						goto('/login');
+						return null;
+					}
+					return this.accessToken;
+				});
+			}
 		} finally {
 			this.initialized = true;
 		}
@@ -79,6 +93,7 @@ class AuthStore {
 	}
 
 	logout() {
+		clearTokenRefresher();
 		authApi.cookieLogout().catch(() => {});
 		this.clear();
 	}

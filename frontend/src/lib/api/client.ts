@@ -9,6 +9,22 @@ export class APIError extends Error {
 	}
 }
 
+type TokenRefresher = () => Promise<string | null>;
+
+let _tokenRefresher: TokenRefresher | null = null;
+let _refreshPromise: Promise<string | null> | null = null;
+
+// Auth endpoints must never trigger auto-refresh to avoid infinite loops.
+const NO_AUTO_REFRESH = ['/auth/token-refresh', '/auth/login', '/auth/mfa/'];
+
+export function setTokenRefresher(fn: TokenRefresher) {
+	_tokenRefresher = fn;
+}
+
+export function clearTokenRefresher() {
+	_tokenRefresher = null;
+}
+
 async function request<T>(
 	endpoint: string,
 	options: RequestInit = {},
@@ -21,6 +37,39 @@ async function request<T>(
 	const res = await fetch(`${API_URL}${endpoint}`, { credentials: 'include', ...options, headers });
 
 	if (!res.ok) {
+		const shouldRefresh =
+			res.status === 401 &&
+			_tokenRefresher !== null &&
+			!NO_AUTO_REFRESH.some((prefix) => endpoint.startsWith(prefix));
+
+		if (shouldRefresh) {
+			// Deduplicate: concurrent 401s share one refresh call.
+			if (!_refreshPromise) {
+				_refreshPromise = _tokenRefresher!().finally(() => {
+					_refreshPromise = null;
+				});
+			}
+			const newToken = await _refreshPromise;
+			if (newToken) {
+				const retryHeaders: Record<string, string> = {
+					'Content-Type': 'application/json',
+					Authorization: `Bearer ${newToken}`
+				};
+				Object.assign(retryHeaders, options.headers ?? {});
+				const retryRes = await fetch(`${API_URL}${endpoint}`, {
+					credentials: 'include',
+					...options,
+					headers: retryHeaders
+				});
+				if (!retryRes.ok) {
+					const data = await retryRes.json().catch(() => ({}));
+					throw new APIError(retryRes.status, data);
+				}
+				if (retryRes.status === 204) return undefined as T;
+				return retryRes.json();
+			}
+		}
+
 		const data = await res.json().catch(() => ({}));
 		throw new APIError(res.status, data);
 	}
