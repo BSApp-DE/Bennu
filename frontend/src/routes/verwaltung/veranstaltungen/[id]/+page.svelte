@@ -10,7 +10,8 @@
 		type Wettkampftag,
 		type CreateWettkampftagData,
 		type Mannschaft,
-		type SpielplanTemplateRow
+		type SpielplanTemplateRow,
+		type VorjahresMannschaftenResponse
 	} from '$lib/api/wettkampf';
 	import { adminApi, type AdminUser } from '$lib/api/admin';
 	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
@@ -20,6 +21,7 @@
 		Card, CardBody, CardHeader
 	} from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
+	import VorjahrModal from '$lib/components/VorjahrModal.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import FormField from '$lib/components/FormField.svelte';
 	import FormFooter from '$lib/components/FormFooter.svelte';
@@ -88,6 +90,12 @@
 	let unassigningId = $state<number | null>(null);
 	let addingPlatzhalter = $state(false);
 	let showPoolSelect = $state(false);
+
+	// ── Vorjahres-Übernahme ───────────────────────────────────────────────────
+	let showVorjahrModal = $state(false);
+	let vorjahresDaten = $state<VorjahresMannschaftenResponse | null>(null);
+	let loadingVorjahr = $state(false);
+	let uebernehmend = $state(false);
 
 	// ── Spielplan-Template ────────────────────────────────────────────────────
 
@@ -335,6 +343,57 @@
 		}
 	}
 
+	async function openVorjahrModal() {
+		if (!veranstaltungId) return;
+		showVorjahrModal = true;
+		loadingVorjahr = true;
+		try {
+			vorjahresDaten = await wettkampfApi.getVorjahresMannschaften(auth.accessToken!, veranstaltungId);
+		} catch (e) {
+			toastFromError(e);
+			showVorjahrModal = false;
+		} finally {
+			loadingVorjahr = false;
+		}
+	}
+
+	async function uebernehmeMannschaften(mannschaftIds: number[]) {
+		if (!veranstaltungId) return;
+		uebernehmend = true;
+		try {
+			for (const prevId of mannschaftIds) {
+				const vorjahr = vorjahresDaten!.eigene_liga.mannschaften
+					.concat(vorjahresDaten!.liga_darueber.mannschaften)
+					.concat(vorjahresDaten!.liga_darunter.mannschaften)
+					.find((m) => m.mannschaft_id === prevId);
+				if (!vorjahr) continue;
+
+				// Vorhandene Pool-Mannschaft desselben Vereins für das aktuelle Sportjahr suchen
+				const existing = poolMannschaften.find((p) => p.verein_id === vorjahr.verein_id);
+				let mannschaftId: number;
+				if (existing) {
+					mannschaftId = existing.id;
+				} else {
+					const created = await wettkampfApi.createMannschaft(auth.accessToken!, {
+						verein_id: vorjahr.verein_id,
+						sportjahr
+					});
+					mannschaftId = created.id;
+				}
+				await wettkampfApi.assignMannschaft(auth.accessToken!, mannschaftId, {
+					veranstaltung_id: veranstaltungId
+				});
+			}
+			toasts.success($_('mannschaften.vorjahr_success'));
+			showVorjahrModal = false;
+			await loadMannschaften(sportjahr);
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			uebernehmend = false;
+		}
+	}
+
 	async function confirmDeleteTag() {
 		if (!deleteTagTarget) return;
 		deletingTag = true;
@@ -419,7 +478,7 @@
 	}
 </script>
 
-<Container class="py-4" style="max-width:780px">
+<Container xl class="py-4">
 	<Breadcrumb items={[
 		{ label: $_('verwaltung.title'), href: '/verwaltung' },
 		{ label: $_('veranstaltungen.title'), href: '/verwaltung/veranstaltungen' },
@@ -754,7 +813,16 @@
 						</span>
 					</span>
 					{#if !isLocked}
-						<div class="d-flex gap-2">
+						<div class="d-flex gap-2 flex-wrap">
+							<Button
+								color="outline-primary"
+								size="sm"
+								onclick={openVorjahrModal}
+								disabled={mannschaften.length >= groesse || !ligaId}
+								title={$_('mannschaften.vorjahr_btn')}
+							>
+								<Icon name="arrow-left-right" class="me-1" />{$_('mannschaften.vorjahr_btn')}
+							</Button>
 							<Button color="success" size="sm" onclick={() => (showPoolSelect = !showPoolSelect)} disabled={mannschaften.length >= groesse}>
 								<Icon name="plus-lg" class="me-1" />{$_('mannschaften.assign_from_pool')}
 							</Button>
@@ -930,6 +998,15 @@
 		{/if}
 	{/if}
 </Container>
+
+<VorjahrModal
+	open={showVorjahrModal}
+	data={vorjahresDaten}
+	loading={loadingVorjahr || uebernehmend}
+	freePlaces={groesse - mannschaften.length}
+	onConfirm={uebernehmeMannschaften}
+	onCancel={() => (showVorjahrModal = false)}
+/>
 
 <ConfirmModal
 	open={resetTemplateConfirmOpen}

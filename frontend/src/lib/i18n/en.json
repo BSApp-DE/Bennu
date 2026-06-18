@@ -484,7 +484,20 @@
 		"capacity": "Capacity",
 		"capacity_hint": "{count} / {max} teams registered",
 		"platzhalter_add": "Placeholder",
-		"platzhalter_hint": "Fill missing slot with a placeholder team (incl. 3 shooters)"
+		"platzhalter_hint": "Fill missing slot with a placeholder team (incl. 3 shooters)",
+		"vorjahr_btn": "Import from previous year",
+		"vorjahr_modal_title": "Import teams from previous year",
+		"vorjahr_section_darueber": "Higher league – Relegation candidates",
+		"vorjahr_section_eigen": "Own league – Existing teams",
+		"vorjahr_section_darunter": "Lower league – Promotion candidates",
+		"vorjahr_show_all": "Show all",
+		"vorjahr_show_fewer": "Show fewer",
+		"vorjahr_no_veranstaltung": "No previous year event found",
+		"vorjahr_no_section": "No neighbouring league",
+		"vorjahr_capacity": "{selected} / {free} free slots selected",
+		"vorjahr_max_reached": "Maximum number of free slots reached",
+		"vorjahr_uebernehmen": "Import",
+		"vorjahr_success": "Teams imported successfully"
 	},
 	"durchfuehrung": {
 		"nav": "Competition",

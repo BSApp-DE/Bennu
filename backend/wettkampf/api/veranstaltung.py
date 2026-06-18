@@ -6,11 +6,12 @@ from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
-from vereinsverwaltung.utils import is_ligaleiter
+from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids
 from ..models import Liga, Mannschaft, Mannschaftsmitglied, Veranstaltung
 from ..schemas import (
     CreateVeranstaltungSchema, MannschaftSchema, SpielplanTemplateIn,
     SpielplanTemplateOut, SpielplanTemplateRow, UpdateVeranstaltungSchema, VeranstaltungSchema,
+    VorjahresLigaSection, VorjahresMannschaftenResponse, VorjahresMannschaftInfo,
 )
 from ._constants import _SPIELPLAENE
 from ._helpers import _can
@@ -258,3 +259,71 @@ class VeranstaltungController:
         v.custom_spielplan = None
         v.save(update_fields=['custom_spielplan'])
         return 204, None
+
+    @route.get('/{veranstaltung_id}/vorjahres-mannschaften', response=VorjahresMannschaftenResponse)
+    def get_vorjahres_mannschaften(self, request, veranstaltung_id: int):
+        v = get_object_or_404(Veranstaltung.objects.select_related('liga__uebergeordnete_liga'), id=veranstaltung_id)
+        is_own = v.ligaleiter_id == request.user.id
+        if not request.user.is_staff and not _can(request.user, 'wettkampf.change_veranstaltung') and not is_own:
+            raise HttpError(403, 'Forbidden')
+
+        from .scoring import _get_tabelle
+
+        vorjahr = v.sportjahr - 1
+        allowed_region_ids = None
+        if is_ligaleiter(request.user):
+            allowed_region_ids = ligaleiter_region_ids(request.user)
+
+        def _build_section(liga: Liga | None) -> VorjahresLigaSection:
+            if liga is None:
+                return VorjahresLigaSection(veranstaltung_exists=False, mannschaften=[])
+            prev_va = Veranstaltung.objects.filter(liga=liga, sportjahr=vorjahr).first()
+            if prev_va is None:
+                return VorjahresLigaSection(
+                    liga_id=liga.id, liga_name=liga.name,
+                    veranstaltung_exists=False, mannschaften=[],
+                )
+            # Alle Mannschaften der Vorjahresveranstaltung mit Verein-Region laden
+            mann_region: dict[int, int] = dict(
+                Mannschaft.objects.filter(veranstaltung=prev_va)
+                .values_list('id', 'verein__region_id')
+            )
+            tabelle = _get_tabelle(prev_va)
+            if tabelle:
+                entries = [
+                    VorjahresMannschaftInfo(
+                        mannschaft_id=e['mannschaft_id'],
+                        verein_id=e['verein_id'],
+                        verein_name=e['verein_name'],
+                        position=e['position'],
+                    )
+                    for e in tabelle
+                    if allowed_region_ids is None or mann_region.get(e['mannschaft_id']) in allowed_region_ids
+                ]
+            else:
+                qs = Mannschaft.objects.filter(veranstaltung=prev_va).select_related('verein').order_by('nummer')
+                if allowed_region_ids is not None:
+                    qs = qs.filter(verein__region_id__in=allowed_region_ids)
+                entries = [
+                    VorjahresMannschaftInfo(
+                        mannschaft_id=m.id,
+                        verein_id=m.verein_id,
+                        verein_name=m.verein.name,
+                        position=i,
+                    )
+                    for i, m in enumerate(qs, 1)
+                ]
+            return VorjahresLigaSection(
+                liga_id=liga.id, liga_name=liga.name,
+                veranstaltung_exists=True, mannschaften=entries,
+            )
+
+        current_liga = v.liga
+        parent_liga = current_liga.uebergeordnete_liga
+        sub_liga = Liga.objects.filter(uebergeordnete_liga=current_liga).first()
+
+        return VorjahresMannschaftenResponse(
+            liga_darueber=_build_section(parent_liga),
+            eigene_liga=_build_section(current_liga),
+            liga_darunter=_build_section(sub_liga),
+        )
