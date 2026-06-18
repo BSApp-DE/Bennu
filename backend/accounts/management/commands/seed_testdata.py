@@ -49,6 +49,20 @@ VEREIN_NAMEN = [
     "Bogensportclub Weißtal",
 ]
 
+UNTERLIGA_A_VEREINE = [
+    "BSV Alpenblick",
+    "SV Waldrand",
+    "Schützenclub Brückentor",
+    "TSG Silberbach",
+]
+
+UNTERLIGA_B_VEREINE = [
+    "BSC Felsental",
+    "SV Moorgrund",
+    "Schützengesellschaft Bergheim",
+    "AC Lindenhain",
+]
+
 VORNAMEN = [
     "Anna", "Bernd", "Clara", "Dieter", "Eva",
     "Frank", "Greta", "Hans", "Ines", "Jonas",
@@ -81,6 +95,15 @@ _SPIELPLAN_8 = [
     (5,1,7,6),(5,2,5,8),(5,3,3,2),(5,4,4,1),
     (6,1,1,3),(6,2,4,2),(6,3,8,6),(6,4,5,7),
     (7,1,2,1),(7,2,6,5),(7,3,4,3),(7,4,7,8),
+]
+
+_SPIELPLAN_4 = [
+    (1,1,1,4),(1,2,2,3),
+    (2,1,1,3),(2,2,2,4),
+    (3,1,1,2),(3,2,3,4),
+    (4,1,4,1),(4,2,3,2),
+    (5,1,3,1),(5,2,4,2),
+    (6,1,2,1),(6,2,4,3),
 ]
 
 
@@ -383,6 +406,16 @@ class Command(BaseCommand):
         for season in seasons:
             self._seed_season(rng, liga, ligaleiter, vereine, season)
 
+        # ── 7. Unterligen (unterhalb Testliga) ───────────────────────────────
+        # Zwei 4er-Unterligen mit 2024-Ergebnissen + leerer 2025-Veranstaltung,
+        # damit "Mannschaften aus Vorjahr übernehmen" direkt testbar ist.
+        unterliga_daten = [
+            ('Unterliga A Recurve', 'ULA', UNTERLIGA_A_VEREINE),
+            ('Unterliga B Recurve', 'ULB', UNTERLIGA_B_VEREINE),
+        ]
+        for ul_name, ul_prefix, ul_vereinsnamen in unterliga_daten:
+            self._seed_unterliga(rng, liga, ligaleiter, region, disziplin, ul_name, ul_prefix, ul_vereinsnamen)
+
         # ── Aktuelles Sportjahr setzen (laufende Saison) ──────────────────────
         laufende = next((s for s in seasons if s['phase'] == Veranstaltung.Phase.LAUFEND), None)
         if laufende:
@@ -396,6 +429,9 @@ class Command(BaseCommand):
         for s in seasons:
             phase_label = {1: 'Geplant', 2: 'Laufend', 3: 'Abgeschlossen'}[s['phase']]
             self.stdout.write(f"  {s['sportjahr']}/{s['sportjahr']+1} — {phase_label}")
+        self.stdout.write("\nUnterligen (unterhalb Testliga Recurve):")
+        for ul_name, _, _ in unterliga_daten:
+            self.stdout.write(f"  {ul_name}: 2024 (Abgeschlossen) + 2025 (Geplant, leer)")
 
     def _seed_season(self, rng, liga, ligaleiter, vereine, season):
         sportjahr = season['sportjahr']
@@ -592,6 +628,182 @@ class Command(BaseCommand):
 
         if updated:
             self.stdout.write(f"    ✓ {updated} Begegnungen ausgewertet")
+
+    def _seed_unterliga(self, rng, uebergeordnete_liga, ligaleiter, region, disziplin, liga_name, prefix, vereinsnamen):
+        """Legt eine 4er-Unterliga mit 2024 (Abgeschlossen) und 2025 (Geplant, leer) an."""
+        self.stdout.write(f"\n── {liga_name} ──────────────────────────────────────────")
+
+        liga, created = Liga.objects.get_or_create(
+            name=liga_name,
+            defaults={
+                'region': region,
+                'disziplin': disziplin,
+                'uebergeordnete_liga': uebergeordnete_liga,
+                'verantwortlicher': ligaleiter,
+                'beschreibung': f'Unterliga unterhalb {uebergeordnete_liga.name}',
+            },
+        )
+        self._log(created, 'Liga', liga.name)
+        if liga.uebergeordnete_liga_id != uebergeordnete_liga.id:
+            liga.uebergeordnete_liga = uebergeordnete_liga
+            liga.save(update_fields=['uebergeordnete_liga'])
+
+        # 4 Vereine + je 5 Mitglieder
+        vereine = []
+        for i, vereinsname in enumerate(vereinsnamen):
+            identifier = f'{prefix}{i+1:03d}'
+            verein, created = Verein.objects.get_or_create(
+                identifier=identifier,
+                defaults={'name': vereinsname, 'region': region},
+            )
+            self._log(created, 'Verein', verein.name)
+
+            mitglieder = []
+            for j in range(5):
+                nr = f'{prefix}{i+1:03d}-{j+1:02d}'
+                vorname = VORNAMEN[(i * 5 + j + 20) % len(VORNAMEN)]
+                nachname = NACHNAMEN[(i * 7 + j * 3 + 15) % len(NACHNAMEN)]
+                geburtsdatum = date(1975 + rng.randint(0, 35), rng.randint(1, 12), rng.randint(1, 28))
+                vm, created = Vereinsmitglied.objects.get_or_create(
+                    mitgliedsnummer=nr,
+                    defaults={
+                        'vorname': vorname,
+                        'nachname': nachname,
+                        'geburtsdatum': geburtsdatum,
+                        'nationalitaet': 'DE',
+                        'verein': verein,
+                        'beitrittsdatum': date(2020, 1, 1),
+                    },
+                )
+                mitglieder.append(vm)
+                self._log(created, '  Vereinsmitglied', f'{vm.vorname} {vm.nachname}')
+            vereine.append((verein, mitglieder))
+
+        # 2024: Abgeschlossen mit vollständigen Ergebnissen (6 Runden)
+        self._seed_unterliga_saison(rng, liga, ligaleiter, vereine, sportjahr=2024,
+                                    phase=Veranstaltung.Phase.ABGESCHLOSSEN, rounds_done=6)
+
+        # 2025: Geplant, leer — "Aus Vorjahr übernehmen" kann hier getestet werden
+        self._seed_unterliga_saison(rng, liga, ligaleiter, vereine, sportjahr=2025,
+                                    phase=Veranstaltung.Phase.GEPLANT, rounds_done=0)
+
+    def _seed_unterliga_saison(self, rng, liga, ligaleiter, vereine, sportjahr, phase, rounds_done):
+        """Legt eine einzelne Saison für eine 4er-Unterliga an."""
+        va, created = Veranstaltung.objects.get_or_create(
+            liga=liga,
+            sportjahr=sportjahr,
+            defaults={
+                'name': f'{liga.name} {sportjahr}',
+                'ligaleiter': ligaleiter,
+                'meldedeadline': date(sportjahr, 9, 1),
+                'groesse': 4,
+                'phase': phase,
+            },
+        )
+        self._log(created, 'Veranstaltung', va.name)
+        if va.phase != phase:
+            va.phase = phase
+            va.save(update_fields=['phase'])
+
+        if rounds_done == 0:
+            self.stdout.write(f'  {va.name}: leer (Geplant)')
+            return
+
+        # Wettkampftag anlegen
+        wtag, created = Wettkampftag.objects.update_or_create(
+            veranstaltung=va, tag=1,
+            defaults={
+                'datum': date(sportjahr, 9, 28),
+                'ortsname': vereine[0][0].name,
+                'beginn': '10:00',
+                'ausrichter': vereine[0][0],
+            },
+        )
+        self._log(created, 'Wettkampftag', f'Tag {wtag.tag} ({wtag.datum})')
+
+        # 4 Mannschaften
+        mannschaften = []
+        for i, (verein, mitglieder) in enumerate(vereine):
+            mannschaft, created = Mannschaft.objects.get_or_create(
+                verein=verein,
+                sportjahr=sportjahr,
+                veranstaltung=va,
+                defaults={'nummer': i + 1, 'startposition': i + 1},
+            )
+            if mannschaft.startposition is None:
+                mannschaft.startposition = i + 1
+                mannschaft.save(update_fields=['startposition'])
+            self._log(created, 'Mannschaft', f'{verein.name} ({sportjahr})')
+
+            for j, vm in enumerate(mitglieder[:3]):
+                mm, created = Mannschaftsmitglied.objects.get_or_create(
+                    mannschaft=mannschaft,
+                    vereinsmitglied=vm,
+                    defaults={'rueckennummer': j + 1},
+                )
+                self._log(created, '  Mitglied', f'{vm.vorname} {vm.nachname}')
+            mannschaften.append(mannschaft)
+
+        # Spielplan + Ergebnisse für alle 6 Runden
+        ranked = sorted(mannschaften, key=lambda m: (m.startposition or 999, m.id))
+        existing_nrs = set(Match.objects.filter(wettkampftag=wtag).values_list('nr', flat=True))
+        new_matches = []
+        for nr, begegnung, home_pos, away_pos in _SPIELPLAN_4:
+            if nr in existing_nrs:
+                continue
+            home_m = ranked[home_pos - 1]
+            away_m = ranked[away_pos - 1]
+            new_matches.append(Match(
+                wettkampftag=wtag, nr=nr, begegnung=begegnung,
+                mannschaft=home_m, scheibennummer=(begegnung - 1) * 2 + 1,
+            ))
+            new_matches.append(Match(
+                wettkampftag=wtag, nr=nr, begegnung=begegnung,
+                mannschaft=away_m, scheibennummer=(begegnung - 1) * 2 + 2,
+            ))
+        if new_matches:
+            Match.objects.bulk_create(new_matches)
+            self.stdout.write(f'    + {len(new_matches)} Matches angelegt')
+
+        schuetzen_by_mannschaft: dict[int, list] = {
+            m.id: list(Mannschaftsmitglied.objects.filter(mannschaft=m).order_by('rueckennummer')[:3])
+            for m in mannschaften
+        }
+        matches_qs = list(Match.objects.filter(wettkampftag=wtag).order_by('nr', 'begegnung', 'scheibennummer'))
+        passen_by_match: dict[int, list] = defaultdict(list)
+        for p in Passe.objects.filter(match__in=matches_qs):
+            passen_by_match[p.match_id].append(p)
+
+        pairs: dict[tuple, list] = defaultdict(list)
+        for m in matches_qs:
+            if m.nr <= rounds_done:
+                pairs[(m.nr, m.begegnung)].append(m)
+
+        new_passen = []
+        to_recalc: list[tuple] = []
+        for pair_matches in pairs.values():
+            if len(pair_matches) != 2:
+                continue
+            home = next((m for m in pair_matches if m.scheibennummer % 2 == 1), pair_matches[0])
+            away = next((m for m in pair_matches if m.scheibennummer % 2 == 0), pair_matches[1])
+            if not passen_by_match.get(home.id):
+                new_passen.extend(_generate_saetze(
+                    rng, home, away,
+                    schuetzen_by_mannschaft.get(home.mannschaft_id, []),
+                    schuetzen_by_mannschaft.get(away.mannschaft_id, []),
+                ))
+                to_recalc.append((home, away))
+            elif home.matchpunkte is None:
+                to_recalc.append((home, away))
+
+        if new_passen:
+            Passe.objects.bulk_create(new_passen)
+            self.stdout.write(f'    + {len(new_passen)} Pässe angelegt')
+
+        for home, away in to_recalc:
+            _calc_und_speichere_punkte(home, away)
+        if to_recalc:
+            self.stdout.write(f'    ✓ {len(to_recalc)} Begegnungen ausgewertet')
 
     def _log(self, created: bool, typ: str, name: str):
         if created:
