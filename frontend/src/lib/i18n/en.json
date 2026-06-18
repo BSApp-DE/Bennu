@@ -17,6 +17,8 @@
 		"expand": "Expand",
 		"collapse": "Collapse",
 		"details": "Details",
+		"details_anzeigen": "Show details",
+		"unterligen_anzeigen": "Show sub-leagues",
 		"zur_tabelle": "Table",
 		"liga_vergessen": "Clear league",
 		"empty": "No leagues available.",

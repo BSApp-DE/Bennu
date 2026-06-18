@@ -20,8 +20,9 @@ import random
 from collections import defaultdict
 from datetime import date
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from einstellungen.models import AppSetting
 from vereinsverwaltung.models import Region, Verein, Vereinsmitglied
@@ -284,6 +285,10 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        if not settings.DEBUG:
+            raise CommandError(
+                "seed_testdata darf nur im DEBUG-Modus ausgeführt werden (DEBUG=True)."
+            )
         admin_username = options["admin_username"]
         rng = random.Random(42)  # deterministisch für Reproduzierbarkeit
 
