@@ -31,6 +31,10 @@
 		const v = team.saetze[idx];
 		return v !== null && v !== undefined ? String(v) : '–';
 	}
+
+	function hatStrafpunkte(team: MatchTeam): boolean {
+		return team.strafpunkte.some((s) => s > 0);
+	}
 </script>
 
 <svelte:head>
@@ -73,10 +77,12 @@
 		<div class="card shadow-sm border-0 mb-4">
 			<div class="card-body">
 				<div class="d-flex align-items-center justify-content-center gap-4 flex-wrap py-2">
-					<!-- Heim -->
+					<!-- Scheibe 1 (heim) -->
 					<div class="text-center" style="min-width: 140px;">
 						<div class="fw-semibold">{match.heim.mannschaft_name ?? '–'}</div>
-						<div class="text-muted small">{$_('match_detail.section_heim')}</div>
+						<div class="text-muted small">
+							{$_('match_detail.section_scheibe', { values: { nr: match.heim.scheibennummer } })}
+						</div>
 					</div>
 
 					<!-- Sätze + Punkte -->
@@ -100,10 +106,12 @@
 						</div>
 					</div>
 
-					<!-- Gast -->
+					<!-- Scheibe 2 (gast) -->
 					<div class="text-center" style="min-width: 140px;">
 						<div class="fw-semibold">{match.gast.mannschaft_name ?? '–'}</div>
-						<div class="text-muted small">{$_('match_detail.section_gast')}</div>
+						<div class="text-muted small">
+							{$_('match_detail.section_scheibe', { values: { nr: match.gast.scheibennummer } })}
+						</div>
 					</div>
 				</div>
 			</div>
@@ -112,105 +120,68 @@
 		<!-- Schützen-Tabellen nebeneinander -->
 		<div class="row g-4">
 
-			<!-- Heim -->
-			<div class="col-12 col-lg-6">
-				<h5 class="fw-semibold mb-3">
-					{$_('match_detail.section_heim')}
-					{#if match.heim.mannschaft_name}
-						<span class="text-muted fw-normal small ms-1">– {match.heim.mannschaft_name}</span>
-					{/if}
-				</h5>
-				{#if match.heim.schuetzen.length === 0}
-					<p class="text-muted small">–</p>
-				{:else}
-					<div class="table-responsive">
-						<table class="table table-striped table-hover align-middle small mb-0">
-							<thead class="table-light">
-								<tr>
-									<th class="text-center">{$_('match_detail.col_rueckennummer')}</th>
-									<th>{$_('match_detail.col_name')}</th>
-									{#each [1,2,3,4,5] as n (n)}
-										<th class="text-center" colspan="2">{$_('match_detail.col_satz', { values: { n } })}</th>
-									{/each}
-									<th class="text-center">{$_('match_detail.col_schnitt')}</th>
-								</tr>
-								<tr class="table-secondary text-muted" style="font-size:0.7rem;">
-									<th></th>
-									<th></th>
-									{#each [1,2,3,4,5] as _i (_i)}
-										<th class="text-center">{$_('match_detail.col_pfeil1')}</th>
-										<th class="text-center">{$_('match_detail.col_pfeil2')}</th>
-									{/each}
-									<th></th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each match.heim.schuetzen as s (s.vereinsmitglied_id)}
+			{#each [match.heim, match.gast] as team (team.scheibennummer)}
+				<div class="col-12 col-lg-6">
+					<h5 class="fw-semibold mb-3">
+						{$_('match_detail.section_scheibe', { values: { nr: team.scheibennummer } })}
+						{#if team.mannschaft_name}
+							<span class="text-muted fw-normal small ms-1">– {team.mannschaft_name}</span>
+						{/if}
+					</h5>
+					{#if team.schuetzen.length === 0}
+						<p class="text-muted small">–</p>
+					{:else}
+						<div class="table-responsive">
+							<table class="table table-striped table-hover align-middle small mb-0">
+								<thead class="table-light">
 									<tr>
-										<td class="text-center text-muted">{val(s.rueckennummer)}</td>
-										<td class="fw-semibold">{s.name}</td>
-										{#each s.passen as p, i (i)}
-											<td class="text-center">{val(p.pfeil1)}</td>
-											<td class="text-center">{val(p.pfeil2)}</td>
+										<th class="text-center">{$_('match_detail.col_rueckennummer')}</th>
+										<th>{$_('match_detail.col_name')}</th>
+										{#each [1,2,3,4,5] as n (n)}
+											<th class="text-center" colspan="2">{$_('match_detail.col_satz', { values: { n } })}</th>
 										{/each}
-										<td class="text-center fw-semibold text-primary">{val(s.schnitt)}</td>
+										<th class="text-center">{$_('match_detail.col_schnitt')}</th>
 									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				{/if}
-			</div>
-
-			<!-- Gast -->
-			<div class="col-12 col-lg-6">
-				<h5 class="fw-semibold mb-3">
-					{$_('match_detail.section_gast')}
-					{#if match.gast.mannschaft_name}
-						<span class="text-muted fw-normal small ms-1">– {match.gast.mannschaft_name}</span>
+									<tr class="table-secondary text-muted" style="font-size:0.7rem;">
+										<th></th>
+										<th></th>
+										{#each [1,2,3,4,5] as _i (_i)}
+											<th class="text-center">{$_('match_detail.col_pfeil1')}</th>
+											<th class="text-center">{$_('match_detail.col_pfeil2')}</th>
+										{/each}
+										<th></th>
+									</tr>
+								</thead>
+								<tbody>
+									{#each team.schuetzen as s (s.vereinsmitglied_id)}
+										<tr>
+											<td class="text-center text-muted">{val(s.rueckennummer)}</td>
+											<td class="fw-semibold">{s.name}</td>
+											{#each s.passen as p, i (i)}
+												<td class="text-center">{val(p.pfeil1)}</td>
+												<td class="text-center">{val(p.pfeil2)}</td>
+											{/each}
+											<td class="text-center fw-semibold text-primary">{val(s.schnitt)}</td>
+										</tr>
+									{/each}
+									{#if hatStrafpunkte(team)}
+										<tr class="table-danger text-danger">
+											<td class="text-center"><Icon name="exclamation-triangle" /></td>
+											<td class="fw-semibold">{$_('match_detail.strafpunkte_zeile')}</td>
+											{#each team.strafpunkte as sp, i (i)}
+												<td class="text-center fw-semibold" colspan="2">
+													{sp > 0 ? `-${sp}` : ''}
+												</td>
+											{/each}
+											<td></td>
+										</tr>
+									{/if}
+								</tbody>
+							</table>
+						</div>
 					{/if}
-				</h5>
-				{#if match.gast.schuetzen.length === 0}
-					<p class="text-muted small">–</p>
-				{:else}
-					<div class="table-responsive">
-						<table class="table table-striped table-hover align-middle small mb-0">
-							<thead class="table-light">
-								<tr>
-									<th class="text-center">{$_('match_detail.col_rueckennummer')}</th>
-									<th>{$_('match_detail.col_name')}</th>
-									{#each [1,2,3,4,5] as n (n)}
-										<th class="text-center" colspan="2">{$_('match_detail.col_satz', { values: { n } })}</th>
-									{/each}
-									<th class="text-center">{$_('match_detail.col_schnitt')}</th>
-								</tr>
-								<tr class="table-secondary text-muted" style="font-size:0.7rem;">
-									<th></th>
-									<th></th>
-									{#each [1,2,3,4,5] as _i (_i)}
-										<th class="text-center">{$_('match_detail.col_pfeil1')}</th>
-										<th class="text-center">{$_('match_detail.col_pfeil2')}</th>
-									{/each}
-									<th></th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each match.gast.schuetzen as s (s.vereinsmitglied_id)}
-									<tr>
-										<td class="text-center text-muted">{val(s.rueckennummer)}</td>
-										<td class="fw-semibold">{s.name}</td>
-										{#each s.passen as p, i (i)}
-											<td class="text-center">{val(p.pfeil1)}</td>
-											<td class="text-center">{val(p.pfeil2)}</td>
-										{/each}
-										<td class="text-center fw-semibold text-primary">{val(s.schnitt)}</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				{/if}
-			</div>
+				</div>
+			{/each}
 
 		</div>
 	{/if}

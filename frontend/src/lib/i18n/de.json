@@ -100,6 +100,8 @@
 		"matchpunkte": "Matchpunkte",
 		"section_heim": "Heim",
 		"section_gast": "Gast",
+		"section_scheibe": "Scheibe {nr}",
+		"strafpunkte_zeile": "Strafpunkte",
 		"saetze_label": "Sätze",
 		"ergebnis_label": "Ergebnis"
 	},

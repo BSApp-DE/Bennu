@@ -100,6 +100,8 @@
 		"matchpunkte": "Match points",
 		"section_heim": "Home",
 		"section_gast": "Guest",
+		"section_scheibe": "Lane {nr}",
+		"strafpunkte_zeile": "Penalty points",
 		"saetze_label": "Sets",
 		"ergebnis_label": "Result"
 	},

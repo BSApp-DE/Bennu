@@ -198,9 +198,11 @@ class MatchSchuetzeSchema(Schema):
 class MatchTeamSchema(Schema):
     mannschaft_id: Optional[int]
     mannschaft_name: Optional[str]
+    scheibennummer: int
     satzpunkte: Optional[int]
     matchpunkte: Optional[int]
     saetze: list[Optional[int]]
+    strafpunkte: list[int]
     schuetzen: list[MatchSchuetzeSchema]
 
 
@@ -784,9 +786,17 @@ class PublicController:
             return {
                 'mannschaft_id': match.mannschaft_id,
                 'mannschaft_name': mannschaft_name,
+                'scheibennummer': match.scheibennummer,
                 'satzpunkte': match.satzpunkte,
                 'matchpunkte': match.matchpunkte,
                 'saetze': saetze,
+                'strafpunkte': [
+                    match.strafpunkte_satz1 or 0,
+                    match.strafpunkte_satz2 or 0,
+                    match.strafpunkte_satz3 or 0,
+                    match.strafpunkte_satz4 or 0,
+                    match.strafpunkte_satz5 or 0,
+                ],
                 'schuetzen': schuetzen,
             }
 
