@@ -169,9 +169,11 @@ export interface MatchSchuetze {
 export interface MatchTeam {
 	mannschaft_id: number | null;
 	mannschaft_name: string | null;
+	scheibennummer: number;
 	satzpunkte: number | null;
 	matchpunkte: number | null;
 	saetze: (number | null)[];
+	strafpunkte: number[];
 	schuetzen: MatchSchuetze[];
 }
 
