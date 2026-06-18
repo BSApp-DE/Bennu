@@ -97,7 +97,7 @@
 							{:else if data.liga_darueber.mannschaften.length === 0}
 								<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
 							{:else}
-								{@const list = sectionList(data.liga_darueber.mannschaften.slice().reverse(), showAllDarueber)}
+								{@const list = showAllDarueber ? data.liga_darueber.mannschaften : data.liga_darueber.mannschaften.slice(-PREVIEW_COUNT)}
 								<div class="list-group list-group-flush mb-2">
 									{#each list as m (m.mannschaft_id)}
 										{@const checked = selectedIds.has(m.mannschaft_id)}
