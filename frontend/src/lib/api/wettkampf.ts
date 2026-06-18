@@ -167,6 +167,26 @@ export interface CreateMannschaftData {
 	sportjahr: number;
 }
 
+export interface VorjahresMannschaftInfo {
+	mannschaft_id: number;
+	verein_id: number;
+	verein_name: string;
+	position: number;
+}
+
+export interface VorjahresLigaSection {
+	liga_id: number | null;
+	liga_name: string | null;
+	veranstaltung_exists: boolean;
+	mannschaften: VorjahresMannschaftInfo[];
+}
+
+export interface VorjahresMannschaftenResponse {
+	liga_darueber: VorjahresLigaSection;
+	eigene_liga: VorjahresLigaSection;
+	liga_darunter: VorjahresLigaSection;
+}
+
 export interface AssignMannschaftData {
 	veranstaltung_id: number;
 }
@@ -366,6 +386,11 @@ export const wettkampfApi = {
 		client.post<Mannschaft>(`/mannschaften/${id}/unassign`, {}, token),
 	addPlatzhalter: (token: string, veranstaltungId: number) =>
 		client.post<Mannschaft>(`/veranstaltungen/${veranstaltungId}/platzhalter`, {}, token),
+	getVorjahresMannschaften: (token: string, veranstaltungId: number) =>
+		client.get<VorjahresMannschaftenResponse>(
+			`/veranstaltungen/${veranstaltungId}/vorjahres-mannschaften`,
+			token
+		),
 
 	// Mannschaftsmitglieder
 	listMitglieder: (token: string, mannschaftId: number) =>

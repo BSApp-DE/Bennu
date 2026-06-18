@@ -345,3 +345,26 @@ class SchusszettelSaveSchema(Schema):
 class AdvanceBracketResponse(Schema):
     advanced_rounds: int
     updated_matches: list[int]
+
+
+# ── Vorjahres-Mannschaften (Auf-/Abstieg) ────────────────────────────────────
+
+
+class VorjahresMannschaftInfo(Schema):
+    mannschaft_id: int
+    verein_id: int
+    verein_name: str
+    position: int
+
+
+class VorjahresLigaSection(Schema):
+    liga_id: Optional[int] = None
+    liga_name: Optional[str] = None
+    veranstaltung_exists: bool
+    mannschaften: list[VorjahresMannschaftInfo]
+
+
+class VorjahresMannschaftenResponse(Schema):
+    liga_darueber: VorjahresLigaSection
+    eigene_liga: VorjahresLigaSection
+    liga_darunter: VorjahresLigaSection

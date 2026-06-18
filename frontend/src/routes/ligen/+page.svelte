@@ -42,8 +42,12 @@
 	function selectLiga(liga: PublicLiga, depth: number = 0) {
 		searchQuery = '';
 		if (hasChildren(liga.id)) {
-			// Pfad ab dieser Tiefe ersetzen — verhindert veraltete Unterpfade
-			ligaPath = [...ligaPath.slice(0, depth), liga];
+			if (ligaPath[depth]?.id === liga.id) {
+				// Bereits aufgeklappt → zweiter Klick öffnet die Detailseite
+				goto(`/ligen/${liga.id}`);
+			} else {
+				ligaPath = [...ligaPath.slice(0, depth), liga];
+			}
 		} else {
 			goto(`/ligen/${liga.id}`);
 		}
@@ -57,10 +61,6 @@
 	function goToBreadcrumb(index: number) {
 		ligaPath = ligaPath.slice(0, index + 1);
 		searchQuery = '';
-	}
-
-	function openDetail(liga: PublicLiga) {
-		goto(`/ligen/${liga.id}`);
 	}
 
 	// ── Sichtbare Karten je Ebene ────────────────────────────────────────────
@@ -158,32 +158,24 @@
 				<div class="row g-3">
 					{#each searchResults() as liga (liga.id)}
 						<div class="col-6 col-sm-4 col-md-3 col-xl-2">
-							<div class="liga-card-wrap">
-								<button
-									type="button"
-									class="wizard-card card border-0 shadow-sm h-100 w-100 p-0"
-									onclick={() => selectLiga(liga)}
-								>
-									<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
-										{#if liga.logo_url}
-											<img src={liga.logo_url} alt={liga.name} class="entity-logo" />
-										{:else}
-											<div class="entity-logo-placeholder text-secondary">
-												<Icon name="trophy" style="font-size: 2.2rem;" />
-											</div>
-										{/if}
-										<span class="fw-semibold small text-center lh-sm">{liga.name}</span>
-										<span class="badge bg-secondary-subtle text-secondary-emphasis small">{liga.region_name}</span>
-									</div>
-								</button>
-								<button
-									type="button"
-									class="detail-btn btn btn-sm btn-outline-primary w-100 mt-1"
-									onclick={() => openDetail(liga)}
-								>
-									<Icon name="bar-chart-line" class="me-1" />{$_('ligen_uebersicht.details')}
-								</button>
-							</div>
+							<button
+								type="button"
+								class="wizard-card card border-0 shadow-sm w-100 p-0"
+								title={$_('ligen_uebersicht.details_anzeigen')}
+								onclick={() => goto(`/ligen/${liga.id}`)}
+							>
+								<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
+									{#if liga.logo_url}
+										<img src={liga.logo_url} alt={liga.name} class="entity-logo" />
+									{:else}
+										<div class="entity-logo-placeholder text-secondary">
+											<Icon name="trophy" style="font-size: 2.2rem;" />
+										</div>
+									{/if}
+									<span class="fw-semibold small text-center lh-sm">{liga.name}</span>
+									<span class="badge bg-secondary-subtle text-secondary-emphasis small">{liga.region_name}</span>
+								</div>
+							</button>
 						</div>
 					{/each}
 				</div>
@@ -267,40 +259,42 @@
 					<div class="row g-3">
 						{#each section.items as liga (liga.id)}
 							{@const isSelected = section.selectedId === liga.id}
-							{@const lihaChildren = hasChildren(liga.id)}
+							{@const ligaHasChildren = hasChildren(liga.id)}
+							{@const willOpenDetail = !ligaHasChildren || isSelected}
 							<div class="col-6 col-sm-4 col-md-3 col-xl-2">
-								<div class="liga-card-wrap">
-									<button
-										type="button"
-										class="wizard-card card border-0 shadow-sm h-100 w-100 p-0"
-										class:selected={isSelected}
-										onclick={() => selectLiga(liga, sIdx)}
-									>
-										<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
-											{#if liga.logo_url}
-												<img src={liga.logo_url} alt={liga.name} class="entity-logo" />
+								<button
+									type="button"
+									class="wizard-card card border-0 shadow-sm w-100 p-0"
+									class:selected={isSelected}
+									title={willOpenDetail ? $_('ligen_uebersicht.details_anzeigen') : $_('ligen_uebersicht.unterligen_anzeigen')}
+									onclick={() => selectLiga(liga, sIdx)}
+								>
+									<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
+										{#if liga.logo_url}
+											<img src={liga.logo_url} alt={liga.name} class="entity-logo" />
+										{:else}
+											<div class="entity-logo-placeholder text-secondary">
+												<Icon name="trophy" style="font-size: 2.2rem;" />
+											</div>
+										{/if}
+										<span class="fw-semibold small text-center lh-sm">{liga.name}</span>
+										{#if ligaHasChildren}
+											{#if isSelected}
+												<span class="badge bg-primary-subtle text-primary-emphasis small">
+													<Icon name="arrow-right-circle" />
+												</span>
 											{:else}
-												<div class="entity-logo-placeholder text-secondary">
-													<Icon name="trophy" style="font-size: 2.2rem;" />
-												</div>
-											{/if}
-											<span class="fw-semibold small text-center lh-sm">{liga.name}</span>
-											{#if lihaChildren}
 												<span class="badge bg-secondary-subtle text-secondary-emphasis small">
 													<Icon name="diagram-3" />
 												</span>
 											{/if}
-										</div>
-									</button>
-									<!-- Detail-Button immer sichtbar -->
-									<button
-										type="button"
-										class="detail-btn btn btn-sm btn-outline-primary w-100 mt-1"
-										onclick={() => openDetail(liga)}
-									>
-										<Icon name="bar-chart-line" class="me-1" />{$_('ligen_uebersicht.details')}
-									</button>
-								</div>
+										{:else}
+											<span class="badge bg-secondary-subtle text-secondary-emphasis small">
+												<Icon name="bar-chart-line" />
+											</span>
+										{/if}
+									</div>
+								</button>
 							</div>
 						{/each}
 					</div>
@@ -362,15 +356,5 @@
 		width: 20px;
 		height: 20px;
 		object-fit: contain;
-	}
-	.liga-card-wrap {
-		display: flex;
-		flex-direction: column;
-		height: 100%;
-	}
-	.detail-btn {
-		font-size: 0.75rem;
-		padding: 0.2rem 0.4rem;
-		flex-shrink: 0;
 	}
 </style>
