@@ -47,19 +47,6 @@
 				},
 			],
 		},
-		{
-			id: 'smtp',
-			titleKey: 'einstellungen.smtp_section',
-			hintKey: 'einstellungen.smtp_hint',
-			icon: 'envelope',
-			fields: [
-				{ key: 'smtp_host', labelKey: 'einstellungen.smtp_host', type: 'text', is_secret: false, placeholder: 'smtp.beispiel.de' },
-				{ key: 'smtp_port', labelKey: 'einstellungen.smtp_port', type: 'text', is_secret: false, placeholder: '587' },
-				{ key: 'smtp_user', labelKey: 'einstellungen.smtp_user', type: 'text', is_secret: false },
-				{ key: 'smtp_password', labelKey: 'einstellungen.smtp_password', type: 'password', is_secret: true },
-				{ key: 'smtp_from', labelKey: 'einstellungen.smtp_from', type: 'email', is_secret: false, placeholder: 'noreply@beispiel.de' },
-			],
-		},
 	];
 
 	// ── State ─────────────────────────────────────────────────────────────────
