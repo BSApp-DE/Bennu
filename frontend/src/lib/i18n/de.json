@@ -101,7 +101,7 @@
 		"section_heim": "Heim",
 		"section_gast": "Gast",
 		"section_scheibe": "Scheibe {nr}",
-		"strafpunkte_zeile": "Strafpunkte",
+		"strafpunkte_zeile": "Ringabzug",
 		"saetze_label": "Sätze",
 		"ergebnis_label": "Ergebnis"
 	},
@@ -585,7 +585,7 @@
 		"satz_n": "Satz {n}",
 		"pfeil1": "P1",
 		"pfeil2": "P2",
-		"strafpunkte": "Strafpkt.",
+		"strafpunkte": "Ringabz.",
 		"satzsumme": "Summe",
 		"satzpunkte": "Satzpunkte",
 		"matchpunkte": "Matchpunkte",
