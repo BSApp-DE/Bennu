@@ -407,14 +407,17 @@ class Command(BaseCommand):
             self._seed_season(rng, liga, ligaleiter, vereine, season)
 
         # ── 7. Unterligen (unterhalb Testliga) ───────────────────────────────
+        # Hierarchie: Testliga → Unterliga A → Unterliga B
         # Zwei 4er-Unterligen mit 2024-Ergebnissen + leerer 2025-Veranstaltung,
         # damit "Mannschaften aus Vorjahr übernehmen" direkt testbar ist.
-        unterliga_daten = [
-            ('Unterliga A Recurve', 'ULA', UNTERLIGA_A_VEREINE),
-            ('Unterliga B Recurve', 'ULB', UNTERLIGA_B_VEREINE),
-        ]
-        for ul_name, ul_prefix, ul_vereinsnamen in unterliga_daten:
-            self._seed_unterliga(rng, liga, ligaleiter, region, disziplin, ul_name, ul_prefix, ul_vereinsnamen)
+        unterliga_a = self._seed_unterliga(
+            rng, liga, ligaleiter, region, disziplin,
+            'Unterliga A Recurve', 'ULA', UNTERLIGA_A_VEREINE,
+        )
+        self._seed_unterliga(
+            rng, unterliga_a, ligaleiter, region, disziplin,
+            'Unterliga B Recurve', 'ULB', UNTERLIGA_B_VEREINE,
+        )
 
         # ── Aktuelles Sportjahr setzen (laufende Saison) ──────────────────────
         laufende = next((s for s in seasons if s['phase'] == Veranstaltung.Phase.LAUFEND), None)
@@ -429,9 +432,9 @@ class Command(BaseCommand):
         for s in seasons:
             phase_label = {1: 'Geplant', 2: 'Laufend', 3: 'Abgeschlossen'}[s['phase']]
             self.stdout.write(f"  {s['sportjahr']}/{s['sportjahr']+1} — {phase_label}")
-        self.stdout.write("\nUnterligen (unterhalb Testliga Recurve):")
-        for ul_name, _, _ in unterliga_daten:
-            self.stdout.write(f"  {ul_name}: 2024 (Abgeschlossen) + 2025 (Geplant, leer)")
+        self.stdout.write("\nLiga-Hierarchie:")
+        self.stdout.write("  Testliga Recurve → Unterliga A Recurve → Unterliga B Recurve")
+        self.stdout.write("  Unterliga A + B: je 2024 (Abgeschlossen) + 2025 (Geplant, leer)")
 
     def _seed_season(self, rng, liga, ligaleiter, vereine, season):
         sportjahr = season['sportjahr']
@@ -686,6 +689,7 @@ class Command(BaseCommand):
         # 2025: Geplant, leer — "Aus Vorjahr übernehmen" kann hier getestet werden
         self._seed_unterliga_saison(rng, liga, ligaleiter, vereine, sportjahr=2025,
                                     phase=Veranstaltung.Phase.GEPLANT, rounds_done=0)
+        return liga
 
     def _seed_unterliga_saison(self, rng, liga, ligaleiter, vereine, sportjahr, phase, rounds_done):
         """Legt eine einzelne Saison für eine 4er-Unterliga an."""
