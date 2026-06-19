@@ -117,18 +117,6 @@ class MitgliedUpdateEdgeCaseTests(BaseAPITestCase):
         r = self.delete(f'{MITGLIEDER_URL}/{self.mitglied.id}', user=user)
         self.assertEqual(r.status_code, 403)
 
-    def test_kampfrichter_with_linked_user(self):
-        """Kampfrichter-Flag kann nur gesetzt werden wenn User verknüpft ist."""
-        from django.contrib.auth import get_user_model
-        User = get_user_model()
-        user = User.objects.create_user(username='kr_user', password='Testpass123!')
-        self.mitglied.user = user
-        self.mitglied.save()
-        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'kampfrichter': True}, user=self.staff)
-        self.assertEqual(r.status_code, 200)
-        self.mitglied.refresh_from_db()
-        self.assertTrue(self.mitglied.kampfrichter)
-
 
 class MitgliedGetEdgeCaseTests(BaseAPITestCase):
 

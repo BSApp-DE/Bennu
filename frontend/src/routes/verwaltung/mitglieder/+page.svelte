@@ -105,13 +105,6 @@
 				{/if}
 			{/snippet}
 			{#snippet actions(row)}
-				{#if row.kampfrichter}
-					<Icon
-						name="person-badge"
-						class="text-success me-2"
-						title={$_('mitglieder.kampfrichter')}
-					/>
-				{/if}
 				<Button
 					color="outline-primary"
 					size="sm"

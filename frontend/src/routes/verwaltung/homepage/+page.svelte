@@ -100,7 +100,7 @@
 	<title>{$_('homepage.admin_title')} – BSApp-Liga</title>
 </svelte:head>
 
-<Container class="py-4" style="max-width:780px">
+<Container class="py-4" xl>
 	<Breadcrumb items={[
 		{ label: $_('verwaltung.title'), href: '/verwaltung' },
 		{ label: $_('homepage.admin_title') }

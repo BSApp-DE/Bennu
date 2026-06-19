@@ -132,6 +132,5 @@ class MitgliedCreateEdgeCaseTests(BaseAPITestCase):
             'mitgliedsnummer': 'BADV001',
             'verein_id': 999999,
             'beitrittsdatum': '2020-01-01',
-            'kampfrichter': False,
         }, user=self.staff)
         self.assertEqual(r.status_code, 404)
