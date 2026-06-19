@@ -408,7 +408,6 @@ def _mitglied_to_dict(m: Vereinsmitglied) -> dict:
         'verein_name': m.verein.name,
         'beitrittsdatum': m.beitrittsdatum,
         'user_id': m.user_id,
-        'kampfrichter': m.kampfrichter,
     }
 
 
@@ -465,7 +464,6 @@ class VereinsmigliedController:
             mitgliedsnummer=mitgliedsnummer,
             verein=verein,
             beitrittsdatum=data.beitrittsdatum,
-            kampfrichter=data.kampfrichter,
         )
         mitglied.verein = verein
         return _mitglied_to_dict(mitglied)
@@ -516,11 +514,6 @@ class VereinsmigliedController:
                 raise HttpError(404, 'Verein not found')
         if data.beitrittsdatum is not None:
             mitglied.beitrittsdatum = data.beitrittsdatum
-        # Kampfrichter nur setzbar wenn User verknüpft
-        if data.kampfrichter is not None:
-            if data.kampfrichter and mitglied.user_id is None:
-                raise HttpError(400, 'Kampfrichter flag requires a linked user account')
-            mitglied.kampfrichter = data.kampfrichter
         mitglied.save()
         return _mitglied_to_dict(mitglied)
 
@@ -548,7 +541,6 @@ class VereinsmigliedController:
             mitglied.nationalitaet = 'XX'
             mitglied.mitgliedsnummer = f'DSGVO-{mitglied.pk}'
             mitglied.beitrittsdatum = date(1900, 1, 1)
-            mitglied.kampfrichter = False
             mitglied.user = None
             mitglied.save()
             return 200, {

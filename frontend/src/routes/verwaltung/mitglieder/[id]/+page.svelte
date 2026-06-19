@@ -9,7 +9,7 @@
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import FormFooter from '$lib/components/FormFooter.svelte';
-	import { NATIONEN } from '$lib/i18n/nationen';
+	import MitgliedFormFields from '$lib/components/MitgliedFormFields.svelte';
 	import {
 		Container,
 		Card,
@@ -19,10 +19,7 @@
 		FormGroup,
 		Label,
 		Input,
-		Button,
-		Spinner,
-		Icon,
-		FormText
+		Spinner
 	} from '@sveltestrap/sveltestrap';
 
 	const routeId = $derived($page.params.id);
@@ -46,8 +43,6 @@
 	let mitgliedsnummerSuffix = $state('');
 	let vereinId = $state<number | null>(null);
 	let beitrittsdatum = $state('');
-	let kampfrichter = $state(false);
-	let hasUser = $state(false); // ob Mitglied ein Benutzerkonto hat
 
 	let vereine = $state<Verein[]>([]);
 	let loading = $state(true);
@@ -82,8 +77,6 @@
 				const prefix = vereine.find((v) => v.id === m.verein_id)?.identifier ?? '';
 				mitgliedsnummerSuffix = m.mitgliedsnummer.startsWith(prefix) ? m.mitgliedsnummer.slice(prefix.length) : m.mitgliedsnummer;
 				beitrittsdatum = m.beitrittsdatum;
-				kampfrichter = m.kampfrichter;
-				hasUser = m.user_id !== null;
 			} else {
 				vereinId = vereine[0]?.id ?? null;
 			}
@@ -92,12 +85,6 @@
 		} finally {
 			loading = false;
 		}
-	}
-
-	// Mitgliedsnummer-Suffix: Leerzeichen beim Tippen entfernen (Geschäftsregel)
-	function onMitgliedsnummerInput(e: Event) {
-		const input = e.target as HTMLInputElement;
-		mitgliedsnummerSuffix = input.value.replace(/\s/g, '');
 	}
 
 	async function save() {
@@ -111,8 +98,7 @@
 				nationalitaet,
 				mitgliedsnummer: mitgliedsnummerPrefix + mitgliedsnummerSuffix,
 				verein_id: vereinId,
-				beitrittsdatum,
-				kampfrichter
+				beitrittsdatum
 			};
 			if (isNew) {
 				await vereineApi.createMitglied(auth.accessToken!, data);
@@ -137,7 +123,7 @@
 	);
 </script>
 
-<Container class="py-4" style="max-width:700px">
+<Container class="py-4" xl>
 	<Breadcrumb items={[
 		{ label: $_('verwaltung.title'), href: '/verwaltung' },
 		{ label: $_('mitglieder.title'), href: '/verwaltung/mitglieder' },
@@ -157,124 +143,23 @@
 				</div>
 			{:else}
 				<Form onsubmit={(e) => { e.preventDefault(); save(); }}>
-					<div class="row g-3">
-						<div class="col-md-6">
-							<FormGroup>
-								<Label for="vorname">{$_('mitglieder.vorname')} *</Label>
-								<Input
-									id="vorname"
-									type="text"
-									bind:value={vorname}
-									placeholder={$_('mitglieder.vorname_placeholder')}
-									required
-									pattern="(?=.*[A-Za-zäÄüÜöÖß])[A-Za-zäÄüÜöÖß\-\ \(\)]{'{1,50}'}"
-									maxlength={50}
-								/>
-							</FormGroup>
-						</div>
-						<div class="col-md-6">
-							<FormGroup>
-								<Label for="nachname">{$_('mitglieder.nachname')} *</Label>
-								<Input
-									id="nachname"
-									type="text"
-									bind:value={nachname}
-									placeholder={$_('mitglieder.nachname_placeholder')}
-									required
-									pattern="(?=.*[A-Za-zäÄüÜöÖß])[A-Za-zäÄüÜöÖß\-\ \(\)]{'{1,50}'}"
-									maxlength={50}
-								/>
-							</FormGroup>
-						</div>
-					</div>
-
-					<div class="row g-3">
-						<div class="col-md-6">
-							<FormGroup>
-								<Label for="geburtsdatum">{$_('mitglieder.geburtsdatum')} *</Label>
-								<Input
-									id="geburtsdatum"
-									type="date"
-									bind:value={geburtsdatum}
-									required
-								/>
-							</FormGroup>
-						</div>
-						<div class="col-md-6">
-							<FormGroup>
-								<Label for="beitrittsdatum">{$_('mitglieder.beitrittsdatum')} *</Label>
-								<Input
-									id="beitrittsdatum"
-									type="date"
-									bind:value={beitrittsdatum}
-									required
-								/>
-							</FormGroup>
-						</div>
-					</div>
+					<MitgliedFormFields
+						bind:vorname
+						bind:nachname
+						bind:geburtsdatum
+						bind:nationalitaet
+						bind:mitgliedsnummerSuffix
+						bind:beitrittsdatum
+						{mitgliedsnummerPrefix}
+					/>
 
 					<FormGroup>
-						<Label for="mitgliedsnummer">{$_('mitglieder.mitgliedsnummer')} *</Label>
-						<div class="input-group">
-							<span class="input-group-text font-monospace fw-semibold text-primary">
-								{mitgliedsnummerPrefix || '…'}
-							</span>
-							<Input
-								id="mitgliedsnummer"
-								type="text"
-								value={mitgliedsnummerSuffix}
-								oninput={onMitgliedsnummerInput}
-								placeholder={$_('mitglieder.mitgliedsnummer_placeholder')}
-								required
-								pattern="(?=.*[0-9])[A-Za-z0-9\-_]{'{1,50}'}"
-								maxlength={50}
-								style="font-family: monospace"
-							/>
-						</div>
-						<FormText>Mind. eine Ziffer, alphanumerisch + - _, max 50 Zeichen. Leerzeichen werden automatisch entfernt.</FormText>
-					</FormGroup>
-
-					<div class="row g-3">
-						<div class="col-md-6">
-							<FormGroup>
-								<Label for="nationalitaet">{$_('mitglieder.nationalitaet')} *</Label>
-								<Input id="nationalitaet" type="select" bind:value={nationalitaet} required>
-									{#each NATIONEN as n (n.code)}
-										<option value={n.code}>{n.name} ({n.code})</option>
-									{/each}
-								</Input>
-							</FormGroup>
-						</div>
-						<div class="col-md-6">
-							<FormGroup>
-								<Label for="verein">{$_('mitglieder.verein')} *</Label>
-								<Input id="verein" type="select" bind:value={vereinId} required>
-									{#each vereine as v (v.id)}
-										<option value={v.id}>{v.name}</option>
-									{/each}
-								</Input>
-							</FormGroup>
-						</div>
-					</div>
-
-					<FormGroup>
-						<div class="form-check">
-							<Input
-								id="kampfrichter"
-								type="checkbox"
-								class="form-check-input"
-								bind:checked={kampfrichter}
-								disabled={!hasUser && !isNew ? true : undefined}
-							/>
-							<Label for="kampfrichter" class="form-check-label">
-								{$_('mitglieder.kampfrichter')}
-							</Label>
-						</div>
-						{#if !hasUser && !isNew}
-							<FormText class="text-warning">
-								<Icon name="exclamation-triangle" class="me-1" />{$_('mitglieder.kampfrichter_hint')}
-							</FormText>
-						{/if}
+						<Label for="verein">{$_('mitglieder.verein')} *</Label>
+						<Input id="verein" type="select" bind:value={vereinId} required>
+							{#each vereine as v (v.id)}
+								<option value={v.id}>{v.name}</option>
+							{/each}
+						</Input>
 					</FormGroup>
 
 					<FormFooter

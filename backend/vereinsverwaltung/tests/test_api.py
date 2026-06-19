@@ -141,7 +141,6 @@ class VereinsmigliedTests(BaseAPITestCase):
             'mitgliedsnummer': nr,
             'verein_id': self.verein.id,
             'beitrittsdatum': '2020-01-01',
-            'kampfrichter': False,
         }
 
     def test_list_mitglieder(self):
@@ -192,11 +191,6 @@ class VereinsmigliedTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 200)
         m.refresh_from_db()
         self.assertEqual(m.nachname, 'Neu')
-
-    def test_update_mitglied_kampfrichter_without_user(self):
-        m = self.make_mitglied(verein=self.verein, nr='KR001')
-        r = self.patch_json(f'{MITGLIEDER_URL}/{m.id}', {'kampfrichter': True}, user=self.staff)
-        self.assertEqual(r.status_code, 400)
 
     def test_delete_mitglied(self):
         m = self.make_mitglied(verein=self.verein, nr='DELME01')

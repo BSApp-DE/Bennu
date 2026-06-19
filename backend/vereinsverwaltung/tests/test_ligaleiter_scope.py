@@ -60,7 +60,7 @@ class LigaleiterCreateMitgliedTests(LigaleiterScopeBase):
             'vorname': 'Test', 'nachname': 'Schütze',
             'geburtsdatum': '1995-01-01', 'nationalitaet': 'DE',
             'mitgliedsnummer': nr, 'verein_id': verein_id,
-            'beitrittsdatum': '2020-01-01', 'kampfrichter': False,
+            'beitrittsdatum': '2020-01-01',
         }
 
     def test_create_mitglied_in_region_ok(self):

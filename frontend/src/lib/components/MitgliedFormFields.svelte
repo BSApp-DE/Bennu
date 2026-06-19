@@ -1,0 +1,107 @@
+<script lang="ts">
+	import { _ } from 'svelte-i18n';
+	import { FormGroup, Label, Input, FormText } from '@sveltestrap/sveltestrap';
+	import { NATIONEN } from '$lib/i18n/nationen';
+
+	interface Props {
+		vorname: string;
+		nachname: string;
+		geburtsdatum: string;
+		nationalitaet: string;
+		mitgliedsnummerSuffix: string;
+		mitgliedsnummerPrefix: string;
+		beitrittsdatum: string;
+	}
+
+	let {
+		vorname = $bindable(),
+		nachname = $bindable(),
+		geburtsdatum = $bindable(),
+		nationalitaet = $bindable(),
+		mitgliedsnummerSuffix = $bindable(),
+		mitgliedsnummerPrefix,
+		beitrittsdatum = $bindable()
+	}: Props = $props();
+
+	// Mitgliedsnummer-Suffix: Leerzeichen beim Tippen entfernen (Geschäftsregel)
+	function onMitgliedsnummerInput(e: Event) {
+		const input = e.target as HTMLInputElement;
+		mitgliedsnummerSuffix = input.value.replace(/\s/g, '');
+	}
+</script>
+
+<div class="row g-3">
+	<div class="col-md-6">
+		<FormGroup>
+			<Label for="vorname">{$_('mitglieder.vorname')} *</Label>
+			<Input
+				id="vorname"
+				type="text"
+				bind:value={vorname}
+				placeholder={$_('mitglieder.vorname_placeholder')}
+				required
+				pattern="(?=.*[A-Za-zäÄüÜöÖß])[A-Za-zäÄüÜöÖß\-\ \(\)]{'{1,50}'}"
+				maxlength={50}
+			/>
+		</FormGroup>
+	</div>
+	<div class="col-md-6">
+		<FormGroup>
+			<Label for="nachname">{$_('mitglieder.nachname')} *</Label>
+			<Input
+				id="nachname"
+				type="text"
+				bind:value={nachname}
+				placeholder={$_('mitglieder.nachname_placeholder')}
+				required
+				pattern="(?=.*[A-Za-zäÄüÜöÖß])[A-Za-zäÄüÜöÖß\-\ \(\)]{'{1,50}'}"
+				maxlength={50}
+			/>
+		</FormGroup>
+	</div>
+</div>
+
+<div class="row g-3">
+	<div class="col-md-6">
+		<FormGroup>
+			<Label for="geburtsdatum">{$_('mitglieder.geburtsdatum')} *</Label>
+			<Input id="geburtsdatum" type="date" bind:value={geburtsdatum} required />
+		</FormGroup>
+	</div>
+	<div class="col-md-6">
+		<FormGroup>
+			<Label for="beitrittsdatum">{$_('mitglieder.beitrittsdatum')} *</Label>
+			<Input id="beitrittsdatum" type="date" bind:value={beitrittsdatum} required />
+		</FormGroup>
+	</div>
+</div>
+
+<FormGroup>
+	<Label for="mitgliedsnummer">{$_('mitglieder.mitgliedsnummer')} *</Label>
+	<div class="input-group">
+		<span class="input-group-text font-monospace fw-semibold text-primary">
+			{mitgliedsnummerPrefix || '…'}
+		</span>
+		<Input
+			id="mitgliedsnummer"
+			type="text"
+			value={mitgliedsnummerSuffix}
+			oninput={onMitgliedsnummerInput}
+			placeholder={$_('mitglieder.mitgliedsnummer_placeholder')}
+			required
+			pattern="(?=.*[0-9])[A-Za-z0-9\-_]{'{1,50}'}"
+			maxlength={50}
+			style="font-family: monospace"
+		/>
+	</div>
+	<FormText>{$_('mitglieder.mitgliedsnummer_hint')}</FormText>
+</FormGroup>
+
+<FormGroup>
+	<Label for="nationalitaet">{$_('mitglieder.nationalitaet')} *</Label>
+	<Input id="nationalitaet" type="select" bind:value={nationalitaet} required>
+		{#each NATIONEN as n (n.code)}
+			<option value={n.code}>{n.name} ({n.code})</option>
+		{/each}
+	</Input>
+</FormGroup>

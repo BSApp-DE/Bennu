@@ -49,7 +49,6 @@ export interface Vereinsmitglied {
 	verein_name: string;
 	beitrittsdatum: string; // YYYY-MM-DD
 	user_id: number | null;
-	kampfrichter: boolean;
 }
 
 export interface CreateVereinsmitgliedData {
@@ -60,7 +59,6 @@ export interface CreateVereinsmitgliedData {
 	mitgliedsnummer: string;
 	verein_id: number;
 	beitrittsdatum: string;
-	kampfrichter?: boolean;
 }
 
 export interface EinladungResult {
@@ -89,7 +87,6 @@ export interface UpdateVereinsmitgliedData {
 	mitgliedsnummer?: string;
 	verein_id?: number;
 	beitrittsdatum?: string;
-	kampfrichter?: boolean;
 }
 
 export const vereineApi = {
