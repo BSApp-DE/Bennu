@@ -93,3 +93,13 @@ fabric.properties
 /node_modules/
 OLD/
 OLD/*
+
+# Secrets / lokale Umgebungsvariablen
+.env
+*.env
+!.env.example
+
+# DB-Backups (können personenbezogene Daten enthalten)
+*.sqlite3
+*.bak
+.playwright-mcp/
