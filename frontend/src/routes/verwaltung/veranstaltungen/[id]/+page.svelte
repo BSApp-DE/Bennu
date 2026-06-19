@@ -887,10 +887,12 @@
 													<Button color="outline-primary" size="sm" href="/verwaltung/mannschaften/{m.id}" class="me-1">
 														<Icon name="people" />
 													</Button>
-													<!-- Abmelden → zurück in den Pool -->
-													<Button color="outline-danger" size="sm" disabled={unassigningId === m.id} onclick={() => unassign(m)}>
-														{#if unassigningId === m.id}<Spinner size="sm" />{:else}<Icon name="x-circle" />{/if}
-													</Button>
+													<!-- Abmelden → zurück in den Pool: nur in Phase GEPLANT möglich (Backend lehnt sonst mit 409 ab) -->
+													{#if phase === 1}
+														<Button color="outline-danger" size="sm" disabled={unassigningId === m.id} onclick={() => unassign(m)}>
+															{#if unassigningId === m.id}<Spinner size="sm" />{:else}<Icon name="x-circle" />{/if}
+														</Button>
+													{/if}
 												</td>
 											{/if}
 										</tr>
