@@ -63,7 +63,6 @@ class Vereinsmitglied(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.SET_NULL, related_name='vereinsmitglied'
     )
-    kampfrichter = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['nachname', 'vorname']

@@ -51,7 +51,6 @@ class VereinsmigliedSchema(BaseModel):
     verein_name: str
     beitrittsdatum: datetime.date
     user_id: int | None = None
-    kampfrichter: bool
 
 
 class CreateVereinsmitgliedSchema(BaseModel):
@@ -62,7 +61,6 @@ class CreateVereinsmitgliedSchema(BaseModel):
     mitgliedsnummer: str
     verein_id: int
     beitrittsdatum: datetime.date
-    kampfrichter: bool = False
 
 
 class EinladungSchema(BaseModel):
@@ -101,4 +99,3 @@ class UpdateVereinsmitgliedSchema(BaseModel):
     mitgliedsnummer: str | None = None
     verein_id: int | None = None
     beitrittsdatum: datetime.date | None = None
-    kampfrichter: bool | None = None

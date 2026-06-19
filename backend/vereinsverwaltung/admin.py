@@ -20,6 +20,6 @@ class VereinAdmin(admin.ModelAdmin):
 
 @admin.register(Vereinsmitglied)
 class VereinsmitgliedAdmin(admin.ModelAdmin):
-    list_display = ('nachname', 'vorname', 'mitgliedsnummer', 'verein', 'beitrittsdatum', 'kampfrichter')
-    list_filter = ('verein', 'kampfrichter', 'nationalitaet')
+    list_display = ('nachname', 'vorname', 'mitgliedsnummer', 'verein', 'beitrittsdatum')
+    list_filter = ('verein', 'nationalitaet')
     search_fields = ('vorname', 'nachname', 'mitgliedsnummer')

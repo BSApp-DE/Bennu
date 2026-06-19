@@ -13,6 +13,7 @@
 	import { wettkampfApi, type Mannschaft, type Mannschaftsmitglied } from '$lib/api/wettkampf';
 	import { vereineApi, type Vereinsmitglied } from '$lib/api/vereinsverwaltung';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
+	import MitgliedFormFields from '$lib/components/MitgliedFormFields.svelte';
 
 	interface Props {
 		open?: boolean;
@@ -38,7 +39,8 @@
 	let newVorname = $state('');
 	let newNachname = $state('');
 	let newGeburtsdatum = $state('');
-	let newMitgliedsnummer = $state('');
+	let newMitgliedsnummerSuffix = $state('');
+	let newMitgliedsnummerPrefix = $state('');
 	let newNationalitaet = $state('DE');
 	let newBeitrittsdatum = $state(new Date().toISOString().slice(0, 10));
 
@@ -96,14 +98,19 @@
 		rueckennummer = null;
 		vereinsmitglieder = [];
 		existingMitglieder = [];
+		newMitgliedsnummerPrefix = '';
 		if (!selectedMannschaft) return;
 
 		loadingVm = true;
 		try {
-			[vereinsmitglieder, existingMitglieder] = await Promise.all([
+			const [vm, existing, verein] = await Promise.all([
 				vereineApi.listMitglieder(auth.accessToken!, selectedMannschaft.verein_id),
-				wettkampfApi.listMitglieder(auth.accessToken!, selectedMannschaft.id)
+				wettkampfApi.listMitglieder(auth.accessToken!, selectedMannschaft.id),
+				vereineApi.getVerein(auth.accessToken!, selectedMannschaft.verein_id)
 			]);
+			vereinsmitglieder = vm;
+			existingMitglieder = existing;
+			newMitgliedsnummerPrefix = verein.identifier;
 			rueckennummer = nextRnr();
 		} catch (e) {
 			toastFromError(e);
@@ -121,7 +128,7 @@
 			let vmId: number;
 
 			if (mode === 'neu') {
-				if (!newVorname || !newNachname || !newGeburtsdatum || !newMitgliedsnummer) {
+				if (!newVorname || !newNachname || !newGeburtsdatum || !newMitgliedsnummerSuffix) {
 					toasts.error('Bitte alle Pflichtfelder ausfüllen.');
 					saving = false;
 					return;
@@ -131,10 +138,9 @@
 					nachname: newNachname,
 					geburtsdatum: newGeburtsdatum,
 					nationalitaet: newNationalitaet,
-					mitgliedsnummer: newMitgliedsnummer,
+					mitgliedsnummer: newMitgliedsnummerPrefix + newMitgliedsnummerSuffix,
 					verein_id: selectedMannschaft.verein_id,
-					beitrittsdatum: newBeitrittsdatum,
-					kampfrichter: false
+					beitrittsdatum: newBeitrittsdatum
 				});
 				vmId = created.id;
 			} else {
@@ -170,7 +176,8 @@
 		newVorname = '';
 		newNachname = '';
 		newGeburtsdatum = '';
-		newMitgliedsnummer = '';
+		newMitgliedsnummerSuffix = '';
+		newMitgliedsnummerPrefix = '';
 		newNationalitaet = 'DE';
 		newBeitrittsdatum = new Date().toISOString().slice(0, 10);
 		vereinsmitglieder = [];
@@ -264,36 +271,17 @@
 							<div class="text-muted small mt-1">Kein Mitglied gefunden.</div>
 						{/if}
 					{:else}
-						<!-- New Vereinsmitglied form -->
-						<div class="row g-2">
-							<div class="col-6">
-								<label class="form-label form-label-sm" for="nm-vorname">Vorname *</label>
-								<input id="nm-vorname" type="text" class="form-control form-control-sm" bind:value={newVorname} />
-							</div>
-							<div class="col-6">
-								<label class="form-label form-label-sm" for="nm-nachname">Nachname *</label>
-								<input id="nm-nachname" type="text" class="form-control form-control-sm" bind:value={newNachname} />
-							</div>
-							<div class="col-6">
-								<label class="form-label form-label-sm" for="nm-geburtsdatum">Geburtsdatum *</label>
-								<input id="nm-geburtsdatum" type="date" class="form-control form-control-sm" bind:value={newGeburtsdatum} />
-							</div>
-							<div class="col-6">
-								<label class="form-label form-label-sm" for="nm-mitgliedsnummer">Mitgliedsnummer *</label>
-								<input id="nm-mitgliedsnummer" type="text" class="form-control form-control-sm" placeholder="DSB12345" bind:value={newMitgliedsnummer} />
-							</div>
-							<div class="col-6">
-								<label class="form-label form-label-sm" for="nm-nationalitaet">Nationalität</label>
-								<input id="nm-nationalitaet" type="text" class="form-control form-control-sm" maxlength="2" bind:value={newNationalitaet} />
-							</div>
-							<div class="col-6">
-								<label class="form-label form-label-sm" for="nm-beitrittsdatum">Beitrittsdatum</label>
-								<input id="nm-beitrittsdatum" type="date" class="form-control form-control-sm" bind:value={newBeitrittsdatum} />
-							</div>
-							<div class="col-12">
-								<div class="text-muted small">Verein: <strong>{selectedMannschaft.verein_name}</strong></div>
-							</div>
-						</div>
+						<!-- New Vereinsmitglied form: gleiche Felder + Validierung wie in der Mitgliederverwaltung -->
+						<MitgliedFormFields
+							bind:vorname={newVorname}
+							bind:nachname={newNachname}
+							bind:geburtsdatum={newGeburtsdatum}
+							bind:nationalitaet={newNationalitaet}
+							bind:mitgliedsnummerSuffix={newMitgliedsnummerSuffix}
+							bind:beitrittsdatum={newBeitrittsdatum}
+							mitgliedsnummerPrefix={newMitgliedsnummerPrefix}
+						/>
+						<div class="text-muted small">Verein: <strong>{selectedMannschaft.verein_name}</strong></div>
 					{/if}
 				</div>
 
