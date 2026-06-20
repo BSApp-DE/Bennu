@@ -11,7 +11,8 @@
 		type CreateWettkampftagData,
 		type Mannschaft,
 		type SpielplanTemplateRow,
-		type VorjahresMannschaftenResponse
+		type VorjahresMannschaftenResponse,
+		type EinsatzMitglied
 	} from '$lib/api/wettkampf';
 	import { adminApi, type AdminUser } from '$lib/api/admin';
 	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
@@ -22,6 +23,7 @@
 	} from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import VorjahrModal from '$lib/components/VorjahrModal.svelte';
+	import EinsatzuebersichtModal from '$lib/components/EinsatzuebersichtModal.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import FormField from '$lib/components/FormField.svelte';
 	import FormFooter from '$lib/components/FormFooter.svelte';
@@ -35,6 +37,9 @@
 	const canEdit = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission(isNew ? 'wettkampf.add_veranstaltung' : 'wettkampf.change_veranstaltung'))
 	);
+
+	// Einsatzübersicht ist eine Regelkonformitätsprüfung — nur dem Ligaleiter zugänglich (Issue #31)
+	const canViewEinsatzuebersicht = $derived(!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga')));
 
 	$effect(() => {
 		if (auth.initialized && !canEdit) goto('/verwaltung/veranstaltungen');
@@ -96,6 +101,11 @@
 	let vorjahresDaten = $state<VorjahresMannschaftenResponse | null>(null);
 	let loadingVorjahr = $state(false);
 	let uebernehmend = $state(false);
+
+	// ── Einsatzübersicht ─────────────────────────────────────────────────────
+	let showEinsatzModal = $state(false);
+	let einsatzDaten = $state<EinsatzMitglied[] | null>(null);
+	let loadingEinsatz = $state(false);
 
 	// ── Spielplan-Template ────────────────────────────────────────────────────
 
@@ -354,6 +364,20 @@
 			showVorjahrModal = false;
 		} finally {
 			loadingVorjahr = false;
+		}
+	}
+
+	async function openEinsatzuebersicht() {
+		if (!veranstaltungId) return;
+		showEinsatzModal = true;
+		loadingEinsatz = true;
+		try {
+			einsatzDaten = await wettkampfApi.getEinsatzuebersicht(auth.accessToken!, veranstaltungId);
+		} catch (e) {
+			toastFromError(e);
+			showEinsatzModal = false;
+		} finally {
+			loadingEinsatz = false;
 		}
 	}
 
@@ -812,8 +836,8 @@
 							{$_('mannschaften.capacity_hint', { values: { count: mannschaften.length, max: groesse } })}
 						</span>
 					</span>
-					{#if !isLocked}
-						<div class="d-flex gap-2 flex-wrap">
+					<div class="d-flex gap-2 flex-wrap">
+						{#if !isLocked}
 							<Button
 								color="outline-primary"
 								size="sm"
@@ -833,8 +857,13 @@
 								{#if addingPlatzhalter}<Spinner size="sm" class="me-1" />{:else}<Icon name="person-dash" class="me-1" />{/if}
 								{$_('mannschaften.platzhalter_add')}
 							</Button>
-						</div>
-					{/if}
+						{/if}
+						{#if canViewEinsatzuebersicht}
+							<Button color="primary" size="sm" onclick={openEinsatzuebersicht}>
+								<Icon name="people" class="me-1" />{$_('einsatzuebersicht.btn')}
+							</Button>
+						{/if}
+					</div>
 				</CardHeader>
 				<CardBody class="p-0">
 					<!-- Pool-Auswahl: zeigt ungemeldete Teams des gleichen Sportjahres -->
@@ -1008,6 +1037,14 @@
 	freePlaces={groesse - mannschaften.length}
 	onConfirm={uebernehmeMannschaften}
 	onCancel={() => (showVorjahrModal = false)}
+/>
+
+<EinsatzuebersichtModal
+	open={showEinsatzModal}
+	data={einsatzDaten}
+	loading={loadingEinsatz}
+	mannschaftsOptionen={mannschaften.map((m) => `${m.verein_name} ${m.nummer}`)}
+	onCancel={() => (showEinsatzModal = false)}
 />
 
 <ConfirmModal

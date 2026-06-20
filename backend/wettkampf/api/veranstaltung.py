@@ -7,11 +7,11 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids
-from ..models import Liga, Mannschaft, Mannschaftsmitglied, Veranstaltung
+from ..models import Liga, Mannschaft, Mannschaftsmitglied, Passe, Veranstaltung
 from ..schemas import (
-    CreateVeranstaltungSchema, MannschaftSchema, SpielplanTemplateIn,
-    SpielplanTemplateOut, SpielplanTemplateRow, UpdateVeranstaltungSchema, VeranstaltungSchema,
-    VorjahresLigaSection, VorjahresMannschaftenResponse, VorjahresMannschaftInfo,
+    CreateVeranstaltungSchema, EinsatzMitgliedSchema, EinsatzVeranstaltungSchema, MannschaftSchema,
+    SpielplanTemplateIn, SpielplanTemplateOut, SpielplanTemplateRow, UpdateVeranstaltungSchema,
+    VeranstaltungSchema, VorjahresLigaSection, VorjahresMannschaftenResponse, VorjahresMannschaftInfo,
 )
 from ._constants import _SPIELPLAENE
 from ._helpers import _can
@@ -327,3 +327,72 @@ class VeranstaltungController:
             eigene_liga=_build_section(current_liga),
             liga_darunter=_build_section(sub_liga),
         )
+
+    @route.get('/{veranstaltung_id}/einsatzuebersicht', response=list[EinsatzMitgliedSchema])
+    def get_einsatzuebersicht(self, request, veranstaltung_id: int):
+        v = get_object_or_404(
+            Veranstaltung.objects.select_related('liga__disziplin'), id=veranstaltung_id
+        )
+        if not request.user.is_staff:
+            liga_ids = set(request.user.verwaltete_ligen.values_list('id', flat=True))
+            if not is_ligaleiter(request.user) or v.liga_id not in liga_ids:
+                raise HttpError(403, 'Forbidden')
+
+        vereinsmitglied_ids = list(
+            Mannschaftsmitglied.objects.filter(mannschaft__veranstaltung=v)
+            .values_list('vereinsmitglied_id', flat=True).distinct()
+        )
+        if not vereinsmitglied_ids:
+            return []
+
+        mitgliedschaften = list(
+            Mannschaftsmitglied.objects.filter(
+                vereinsmitglied_id__in=vereinsmitglied_ids,
+                mannschaft__veranstaltung__sportjahr=v.sportjahr,
+            )
+            .select_related(
+                'vereinsmitglied', 'mannschaft__verein',
+                'mannschaft__veranstaltung__liga__disziplin',
+            )
+        )
+
+        tags_by_mm: dict[int, set[int]] = defaultdict(set)
+        for mm_id, tag in Passe.objects.filter(
+            mannschaftsmitglied_id__in=[mm.id for mm in mitgliedschaften]
+        ).values_list('mannschaftsmitglied_id', 'match__wettkampftag__tag').distinct():
+            tags_by_mm[mm_id].add(tag)
+
+        mitglieder: dict[int, dict] = {}
+        for mm in mitgliedschaften:
+            vm = mm.vereinsmitglied
+            mannschaft = mm.mannschaft
+            va = mannschaft.veranstaltung
+            entry = mitglieder.setdefault(vm.id, {
+                'vereinsmitglied_id': vm.id,
+                'vorname': vm.vorname,
+                'nachname': vm.nachname,
+                'mannschaften_aktuell': [],
+                'veranstaltungen': {},
+            })
+            mannschaft_name = f'{mannschaft.verein.name} {mannschaft.nummer}'
+            if va.id == v.id:
+                entry['mannschaften_aktuell'].append(mannschaft_name)
+            entry['veranstaltungen'][va.id] = EinsatzVeranstaltungSchema(
+                veranstaltung_id=va.id,
+                bezeichnung=va.name,
+                disziplin=va.liga.disziplin.name,
+                gleiche_disziplin=va.liga.disziplin_id == v.liga.disziplin_id,
+                mannschaft=mannschaft_name,
+                einsaetze=sorted(tags_by_mm.get(mm.id, set())),
+            )
+
+        return [
+            EinsatzMitgliedSchema(
+                vereinsmitglied_id=e['vereinsmitglied_id'],
+                vorname=e['vorname'],
+                nachname=e['nachname'],
+                mannschaften_aktuell=e['mannschaften_aktuell'],
+                veranstaltungen=sorted(e['veranstaltungen'].values(), key=lambda x: x.veranstaltung_id),
+            )
+            for e in sorted(mitglieder.values(), key=lambda e: (e['nachname'], e['vorname']))
+        ]
