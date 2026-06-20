@@ -701,6 +701,16 @@
 		"col_ausrichter": "Host",
 		"schnellzugriff_hint": "Quick access to your areas"
 	},
+	"einsatzuebersicht": {
+		"btn": "Usage overview",
+		"title": "Usage overview",
+		"filter_mannschaft": "Filter by team",
+		"filter_alle": "All teams",
+		"veranstaltung": "Event",
+		"disziplin": "Discipline",
+		"mannschaft": "Team",
+		"einsaetze": "Appearances (match days)"
+	},
 	"spielplan_template": {
 		"title": "Custom Match Schedule",
 		"standard": "Standard",

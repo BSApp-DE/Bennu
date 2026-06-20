@@ -191,6 +191,23 @@ export interface AssignMannschaftData {
 	veranstaltung_id: number;
 }
 
+export interface EinsatzVeranstaltung {
+	veranstaltung_id: number;
+	bezeichnung: string;
+	disziplin: string;
+	gleiche_disziplin: boolean;
+	mannschaft: string;
+	einsaetze: number[];
+}
+
+export interface EinsatzMitglied {
+	vereinsmitglied_id: number;
+	vorname: string;
+	nachname: string;
+	mannschaften_aktuell: string[];
+	veranstaltungen: EinsatzVeranstaltung[];
+}
+
 export interface Mannschaftsmitglied {
 	id: number;
 	mannschaft_id: number;
@@ -389,6 +406,11 @@ export const wettkampfApi = {
 	getVorjahresMannschaften: (token: string, veranstaltungId: number) =>
 		client.get<VorjahresMannschaftenResponse>(
 			`/veranstaltungen/${veranstaltungId}/vorjahres-mannschaften`,
+			token
+		),
+	getEinsatzuebersicht: (token: string, veranstaltungId: number) =>
+		client.get<EinsatzMitglied[]>(
+			`/veranstaltungen/${veranstaltungId}/einsatzuebersicht`,
 			token
 		),
 

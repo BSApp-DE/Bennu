@@ -368,3 +368,23 @@ class VorjahresMannschaftenResponse(Schema):
     liga_darueber: VorjahresLigaSection
     eigene_liga: VorjahresLigaSection
     liga_darunter: VorjahresLigaSection
+
+
+# ── Einsatzübersicht (Regelkonformitätsprüfung) ──────────────────────────────
+
+
+class EinsatzVeranstaltungSchema(Schema):
+    veranstaltung_id: int
+    bezeichnung: str
+    disziplin: str
+    gleiche_disziplin: bool
+    mannschaft: str
+    einsaetze: list[int]
+
+
+class EinsatzMitgliedSchema(Schema):
+    vereinsmitglied_id: int
+    vorname: str
+    nachname: str
+    mannschaften_aktuell: list[str]
+    veranstaltungen: list[EinsatzVeranstaltungSchema]

@@ -702,6 +702,16 @@
 		"col_ausrichter": "Ausrichter",
 		"schnellzugriff_hint": "Schnellzugriff auf deine Bereiche"
 	},
+	"einsatzuebersicht": {
+		"btn": "Einsatzübersicht",
+		"title": "Einsatzübersicht",
+		"filter_mannschaft": "Nach Mannschaft filtern",
+		"filter_alle": "Alle Mannschaften",
+		"veranstaltung": "Veranstaltung",
+		"disziplin": "Disziplin",
+		"mannschaft": "Mannschaft",
+		"einsaetze": "Einsätze (Wettkampftage)"
+	},
 	"spielplan_template": {
 		"title": "Abweichender Spielplan",
 		"standard": "Standard",
