@@ -76,7 +76,24 @@
       "mcp__codeberg-issues__list_issue_comments",
       "Bash(SECRET_KEY=test-secret-key python *)",
       "Bash(awk 'NR>=586 && NR<=700' /home/gero/PycharmProjects/Liga/frontend/src/routes/durchfuehrung/\\\\[tag_id\\\\]/schusszettel/\\\\[match_id\\\\]/+page.svelte)",
-      "Bash(awk 'NR>=701 && NR<=840' /home/gero/PycharmProjects/Liga/frontend/src/routes/durchfuehrung/\\\\[tag_id\\\\]/schusszettel/\\\\[match_id\\\\]/+page.svelte)"
+      "Bash(awk 'NR>=701 && NR<=840' /home/gero/PycharmProjects/Liga/frontend/src/routes/durchfuehrung/\\\\[tag_id\\\\]/schusszettel/\\\\[match_id\\\\]/+page.svelte)",
+      "Bash(curl -s -o /dev/null -w \"backend:%{http_code}\\\\n\" http://localhost:8000/api/docs)",
+      "Bash(curl -s -o /dev/null -w \"frontend:%{http_code}\\\\n\" http://localhost:5173)",
+      "Bash(cp .env.example .env)",
+      "mcp__playwright__browser_resize",
+      "mcp__playwright__browser_navigate",
+      "mcp__playwright__browser_snapshot",
+      "mcp__playwright__browser_take_screenshot",
+      "mcp__playwright__browser_click",
+      "mcp__playwright__browser_type",
+      "mcp__playwright__browser_select_option",
+      "mcp__playwright__browser_drag",
+      "mcp__playwright__browser_press_key",
+      "mcp__codeberg-issues__list_issues",
+      "Bash(pkill -f \"manage.py runserver\")",
+      "Bash(pkill -f \"vite\")",
+      "mcp__playwright__browser_console_messages",
+      "mcp__playwright__browser_run_code_unsafe"
     ]
   }
 }
