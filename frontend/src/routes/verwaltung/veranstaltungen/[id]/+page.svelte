@@ -939,7 +939,7 @@
 							<table class="table table-striped table-hover align-middle mb-0">
 								<thead class="table-light">
 									<tr>
-										<th>{$_('vereine.name')}</th>
+										<th>{$_('mannschaften.titel_kurz')}</th>
 										<th>{$_('mannschaften.mitglieder')}</th>
 										{#if !isLocked}<th class="text-end">{$_('mitglieder.actions')}</th>{/if}
 									</tr>
@@ -947,9 +947,10 @@
 								<tbody>
 									{#each mannschaften as m (m.id)}
 										<tr>
-											<!-- Nummer + Vereinsname in einer Zelle: Nummer ist liga-hierarchie-basiert vergeben oder manuell fixiert und gehört inhaltlich zum Verein -->
+											<!-- Vereinsname + Nummer in einer Zelle: Nummer ist liga-hierarchie-basiert vergeben oder manuell fixiert und gehört inhaltlich zum Verein -->
 											<td>
 												<div class="d-flex align-items-center gap-2">
+													<span>{m.verein_name}</span>
 													{#if editingNummerId === m.id}
 														<Input
 															type="number"
@@ -973,7 +974,6 @@
 															<Icon name="info-circle-fill" class="text-warning" title={$_('mannschaften.nummer_doppelt_hinweis')} />
 														{/if}
 													{/if}
-													<span>{m.verein_name}</span>
 												</div>
 											</td>
 											<td>{m.mitglieder_count}</td>
