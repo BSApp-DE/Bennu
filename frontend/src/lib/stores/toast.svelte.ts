@@ -36,6 +36,10 @@ export const toasts = {
 
 	warning(message: string) {
 		this.add('warning', message);
+	},
+
+	info(message: string) {
+		this.add('info', message);
 	}
 };
 

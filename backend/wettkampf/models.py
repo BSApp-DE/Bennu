@@ -136,6 +136,7 @@ class Mannschaft(models.Model):
         related_name='mannschaften'
     )
     startposition = models.PositiveSmallIntegerField(null=True, blank=True)
+    nummer_fixiert = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['-sportjahr', 'nummer']

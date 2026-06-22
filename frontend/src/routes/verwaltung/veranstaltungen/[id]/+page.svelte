@@ -95,6 +95,9 @@
 	let unassigningId = $state<number | null>(null);
 	let addingPlatzhalter = $state(false);
 	let showPoolSelect = $state(false);
+	let editingNummerId = $state<number | null>(null);
+	let editNummerValue = $state<number>(1);
+	let savingNummer = $state(false);
 
 	// ── Vorjahres-Übernahme ───────────────────────────────────────────────────
 	let showVorjahrModal = $state(false);
@@ -350,6 +353,44 @@
 			toastFromError(e);
 		} finally {
 			unassigningId = null;
+		}
+	}
+
+	function startEditNummer(m: Mannschaft) {
+		editingNummerId = m.id;
+		editNummerValue = m.nummer;
+	}
+
+	async function saveNummer() {
+		if (editingNummerId === null) return;
+		savingNummer = true;
+		try {
+			const updated = await wettkampfApi.updateMannschaft(auth.accessToken!, editingNummerId, {
+				nummer: editNummerValue
+			});
+			mannschaften = mannschaften.map((m) => (m.id === updated.id ? updated : m));
+			editingNummerId = null;
+			if (updated.nummer_doppelt) {
+				toasts.info($_('mannschaften.nummer_doppelt_hinweis'));
+			}
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			savingNummer = false;
+		}
+	}
+
+	async function freigebenNummer(m: Mannschaft) {
+		savingNummer = true;
+		try {
+			const updated = await wettkampfApi.updateMannschaft(auth.accessToken!, m.id, {
+				nummer_fixiert: false
+			});
+			mannschaften = mannschaften.map((x) => (x.id === updated.id ? updated : x));
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			savingNummer = false;
 		}
 	}
 
@@ -898,8 +939,7 @@
 							<table class="table table-striped table-hover align-middle mb-0">
 								<thead class="table-light">
 									<tr>
-										<th style="width:60px">{$_('mannschaften.nummer')}</th>
-										<th>{$_('vereine.name')}</th>
+										<th>{$_('mannschaften.titel_kurz')}</th>
 										<th>{$_('mannschaften.mitglieder')}</th>
 										{#if !isLocked}<th class="text-end">{$_('mitglieder.actions')}</th>{/if}
 									</tr>
@@ -907,12 +947,48 @@
 								<tbody>
 									{#each mannschaften as m (m.id)}
 										<tr>
-											<!-- Nummer = Liga-Rang des Vereins (berechnet vom Backend nach Hierarchie) -->
-											<td class="fw-semibold">{m.nummer}</td>
-											<td>{m.verein_name}</td>
+											<!-- Vereinsname + Nummer in einer Zelle: Nummer ist liga-hierarchie-basiert vergeben oder manuell fixiert und gehört inhaltlich zum Verein -->
+											<td>
+												<div class="d-flex align-items-center gap-2">
+													<span>{m.verein_name}</span>
+													{#if editingNummerId === m.id}
+														<Input
+															type="number"
+															bind:value={editNummerValue}
+															min={1}
+															style="width:70px"
+															bsSize="sm"
+														/>
+														<Button color="success" size="sm" onclick={saveNummer} disabled={savingNummer}>
+															{#if savingNummer}<Spinner size="sm" />{:else}<Icon name="check" />{/if}
+														</Button>
+														<Button color="outline-secondary" size="sm" onclick={() => (editingNummerId = null)}>
+															<Icon name="x" />
+														</Button>
+													{:else}
+														<span class="fw-semibold">{m.nummer}</span>
+														{#if m.nummer_fixiert}
+															<Icon name="lock-fill" class="text-muted" title={$_('mannschaften.nummer_fixiert_hint')} />
+														{/if}
+														{#if m.nummer_doppelt}
+															<Icon name="info-circle-fill" class="text-warning" title={$_('mannschaften.nummer_doppelt_hinweis')} />
+														{/if}
+													{/if}
+												</div>
+											</td>
 											<td>{m.mitglieder_count}</td>
 											{#if !isLocked}
 												<td class="text-end">
+													{#if phase === 1 && editingNummerId !== m.id}
+														<Button color="outline-primary" size="sm" onclick={() => startEditNummer(m)} class="me-1" title={$_('mannschaften.nummer_bearbeiten')}>
+															<Icon name="pencil" />
+														</Button>
+														{#if m.nummer_fixiert}
+															<Button color="outline-secondary" size="sm" onclick={() => freigebenNummer(m)} class="me-1" disabled={savingNummer} title={$_('mannschaften.nummer_freigeben')}>
+																<Icon name="unlock" />
+															</Button>
+														{/if}
+													{/if}
 													<Button color="outline-primary" size="sm" href="/verwaltung/mannschaften/{m.id}" class="me-1">
 														<Icon name="people" />
 													</Button>

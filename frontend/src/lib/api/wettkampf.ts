@@ -160,11 +160,20 @@ export interface Mannschaft {
 	liga_id: number | null;
 	liga_name: string | null;
 	mitglieder_count: number;
+	/** Wurde die Nummer manuell festgelegt (überschreibt automatische Liga-Hierarchie-Vergabe)? */
+	nummer_fixiert: boolean;
+	/** True, wenn eine andere Mannschaft desselben Vereins/Sportjahres/Disziplin dieselbe Nummer trägt */
+	nummer_doppelt: boolean;
 }
 
 export interface CreateMannschaftData {
 	verein_id: number;
 	sportjahr: number;
+}
+
+export interface UpdateMannschaftData {
+	nummer?: number;
+	nummer_fixiert?: boolean;
 }
 
 export interface VorjahresMannschaftInfo {
@@ -397,6 +406,8 @@ export const wettkampfApi = {
 	createMannschaft: (token: string, data: CreateMannschaftData) =>
 		client.post<Mannschaft>('/mannschaften', data, token),
 	deleteMannschaft: (token: string, id: number) => client.delete(`/mannschaften/${id}`, token),
+	updateMannschaft: (token: string, id: number, data: UpdateMannschaftData) =>
+		client.patch<Mannschaft>(`/mannschaften/${id}`, data, token),
 	assignMannschaft: (token: string, id: number, data: AssignMannschaftData) =>
 		client.post<Mannschaft>(`/mannschaften/${id}/assign`, data, token),
 	unassignMannschaft: (token: string, id: number) =>

@@ -207,6 +207,8 @@ class MannschaftSchema(Schema):
     liga_name: Optional[str] = None
     mitglieder_count: int
     startposition: Optional[int] = None
+    nummer_fixiert: bool = False
+    nummer_doppelt: bool = False
 
 
 class CreateMannschaftSchema(Schema):
@@ -220,6 +222,15 @@ class AssignMannschaftSchema(Schema):
 
 class UpdateMannschaftSchema(Schema):
     startposition: Optional[int] = None
+    nummer: Optional[int] = None
+    nummer_fixiert: Optional[bool] = None
+
+    @field_validator('nummer')
+    @classmethod
+    def _nummer_positiv(cls, v):
+        if v is not None and v < 1:
+            raise ValueError('Mannschaftsnummer muss mindestens 1 sein')
+        return v
 
 
 # ── Mannschaftsmitglied ──────────────────────────────────────────────────────
