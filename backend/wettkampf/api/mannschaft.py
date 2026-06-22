@@ -50,28 +50,64 @@ def _region_subtree(root_id: int) -> set[int]:
 
 
 def _renumber(verein_id: int, sportjahr: int) -> None:
+    """Nummeriert Mannschaften eines Vereins/Sportjahres neu — getrennt je Disziplin.
+
+    Manuell fixierte Nummern (nummer_fixiert=True) werden nicht verändert und für die
+    automatische Vergabe innerhalb ihrer Disziplin-Gruppe reserviert (übersprungen).
+    Pool-Mannschaften (noch keiner Veranstaltung zugeordnet) haben noch keine Disziplin
+    und bilden eine eigene Gruppe.
+    """
     levels = _get_liga_levels()
-    assigned = list(
-        Mannschaft.objects.filter(
-            verein_id=verein_id, sportjahr=sportjahr, veranstaltung__isnull=False
-        ).select_related('veranstaltung__liga')
+    teams = list(
+        Mannschaft.objects.filter(verein_id=verein_id, sportjahr=sportjahr)
+        .select_related('veranstaltung__liga')
     )
-    assigned.sort(key=lambda m: levels.get(m.veranstaltung.liga_id, 999))
-    for i, m in enumerate(assigned, 1):
-        Mannschaft.objects.filter(id=m.id).update(nummer=i)
 
-    pool = list(
-        Mannschaft.objects.filter(
-            verein_id=verein_id, sportjahr=sportjahr, veranstaltung__isnull=True
-        ).order_by('id')
+    groups: dict[int | None, list[Mannschaft]] = {}
+    for m in teams:
+        disziplin_id = m.veranstaltung.liga.disziplin_id if m.veranstaltung_id else None
+        groups.setdefault(disziplin_id, []).append(m)
+
+    for group in groups.values():
+        fixed_numbers = {m.nummer for m in group if m.nummer_fixiert}
+
+        assigned = [m for m in group if m.veranstaltung_id and not m.nummer_fixiert]
+        assigned.sort(key=lambda m: levels.get(m.veranstaltung.liga_id, 999))
+
+        pool = [m for m in group if not m.veranstaltung_id and not m.nummer_fixiert]
+        pool.sort(key=lambda m: m.id)
+
+        candidate = 1
+        for m in assigned + pool:
+            while candidate in fixed_numbers:
+                candidate += 1
+            Mannschaft.objects.filter(id=m.id).update(nummer=candidate)
+            candidate += 1
+
+
+def _nummer_doppelt_ids(verein_id: int, sportjahr: int) -> set[int]:
+    """IDs der Mannschaften, deren Nummer innerhalb ihrer Disziplin-Gruppe mehrfach vorkommt."""
+    teams = list(
+        Mannschaft.objects.filter(verein_id=verein_id, sportjahr=sportjahr)
+        .select_related('veranstaltung__liga')
     )
-    next_num = len(assigned) + 1
-    for m in pool:
-        Mannschaft.objects.filter(id=m.id).update(nummer=next_num)
-        next_num += 1
+    groups: dict[int | None, list[Mannschaft]] = {}
+    for m in teams:
+        disziplin_id = m.veranstaltung.liga.disziplin_id if m.veranstaltung_id else None
+        groups.setdefault(disziplin_id, []).append(m)
+
+    doppelt: set[int] = set()
+    for group in groups.values():
+        counts: dict[int, int] = {}
+        for m in group:
+            counts[m.nummer] = counts.get(m.nummer, 0) + 1
+        doppelt.update(m.id for m in group if counts[m.nummer] > 1)
+    return doppelt
 
 
-def _mannschaft_out(m: Mannschaft) -> dict:
+def _mannschaft_out(m: Mannschaft, doppelt_ids: set[int] | None = None) -> dict:
+    if doppelt_ids is None:
+        doppelt_ids = _nummer_doppelt_ids(m.verein_id, m.sportjahr)
     return {
         'id': m.id,
         'verein_id': m.verein_id,
@@ -85,6 +121,8 @@ def _mannschaft_out(m: Mannschaft) -> dict:
         'liga_name': m.veranstaltung.liga.name if m.veranstaltung else None,
         'mitglieder_count': getattr(m, 'mitglieder_count', None) or m.mitglieder.count(),
         'startposition': m.startposition,
+        'nummer_fixiert': m.nummer_fixiert,
+        'nummer_doppelt': m.id in doppelt_ids,
     }
 
 
@@ -127,7 +165,13 @@ class MannschaftController:
                 qs = qs.filter(verein__region_id__in=region_ids)
         elif veranstaltung_id:
             qs = qs.filter(veranstaltung_id=veranstaltung_id)
-        return [_mannschaft_out(m) for m in qs]
+        teams = list(qs)
+        doppelt_cache: dict[tuple[int, int], set[int]] = {}
+        for m in teams:
+            key = (m.verein_id, m.sportjahr)
+            if key not in doppelt_cache:
+                doppelt_cache[key] = _nummer_doppelt_ids(*key)
+        return [_mannschaft_out(m, doppelt_cache[(m.verein_id, m.sportjahr)]) for m in teams]
 
     @route.get('/{mannschaft_id}', response=MannschaftSchema)
     def get_mannschaft(self, request, mannschaft_id: int):
@@ -151,10 +195,23 @@ class MannschaftController:
         )
         if is_ligaleiter(request.user) and m.verein.region_id not in ligaleiter_region_ids(request.user):
             raise HttpError(403, 'Forbidden')
+        if is_sportleiter(request.user) and m.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
         if m.veranstaltung and m.veranstaltung.phase != Veranstaltung.Phase.GEPLANT:
             raise HttpError(409, 'Setzliste nur in Phase Geplant änderbar')
+        fields = data.model_fields_set
         m.startposition = data.startposition
-        m.save(update_fields=['startposition'])
+        update_fields = ['startposition']
+        if 'nummer' in fields and data.nummer is not None:
+            m.nummer = data.nummer
+            m.nummer_fixiert = True
+            update_fields += ['nummer', 'nummer_fixiert']
+        if 'nummer_fixiert' in fields and data.nummer_fixiert is not None:
+            m.nummer_fixiert = data.nummer_fixiert
+            if 'nummer_fixiert' not in update_fields:
+                update_fields.append('nummer_fixiert')
+        m.save(update_fields=update_fields)
+        _renumber(m.verein_id, m.sportjahr)
         return _mannschaft_out(
             Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
             .annotate(mitglieder_count=Count('mitglieder'))
