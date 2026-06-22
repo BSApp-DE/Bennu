@@ -939,7 +939,6 @@
 							<table class="table table-striped table-hover align-middle mb-0">
 								<thead class="table-light">
 									<tr>
-										<th style="width:60px">{$_('mannschaften.nummer')}</th>
 										<th>{$_('vereine.name')}</th>
 										<th>{$_('mannschaften.mitglieder')}</th>
 										{#if !isLocked}<th class="text-end">{$_('mitglieder.actions')}</th>{/if}
@@ -948,10 +947,10 @@
 								<tbody>
 									{#each mannschaften as m (m.id)}
 										<tr>
-											<!-- Nummer = Liga-Rang des Vereins (berechnet vom Backend nach Hierarchie), oder manuell fixiert -->
-											<td class="fw-semibold">
-												{#if editingNummerId === m.id}
-													<div class="d-flex align-items-center gap-1">
+											<!-- Nummer + Vereinsname in einer Zelle: Nummer ist liga-hierarchie-basiert vergeben oder manuell fixiert und gehört inhaltlich zum Verein -->
+											<td>
+												<div class="d-flex align-items-center gap-2">
+													{#if editingNummerId === m.id}
 														<Input
 															type="number"
 															bind:value={editNummerValue}
@@ -965,18 +964,18 @@
 														<Button color="outline-secondary" size="sm" onclick={() => (editingNummerId = null)}>
 															<Icon name="x" />
 														</Button>
-													</div>
-												{:else}
-													{m.nummer}
-													{#if m.nummer_fixiert}
-														<Icon name="lock-fill" class="ms-1 text-muted" title={$_('mannschaften.nummer_fixiert_hint')} />
+													{:else}
+														<span class="fw-semibold">{m.nummer}</span>
+														{#if m.nummer_fixiert}
+															<Icon name="lock-fill" class="text-muted" title={$_('mannschaften.nummer_fixiert_hint')} />
+														{/if}
+														{#if m.nummer_doppelt}
+															<Icon name="info-circle-fill" class="text-warning" title={$_('mannschaften.nummer_doppelt_hinweis')} />
+														{/if}
 													{/if}
-													{#if m.nummer_doppelt}
-														<Icon name="info-circle-fill" class="ms-1 text-warning" title={$_('mannschaften.nummer_doppelt_hinweis')} />
-													{/if}
-												{/if}
+													<span>{m.verein_name}</span>
+												</div>
 											</td>
-											<td>{m.verein_name}</td>
 											<td>{m.mitglieder_count}</td>
 											{#if !isLocked}
 												<td class="text-end">

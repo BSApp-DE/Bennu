@@ -3,6 +3,7 @@ from wettkampf.models import Disziplin
 
 DISZIPLINEN = [
     'Recurve',
+    'Recurve Sommer',
     'Compound',
     'Blankbogen',
     'Instinktivbogen',
