@@ -66,7 +66,7 @@ def _record_failed_attempt(request):
         cache.set(key, 1, timeout=_RATE_LIMIT_WINDOW)
 
 from .models import WettkampftagToken, Wettkampftag, Match, Passe, Mannschaftsmitglied
-from .api import _calc_und_speichere_punkte, _get_tabelle
+from .api import _calc_und_speichere_punkte, _get_tabelle, _calc_satzpunkte_only, _is_ko_match
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
@@ -134,6 +134,8 @@ class ExternMatchSchema(Schema):
     mannschaft: Optional[ExternMannschaftSchema]
     satzpunkte: Optional[int]
     matchpunkte: Optional[int]
+    vorteil_heim: Optional[bool] = None
+    stechen_ausstehend: bool = False
 
 
 class ExternBegegnungSchema(Schema):
@@ -168,6 +170,8 @@ class ExternMatchDetailSchema(Schema):
     strafpunkte_satz5: int
     satzpunkte: Optional[int]
     matchpunkte: Optional[int]
+    vorteil_heim: Optional[bool] = None
+    stechen_ausstehend: bool = False
     mitglieder: list[ExternMannschaftsmitgliedSchema]
     passen: list[ExternPasseSchema]
 
@@ -200,6 +204,7 @@ class ExternMatchSaveSchema(Schema):
     strafpunkte_satz4: int = 0
     strafpunkte_satz5: int = 0
     passen: list[ExternPasseInputSchema]
+    vorteil_heim: Optional[bool] = None
 
 
 class ExternAppLinkSchema(Schema):
@@ -333,6 +338,8 @@ class ExternController:
                 'mannschaft': mannschaft_out(m),
                 'satzpunkte': m.satzpunkte,
                 'matchpunkte': m.matchpunkte,
+                'vorteil_heim': m.vorteil_heim,
+                'stechen_ausstehend': m.stechen_ausstehend,
             }
 
         begegnungen = {}
@@ -416,6 +423,8 @@ class ExternController:
             'strafpunkte_satz5': match.strafpunkte_satz5,
             'satzpunkte': match.satzpunkte,
             'matchpunkte': match.matchpunkte,
+            'vorteil_heim': match.vorteil_heim,
+            'stechen_ausstehend': match.stechen_ausstehend,
             'mitglieder': mitglieder,
             'passen': passen,
         }
@@ -497,8 +506,23 @@ class ExternController:
         if paired:
             heim = match if match.scheibennummer % 2 == 1 else paired
             gast = paired if match.scheibennummer % 2 == 1 else match
+
+            if _is_ko_match(heim):
+                sp_home, sp_away = _calc_satzpunkte_only(heim, gast)
+                if sp_home == 5 and sp_away == 5 and data.vorteil_heim is not None:
+                    heim.vorteil_heim = data.vorteil_heim
+                    gast.vorteil_heim = data.vorteil_heim
+                    heim.save(update_fields=['vorteil_heim'])
+                    gast.save(update_fields=['vorteil_heim'])
+
             _calc_und_speichere_punkte(heim, gast)
             match.refresh_from_db()
+
+            # satzpunkte/matchpunkte sind jetzt persistiert (auch im Pending-Fall unten) —
+            # daher kann der Fehler erst NACH dem Speichern geworfen werden, sonst bliebe
+            # stechen_ausstehend für die externe App über GET unsichtbar.
+            if heim.stechen_ausstehend:
+                raise HttpError(400, 'Vorteil bei 5:5-Satzgleichstand erforderlich (KO-Modus)')
 
         return self.get_match(request, match_id)
 
