@@ -25,11 +25,29 @@
 	let beforeTag = $state<number | undefined>(undefined);
 	let loadingVa = $state(true);
 	let loadingTabelle = $state(false);
+	let avgSortDir = $state<'asc' | 'desc' | null>(null);
 
 	const selectedVa = $derived(veranstaltungen.find((v) => v.id === selectedVaId) ?? null);
 	const sportjahre = $derived(
 		[...new Set(veranstaltungen.map((v) => v.sportjahr))].sort((a, b) => b - a)
 	);
+	const angezeigteTabelle = $derived.by(() => {
+		if (!avgSortDir) return tabelle;
+		return [...tabelle].sort((a, b) => {
+			const av = a.avg_set_score ?? -Infinity;
+			const bv = b.avg_set_score ?? -Infinity;
+			return avgSortDir === 'asc' ? av - bv : bv - av;
+		});
+	});
+
+	function toggleAvgSort() {
+		avgSortDir = avgSortDir === 'desc' ? 'asc' : avgSortDir === 'asc' ? null : 'desc';
+	}
+
+	function formatAvgSetScore(value: number | null): string {
+		if (value === null) return '–';
+		return value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+	}
 
 	onMount(async () => {
 		loadingVa = true;
@@ -61,6 +79,7 @@
 
 	async function loadAll(vaId: number) {
 		beforeTag = undefined;
+		avgSortDir = null;
 		loadingTabelle = true;
 		try {
 			const [wt, tab] = await Promise.all([
@@ -178,12 +197,23 @@
 								<th>{$_('durchfuehrung.tabelle_mannschaft')}</th>
 								<th class="text-end">{$_('durchfuehrung.tabelle_mp')}</th>
 								<th class="text-end">{$_('durchfuehrung.tabelle_sp')}</th>
+								<th
+									class="text-end"
+									role="button"
+									title={$_('durchfuehrung.tabelle_avg_satz_tooltip')}
+									onclick={toggleAvgSort}
+								>
+									{$_('durchfuehrung.tabelle_avg_satz')}
+									{#if avgSortDir}
+										<Icon name={avgSortDir === 'desc' ? 'caret-down-fill' : 'caret-up-fill'} class="ms-1" />
+									{/if}
+								</th>
 							</tr>
 						</thead>
 						<tbody>
-							{#each tabelle as eintrag, i (eintrag.mannschaft_id)}
+							{#each angezeigteTabelle as eintrag (eintrag.mannschaft_id)}
 								<tr>
-									<td class="fw-bold ps-3">{i + 1}</td>
+									<td class="fw-bold ps-3">{eintrag.position}</td>
 									<td>
 										<span>{eintrag.mannschaft_name}</span>
 										<span class="text-muted small ms-1">({eintrag.verein_name})</span>
@@ -199,6 +229,7 @@
 									>
 										{eintrag.satzpunkte_netto >= 0 ? '+' : ''}{eintrag.satzpunkte_netto}
 									</td>
+									<td class="text-end">{formatAvgSetScore(eintrag.avg_set_score)}</td>
 								</tr>
 							{/each}
 						</tbody>

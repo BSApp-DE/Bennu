@@ -518,6 +518,8 @@
 		"tabelle_mannschaft": "Mannschaft",
 		"tabelle_mp": "MP",
 		"tabelle_sp": "SP-Diff",
+		"tabelle_avg_satz": "Ø Satz",
+		"tabelle_avg_satz_tooltip": "Durchschnittliche Satzhöhe",
 		"startaufstellung": "Startaufstellung festlegen",
 		"startaufstellung_hint": "Ziehe die Zeilen in die gewünschte Reihenfolge und speichere.",
 		"startaufstellung_save": "Startaufstellung speichern",

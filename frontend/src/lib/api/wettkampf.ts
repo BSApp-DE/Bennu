@@ -284,6 +284,7 @@ export interface TabellenEintrag {
 	satzpunkte_pos: number;
 	satzpunkte_neg: number;
 	startposition: number | null;
+	avg_set_score: number | null;
 }
 
 export interface PasseInput {

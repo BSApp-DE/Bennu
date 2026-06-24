@@ -71,6 +71,39 @@ class ScoringSetup(BaseAPITestCase):
         )
 
 
+class AvgSetScoreTests(ScoringSetup):
+    """Tests für die Durchschnittliche Satzhöhe (Ø Satz) in der Tabelle (Issue #27)."""
+
+    def test_avg_set_score_berechnet_durchschnitt(self):
+        # Heim-Mannschaft schießt vier Sätze mit Ringzahlsummen 50, 60, 55, 52 und gewinnt
+        # jeden davon klar gegen die Gast-Mannschaft → Begegnung wird gewertet (matchpunkte gesetzt).
+        satzwerte = [50, 60, 55, 52]
+        for satz, summe in enumerate(satzwerte, start=1):
+            self._add_passe(self.match_home, self.mm_home, satz, summe // 2, summe - summe // 2)
+            self._add_passe(self.match_away, self.mm_away, satz, 5, 5)
+        _calc_und_speichere_punkte(self.match_home, self.match_away)
+        tabelle = _get_tabelle(self.veranstaltung)
+        entry = next(t for t in tabelle if t['mannschaft_id'] == self.m_home.id)
+        self.assertEqual(entry['avg_set_score'], 54.25)
+
+    def test_avg_set_score_ignoriert_unvollstaendige_saetze(self):
+        # Satz 1 vollständig (Summe 50), Satz 2 hat nur einen Pfeilwert → wird ignoriert.
+        # Sätze 3+4 vollständig und klar gewonnen, damit die Begegnung gewertet wird.
+        self._add_passe(self.match_home, self.mm_home, 1, 25, 25)
+        Passe.objects.create(
+            match=self.match_home, mannschaftsmitglied=self.mm_home, lfd_nr=2,
+            ringzahl_pfeil1=10, ringzahl_pfeil2=None,
+        )
+        for satz in (1, 3, 4):
+            self._add_passe(self.match_away, self.mm_away, satz, 5, 5)
+        self._add_passe(self.match_home, self.mm_home, 3, 25, 25)
+        self._add_passe(self.match_home, self.mm_home, 4, 25, 25)
+        _calc_und_speichere_punkte(self.match_home, self.match_away)
+        tabelle = _get_tabelle(self.veranstaltung)
+        entry = next(t for t in tabelle if t['mannschaft_id'] == self.m_home.id)
+        self.assertEqual(entry['avg_set_score'], 50.0)
+
+
 class ScoringHomeWinsTests(ScoringSetup):
     """Home gewinnt alle 5 Sätze → Matchpunkte 2:0."""
 
@@ -242,6 +275,20 @@ class TabelleTests(BaseAPITestCase):
         tabelle = _get_tabelle(self.veranstaltung, before_tag=2)
         m0_entry = next(t for t in tabelle if t['mannschaft_id'] == m0.id)
         self.assertEqual(m0_entry['matchpunkte'], 0)
+
+    def test_avg_set_score_none_ohne_passen(self):
+        m0, m1 = self.mannschaften[0], self.mannschaften[1]
+        Match.objects.create(
+            wettkampftag=self.wtag, nr=1, begegnung=1,
+            mannschaft=m0, scheibennummer=1, satzpunkte=8, matchpunkte=2,
+        )
+        Match.objects.create(
+            wettkampftag=self.wtag, nr=1, begegnung=1,
+            mannschaft=m1, scheibennummer=2, satzpunkte=2, matchpunkte=0,
+        )
+        tabelle = _get_tabelle(self.veranstaltung)
+        m0_entry = next(t for t in tabelle if t['mannschaft_id'] == m0.id)
+        self.assertIsNone(m0_entry['avg_set_score'])
 
 
 class SpielplanTemplateValidationTests(TestCase):

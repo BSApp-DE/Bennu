@@ -517,6 +517,8 @@
 		"tabelle_mannschaft": "Team",
 		"tabelle_mp": "MP",
 		"tabelle_sp": "SP-Diff",
+		"tabelle_avg_satz": "Avg. set",
+		"tabelle_avg_satz_tooltip": "Average set score",
 		"startaufstellung": "Set starting order",
 		"startaufstellung_hint": "Drag rows into the desired order and save.",
 		"startaufstellung_save": "Save starting order",
