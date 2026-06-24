@@ -147,6 +147,55 @@ class VeranstaltungCRUDTests(BaseAPITestCase):
         r = self.get(VERANSTALTUNGEN_URL, user=self.staff)
         self.assertEqual(r.status_code, 200)
 
+    def test_list_veranstaltungen_excludes_abgeschlossen_by_default(self):
+        self.make_veranstaltung(
+            'Laufend', liga=self.liga, ligaleiter=self.staff,
+            phase=Veranstaltung.Phase.LAUFEND,
+        )
+        self.make_veranstaltung(
+            'Abgeschlossen', liga=self.liga, ligaleiter=self.staff, sportjahr=2024,
+            phase=Veranstaltung.Phase.ABGESCHLOSSEN,
+        )
+        r = self.get(VERANSTALTUNGEN_URL, user=self.staff)
+        self.assertEqual(r.status_code, 200)
+        names = [v['name'] for v in r.json()]
+        self.assertIn('Laufend', names)
+        self.assertNotIn('Abgeschlossen', names)
+
+    def test_list_veranstaltungen_include_abgeschlossen(self):
+        self.make_veranstaltung(
+            'Abgeschlossen', liga=self.liga, ligaleiter=self.staff,
+            phase=Veranstaltung.Phase.ABGESCHLOSSEN,
+        )
+        r = self.get(f'{VERANSTALTUNGEN_URL}?include_abgeschlossen=true', user=self.staff)
+        self.assertEqual(r.status_code, 200)
+        names = [v['name'] for v in r.json()]
+        self.assertIn('Abgeschlossen', names)
+
+    def test_list_sportjahre_excludes_abgeschlossen_by_default(self):
+        self.make_veranstaltung(
+            liga=self.liga, ligaleiter=self.staff, sportjahr=2024,
+            phase=Veranstaltung.Phase.ABGESCHLOSSEN,
+        )
+        self.make_veranstaltung(
+            liga=self.liga, ligaleiter=self.staff, sportjahr=2025,
+            phase=Veranstaltung.Phase.LAUFEND,
+        )
+        r = self.get(f'{VERANSTALTUNGEN_URL}/sportjahre', user=self.staff)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json(), [2025])
+
+    def test_list_sportjahre_include_abgeschlossen(self):
+        self.make_veranstaltung(
+            liga=self.liga, ligaleiter=self.staff, sportjahr=2024,
+            phase=Veranstaltung.Phase.ABGESCHLOSSEN,
+        )
+        r = self.get(
+            f'{VERANSTALTUNGEN_URL}/sportjahre?include_abgeschlossen=true', user=self.staff
+        )
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json(), [2024])
+
     def test_create_veranstaltung(self):
         r = self.post_json(VERANSTALTUNGEN_URL, self._data(), user=self.staff)
         self.assertEqual(r.status_code, 200)

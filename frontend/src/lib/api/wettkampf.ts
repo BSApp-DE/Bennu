@@ -342,12 +342,23 @@ export const wettkampfApi = {
 		client.delete<void>(`/ligen/${ligaId}/dateien/${dateiId}`, token),
 
 	// Veranstaltungen
-	listVeranstaltungen: (token: string, sportjahr?: number) =>
-		client.get<Veranstaltung[]>(
-			sportjahr ? `/veranstaltungen?sportjahr=${sportjahr}` : '/veranstaltungen',
+	listVeranstaltungen: (token: string, sportjahr?: number, includeAbgeschlossen = false) => {
+		const params = new URLSearchParams();
+		if (sportjahr) params.set('sportjahr', String(sportjahr));
+		if (includeAbgeschlossen) params.set('include_abgeschlossen', 'true');
+		const query = params.toString();
+		return client.get<Veranstaltung[]>(
+			query ? `/veranstaltungen?${query}` : '/veranstaltungen',
+			token
+		);
+	},
+	listSportjahre: (token: string, includeAbgeschlossen = false) =>
+		client.get<number[]>(
+			includeAbgeschlossen
+				? '/veranstaltungen/sportjahre?include_abgeschlossen=true'
+				: '/veranstaltungen/sportjahre',
 			token
 		),
-	listSportjahre: (token: string) => client.get<number[]>('/veranstaltungen/sportjahre', token),
 	getVeranstaltung: (token: string, id: number) =>
 		client.get<Veranstaltung>(`/veranstaltungen/${id}`, token),
 	createVeranstaltung: (token: string, data: CreateVeranstaltungData) =>

@@ -69,10 +69,14 @@ def _validate_spielplan_template(rows: list[SpielplanTemplateRow], groesse: int)
 class VeranstaltungController:
 
     @route.get('', response=list[VeranstaltungSchema])
-    def list_veranstaltungen(self, request, sportjahr: int | None = None):
+    def list_veranstaltungen(
+        self, request, sportjahr: int | None = None, include_abgeschlossen: bool = False,
+    ):
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
             raise HttpError(403, 'Forbidden')
         qs = Veranstaltung.objects.select_related('liga', 'ligaleiter')
+        if not include_abgeschlossen:
+            qs = qs.exclude(phase=Veranstaltung.Phase.ABGESCHLOSSEN)
         if sportjahr:
             qs = qs.filter(sportjahr=sportjahr)
         if is_ligaleiter(request.user):
@@ -81,10 +85,12 @@ class VeranstaltungController:
         return [_veranstaltung_out(v) for v in qs]
 
     @route.get('/sportjahre', response=list[int])
-    def list_sportjahre(self, request):
+    def list_sportjahre(self, request, include_abgeschlossen: bool = False):
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
             raise HttpError(403, 'Forbidden')
         qs = Veranstaltung.objects
+        if not include_abgeschlossen:
+            qs = qs.exclude(phase=Veranstaltung.Phase.ABGESCHLOSSEN)
         if is_ligaleiter(request.user):
             liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
             qs = qs.filter(liga_id__in=liga_ids)

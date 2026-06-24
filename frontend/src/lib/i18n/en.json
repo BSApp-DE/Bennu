@@ -393,6 +393,7 @@
 		"phase_2": "Active",
 		"phase_3": "Completed",
 		"all_years": "All years",
+		"show_abgeschlossen": "Show completed",
 		"wettkampftage": "Competition days",
 		"wettkampftag_new": "Add competition day",
 		"wettkampftag_tag": "Day",
