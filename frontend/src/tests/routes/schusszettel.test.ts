@@ -280,7 +280,7 @@ describe('Schusszettel Page — KO-Modus Stechen & Bracket-Platzhalter', () => {
 		).toBeInTheDocument();
 	});
 
-	it('zeigt "Sieger aus Runde X, Begegnung Y" für noch offene Bracket-Plätze', async () => {
+	it('zeigt "Sieger aus Match X, Begegnung Y" für noch offene Bracket-Plätze', async () => {
 		const parentBeg: Begegnung = {
 			nr: 1,
 			begegnung: 2,
@@ -320,6 +320,6 @@ describe('Schusszettel Page — KO-Modus Stechen & Bracket-Platzhalter', () => {
 
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
-		expect(screen.getByText(/Sieger aus Runde 1, Begegnung 2/)).toBeInTheDocument();
+		expect(screen.getByText(/Sieger aus Match 1, Begegnung 2/)).toBeInTheDocument();
 	});
 });
