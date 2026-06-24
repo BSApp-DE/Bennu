@@ -1,4 +1,6 @@
 """Tests für die öffentliche Bracket-API (Issue #7)."""
+import datetime
+
 from tests_base import BaseAPITestCase
 from wettkampf.models import Liga, Veranstaltung
 
@@ -29,6 +31,22 @@ class PublicLigaDetailModusTests(BaseAPITestCase):
         r = self.get(f'{PUBLIC_LIGEN_URL}/{liga.id}')
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()['modus'], 2)
+
+    def test_get_liga_zeigt_geplante_veranstaltung(self):
+        # Issue #38: keine Phasen-Einschränkung auf öffentlichen Seiten
+        liga = self.make_liga(
+            'Geplant-Liga', region=self.region, disziplin=self.disziplin
+        )
+        veranstaltung = self.make_veranstaltung(
+            'Geplante Veranstaltung', liga=liga, ligaleiter=self.staff,
+            phase=Veranstaltung.Phase.GEPLANT, sportjahr=datetime.date.today().year,
+        )
+        r = self.get(f'{PUBLIC_LIGEN_URL}/{liga.id}')
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertIsNotNone(data['aktuelle_veranstaltung'])
+        self.assertEqual(data['aktuelle_veranstaltung']['id'], veranstaltung.id)
+        self.assertEqual(data['aktuelle_veranstaltung']['phase'], Veranstaltung.Phase.GEPLANT)
 
 
 class PublicBracketTests(BaseAPITestCase):
