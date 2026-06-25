@@ -131,7 +131,9 @@ Die `id`-Felder der Matches werden für die Match-Endpunkte benötigt.
         "verein_name": "BSC Musterstadt"
       },
       "satzpunkte": null,
-      "matchpunkte": null
+      "matchpunkte": null,
+      "vorteil_heim": null,
+      "stechen_ausstehend": false
     },
     "match_gast": {
       "id": 102,
@@ -140,13 +142,17 @@ Die `id`-Felder der Matches werden für die Match-Endpunkte benötigt.
       "scheibennummer": 2,
       "mannschaft": { "id": 6, "name": "SV Beispiel 2", "verein_name": "SV Beispiel" },
       "satzpunkte": null,
-      "matchpunkte": null
+      "matchpunkte": null,
+      "vorteil_heim": null,
+      "stechen_ausstehend": false
     }
   }
 ]
 ```
 
 `satzpunkte` / `matchpunkte` sind `null`, solange noch keine Ergebnisse vorliegen.
+
+`stechen_ausstehend` ist `true`, wenn im **KO-Modus** (`Liga.modus == KOSYSTEM`) ein 5:5-Satzgleichstand vorliegt, aber noch kein Stechen-Ergebnis (`vorteil_heim`) erfasst wurde. Im Satzsystem bleibt ein 5:5-Gleichstand ein reguläres 1:1-Unentschieden — `stechen_ausstehend` ist dort immer `false`.
 
 ---
 
@@ -169,6 +175,8 @@ Gibt Details eines einzelnen Matches zurück — inklusive der aktuell gespeiche
   "strafpunkte_satz5": 0,
   "satzpunkte": null,
   "matchpunkte": null,
+  "vorteil_heim": null,
+  "stechen_ausstehend": false,
   "mitglieder": [
     { "id": 201, "rueckennummer": 1, "name": "Max Mustermann" },
     { "id": 202, "rueckennummer": 2, "name": "Erika Musterfrau" },
@@ -189,6 +197,8 @@ Gibt Details eines einzelnen Matches zurück — inklusive der aktuell gespeiche
 | `passen[].lfd_nr` | int | Laufende Satz-Nummer (1–5) |
 | `passen[].ringzahl_pfeil1/2` | int\|null | Ringzahl (0–10), `null` = nicht erfasst |
 | `strafpunkte_satz1–5` | int | Strafpunkte je Satz (Standard: 0) |
+| `vorteil_heim` | bool\|null | Nur KO-Modus: Ergebnis des Stechens bei 5:5-Satzgleichstand (`true` = Heim-Mannschaft gewinnt das Stechen) |
+| `stechen_ausstehend` | bool | `true`, solange im KO-Modus ein 5:5-Satzgleichstand ohne `vorteil_heim` besteht |
 
 **Fehler:**
 | Status | Bedeutung |
@@ -207,6 +217,8 @@ Satz- und Matchpunkte werden **automatisch berechnet**, sobald beide Matches ein
 
 > **Einschränkung:** Dieser Endpunkt ist nur am **Datum des Wettkampftags** aufrufbar. An allen anderen Tagen antwortet er mit `403`, auch wenn der Token selbst noch gültig ist.
 
+> **KO-Modus — Stechen bei 5:5:** Ergibt die Berechnung beider Matches einer Begegnung einen 5:5-Satzgleichstand und die Liga ist im **KO-Modus**, muss zusätzlich `vorteil_heim` (`true`/`false`) übergeben werden — das Ergebnis des Stechens. Fehlt es, antwortet der Endpunkt mit `400`. Die bereits übermittelten Pfeilwerte bleiben dabei gespeichert; ein nachfolgendes `GET` zeigt `stechen_ausstehend: true`, bis `vorteil_heim` per erneutem `PATCH` nachgereicht wird. Im **Satzsystem** ist ein 5:5-Gleichstand ein reguläres 1:1-Unentschieden — `vorteil_heim` wird dort nicht benötigt.
+
 **Request-Body:**
 ```json
 {
@@ -222,7 +234,8 @@ Satz- und Matchpunkte werden **automatisch berechnet**, sobald beide Matches ein
     { "mannschaftsmitglied_id": 201, "lfd_nr": 4, "ringzahl_pfeil1": 9,  "ringzahl_pfeil2": 9 },
     { "mannschaftsmitglied_id": 201, "lfd_nr": 5, "ringzahl_pfeil1": 10, "ringzahl_pfeil2": 8 },
     { "mannschaftsmitglied_id": 202, "lfd_nr": 1, "ringzahl_pfeil1": 7,  "ringzahl_pfeil2": 9 }
-  ]
+  ],
+  "vorteil_heim": null
 }
 ```
 
@@ -234,12 +247,14 @@ Satz- und Matchpunkte werden **automatisch berechnet**, sobald beide Matches ein
 | `passen[].mannschaftsmitglied_id` | int | ID aus `mitglieder[].id` |
 | `passen[].lfd_nr` | int | Satznummer (1–5) |
 | `passen[].ringzahl_pfeil1/2` | int\|null | Ringzahl 0–10, `null` = noch nicht erfasst |
+| `vorteil_heim` | bool\|null | Nur relevant bei 5:5-Satzgleichstand im KO-Modus — Ergebnis des Stechens |
 
 **Response `200`:** Identisch mit `GET /api/extern/matches/{match_id}`, inklusive berechneter Punkte.
 
 **Fehler:**
 | Status | Bedeutung |
 |---|---|
+| `400` | KO-Modus, 5:5-Satzgleichstand, aber `vorteil_heim` fehlt |
 | `403` | Nicht am Datum des Wettkampftags |
 | `404` | Match oder Mannschaftsmitglied nicht gefunden |
 
@@ -346,6 +361,7 @@ Der Schwellwert ist bewusst hoch gesetzt, da bei Wettkampftagen viele legitime N
 |---|---|
 | `200` | Erfolg |
 | `204` | Erfolg (kein Body) |
+| `400` | KO-Modus: 5:5-Satzgleichstand ohne `vorteil_heim` (nur `PATCH /matches/{id}`) |
 | `401` | Ungültiger/abgelaufener Code oder Token |
 | `403` | Aktion außerhalb des erlaubten Zeitfensters (nur `PATCH /matches/{id}`) |
 | `404` | Ressource nicht gefunden oder außerhalb des Token-Scopes |
@@ -386,4 +402,29 @@ curl -X PATCH https://example.com/api/extern/matches/101 \
 # 5. Aktuelle Tabelle abrufen
 curl https://example.com/api/extern/tabelle \
   -H "Authorization: Bearer $TOKEN"
+```
+
+### KO-Modus: Stechen bei 5:5-Satzgleichstand
+
+Wurden für beide Matches einer Begegnung Pfeilwerte übermittelt und ergibt sich ein 5:5-Satzgleichstand in einer **KO-System**-Liga, antwortet der letzte `PATCH`-Aufruf mit `400`, solange kein Stechen-Ergebnis vorliegt — die Pfeilwerte bleiben dabei gespeichert:
+
+```bash
+# Letzter PATCH-Aufruf vervollständigt die Begegnung → 5:5 → 400
+curl -X PATCH https://example.com/api/extern/matches/102 \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "passen": [ ... ] }'
+# → 400 { "detail": "Vorteil bei 5:5-Satzgleichstand erforderlich (KO-Modus)" }
+
+# GET zeigt den Pending-Status an
+curl https://example.com/api/extern/matches/102 \
+  -H "Authorization: Bearer $TOKEN"
+# → "satzpunkte": 5, "matchpunkte": null, "vorteil_heim": null, "stechen_ausstehend": true
+
+# Stechen-Ergebnis nachreichen (gleiche Passen + vorteil_heim)
+curl -X PATCH https://example.com/api/extern/matches/102 \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "passen": [ ... ], "vorteil_heim": true }'
+# → 200, "matchpunkte": 0, "stechen_ausstehend": false (Heim-Match erhält "matchpunkte": 1)
 ```

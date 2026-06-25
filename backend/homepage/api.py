@@ -41,11 +41,11 @@ class HomepageController:
 
     @route.get('/naechste-wettkampftage', response=list[NaechsterWettkampftagSchema])
     def naechste_wettkampftage(self, request, count: int = 5):
-        from wettkampf.models import Wettkampftag, Veranstaltung
+        from wettkampf.models import Wettkampftag
         today = datetime.date.today()
         tage = (
             Wettkampftag.objects
-            .filter(datum__gte=today, veranstaltung__phase=Veranstaltung.Phase.LAUFEND)
+            .filter(datum__gte=today)
             .select_related('veranstaltung__liga', 'ausrichter')
             .order_by('datum', 'tag')
             [:max(1, min(count, 50))]

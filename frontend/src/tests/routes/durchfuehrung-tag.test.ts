@@ -181,14 +181,14 @@ describe('Durchführung Wettkampftag-Detail — Bracket fortschalten', () => {
 		});
 	});
 
-	it('shows the "Nächste Runde freischalten"-Button when round 1 is fully scored', async () => {
+	it('shows the "Nächstes Match freischalten"-Button when round 1 is fully scored', async () => {
 		(wettkampfApi.getSpielplan as ReturnType<typeof vi.fn>).mockResolvedValue(
 			makeBegegnungen({ round1Scored: true })
 		);
 		render(DurchfuehrungTagPage);
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
-		expect(screen.getByRole('button', { name: /Nächste Runde freischalten/ })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /Nächstes Match freischalten/ })).toBeInTheDocument();
 	});
 
 	it('does not show the button when round 1 is not yet fully scored', async () => {
@@ -199,7 +199,7 @@ describe('Durchführung Wettkampftag-Detail — Bracket fortschalten', () => {
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
 		expect(
-			screen.queryByRole('button', { name: /Nächste Runde freischalten/ })
+			screen.queryByRole('button', { name: /Nächstes Match freischalten/ })
 		).not.toBeInTheDocument();
 	});
 
@@ -210,7 +210,7 @@ describe('Durchführung Wettkampftag-Detail — Bracket fortschalten', () => {
 		render(DurchfuehrungTagPage);
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
-		const button = screen.getByRole('button', { name: /Nächste Runde freischalten/ });
+		const button = screen.getByRole('button', { name: /Nächstes Match freischalten/ });
 		expect(button).toBeDisabled();
 	});
 
@@ -221,7 +221,7 @@ describe('Durchführung Wettkampftag-Detail — Bracket fortschalten', () => {
 		render(DurchfuehrungTagPage);
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
-		const button = screen.getByRole('button', { name: /Nächste Runde freischalten/ });
+		const button = screen.getByRole('button', { name: /Nächstes Match freischalten/ });
 		await fireEvent.click(button);
 
 		await waitFor(() => expect(wettkampfApi.advanceBracket).toHaveBeenCalledWith('token', 1));
@@ -236,7 +236,7 @@ describe('Durchführung Wettkampftag-Detail — Bracket fortschalten', () => {
 		render(DurchfuehrungTagPage);
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
-		const button = screen.getByRole('button', { name: /Nächste Runde freischalten/ });
+		const button = screen.getByRole('button', { name: /Nächstes Match freischalten/ });
 		await fireEvent.click(button);
 
 		await waitFor(() => expect(toastFromError).toHaveBeenCalled());

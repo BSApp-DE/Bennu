@@ -85,7 +85,7 @@ class NaechsteWettkampftageTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json(), [])
 
-    def test_liefert_nur_kuenftige_laufende_veranstaltungen(self):
+    def test_liefert_kuenftige_veranstaltungen_aller_phasen(self):
         today = datetime.date.today()
         morgen = today + datetime.timedelta(days=1)
         gestern = today - datetime.timedelta(days=1)
@@ -94,14 +94,14 @@ class NaechsteWettkampftageTests(BaseAPITestCase):
         self._make_tag(morgen, phase=Veranstaltung.Phase.LAUFEND, tag=1)
         # Vergangenheit → erscheint nicht
         self._make_tag(gestern, phase=Veranstaltung.Phase.LAUFEND, tag=2)
-        # Künftig, aber GEPLANT → erscheint nicht
+        # Künftig + GEPLANT → erscheint (Issue #38: keine Phasen-Einschränkung)
         self._make_tag(morgen, phase=Veranstaltung.Phase.GEPLANT, tag=3)
 
         r = self.client.get(NAECHSTE_URL)
         self.assertEqual(r.status_code, 200)
         data = r.json()
-        self.assertEqual(len(data), 1)
-        self.assertEqual(data[0]['datum'], morgen.isoformat())
+        self.assertEqual(len(data), 2)
+        self.assertTrue(all(d['datum'] == morgen.isoformat() for d in data))
 
     def test_count_parameter_begrenzt_ergebnisse(self):
         morgen = datetime.date.today() + datetime.timedelta(days=1)

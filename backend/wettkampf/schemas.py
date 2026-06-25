@@ -267,6 +267,7 @@ class TabellenEintragSchema(Schema):
     satzpunkte_pos: int
     satzpunkte_neg: int
     startposition: Optional[int] = None
+    avg_set_score: Optional[float] = None
 
 
 class StartaufstellungSchema(Schema):

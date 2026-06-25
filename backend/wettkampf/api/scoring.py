@@ -288,7 +288,10 @@ def _get_tabelle(veranstaltung, before_tag: int | None = None) -> list[dict]:
     )
 
     stats: dict[int, dict] = {
-        m.id: {'mp': 0, 'mp_neg': 0, 'sp_pos': 0, 'sp_neg': 0, 'sp_net': 0, 'startposition': m.startposition}
+        m.id: {
+            'mp': 0, 'mp_neg': 0, 'sp_pos': 0, 'sp_neg': 0, 'sp_net': 0,
+            'satz_summen': [], 'startposition': m.startposition,
+        }
         for m in mannschaften
     }
     head_to_head: dict[tuple, tuple] = {}
@@ -299,10 +302,20 @@ def _get_tabelle(veranstaltung, before_tag: int | None = None) -> list[dict]:
     ).select_related('wettkampftag', 'mannschaft')
     if before_tag is not None:
         match_qs = match_qs.filter(wettkampftag__tag__lt=before_tag)
+    matches = list(match_qs.order_by('wettkampftag_id', 'nr', 'begegnung'))
+
+    passen_by_match: dict = defaultdict(list)
+    for p in Passe.objects.filter(match__in=matches):
+        passen_by_match[p.match_id].append(p)
 
     grouped: dict = defaultdict(list)
-    for m in match_qs.order_by('wettkampftag_id', 'nr', 'begegnung'):
+    for m in matches:
         grouped[(m.wettkampftag_id, m.nr, m.begegnung)].append(m)
+        if m.mannschaft_id in stats:
+            for satz_nr in range(1, 6):
+                summe = _calc_satz_summe(m, satz_nr, passen_by_match)
+                if summe is not None:
+                    stats[m.mannschaft_id]['satz_summen'].append(summe)
 
     for pair in grouped.values():
         if len(pair) != 2:
@@ -345,6 +358,10 @@ def _get_tabelle(veranstaltung, before_tag: int | None = None) -> list[dict]:
 
     mannschaften.sort(key=functools.cmp_to_key(_cmp))
 
+    def _avg_satz(mid: int) -> float | None:
+        summen = stats[mid]['satz_summen']
+        return round(sum(summen) / len(summen), 2) if summen else None
+
     return [
         {
             'position': pos,
@@ -358,6 +375,7 @@ def _get_tabelle(veranstaltung, before_tag: int | None = None) -> list[dict]:
             'satzpunkte_pos': stats[m.id]['sp_pos'],
             'satzpunkte_neg': stats[m.id]['sp_neg'],
             'startposition': m.startposition,
+            'avg_set_score': _avg_satz(m.id),
         }
         for pos, m in enumerate(mannschaften, 1)
     ]

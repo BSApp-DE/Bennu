@@ -310,10 +310,10 @@ class PublicController:
         year_default = str(datetime.date.today().year)
         aktuelles_sportjahr = int(AppSetting.get('aktuelles_sportjahr', year_default))
 
-        # Veranstaltung für das aktuelle Sportjahr suchen (Laufend oder Abgeschlossen)
+        # Veranstaltung für das aktuelle Sportjahr suchen (unabhängig von der Phase)
         va = (
             Veranstaltung.objects
-            .filter(liga=l, sportjahr=aktuelles_sportjahr, phase__in=[2, 3])
+            .filter(liga=l, sportjahr=aktuelles_sportjahr)
             .first()
         )
 

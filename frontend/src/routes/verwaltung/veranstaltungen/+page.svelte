@@ -30,6 +30,7 @@
 	let veranstaltungen = $state<Veranstaltung[]>([]);
 	let sportjahre = $state<number[]>([]);
 	let selectedJahr = $state<number | null>(null);
+	let showAbgeschlossen = $state(false);
 	let loading = $state(true);
 	let deleteTarget = $state<Veranstaltung | null>(null);
 	let deleting = $state(false);
@@ -57,7 +58,7 @@
 
 	async function loadSportjahre() {
 		try {
-			sportjahre = await wettkampfApi.listSportjahre(auth.accessToken!);
+			sportjahre = await wettkampfApi.listSportjahre(auth.accessToken!, showAbgeschlossen);
 		} catch {
 			// non-critical
 		}
@@ -68,13 +69,19 @@
 		try {
 			veranstaltungen = await wettkampfApi.listVeranstaltungen(
 				auth.accessToken!,
-				selectedJahr ?? undefined
+				selectedJahr ?? undefined,
+				showAbgeschlossen
 			);
 		} catch (e) {
 			toastFromError(e);
 		} finally {
 			loading = false;
 		}
+	}
+
+	async function onToggleAbgeschlossen() {
+		await loadSportjahre();
+		await load();
 	}
 
 	async function confirmDelete() {
@@ -108,6 +115,19 @@
 		createLabel={canCreate ? $_('veranstaltungen.new') : undefined}
 	>
 		{#snippet actions()}
+			<div class="form-check form-switch d-flex align-items-center">
+				<input
+					class="form-check-input me-2"
+					type="checkbox"
+					role="switch"
+					id="show-abgeschlossen"
+					bind:checked={showAbgeschlossen}
+					onchange={onToggleAbgeschlossen}
+				/>
+				<label class="form-check-label" for="show-abgeschlossen">
+					{$_('veranstaltungen.show_abgeschlossen')}
+				</label>
+			</div>
 			<select
 				class="form-select form-select-sm"
 				style="width:auto"
