@@ -2,7 +2,7 @@
 Management-Command: python manage.py import_altdaten <sql_file> [--dry-run] [--verbose]
 
 Importiert Altdaten aus einem bogenliga.de MariaDB-SQL-Dump in das neue BSApp-Liga-System.
-Die 9 Import-Schritte laufen in strikter Reihenfolge, Abhängigkeiten werden aufgelöst und
+Die 11 Import-Schritte laufen in strikter Reihenfolge, Abhängigkeiten werden aufgelöst und
 der Import ist über das AltdatenMapping-Modell idempotent.
 
 Schritte:
@@ -15,8 +15,10 @@ Schritte:
   7. Mannschaften (aus mannschaft-Tabelle)
   8. Vereinsmitglieder (aus schuetze-Tabelle)
   9. Mannschaftsmitglieder (Verknüpfung schuetze → mannschaft)
+ 10. Matches (aus wettkampfdaten-Paaren, sec=0/1)
+ 11. Passen (Satzsummen-Verteilung auf 3 Schützen × 2 Pfeile)
 
-Idempotent: Nachimport ohne Duplikate via AltdatenMapping.
+Idempotent: Nachimport ohne Duplikate via AltdatenMapping und UniqueConstraints.
 """
 
 import os
@@ -35,6 +37,8 @@ from wettkampf.models import (
     Liga,
     Mannschaft,
     Mannschaftsmitglied,
+    Match,
+    Passe,
     Veranstaltung,
     Wettkampftag,
 )
@@ -517,7 +521,7 @@ class Command(BaseCommand):
         # Dry-run: print statistics only
         if dry_run:
             self._print_dry_run_stats(
-                liga_rows, saison_rows, mannschaft_rows, schuetze_rows
+                liga_rows, saison_rows, mannschaft_rows, schuetze_rows, tables
             )
             return
 
@@ -525,7 +529,7 @@ class Command(BaseCommand):
         try:
             with transaction.atomic():
                 self._do_import(
-                    liga_rows, saison_rows, mannschaft_rows, schuetze_rows
+                    liga_rows, saison_rows, mannschaft_rows, schuetze_rows, tables
                 )
         except Exception as e:
             self.stdout.write(self.style.ERROR(f"\n❌ Fehler beim Import — Rollback: {e}"))
@@ -544,48 +548,56 @@ class Command(BaseCommand):
     # Import pipeline
     # -----------------------------------------------------------------------
 
-    def _do_import(self, liga_rows, saison_rows, mannschaft_rows, schuetze_rows):
-        """Execute all 9 import steps in order."""
+    def _do_import(self, liga_rows, saison_rows, mannschaft_rows, schuetze_rows, tables):
+        """Execute all 11 import steps in order."""
 
         # Step 1: Region "WSV"
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 1/9: Region WSV ───────────────────────────────────────────"))
+        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 1/11: Region WSV ───────────────────────────────────────────"))
         wsv_region = self._step_region_wsv()
 
         # Step 2: Disziplinen
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 2/9: Disziplinen ──────────────────────────────────────────"))
+        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 2/11: Disziplinen ──────────────────────────────────────────"))
         disziplin_recurve, disziplin_compound = self._step_disziplinen()
 
         # Step 3: Vereine
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 3/9: Vereine ──────────────────────────────────────────────"))
+        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 3/11: Vereine ──────────────────────────────────────────────"))
         verein_mapping = self._step_vereine(mannschaft_rows, wsv_region)
 
         # Step 4: Ligen
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 4/9: Ligen ────────────────────────────────────────────────"))
+        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 4/11: Ligen ────────────────────────────────────────────────"))
         liga_mapping = self._step_ligen(liga_rows, wsv_region, disziplin_recurve, disziplin_compound)
 
         # Step 5: Veranstaltungen
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 5/9: Veranstaltungen ──────────────────────────────────────"))
+        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 5/11: Veranstaltungen ──────────────────────────────────────"))
         veranstaltung_mapping = self._step_veranstaltungen(
             liga_mapping, saison_rows, mannschaft_rows
         )
 
         # Step 6: Wettkampftage
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 6/9: Wettkampftage ────────────────────────────────────────"))
+        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 6/11: Wettkampftage ────────────────────────────────────────"))
         wtag_mapping = self._step_wettkampftage(veranstaltung_mapping)
 
         # Step 7: Mannschaften
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 7/9: Mannschaften ─────────────────────────────────────────"))
+        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 7/11: Mannschaften ─────────────────────────────────────────"))
         mannschaft_mapping = self._step_mannschaften(
             mannschaft_rows, verein_mapping, veranstaltung_mapping, saison_rows
         )
 
         # Step 8: Vereinsmitglieder
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 8/9: Vereinsmitglieder ────────────────────────────────────"))
+        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 8/11: Vereinsmitglieder ────────────────────────────────────"))
         mitglied_mapping = self._step_vereinsmitglieder(schuetze_rows, verein_mapping, mannschaft_mapping)
 
         # Step 9: Mannschaftsmitglieder
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 9/9: Mannschaftsmitglieder ─────────────────────────────────"))
+        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 9/11: Mannschaftsmitglieder ─────────────────────────────────"))
         self._step_mannschaftsmitglieder(schuetze_rows, mitglied_mapping, mannschaft_mapping)
+
+        # Step 10: Matches (from wettkampfdaten pairs)
+        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 10/11: Matches ─────────────────────────────────────────────"))
+        created_matches = self._step_matches(tables, wtag_mapping, mannschaft_mapping)
+
+        # Step 11: Passen (distribute set totals)
+        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 11/11: Passen ──────────────────────────────────────────────"))
+        self._step_passen(created_matches)
 
     # -----------------------------------------------------------------------
     # Step implementations
@@ -1126,6 +1138,299 @@ class Command(BaseCommand):
         )
 
     # -----------------------------------------------------------------------
+    # Step 10: Matches (from wettkampfdaten pairs)
+    # -----------------------------------------------------------------------
+
+    def _step_matches(self, tables, wtag_mapping, mannschaft_mapping):
+        """Import Matches from wettkampfdaten pairs (sec=0/home, sec=1/away).
+
+        Each encounter is stored as two rows with the same (liga_ID, match, saison_ID):
+          - sec=0 row: home team in 'mannschaft', away team in 'gegner'
+          - sec=1 row: away team in 'mannschaft', home team in 'gegner'
+
+        Within each round group, pairs are identified by:
+          home_row['mannschaft'] == away_row['gegner']
+          (or equivalently: home_row['gegner'] == away_row['mannschaft'])
+
+        Returns a list of (match, row) tuples for Step 11 (Passen).
+        """
+        wettkampfdaten_rows = tables.get("wettkampfdaten", [])
+        if not wettkampfdaten_rows:
+            self.stdout.write(self.style.WARNING("   ⚠ Keine 'wettkampfdaten'-Daten gefunden — überspringe"))
+            self.stats["Matches"] = {"created": 0, "skipped": 0}
+            return []
+
+        # Group rows by (liga_ID, match, saison_ID)
+        groups = defaultdict(list)
+        for row in wettkampfdaten_rows:
+            key = (row.get("liga_ID"), row.get("match"), row.get("saison_ID"))
+            groups[key].append(row)
+
+        created = 0
+        skipped = 0
+        created_matches = []  # list of (match, row) for Step 11
+
+        # Track processed row IDs to avoid duplicate processing within this run
+        processed_ids = set()
+
+        for (liga_id, match_nr, saison_id), rows in sorted(groups.items()):
+            # Separate home (sec=0) and away (sec=1) rows
+            home_rows = [r for r in rows if r.get("sec") == 0]
+            away_rows = [r for r in rows if r.get("sec") == 1]
+
+            # Look up Wettkampftag (once per group)
+            wtag = wtag_mapping.get((liga_id, saison_id))
+            if wtag is None:
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"   ⚠ Kein Wettkampftag für liga={liga_id} saison={saison_id} — "
+                        f"überspringe Runde {match_nr}"
+                    )
+                )
+                skipped += len(rows)
+                continue
+
+            # Build lookup: away_rows by their 'mannschaft' (which is the away team's ID)
+            away_by_mannschaft = {}
+            for a_row in away_rows:
+                m_id = a_row.get("mannschaft")
+                if m_id is not None:
+                    away_by_mannschaft[m_id] = a_row
+
+            # Pair home rows with away rows
+            # home.mannschaft = home team → away.gegner should match this
+            # home.gegner = away team → away.mannschaft should match this
+            pairs = []  # list of (home_row, away_row)
+            for h_row in home_rows:
+                if h_row.get("id") in processed_ids:
+                    continue
+                gegner_id = h_row.get("gegner")
+                a_row = away_by_mannschaft.get(gegner_id)
+                if a_row and a_row.get("id") not in processed_ids:
+                    # Verify the reverse mapping: home.mannschaft should match away.gegner
+                    if a_row.get("gegner") == h_row.get("mannschaft"):
+                        pairs.append((h_row, a_row))
+                        processed_ids.add(h_row.get("id"))
+                        processed_ids.add(a_row.get("id"))
+
+            if not pairs:
+                continue
+
+            # Sort pairs by home mannschaft ID to determine begegnung
+            pairs.sort(key=lambda p: p[0].get("mannschaft", 0))
+
+            for begegnung, (home_row, away_row) in enumerate(pairs, start=1):
+                # Create home and away Match objects
+                for is_home, row, tabelle_name in [
+                    (True, home_row, "wettkampfdaten"),
+                    (False, away_row, "wettkampfdaten_away"),
+                ]:
+                    scheibennummer = (2 * begegnung - 1) if is_home else (2 * begegnung)
+
+                    # Look up Mannschaft
+                    mannschaft_alt_id = row.get("mannschaft")
+                    mannschaft = mannschaft_mapping.get(mannschaft_alt_id)
+                    if mannschaft is None:
+                        self.stdout.write(
+                            self.style.WARNING(
+                                f"   ⚠ Keine Mannschaft für alt_id={mannschaft_alt_id} — "
+                                f"überspringe Match ({'Heim' if is_home else 'Gast'})"
+                            )
+                        )
+                        skipped += 1
+                        continue
+
+                    # Check idempotency via AltdatenMapping
+                    alt_id = row.get("id")
+                    if AltdatenMapping.objects.filter(
+                        import_quelle=self.import_quelle,
+                        tabelle=tabelle_name,
+                        alt_id=alt_id,
+                    ).exists():
+                        mapping = AltdatenMapping.objects.get(
+                            import_quelle=self.import_quelle,
+                            tabelle=tabelle_name,
+                            alt_id=alt_id,
+                        )
+                        match = Match.objects.get(pk=mapping.neu_id)
+                        created_matches.append((match, row))
+                        skipped += 1
+                        self._log_skipped(
+                            "Match",
+                            f"nr={match_nr} begegnung={begegnung} Scheibe={scheibennummer} "
+                            f"({'Heim' if is_home else 'Gast'})"
+                        )
+                        continue
+
+                    # Create the Match
+                    match = Match.objects.create(
+                        wettkampftag=wtag,
+                        nr=match_nr,
+                        begegnung=begegnung,
+                        mannschaft=mannschaft,
+                        scheibennummer=scheibennummer,
+                        satzpunkte=row.get("satzPlus"),
+                        matchpunkte=row.get("matchPlus"),
+                        strafpunkte_satz1=0,
+                        strafpunkte_satz2=0,
+                        strafpunkte_satz3=0,
+                        strafpunkte_satz4=0,
+                        strafpunkte_satz5=0,
+                    )
+                    created_matches.append((match, row))
+                    self._store_mapping(tabelle_name, alt_id, match.pk, "wettkampf.match")
+                    created += 1
+
+                    self._log_created(
+                        "Match",
+                        f"nr={match_nr} begegnung={begegnung} Scheibe={scheibennummer} "
+                        f"({'Heim' if is_home else 'Gast'}) — {mannschaft.verein.name}"
+                    )
+
+                    if self.verbose and is_home:
+                        heim_name = mannschaft.verein.name
+                        h_satz = home_row.get("satzPlus", 0)
+                        a_satz = away_row.get("satzPlus", 0)
+                        away_m = mannschaft_mapping.get(away_row.get("mannschaft"))
+                        away_name = away_m.verein.name if away_m else "?"
+                        self.stdout.write(
+                            f"     Match nr={match_nr} begegnung={begegnung}: "
+                            f"{heim_name} vs {away_name} — {h_satz}:{a_satz}"
+                        )
+
+        self.stats["Matches"] = {"created": created, "skipped": skipped}
+        self.stdout.write(
+            self.style.SUCCESS(f"   {created} erstellt, {skipped} übersprungen")
+        )
+        return created_matches
+
+    # -----------------------------------------------------------------------
+    # Step 11: Passen (distribute set totals to individual arrows)
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _distribute_set(satz_total, match, mannschaftsmitglieder, lfd_nr):
+        """Distribute a set total evenly across 3 archers × 2 arrows.
+
+        Args:
+            satz_total: sum of all 3 archers' scores for this set (e.g. 54)
+            match: the Match object
+            mannschaftsmitglieder: list of Mannschaftsmitglied objects for this team
+            lfd_nr: sequential pass number (1-5, one per set)
+        """
+        if satz_total == 0:
+            return  # No data for this set — skip
+
+        num_schuetzen = len(mannschaftsmitglieder)
+        if num_schuetzen == 0:
+            return
+
+        base_per_schuetze = satz_total // num_schuetzen
+        remainder = satz_total % num_schuetzen
+
+        for i, mm in enumerate(mannschaftsmitglieder):
+            score = base_per_schuetze
+            if i < remainder:
+                score += 1  # distribute remainder to first archers
+
+            p1 = score // 2
+            p2 = score - p1
+
+            Passe.objects.get_or_create(
+                match=match,
+                mannschaftsmitglied=mm,
+                lfd_nr=lfd_nr,
+                defaults={
+                    "ringzahl_pfeil1": p1,
+                    "ringzahl_pfeil2": p2,
+                },
+            )
+
+    def _step_passen(self, created_matches):
+        """Distribute set totals (satz1–satz5) to individual Passe objects."""
+        if not created_matches:
+            self.stdout.write(self.style.WARNING("   ⚠ Keine Matches — überspringe"))
+            self.stats["Passen"] = {"created": 0, "skipped": 0}
+            return
+
+        # Pre-load Mannschaftsmitglieder for all mannschaften in these matches
+        mannschaft_ids = set(m.match.mannschaft_id for m, _ in created_matches)
+        mitglieder_cache = {}
+        for mid in mannschaft_ids:
+            mitglieder = list(
+                Mannschaftsmitglied.objects.filter(mannschaft_id=mid).order_by(
+                    "rueckennummer"
+                )[:3]
+            )
+            mitglieder_cache[mid] = mitglieder
+
+        created = 0
+        skipped = 0
+        skipped_sets = 0
+
+        for match, row in created_matches:
+            mannschaft_id = match.mannschaft_id
+            mannschaftsmitglieder = mitglieder_cache.get(mannschaft_id, [])
+
+            if not mannschaftsmitglieder:
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"   ⚠ Keine Mannschaftsmitglieder für Match "
+                        f"nr={match.nr} begegnung={match.begegnung} — überspringe"
+                    )
+                )
+                continue
+
+            for lfd_nr in range(1, 6):
+                satz_key = f"satz{lfd_nr}"
+                satz_total = row.get(satz_key, 0)
+
+                # Convert to int if it's a float from SQL parsing
+                if satz_total is not None:
+                    try:
+                        satz_total = int(satz_total)
+                    except (ValueError, TypeError):
+                        satz_total = 0
+                else:
+                    satz_total = 0
+
+                if satz_total == 0:
+                    skipped_sets += 1
+                    continue
+
+                # Check if Passen already exist for this (match, lfd_nr)
+                existing_count = Passe.objects.filter(
+                    match=match, lfd_nr=lfd_nr
+                ).count()
+                if existing_count > 0:
+                    skipped += existing_count
+                    continue
+
+                # Create Passen
+                before_count = Passe.objects.filter(match=match, lfd_nr=lfd_nr).count()
+                self._distribute_set(satz_total, match, mannschaftsmitglieder, lfd_nr)
+                after_count = Passe.objects.filter(match=match, lfd_nr=lfd_nr).count()
+                created += after_count - before_count
+
+                if self.verbose:
+                    base = satz_total // len(mannschaftsmitglieder) if mannschaftsmitglieder else 0
+                    p1 = base // 2
+                    p2 = base - p1
+                    self.stdout.write(
+                        f"     Satz {lfd_nr}: {satz_total} → {p1}+{p2} per Schütze "
+                        f"(Match nr={match.nr} b={match.begegnung})"
+                    )
+
+        self.stats["Passen"] = {"created": created, "skipped": skipped}
+        self.stats["Übersprungene Sets (0)"] = {"created": skipped_sets, "skipped": 0}
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"   {created} erstellt, {skipped} übersprungen, "
+                f"{skipped_sets} Sets mit 0 (nicht gespielt)"
+            )
+        )
+
+    # -----------------------------------------------------------------------
     # Helpers
     # -----------------------------------------------------------------------
 
@@ -1148,7 +1453,7 @@ class Command(BaseCommand):
         if self.verbose:
             self.stdout.write(f"   → {typ}: {name} (übersprungen)")
 
-    def _print_dry_run_stats(self, liga_rows, saison_rows, mannschaft_rows, schuetze_rows):
+    def _print_dry_run_stats(self, liga_rows, saison_rows, mannschaft_rows, schuetze_rows, tables):
         """Print statistics in dry-run mode without touching the database."""
         # Count unique clubs
         club_names = set()
@@ -1183,6 +1488,48 @@ class Command(BaseCommand):
         comp_count = sum(1 for row in liga_rows if "comp" in row.get("name", "").lower())
         recurve_count = len(liga_rows) - comp_count
 
+        # --- Wettkampfdaten statistics (Steps 10+11) ---
+        wettkampfdaten_rows = tables.get("wettkampfdaten", [])
+        # Group into match-pairs
+        match_groups = defaultdict(list)
+        for row in wettkampfdaten_rows:
+            key = (row.get("liga_ID"), row.get("match"), row.get("saison_ID"))
+            match_groups[key].append(row)
+
+        match_pairs = 0
+        incomplete_pairs = 0
+        for key, rows in match_groups.items():
+            has_home = any(r.get("sec") == 0 for r in rows)
+            has_away = any(r.get("sec") == 1 for r in rows)
+            if has_home and has_away:
+                match_pairs += 1
+            else:
+                incomplete_pairs += 1
+
+        # Matches to create = 2 per pair (home + away)
+        matches_to_create = match_pairs * 2
+
+        # Passen to create: count non-zero sets per pair
+        passen_to_create = 0
+        skipped_sets = 0
+        for key, rows in match_groups.items():
+            has_home = any(r.get("sec") == 0 for r in rows)
+            has_away = any(r.get("sec") == 1 for r in rows)
+            if not (has_home and has_away):
+                continue
+            for row in rows:
+                for n in range(1, 6):
+                    satz_val = row.get(f"satz{n}", 0) or 0
+                    try:
+                        satz_val = int(satz_val)
+                    except (ValueError, TypeError):
+                        satz_val = 0
+                    if satz_val > 0:
+                        # 3 Passen per set (one per archer)
+                        passen_to_create += 3
+                    else:
+                        skipped_sets += 1
+
         self.stdout.write(self.style.SUCCESS("\n══════════════════════════════════════════"))
         self.stdout.write(self.style.SUCCESS("📊 DRY-RUN Statistik"))
         self.stdout.write(self.style.SUCCESS("══════════════════════════════════════════"))
@@ -1196,5 +1543,12 @@ class Command(BaseCommand):
         self.stdout.write(f"    → Neu anzulegen:   {len(new_clubs)}")
         self.stdout.write(f"    → Bereits da:      {len(existing_clubs)}")
         self.stdout.write(f"  Vereinsmitglieder:   {len(schuetze_rows)} (max, vor Deduplizierung)")
+        self.stdout.write(self.style.SUCCESS("──────────────────────────────────────────"))
+        self.stdout.write(self.style.SUCCESS("📊 Wettkampfdaten (Steps 10+11)"))
+        self.stdout.write(f"  wettkampfdaten-Zeilen: {len(wettkampfdaten_rows)}")
+        self.stdout.write(f"  Match-Paare:           {match_pairs} (unvollständig: {incomplete_pairs})")
+        self.stdout.write(f"  Matches zu erstellen:  {matches_to_create} (2 pro Paar)")
+        self.stdout.write(f"  Passen zu erstellen:   {passen_to_create} (3 pro Set)")
+        self.stdout.write(f"  Sets mit 0 (skip):     {skipped_sets}")
         self.stdout.write(self.style.SUCCESS("══════════════════════════════════════════"))
         self.stdout.write(self.style.WARNING("Dry-Run: Keine Daten in die DB geschrieben."))
