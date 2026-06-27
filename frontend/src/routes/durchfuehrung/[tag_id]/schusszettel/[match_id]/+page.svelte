@@ -359,8 +359,8 @@
 			gastStraf = [0, 0, 0, 0, 0];
 			try {
 				await wettkampfApi.saveSchusszettel(auth.accessToken!, {
-					match_home: buildMatchInput(heimMatchId, [], emptyVals(), [0, 0, 0, 0, 0]),
-					match_away: buildMatchInput(gastMatchId, [], emptyVals(), [0, 0, 0, 0, 0])
+					match_home: buildMatchInput(heimMatchId, heimSel, emptyVals(), [0, 0, 0, 0, 0]),
+					match_away: buildMatchInput(gastMatchId, gastSel, emptyVals(), [0, 0, 0, 0, 0])
 				});
 			} catch {
 				// proceed even if backend clear fails

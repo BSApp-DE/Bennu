@@ -209,17 +209,31 @@ Gibt Details eines einzelnen Matches zurück — inklusive der aktuell gespeiche
 
 ### `PATCH /api/extern/matches/{match_id}`
 
-Speichert Pfeilwerte und Strafpunkte für ein Match.
+Speichert Pfeilwerte und Strafpunkte für ein Match — oder deklariert vorab die Schützenaufstellung ohne Pfeilwerte.
 
-> **Wichtig:** Bestehende Passen werden **vollständig ersetzt**, nicht gemergt. Immer alle Passen des Matches übergeben.
+> **Wichtig:** Bestehende Passen werden **vollständig ersetzt**, nicht gemergt.
 
-Satz- und Matchpunkte werden **automatisch berechnet**, sobald beide Matches einer Begegnung Passen haben.
+Satz- und Matchpunkte werden **automatisch berechnet**, sobald beide Matches einer Begegnung Passen mit vollständigen Werten haben.
 
 > **Einschränkung:** Dieser Endpunkt ist nur am **Datum des Wettkampftags** aufrufbar. An allen anderen Tagen antwortet er mit `403`, auch wenn der Token selbst noch gültig ist.
 
 > **KO-Modus — Stechen bei 5:5:** Ergibt die Berechnung beider Matches einer Begegnung einen 5:5-Satzgleichstand und die Liga ist im **KO-Modus**, muss zusätzlich `vorteil_heim` (`true`/`false`) übergeben werden — das Ergebnis des Stechens. Fehlt es, antwortet der Endpunkt mit `400`. Die bereits übermittelten Pfeilwerte bleiben dabei gespeichert; ein nachfolgendes `GET` zeigt `stechen_ausstehend: true`, bis `vorteil_heim` per erneutem `PATCH` nachgereicht wird. Im **Satzsystem** ist ein 5:5-Gleichstand ein reguläres 1:1-Unentschieden — `vorteil_heim` wird dort nicht benötigt.
 
-**Request-Body:**
+#### Variante A — Schützenaufstellung vorab deklarieren (ohne Pfeilwerte)
+
+Wenn `schuetzen_ids` belegt und `passen` leer ist (oder weggelassen wird), legt das Backend automatisch Null-Passen für alle 5 Sätze je Schützen an. Damit ist die Aufstellung persistiert — Pfeilwerte können später per erneutem `PATCH` mit `passen` nachgereicht werden.
+
+- Die Reihenfolge der IDs in `schuetzen_ids` bestimmt die **Schussposition** (Index 0 = Position 1).
+- Alle IDs müssen zur Mannschaft des Matches gehören — sonst `404`.
+
+```json
+{ "schuetzen_ids": [201, 202, 203] }
+```
+
+#### Variante B — Vollständige Begegnung mit Pfeilwerten
+
+Wenn `passen` belegt ist, wird `schuetzen_ids` ignoriert. Immer alle Passen des Matches übergeben (vollständiges Ersetzen).
+
 ```json
 {
   "strafpunkte_satz1": 0,
@@ -244,7 +258,8 @@ Satz- und Matchpunkte werden **automatisch berechnet**, sobald beide Matches ein
 | Feld | Typ | Beschreibung |
 |---|---|---|
 | `strafpunkte_satz1–5` | int | Strafpunkte je Satz (default: 0) |
-| `passen[].mannschaftsmitglied_id` | int | ID aus `mitglieder[].id` |
+| `schuetzen_ids` | list[int] | Variante A: Mannschaftsmitglied-IDs in Schussreihenfolge; erzeugt Null-Passen für alle 5 Sätze. Wird ignoriert wenn `passen` belegt. |
+| `passen[].mannschaftsmitglied_id` | int | Variante B: ID aus `mitglieder[].id` |
 | `passen[].lfd_nr` | int | Satznummer (1–5) |
 | `passen[].ringzahl_pfeil1/2` | int\|null | Ringzahl 0–10, `null` = noch nicht erfasst |
 | `vorteil_heim` | bool\|null | Nur relevant bei 5:5-Satzgleichstand im KO-Modus — Ergebnis des Stechens |
@@ -256,7 +271,7 @@ Satz- und Matchpunkte werden **automatisch berechnet**, sobald beide Matches ein
 |---|---|
 | `400` | KO-Modus, 5:5-Satzgleichstand, aber `vorteil_heim` fehlt |
 | `403` | Nicht am Datum des Wettkampftags |
-| `404` | Match oder Mannschaftsmitglied nicht gefunden |
+| `404` | Match oder Mannschaftsmitglied nicht gefunden (auch: ID in `schuetzen_ids` gehört nicht zur Mannschaft) |
 
 ---
 
@@ -386,7 +401,14 @@ curl https://example.com/api/extern/spielplan \
 curl https://example.com/api/extern/matches/101 \
   -H "Authorization: Bearer $TOKEN"
 
-# 4. Pfeilwerte speichern
+# 4a. Schützenaufstellung vorab deklarieren (ohne Pfeilwerte)
+curl -X PATCH https://example.com/api/extern/matches/101 \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"schuetzen_ids": [201, 202, 203]}'
+# → 200, passen enthalten 15 Null-Einträge (3 Schützen × 5 Sätze)
+
+# 4b. Pfeilwerte nachreichen (ersetzt die Null-Passen vollständig)
 curl -X PATCH https://example.com/api/extern/matches/101 \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \

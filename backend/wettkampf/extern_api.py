@@ -124,6 +124,7 @@ class ExternMannschaftSchema(Schema):
     id: int
     name: str
     verein_name: str
+    sportjahr: int
 
 
 class ExternMatchSchema(Schema):
@@ -203,7 +204,8 @@ class ExternMatchSaveSchema(Schema):
     strafpunkte_satz3: int = 0
     strafpunkte_satz4: int = 0
     strafpunkte_satz5: int = 0
-    passen: list[ExternPasseInputSchema]
+    passen: list[ExternPasseInputSchema] = []
+    schuetzen_ids: list[int] = []
     vorteil_heim: Optional[bool] = None
 
 
@@ -325,11 +327,12 @@ class ExternController:
                 return None
             return {
                 'id': m.mannschaft_id,
-                'name': str(m.mannschaft),
+                'name': f'{m.mannschaft.verein.name} {m.mannschaft.nummer}',
                 'verein_name': m.mannschaft.verein.name,
+                'sportjahr': m.mannschaft.sportjahr,
             }
 
-        def match_out(m: Match):
+        def match_out(m: Match, stechen: bool):
             return {
                 'id': m.id,
                 'nr': m.nr,
@@ -339,7 +342,7 @@ class ExternController:
                 'satzpunkte': m.satzpunkte,
                 'matchpunkte': m.matchpunkte,
                 'vorteil_heim': m.vorteil_heim,
-                'stechen_ausstehend': m.stechen_ausstehend,
+                'stechen_ausstehend': stechen,
             }
 
         begegnungen = {}
@@ -353,10 +356,14 @@ class ExternController:
         for (nr, _), pair in sorted(begegnungen.items()):
             heim = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
             gast = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
+            stechen = (
+                heim.satzpunkte == 5 and gast.satzpunkte == 5
+                and heim.matchpunkte is None and heim.vorteil_heim is None
+            )
             result.append({
                 'nr': nr,
-                'match_heim': match_out(heim),
-                'match_gast': match_out(gast),
+                'match_heim': match_out(heim, stechen),
+                'match_gast': match_out(gast, stechen),
             })
         return result
 
@@ -406,9 +413,23 @@ class ExternController:
         if match.mannschaft:
             mannschaft = {
                 'id': match.mannschaft_id,
-                'name': str(match.mannschaft),
+                'name': f'{match.mannschaft.verein.name} {match.mannschaft.nummer}',
                 'verein_name': match.mannschaft.verein.name,
+                'sportjahr': match.mannschaft.sportjahr,
             }
+
+        paired = Match.objects.filter(
+            wettkampftag_id=match.wettkampftag_id,
+            nr=match.nr,
+            begegnung=match.begegnung,
+        ).exclude(id=match.id).first()
+        stechen_ausstehend = (
+            paired is not None
+            and match.satzpunkte == 5
+            and paired.satzpunkte == 5
+            and match.matchpunkte is None
+            and match.vorteil_heim is None
+        )
 
         return {
             'id': match.id,
@@ -424,7 +445,7 @@ class ExternController:
             'satzpunkte': match.satzpunkte,
             'matchpunkte': match.matchpunkte,
             'vorteil_heim': match.vorteil_heim,
-            'stechen_ausstehend': match.stechen_ausstehend,
+            'stechen_ausstehend': stechen_ausstehend,
             'mitglieder': mitglieder,
             'passen': passen,
         }
@@ -445,13 +466,21 @@ class ExternController:
         '/matches/{match_id}',
         response=ExternMatchDetailSchema,
         auth=ExternTokenAuth(),
-        summary='Pfeilwerte für ein Match speichern',
+        summary='Pfeilwerte oder Schützenaufstellung für ein Match speichern',
         description=(
             'Speichert Pfeilwerte und Strafpunkte für ein einzelnes Match. '
             'Bestehende Passen werden **vollständig ersetzt** (nicht gemergt). '
             'Satz- und Matchpunkte werden automatisch berechnet, sobald '
             'alle Passen beider Matches einer Begegnung vorliegen.\n\n'
-            '**Beispiel für eine vollständige Begegnung (3 Schützen × 5 Sätze × 2 Pfeile):**\n'
+            '**Variante A — Schützenaufstellung vorab deklarieren (ohne Pfeilwerte):**\n'
+            'Wenn `schuetzen_ids` belegt und `passen` leer ist, legt das Backend automatisch '
+            'Null-Passen für alle 5 Sätze je Schützen an. Die Reihenfolge der IDs bestimmt '
+            'die Schussposition (Index 0 = Position 1). Alle IDs müssen zur Mannschaft des Matches gehören.\n'
+            '```json\n'
+            '{"schuetzen_ids": [201, 202, 203]}\n'
+            '```\n\n'
+            '**Variante B — Vollständige Begegnung mit Pfeilwerten (3 Schützen × 5 Sätze × 2 Pfeile):**\n'
+            'Wenn `passen` belegt ist, wird `schuetzen_ids` ignoriert.\n'
             '```json\n'
             '{\n'
             '  "strafpunkte_satz1": 0,\n'
@@ -460,7 +489,7 @@ class ExternController:
             '  "strafpunkte_satz4": 0,\n'
             '  "strafpunkte_satz5": 0,\n'
             '  "passen": [\n'
-            '    {"mannschaftsmitglied_id": 1, "lfd_nr": 1, "ringzahl_pfeil1": 9, "ringzahl_pfeil2": 8},\n'
+            '    {"mannschaftsmitglied_id": 201, "lfd_nr": 1, "ringzahl_pfeil1": 9, "ringzahl_pfeil2": 8},\n'
             '    ...\n'
             '  ]\n'
             '}\n'
@@ -484,19 +513,28 @@ class ExternController:
         match.save(update_fields=[f'strafpunkte_satz{i}' for i in range(1, 6)])
 
         Passe.objects.filter(match=match).delete()
-        for p in data.passen:
-            mm = get_object_or_404(
-                Mannschaftsmitglied,
-                id=p.mannschaftsmitglied_id,
-                mannschaft=match.mannschaft,
-            )
-            Passe.objects.create(
-                match=match,
-                mannschaftsmitglied=mm,
-                lfd_nr=p.lfd_nr,
-                ringzahl_pfeil1=p.ringzahl_pfeil1,
-                ringzahl_pfeil2=p.ringzahl_pfeil2,
-            )
+        if data.schuetzen_ids and not data.passen:
+            for mm_id in data.schuetzen_ids:
+                mm = get_object_or_404(Mannschaftsmitglied, id=mm_id, mannschaft=match.mannschaft)
+                for satz in range(1, 6):
+                    Passe.objects.create(
+                        match=match, mannschaftsmitglied=mm, lfd_nr=satz,
+                        ringzahl_pfeil1=None, ringzahl_pfeil2=None,
+                    )
+        else:
+            for p in data.passen:
+                mm = get_object_or_404(
+                    Mannschaftsmitglied,
+                    id=p.mannschaftsmitglied_id,
+                    mannschaft=match.mannschaft,
+                )
+                Passe.objects.create(
+                    match=match,
+                    mannschaftsmitglied=mm,
+                    lfd_nr=p.lfd_nr,
+                    ringzahl_pfeil1=p.ringzahl_pfeil1,
+                    ringzahl_pfeil2=p.ringzahl_pfeil2,
+                )
 
         paired = Match.objects.filter(
             wettkampftag=match.wettkampftag,
@@ -521,7 +559,7 @@ class ExternController:
             # satzpunkte/matchpunkte sind jetzt persistiert (auch im Pending-Fall unten) —
             # daher kann der Fehler erst NACH dem Speichern geworfen werden, sonst bliebe
             # stechen_ausstehend für die externe App über GET unsichtbar.
-            if heim.stechen_ausstehend:
+            if heim.stechen_ausstehend and gast.satzpunkte == 5:
                 raise HttpError(400, 'Vorteil bei 5:5-Satzgleichstand erforderlich (KO-Modus)')
 
         return self.get_match(request, match_id)

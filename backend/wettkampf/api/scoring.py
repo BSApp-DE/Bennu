@@ -230,25 +230,47 @@ def _advance_bracket_round(
         parent_losers[m.id] = loser
 
     target_round = highest_scored + 1
+    gold_round = target_round + 1
     updated: list[int] = []
 
-    for m in matches_by_round[target_round]:
-        is_home = m.scheibennummer % 2 == 1
-        parent_id = m.bracket_parent_home_id if is_home else m.bracket_parent_away_id
-        if parent_id and parent_id in parent_winners:
-            if not dry_run:
-                m.mannschaft = parent_winners[parent_id]
-                m.save(update_fields=['mannschaft'])
-            updated.append(m.id)
+    # Detect finals step: Gold-Finale (gold_round) references the same parent matches as
+    # the current completed round. In intermediate steps (e.g. QF→SF) the gold_round
+    # matches point to a future round and their parent IDs won't overlap.
+    current_match_ids = {m.id for m in matches_by_round[highest_scored]}
+    gold_parent_ids: set[int] = set()
+    for m in matches_by_round.get(gold_round, []):
+        if m.bracket_parent_home_id:
+            gold_parent_ids.add(m.bracket_parent_home_id)
+        if m.bracket_parent_away_id:
+            gold_parent_ids.add(m.bracket_parent_away_id)
+    is_finals_advance = bool(gold_parent_ids & current_match_ids)
 
-    f3_round = target_round + 1
-    if f3_round in matches_by_round and matches_by_round[f3_round]:
-        for m in matches_by_round[f3_round]:
+    if is_finals_advance:
+        # target_round = Bronze-Finale (Verlierer), gold_round = Gold-Finale (Gewinner)
+        for m in matches_by_round[target_round]:
             is_home = m.scheibennummer % 2 == 1
             parent_id = m.bracket_parent_home_id if is_home else m.bracket_parent_away_id
             if parent_id and parent_id in parent_losers:
                 if not dry_run:
                     m.mannschaft = parent_losers[parent_id]
+                    m.save(update_fields=['mannschaft'])
+                updated.append(m.id)
+        for m in matches_by_round.get(gold_round, []):
+            is_home = m.scheibennummer % 2 == 1
+            parent_id = m.bracket_parent_home_id if is_home else m.bracket_parent_away_id
+            if parent_id and parent_id in parent_winners:
+                if not dry_run:
+                    m.mannschaft = parent_winners[parent_id]
+                    m.save(update_fields=['mannschaft'])
+                updated.append(m.id)
+    else:
+        # Intermediate round (e.g. QF→SF): Gewinner in target_round, gold_round ist kein Finale
+        for m in matches_by_round[target_round]:
+            is_home = m.scheibennummer % 2 == 1
+            parent_id = m.bracket_parent_home_id if is_home else m.bracket_parent_away_id
+            if parent_id and parent_id in parent_winners:
+                if not dry_run:
+                    m.mannschaft = parent_winners[parent_id]
                     m.save(update_fields=['mannschaft'])
                 updated.append(m.id)
 

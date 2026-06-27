@@ -100,10 +100,11 @@ class VeranstaltungController:
     def get_veranstaltung(self, request, veranstaltung_id: int):
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
             raise HttpError(403, 'Forbidden')
-        v = get_object_or_404(
-            Veranstaltung.objects.select_related('liga', 'ligaleiter'),
-            id=veranstaltung_id,
-        )
+        qs = Veranstaltung.objects.select_related('liga', 'ligaleiter')
+        if is_ligaleiter(request.user):
+            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            qs = qs.filter(liga_id__in=liga_ids)
+        v = get_object_or_404(qs, id=veranstaltung_id)
         return _veranstaltung_out(v)
 
     @route.post('', response=VeranstaltungSchema)

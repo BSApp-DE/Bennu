@@ -130,3 +130,60 @@ class ExternMatchVorteilHeimTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 200)
         begegnung = r.json()[0]
         self.assertTrue(begegnung['match_heim']['stechen_ausstehend'])
+
+    def test_stechen_ausstehend_false_wenn_nur_ein_team_alle_saetze_eingegeben_hat(self):
+        """Regression #43: sp=5 eines Teams aus <5 Sätzen darf kein stechen_ausstehend=True triggern."""
+        token, match_home, match_away, mm_home, mm_away = self._setup(Liga.Modus.KOSYSTEM)
+
+        # Gast gewinnt Sätze 1+2, Unentschieden Satz 3, Heim gewinnt Satz 4 → sp=3:5 nach 4 Sätzen
+        # Gast submittet alle 5 Sätze (Satz 5 = Gast gewinnt, für uns irrelevant)
+        passen_gast = [
+            {'mannschaftsmitglied_id': mm_away.id, 'lfd_nr': 1, 'ringzahl_pfeil1': 10, 'ringzahl_pfeil2': 10},
+            {'mannschaftsmitglied_id': mm_away.id, 'lfd_nr': 2, 'ringzahl_pfeil1': 10, 'ringzahl_pfeil2': 10},
+            {'mannschaftsmitglied_id': mm_away.id, 'lfd_nr': 3, 'ringzahl_pfeil1': 10, 'ringzahl_pfeil2': 10},
+            {'mannschaftsmitglied_id': mm_away.id, 'lfd_nr': 4, 'ringzahl_pfeil1': 5,  'ringzahl_pfeil2': 5},
+            {'mannschaftsmitglied_id': mm_away.id, 'lfd_nr': 5, 'ringzahl_pfeil1': 10, 'ringzahl_pfeil2': 10},
+        ]
+        # Heim submittet nur Sätze 1–4 (noch kein Satz 5)
+        passen_heim = [
+            {'mannschaftsmitglied_id': mm_home.id, 'lfd_nr': 1, 'ringzahl_pfeil1': 5,  'ringzahl_pfeil2': 5},
+            {'mannschaftsmitglied_id': mm_home.id, 'lfd_nr': 2, 'ringzahl_pfeil1': 5,  'ringzahl_pfeil2': 5},
+            {'mannschaftsmitglied_id': mm_home.id, 'lfd_nr': 3, 'ringzahl_pfeil1': 10, 'ringzahl_pfeil2': 10},
+            {'mannschaftsmitglied_id': mm_home.id, 'lfd_nr': 4, 'ringzahl_pfeil1': 10, 'ringzahl_pfeil2': 10},
+        ]
+        self._patch(token, match_away.id, {'passen': passen_gast})
+        r_heim = self._patch(token, match_home.id, {'passen': passen_heim})
+
+        # PATCH muss 200 zurückgeben — kein False-Positive-400
+        self.assertEqual(r_heim.status_code, 200)
+
+        # GET Gast-Match: gast.satzpunkte=5 (aus 4 Sätzen), aber kein echtes Stechen
+        r_gast = self._get(token, match_away.id)
+        self.assertEqual(r_gast.status_code, 200)
+        self.assertFalse(r_gast.json()['stechen_ausstehend'])
+
+        # GET Spielplan: stechen_ausstehend ebenfalls False
+        r_sp = self.client.get(SPIELPLAN_URL, HTTP_AUTHORIZATION=f'Bearer {token.token}')
+        self.assertEqual(r_sp.status_code, 200)
+        self.assertFalse(r_sp.json()[0]['match_gast']['stechen_ausstehend'])
+
+    def test_mannschaftsname_ohne_jahreszahl(self):
+        """Regression #44: Mannschaftsname darf keine Jahreszahl in Klammern enthalten."""
+        token, match_home, match_away, mm_home, mm_away = self._setup(Liga.Modus.SATZSYSTEM)
+
+        # GET Spielplan: name enthält kein (2025)
+        r = self.client.get(SPIELPLAN_URL, HTTP_AUTHORIZATION=f'Bearer {token.token}')
+        self.assertEqual(r.status_code, 200)
+        heim = r.json()[0]['match_heim']['mannschaft']
+        self.assertNotIn('(', heim['name'])
+        self.assertNotIn(')', heim['name'])
+        self.assertIn('sportjahr', heim)
+        self.assertEqual(heim['sportjahr'], 2025)
+
+        # GET Match: name ebenfalls ohne Jahreszahl
+        r2 = self._get(token, match_home.id)
+        self.assertEqual(r2.status_code, 200)
+        mannschaft = r2.json()['mannschaft']
+        self.assertNotIn('(', mannschaft['name'])
+        self.assertIn('sportjahr', mannschaft)
+        self.assertEqual(mannschaft['sportjahr'], 2025)

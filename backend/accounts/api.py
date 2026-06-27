@@ -20,6 +20,78 @@ from .schemas import ChangePasswordSchema, EinladungRegisterSchema, RegisterSche
 
 User = get_user_model()
 
+# ── Rate-Limiting Helpers ─────────────────────────────────────────────────────
+
+_LOGIN_RATE_LIMIT = 10
+_LOGIN_RATE_WINDOW = 900  # 15 Minuten
+
+_MFA_VERIFY_LIMIT = 5
+_MFA_RESEND_LIMIT = 3
+
+_REGISTER_RATE_LIMIT = 5
+_REGISTER_RATE_WINDOW = 3600  # 1 Stunde
+
+
+def _get_client_ip(request) -> str:
+    forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
+    if forwarded:
+        return forwarded.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR', '0.0.0.0')
+
+
+def _check_login_rate_limit(request) -> None:
+    if cache.get(f'login_fail:{_get_client_ip(request)}', 0) >= _LOGIN_RATE_LIMIT:
+        raise HttpError(429, 'Zu viele Anmeldeversuche. Bitte in 15 Minuten erneut versuchen.')
+
+
+def _record_login_failure(request) -> None:
+    key = f'login_fail:{_get_client_ip(request)}'
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=_LOGIN_RATE_WINDOW)
+
+
+def _check_mfa_verify_limit(mfa_token: str) -> None:
+    if cache.get(f'mfa_verify_fail:{mfa_token}', 0) >= _MFA_VERIFY_LIMIT:
+        cache.delete(_mfa_pending_key(mfa_token))
+        raise HttpError(429, 'Zu viele Versuche. Bitte erneut anmelden.')
+
+
+def _record_mfa_verify_failure(mfa_token: str) -> None:
+    key = f'mfa_verify_fail:{mfa_token}'
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=_MFA_TTL)
+
+
+def _check_mfa_resend_limit(mfa_token: str) -> None:
+    if cache.get(f'mfa_resend:{mfa_token}', 0) >= _MFA_RESEND_LIMIT:
+        raise HttpError(429, 'Zu viele Resend-Anfragen. Bitte später erneut versuchen.')
+
+
+def _record_mfa_resend(mfa_token: str) -> None:
+    key = f'mfa_resend:{mfa_token}'
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=_MFA_TTL)
+
+
+def _check_register_rate_limit(request) -> None:
+    if cache.get(f'register:{_get_client_ip(request)}', 0) >= _REGISTER_RATE_LIMIT:
+        raise HttpError(429, 'Zu viele Registrierungsversuche. Bitte später erneut versuchen.')
+
+
+def _record_register(request) -> None:
+    key = f'register:{_get_client_ip(request)}'
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=_REGISTER_RATE_WINDOW)
+
+
 # ── MFA Helpers ───────────────────────────────────────────────────────────────
 
 _MFA_TTL = 300  # 5 Minuten
@@ -120,9 +192,12 @@ class AuthController:
 
     @route.post('/login', response=LoginResponse, auth=None)
     def login(self, request, data: LoginSchema, response: HttpResponse):
+        _check_login_rate_limit(request)
         user = authenticate(request, username=data.username, password=data.password)
         if user is None or not user.is_active:
+            _record_login_failure(request)
             raise HttpError(401, 'Ungültige Anmeldedaten')
+        cache.delete(f'login_fail:{_get_client_ip(request)}')
 
         # TOTP aktiv?
         try:
@@ -147,6 +222,7 @@ class AuthController:
 
     @route.post('/mfa/verify', response=AccessTokenResponse, auth=None)
     def mfa_verify(self, request, data: MFAVerifySchema, response: HttpResponse):
+        _check_mfa_verify_limit(data.mfa_token)
         pending = _get_mfa_pending(data.mfa_token)
         if not pending:
             raise HttpError(400, 'Code abgelaufen oder ungültig. Bitte erneut anmelden.')
@@ -161,12 +237,14 @@ class AuthController:
             except UserTOTP.DoesNotExist:
                 raise HttpError(400, 'TOTP nicht konfiguriert')
             if not totp.verify(data.code, valid_window=1):
+                _record_mfa_verify_failure(data.mfa_token)
                 raise HttpError(401, 'Ungültiger Code')
         else:
             mail_data = cache.get(_mfa_mail_key(user.id))
             if not mail_data or mail_data.get('mfa_token') != data.mfa_token:
                 raise HttpError(400, 'Code abgelaufen')
             if mail_data['code'] != data.code.strip():
+                _record_mfa_verify_failure(data.mfa_token)
                 raise HttpError(401, 'Ungültiger Code')
             cache.delete(_mfa_mail_key(user.id))
 
@@ -180,11 +258,13 @@ class AuthController:
         pending = _get_mfa_pending(data.mfa_token)
         if not pending or pending['method'] != 'mail':
             raise HttpError(400, 'Ungültige Anfrage')
+        _check_mfa_resend_limit(data.mfa_token)
         try:
             user = User.objects.get(pk=pending['user_id'])
         except User.DoesNotExist:
             raise HttpError(400, 'Ungültige Sitzung')
         _send_mail_otp(user, data.mfa_token)
+        _record_mfa_resend(data.mfa_token)
         return 204, None
 
     @route.get('/mfa/totp', response=TOTPStatusResponse, auth=JWTAuth())
@@ -269,6 +349,8 @@ class AuthController:
         if not getattr(settings, 'ALLOW_REGISTRATION', True):
             raise HttpError(403, 'Registration is disabled')
 
+        _check_register_rate_limit(request)
+
         if User.objects.filter(username=data.username).exists():
             raise HttpError(400, 'Username already taken')
 
@@ -285,6 +367,7 @@ class AuthController:
             email=data.email,
             password=data.password,
         )
+        _record_register(request)
         return {'id': user.id, 'username': user.username, 'email': user.email,
                 'is_staff': user.is_staff, 'groups': [], 'permissions': []}
 

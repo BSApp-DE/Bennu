@@ -3,6 +3,7 @@ import pyotp
 from django.core.cache import cache
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
 
 from .api import _mfa_mail_key, _mfa_pending_key, _send_mail_otp, _store_mfa_pending
@@ -21,7 +22,14 @@ def admin_mfa_verify(request):
     if not request.user.is_authenticated:
         return HttpResponseRedirect(f'/django-admin/login/?next={request.path}')
 
-    next_url = request.GET.get('next') or request.POST.get('next') or '/django-admin/'
+    _raw_next = request.GET.get('next') or request.POST.get('next') or ''
+    next_url = (
+        _raw_next
+        if url_has_allowed_host_and_scheme(
+            _raw_next, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+        )
+        else '/django-admin/'
+    )
     has_totp = _has_totp(request.user)
     has_email = bool(request.user.email)
 
