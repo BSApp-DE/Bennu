@@ -166,3 +166,24 @@ class ExternMatchVorteilHeimTests(BaseAPITestCase):
         r_sp = self.client.get(SPIELPLAN_URL, HTTP_AUTHORIZATION=f'Bearer {token.token}')
         self.assertEqual(r_sp.status_code, 200)
         self.assertFalse(r_sp.json()[0]['match_gast']['stechen_ausstehend'])
+
+    def test_mannschaftsname_ohne_jahreszahl(self):
+        """Regression #44: Mannschaftsname darf keine Jahreszahl in Klammern enthalten."""
+        token, match_home, match_away, mm_home, mm_away = self._setup(Liga.Modus.SATZSYSTEM)
+
+        # GET Spielplan: name enthält kein (2025)
+        r = self.client.get(SPIELPLAN_URL, HTTP_AUTHORIZATION=f'Bearer {token.token}')
+        self.assertEqual(r.status_code, 200)
+        heim = r.json()[0]['match_heim']['mannschaft']
+        self.assertNotIn('(', heim['name'])
+        self.assertNotIn(')', heim['name'])
+        self.assertIn('sportjahr', heim)
+        self.assertEqual(heim['sportjahr'], 2025)
+
+        # GET Match: name ebenfalls ohne Jahreszahl
+        r2 = self._get(token, match_home.id)
+        self.assertEqual(r2.status_code, 200)
+        mannschaft = r2.json()['mannschaft']
+        self.assertNotIn('(', mannschaft['name'])
+        self.assertIn('sportjahr', mannschaft)
+        self.assertEqual(mannschaft['sportjahr'], 2025)

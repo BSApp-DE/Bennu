@@ -124,6 +124,7 @@ class ExternMannschaftSchema(Schema):
     id: int
     name: str
     verein_name: str
+    sportjahr: int
 
 
 class ExternMatchSchema(Schema):
@@ -325,8 +326,9 @@ class ExternController:
                 return None
             return {
                 'id': m.mannschaft_id,
-                'name': str(m.mannschaft),
+                'name': f'{m.mannschaft.verein.name} {m.mannschaft.nummer}',
                 'verein_name': m.mannschaft.verein.name,
+                'sportjahr': m.mannschaft.sportjahr,
             }
 
         def match_out(m: Match, stechen: bool):
@@ -410,8 +412,9 @@ class ExternController:
         if match.mannschaft:
             mannschaft = {
                 'id': match.mannschaft_id,
-                'name': str(match.mannschaft),
+                'name': f'{match.mannschaft.verein.name} {match.mannschaft.nummer}',
                 'verein_name': match.mannschaft.verein.name,
+                'sportjahr': match.mannschaft.sportjahr,
             }
 
         paired = Match.objects.filter(
