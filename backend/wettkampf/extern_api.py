@@ -204,7 +204,8 @@ class ExternMatchSaveSchema(Schema):
     strafpunkte_satz3: int = 0
     strafpunkte_satz4: int = 0
     strafpunkte_satz5: int = 0
-    passen: list[ExternPasseInputSchema]
+    passen: list[ExternPasseInputSchema] = []
+    schuetzen_ids: list[int] = []
     vorteil_heim: Optional[bool] = None
 
 
@@ -465,13 +466,21 @@ class ExternController:
         '/matches/{match_id}',
         response=ExternMatchDetailSchema,
         auth=ExternTokenAuth(),
-        summary='Pfeilwerte für ein Match speichern',
+        summary='Pfeilwerte oder Schützenaufstellung für ein Match speichern',
         description=(
             'Speichert Pfeilwerte und Strafpunkte für ein einzelnes Match. '
             'Bestehende Passen werden **vollständig ersetzt** (nicht gemergt). '
             'Satz- und Matchpunkte werden automatisch berechnet, sobald '
             'alle Passen beider Matches einer Begegnung vorliegen.\n\n'
-            '**Beispiel für eine vollständige Begegnung (3 Schützen × 5 Sätze × 2 Pfeile):**\n'
+            '**Variante A — Schützenaufstellung vorab deklarieren (ohne Pfeilwerte):**\n'
+            'Wenn `schuetzen_ids` belegt und `passen` leer ist, legt das Backend automatisch '
+            'Null-Passen für alle 5 Sätze je Schützen an. Die Reihenfolge der IDs bestimmt '
+            'die Schussposition (Index 0 = Position 1). Alle IDs müssen zur Mannschaft des Matches gehören.\n'
+            '```json\n'
+            '{"schuetzen_ids": [201, 202, 203]}\n'
+            '```\n\n'
+            '**Variante B — Vollständige Begegnung mit Pfeilwerten (3 Schützen × 5 Sätze × 2 Pfeile):**\n'
+            'Wenn `passen` belegt ist, wird `schuetzen_ids` ignoriert.\n'
             '```json\n'
             '{\n'
             '  "strafpunkte_satz1": 0,\n'
@@ -480,7 +489,7 @@ class ExternController:
             '  "strafpunkte_satz4": 0,\n'
             '  "strafpunkte_satz5": 0,\n'
             '  "passen": [\n'
-            '    {"mannschaftsmitglied_id": 1, "lfd_nr": 1, "ringzahl_pfeil1": 9, "ringzahl_pfeil2": 8},\n'
+            '    {"mannschaftsmitglied_id": 201, "lfd_nr": 1, "ringzahl_pfeil1": 9, "ringzahl_pfeil2": 8},\n'
             '    ...\n'
             '  ]\n'
             '}\n'
@@ -504,19 +513,28 @@ class ExternController:
         match.save(update_fields=[f'strafpunkte_satz{i}' for i in range(1, 6)])
 
         Passe.objects.filter(match=match).delete()
-        for p in data.passen:
-            mm = get_object_or_404(
-                Mannschaftsmitglied,
-                id=p.mannschaftsmitglied_id,
-                mannschaft=match.mannschaft,
-            )
-            Passe.objects.create(
-                match=match,
-                mannschaftsmitglied=mm,
-                lfd_nr=p.lfd_nr,
-                ringzahl_pfeil1=p.ringzahl_pfeil1,
-                ringzahl_pfeil2=p.ringzahl_pfeil2,
-            )
+        if data.schuetzen_ids and not data.passen:
+            for mm_id in data.schuetzen_ids:
+                mm = get_object_or_404(Mannschaftsmitglied, id=mm_id, mannschaft=match.mannschaft)
+                for satz in range(1, 6):
+                    Passe.objects.create(
+                        match=match, mannschaftsmitglied=mm, lfd_nr=satz,
+                        ringzahl_pfeil1=None, ringzahl_pfeil2=None,
+                    )
+        else:
+            for p in data.passen:
+                mm = get_object_or_404(
+                    Mannschaftsmitglied,
+                    id=p.mannschaftsmitglied_id,
+                    mannschaft=match.mannschaft,
+                )
+                Passe.objects.create(
+                    match=match,
+                    mannschaftsmitglied=mm,
+                    lfd_nr=p.lfd_nr,
+                    ringzahl_pfeil1=p.ringzahl_pfeil1,
+                    ringzahl_pfeil2=p.ringzahl_pfeil2,
+                )
 
         paired = Match.objects.filter(
             wettkampftag=match.wettkampftag,
