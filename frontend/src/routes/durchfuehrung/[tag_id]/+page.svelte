@@ -215,8 +215,8 @@
 			return `${$_('durchfuehrung.runde')} ${nr}`;
 		}
 		const maxRound = Math.max(...rounds().map((r) => r.nr));
-		if (nr === maxRound) return $_('durchfuehrung.runde_bronzefinale');
-		if (nr === maxRound - 1) return $_('durchfuehrung.runde_goldfinale');
+		if (nr === maxRound) return $_('durchfuehrung.runde_goldfinale');
+		if (nr === maxRound - 1) return $_('durchfuehrung.runde_bronzefinale');
 		if (nr === maxRound - 2) return $_('durchfuehrung.runde_halbfinale');
 		if (nr === maxRound - 3) return $_('durchfuehrung.runde_viertelfinale');
 		return `${$_('durchfuehrung.runde')} ${nr}`;
