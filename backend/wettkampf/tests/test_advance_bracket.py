@@ -74,12 +74,14 @@ class AdvanceBracketPermissionTests(BaseAPITestCase):
         f3_home = Match.objects.get(wettkampftag=self.wettkampftag, nr=3, begegnung=1, scheibennummer=3)
         f3_away = Match.objects.get(wettkampftag=self.wettkampftag, nr=3, begegnung=1, scheibennummer=4)
 
-        self.assertEqual(finale_home.mannschaft_id, hf1.mannschaft_id)
-        self.assertEqual(finale_away.mannschaft_id, hf2.mannschaft_id)
+        # nr=2 = Bronze-Finale (Spiel um Platz 3): bekommt die Verlierer der Halbfinals
+        self.assertEqual(finale_home.mannschaft_id, hf1_loser.mannschaft_id)
+        self.assertEqual(finale_away.mannschaft_id, hf2_loser.mannschaft_id)
         self.assertNotEqual(finale_home.mannschaft_id, finale_away.mannschaft_id)
 
-        self.assertEqual(f3_home.mannschaft_id, hf1_loser.mannschaft_id)
-        self.assertEqual(f3_away.mannschaft_id, hf2_loser.mannschaft_id)
+        # nr=3 = Gold-Finale: bekommt die Gewinner der Halbfinals
+        self.assertEqual(f3_home.mannschaft_id, hf1.mannschaft_id)
+        self.assertEqual(f3_away.mannschaft_id, hf2.mannschaft_id)
         self.assertNotEqual(f3_home.mannschaft_id, f3_away.mannschaft_id)
 
     def test_own_ligaleiter_can_advance(self):

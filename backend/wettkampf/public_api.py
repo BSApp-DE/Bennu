@@ -256,8 +256,9 @@ class PublicBracketSchema(Schema):
 
 
 _KO_RUNDEN_LABELS: dict[int, dict[int, str]] = {
-    4: {1: 'Halbfinale', 2: 'Finale', 3: 'Spiel um Platz 3'},
-    8: {1: 'Viertelfinale', 2: 'Halbfinale', 3: 'Finale', 4: 'Spiel um Platz 3'},
+    # Bronze-Finale hat die niedrigere Rundennummer (zuerst gespielt), Gold-Finale die höchste.
+    4: {1: 'Halbfinale', 2: 'Spiel um Platz 3', 3: 'Finale'},
+    8: {1: 'Viertelfinale', 2: 'Halbfinale', 3: 'Spiel um Platz 3', 4: 'Finale'},
 }
 
 
@@ -267,9 +268,9 @@ def _ko_round_labels(groesse: int, max_round: int) -> dict[int, str]:
     labels: dict[int, str] = {}
     for nr in range(1, max_round + 1):
         if nr == max_round:
-            labels[nr] = 'Spiel um Platz 3'
-        elif nr == max_round - 1:
             labels[nr] = 'Finale'
+        elif nr == max_round - 1:
+            labels[nr] = 'Spiel um Platz 3'
         elif nr == max_round - 2:
             labels[nr] = 'Halbfinale'
         elif nr == max_round - 3:
@@ -396,6 +397,7 @@ class PublicController:
             return {'liga_id': liga_id, 'veranstaltung_id': va.id, 'groesse': va.groesse, 'runden': []}
 
         max_round = max(m.nr for m in matches)
+        f3_nr = max_round - 1  # Bronze-Finale hat immer die niedrigere Rundennummer
         runden_labels = _ko_round_labels(va.groesse, max_round)
 
         grouped: dict = defaultdict(list)
@@ -408,7 +410,7 @@ class PublicController:
                 continue
             heim = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
             gast = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
-            ist_f3 = (nr == max_round)
+            ist_f3 = (nr == f3_nr)
 
             def _mannschaft_name(m):
                 if not m.mannschaft:
@@ -461,15 +463,18 @@ class PublicController:
                 'bracket_parent_away_id': heim.bracket_parent_away_id,
             })
 
-        runden = [
+        runden_raw = [
             {
                 'nr': nr,
                 'label': runden_labels.get(nr, f'Runde {nr}'),
-                'ist_f3_runde': (nr == max_round),
+                'ist_f3_runde': (nr == f3_nr),
                 'matches': runden_map[nr],
             }
             for nr in sorted(runden_map.keys())
         ]
+        # Bracket-Darstellung: Bronze-Finale (F3) immer am rechten Rand,
+        # auch wenn die Rundennummer niedriger ist als die des Gold-Finales.
+        runden = sorted(runden_raw, key=lambda r: (1 if r['ist_f3_runde'] else 0, r['nr']))
 
         return {
             'liga_id': liga_id,

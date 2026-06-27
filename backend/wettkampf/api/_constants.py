@@ -36,6 +36,7 @@ _SPIELPLAENE: dict[int, list[tuple[int, int, int, int]]] = {
 _KO_SPIELPLAN_4: list[tuple[int, int, int, int, int, int, int, int, int]] = [
     (1, 1, 1, 4, 3, 4, 0, 0, 0),
     (1, 2, 2, 3, 5, 6, 0, 0, 0),
+    # Runde 2 = Bronze-Finale (Verlierer — zuerst gespielt), Runde 3 = Gold-Finale (Gewinner — zuletzt)
     (2, 1, 0, 0, 3, 4, 1, 1, 2),
     (3, 1, 0, 0, 3, 4, 1, 1, 2),
 ]
@@ -47,6 +48,7 @@ _KO_SPIELPLAN_8: list[tuple[int, int, int, int, int, int, int, int, int]] = [
     (1, 4, 4, 5, 7, 8, 0, 0, 0),
     (2, 1, 0, 0, 3, 4, 1, 1, 4),
     (2, 2, 0, 0, 5, 6, 1, 2, 3),
+    # Runde 3 = Bronze-Finale (Verlierer — zuerst gespielt), Runde 4 = Gold-Finale (Gewinner — zuletzt)
     (3, 1, 0, 0, 3, 4, 2, 1, 2),
     (4, 1, 0, 0, 3, 4, 2, 1, 2),
 ]
