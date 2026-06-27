@@ -275,3 +275,30 @@ class WettkampftagToken(models.Model):
 
     def __str__(self):
         return f'Token {self.code} für {self.wettkampftag}'
+
+
+class AltdatenMapping(models.Model):
+    """Tracks imported records for idempotent re-imports.
+
+    Maps old system IDs (bogenliga.de MariaDB) to new system IDs (BSApp-Liga Django).
+    The unique_together constraint on (import_quelle, tabelle, alt_id) ensures that
+    re-running the import on the same dump produces zero new objects.
+    """
+
+    import_quelle = models.CharField(max_length=255)
+    tabelle = models.CharField(max_length=100)
+    alt_id = models.IntegerField()
+    neu_id = models.IntegerField()
+    neu_typ = models.CharField(max_length=100)
+
+    class Meta:
+        unique_together = [['import_quelle', 'tabelle', 'alt_id']]
+        verbose_name = 'Altdaten-Mapping'
+        verbose_name_plural = 'Altdaten-Mappings'
+        indexes = [
+            models.Index(fields=['import_quelle', 'tabelle']),
+            models.Index(fields=['neu_typ', 'neu_id']),
+        ]
+
+    def __str__(self):
+        return f'{self.tabelle}:{self.alt_id} → {self.neu_typ}:{self.neu_id}'

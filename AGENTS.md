@@ -445,14 +445,16 @@ lieber nachfragen als eine unsichere Implementierung vorschlagen.
 - **`DEBUG=True`** niemals in produktionsrelevantem Code vorschlagen
 - **Passwörter** nur mit Django's `make_password` / `check_password` — niemals selbst hashen
 
-Nach jeder Implementierung: Rufe den @security Subagenten auf um die Änderungen zu prüfen.
+Nach jeder Implementierung: Rufe den @security Subagenten auf um die Änderungen zu prüfen. — frage nach, ob das Feature umgesetzt ist und jetzt die Security Analyse stattfinden soll.
 
 ## Working with OpenCode
 
 - Whenever a conversation surfaces information useful for this file, update `AGENTS.md` immediately without waiting to be asked.
 - **Fachliche Informationen** (Domänenregeln, Berechnungslogik, Exportformate, Prozessbeschreibungen) gehören in **[FACHLICHKEIT.md](FACHLICHKEIT.md)** — dort automatisch ergänzen, sobald sie im Chat auftauchen.
 - **Planung vor Umsetzung:** Vor jeder Implementierung zuerst kurz und knapp erklären, wie die Umsetzung geplant ist. Erst nach ausdrücklicher Genehmigung beginnen.
-- **Security-Review nach jeder Umsetzung:** Nach dem Implementieren eines Features den @security Subagenten aufrufen oder `/security-check` ausführen — vor dem git commit.
+- **Security-Review nach jeder Umsetzung:** Nach dem Implementieren eines Features den @security Subagenten aufrufen oder `/security-check` ausführen — frage nach, ob das Feature umgesetzt ist und jetzt die Security Analyse stattfinden soll.
+
+**`/security-check`** ruft den `security`-Subagenten (Built-in) auf. Dieser prüft **nicht nur den letzten Commit**, sondern alle Änderungen seit dem letzten Review: Diff-Bereich = lokaler Git-Tag `security-reviewed..HEAD` (Fallback bei fehlendem Tag: Merge-Base zu `main`) plus uncommitted Changes. Nach dem Review setzt der Subagent den Tag per `git tag -f security-reviewed HEAD` neu — rein lokal, wird nicht gepusht. Fehlt der Tag (z.B. nach frischem Checkout), umfasst der erste Review entsprechend mehr Commits.
 
 ## Teststrategie & Umgang mit Tests
 
