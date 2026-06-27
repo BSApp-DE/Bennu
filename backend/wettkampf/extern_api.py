@@ -329,7 +329,7 @@ class ExternController:
                 'verein_name': m.mannschaft.verein.name,
             }
 
-        def match_out(m: Match):
+        def match_out(m: Match, stechen: bool):
             return {
                 'id': m.id,
                 'nr': m.nr,
@@ -339,7 +339,7 @@ class ExternController:
                 'satzpunkte': m.satzpunkte,
                 'matchpunkte': m.matchpunkte,
                 'vorteil_heim': m.vorteil_heim,
-                'stechen_ausstehend': m.stechen_ausstehend,
+                'stechen_ausstehend': stechen,
             }
 
         begegnungen = {}
@@ -353,10 +353,14 @@ class ExternController:
         for (nr, _), pair in sorted(begegnungen.items()):
             heim = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
             gast = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
+            stechen = (
+                heim.satzpunkte == 5 and gast.satzpunkte == 5
+                and heim.matchpunkte is None and heim.vorteil_heim is None
+            )
             result.append({
                 'nr': nr,
-                'match_heim': match_out(heim),
-                'match_gast': match_out(gast),
+                'match_heim': match_out(heim, stechen),
+                'match_gast': match_out(gast, stechen),
             })
         return result
 
@@ -410,6 +414,19 @@ class ExternController:
                 'verein_name': match.mannschaft.verein.name,
             }
 
+        paired = Match.objects.filter(
+            wettkampftag_id=match.wettkampftag_id,
+            nr=match.nr,
+            begegnung=match.begegnung,
+        ).exclude(id=match.id).first()
+        stechen_ausstehend = (
+            paired is not None
+            and match.satzpunkte == 5
+            and paired.satzpunkte == 5
+            and match.matchpunkte is None
+            and match.vorteil_heim is None
+        )
+
         return {
             'id': match.id,
             'nr': match.nr,
@@ -424,7 +441,7 @@ class ExternController:
             'satzpunkte': match.satzpunkte,
             'matchpunkte': match.matchpunkte,
             'vorteil_heim': match.vorteil_heim,
-            'stechen_ausstehend': match.stechen_ausstehend,
+            'stechen_ausstehend': stechen_ausstehend,
             'mitglieder': mitglieder,
             'passen': passen,
         }
@@ -521,7 +538,7 @@ class ExternController:
             # satzpunkte/matchpunkte sind jetzt persistiert (auch im Pending-Fall unten) —
             # daher kann der Fehler erst NACH dem Speichern geworfen werden, sonst bliebe
             # stechen_ausstehend für die externe App über GET unsichtbar.
-            if heim.stechen_ausstehend:
+            if heim.stechen_ausstehend and gast.satzpunkte == 5:
                 raise HttpError(400, 'Vorteil bei 5:5-Satzgleichstand erforderlich (KO-Modus)')
 
         return self.get_match(request, match_id)
