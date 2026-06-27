@@ -177,12 +177,15 @@ class MannschaftController:
     def get_mannschaft(self, request, mannschaft_id: int):
         if not _can(request.user, 'wettkampf.view_mannschaft'):
             raise HttpError(403, 'Forbidden')
-        m = get_object_or_404(
-            Mannschaft.objects.select_related('verein', 'veranstaltung__liga').annotate(
-                mitglieder_count=Count('mitglieder')
-            ),
-            id=mannschaft_id,
+        qs = Mannschaft.objects.select_related('verein', 'veranstaltung__liga').annotate(
+            mitglieder_count=Count('mitglieder')
         )
+        if is_ligaleiter(request.user):
+            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            qs = qs.filter(veranstaltung__liga_id__in=liga_ids)
+        elif is_sportleiter(request.user):
+            qs = qs.filter(verein_id__in=sportleiter_verein_ids(request.user))
+        m = get_object_or_404(qs, id=mannschaft_id)
         return _mannschaft_out(m)
 
     @route.patch('/{mannschaft_id}', response=MannschaftSchema)

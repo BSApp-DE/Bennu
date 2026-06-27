@@ -68,10 +68,13 @@ class WettkampftagController:
     def get_wettkampftag(self, request, wettkampftag_id: int):
         if not _can(request.user, 'wettkampf.view_wettkampftag'):
             raise HttpError(403, 'Forbidden')
-        w = get_object_or_404(
-            Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter'),
-            id=wettkampftag_id,
-        )
+        qs = Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter')
+        if is_ligaleiter(request.user):
+            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            qs = qs.filter(veranstaltung__liga_id__in=liga_ids)
+        elif is_ausrichter(request.user):
+            qs = qs.filter(ausrichter_id__in=ausrichter_verein_ids(request.user))
+        w = get_object_or_404(qs, id=wettkampftag_id)
         return _wettkampftag_out(w)
 
     @route.post('', response=WettkampftagSchema)
