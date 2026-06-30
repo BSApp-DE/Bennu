@@ -13,7 +13,7 @@ def swap_finale_rounds(apps, schema_editor):
     Match = apps.get_model('wettkampf', 'Match')
 
     KOSYSTEM = 2
-    TEMP_NR = 99999
+    TEMP_NR = 30000  # muss < 32767 (SmallIntegerField-Max) und weit weg von echten nr-Werten sein
 
     wtage = (
         Wettkampftag.objects
