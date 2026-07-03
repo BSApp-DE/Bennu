@@ -1,4 +1,4 @@
-"""Tests für GET /veranstaltungen/{id}/vorjahres-mannschaften (Issue #22)."""
+"""Tests für GET /veranstaltungen/{id}/vorjahres-mannschaften (Issue #22, #64)."""
 import datetime
 
 from tests_base import BaseAPITestCase
@@ -64,14 +64,15 @@ class VorjahresMannschaftenTests(BaseAPITestCase):
         data = resp.json()
         self.assertIn('liga_darueber', data)
         self.assertIn('eigene_liga', data)
-        self.assertIn('liga_darunter', data)
+        self.assertIn('ligen_darunter', data)
         self.assertTrue(data['eigene_liga']['veranstaltung_exists'])
         self.assertEqual(len(data['eigene_liga']['mannschaften']), 1)
         self.assertEqual(data['eigene_liga']['mannschaften'][0]['verein_name'], 'Verein A')
         self.assertTrue(data['liga_darueber']['veranstaltung_exists'])
         self.assertEqual(len(data['liga_darueber']['mannschaften']), 1)
-        self.assertTrue(data['liga_darunter']['veranstaltung_exists'])
-        self.assertEqual(len(data['liga_darunter']['mannschaften']), 1)
+        self.assertEqual(len(data['ligen_darunter']), 1)
+        self.assertTrue(data['ligen_darunter'][0]['veranstaltung_exists'])
+        self.assertEqual(len(data['ligen_darunter'][0]['mannschaften']), 1)
 
     def test_kein_vorjahr(self):
         """Wenn keine Vorjahres-Veranstaltung vorhanden, veranstaltung_exists=False."""
@@ -96,8 +97,33 @@ class VorjahresMannschaftenTests(BaseAPITestCase):
         data = resp.json()
         self.assertIsNone(data['liga_darueber']['liga_id'])
         self.assertFalse(data['liga_darueber']['veranstaltung_exists'])
-        self.assertIsNone(data['liga_darunter']['liga_id'])
-        self.assertFalse(data['liga_darunter']['veranstaltung_exists'])
+        self.assertEqual(data['ligen_darunter'], [])
+
+    def test_mehrere_unterligen(self):
+        """Liga mit mehreren Unterligen liefert alle in ligen_darunter."""
+        kreisliga2 = Liga.objects.create(
+            name='Kreisliga B', region=self.region, disziplin=self.disziplin,
+            uebergeordnete_liga=self.gauliga,
+        )
+        va_kreisliga2_2025 = self.make_veranstaltung(
+            name='Kreisliga B 2025', liga=kreisliga2, ligaleiter=self.staff, sportjahr=2025
+        )
+        verein_d = self.make_verein('Verein D', region=self.region, identifier='vd')
+        Mannschaft.objects.create(verein=self.verein_c, sportjahr=2025, nummer=1,
+                                  veranstaltung=self.va_kreisliga_2025)
+        Mannschaft.objects.create(verein=verein_d, sportjahr=2025, nummer=1,
+                                  veranstaltung=va_kreisliga2_2025)
+
+        resp = self.get(self._url(self.va_2026.id), user=self.staff)
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(len(data['ligen_darunter']), 2)
+        namen = {s['liga_name'] for s in data['ligen_darunter']}
+        self.assertIn('Kreisliga', namen)
+        self.assertIn('Kreisliga B', namen)
+        # Alphabetisch sortiert: Kreisliga vor Kreisliga B
+        self.assertEqual(data['ligen_darunter'][0]['liga_name'], 'Kreisliga')
+        self.assertEqual(data['ligen_darunter'][1]['liga_name'], 'Kreisliga B')
 
     def test_unauthenticated(self):
         resp = self.get(self._url(self.va_2026.id))
