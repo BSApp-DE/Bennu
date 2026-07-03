@@ -35,7 +35,9 @@ class Verein(models.Model):
     identifier = models.CharField(max_length=20, unique=True)
     region = models.ForeignKey(Region, on_delete=models.PROTECT, related_name='vereine')
     website = models.URLField(blank=True, default='')
-    description = models.TextField(max_length=300, blank=True, default='')
+    description = models.TextField(blank=True, default='')
+    email = models.EmailField(blank=True, default='')
+    gegruendet = models.SmallIntegerField(null=True, blank=True)
     logo = models.ImageField(upload_to='verein_logos/', null=True, blank=True)
     mitarbeiter = models.ManyToManyField(
         settings.AUTH_USER_MODEL,

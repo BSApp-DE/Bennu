@@ -127,12 +127,29 @@ class PublicVereinListSchema(Schema):
     logo_url: Optional[str]
 
 
+class PublicVereinMannschaftVaSchema(Schema):
+    id: int
+    liga_name: str
+    saison: str
+
+
+class PublicVereinMannschaftSchema(Schema):
+    id: int
+    nummer: int
+    veranstaltung: PublicVereinMannschaftVaSchema
+
+
 class PublicVereinDetailSchema(Schema):
     id: int
     name: str
     region: str
     region_id: int
     logo_url: Optional[str]
+    website: str
+    description: str
+    email: str
+    gegruendet: Optional[int]
+    mannschaften: list[PublicVereinMannschaftSchema]
 
 
 class VereinSchuetzeSchnittSchema(Schema):
@@ -851,9 +868,37 @@ class PublicController:
     @route.get('/vereine/{verein_id}', response=PublicVereinDetailSchema)
     def get_verein_public(self, request, verein_id: int):
         from vereinsverwaltung.models import Verein
-        v = get_object_or_404(Verein.objects.select_related('region'), id=verein_id)
-        return {'id': v.id, 'name': v.name, 'region': v.region.region_name,
-                'region_id': v.region_id, 'logo_url': v.logo.url if v.logo else None}
+        v = get_object_or_404(
+            Verein.objects.select_related('region').prefetch_related(
+                'mannschaften__veranstaltung__liga'
+            ),
+            id=verein_id,
+        )
+        mannschaften = [
+            {
+                'id': m.id,
+                'nummer': m.nummer,
+                'veranstaltung': {
+                    'id': m.veranstaltung.id,
+                    'liga_name': m.veranstaltung.liga.name,
+                    'saison': f'{m.veranstaltung.sportjahr}/{m.veranstaltung.sportjahr + 1}',
+                },
+            }
+            for m in v.mannschaften.all()
+            if m.veranstaltung_id is not None
+        ]
+        return {
+            'id': v.id,
+            'name': v.name,
+            'region': v.region.region_name,
+            'region_id': v.region_id,
+            'logo_url': v.logo.url if v.logo else None,
+            'website': v.website,
+            'description': v.description,
+            'email': v.email,
+            'gegruendet': v.gegruendet,
+            'mannschaften': mannschaften,
+        }
 
     @route.get('/vereine/{verein_id}/schuetzen-schnitt', response=VereinSchuetzenSchnittResponseSchema)
     def get_verein_schuetzen_schnitt(self, request, verein_id: int):

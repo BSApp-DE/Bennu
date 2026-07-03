@@ -1,5 +1,8 @@
 import datetime
-from pydantic import BaseModel
+import nh3
+from pydantic import BaseModel, field_validator
+
+_ALLOWED_HTML_TAGS = {'p', 'br', 'strong', 'em', 'h2', 'h3', 'ul', 'ol', 'li'}
 
 
 class RegionSchema(BaseModel):
@@ -21,6 +24,8 @@ class VereinSchema(BaseModel):
     region_kuerzel_volles: str
     website: str = ''
     description: str = ''
+    email: str = ''
+    gegruendet: int | None = None
     logo_url: str | None = None
 
 
@@ -30,6 +35,15 @@ class CreateVereinSchema(BaseModel):
     region_id: int
     website: str = ''
     description: str = ''
+    email: str = ''
+    gegruendet: int | None = None
+
+    @field_validator('description', mode='before')
+    @classmethod
+    def sanitize_description(cls, v: str) -> str:
+        if not v:
+            return v
+        return nh3.clean(v, tags=_ALLOWED_HTML_TAGS)
 
 
 class UpdateVereinSchema(BaseModel):
@@ -38,6 +52,15 @@ class UpdateVereinSchema(BaseModel):
     region_id: int | None = None
     website: str | None = None
     description: str | None = None
+    email: str | None = None
+    gegruendet: int | None = None
+
+    @field_validator('description', mode='before')
+    @classmethod
+    def sanitize_description(cls, v: str | None) -> str | None:
+        if not v:
+            return v
+        return nh3.clean(v, tags=_ALLOWED_HTML_TAGS)
 
 
 class VereinsmigliedSchema(BaseModel):

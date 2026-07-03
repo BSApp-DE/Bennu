@@ -70,6 +70,8 @@ def _verein_to_dict(v: Verein) -> dict:
         'region_kuerzel_volles': v.region.get_volles_kuerzel(),
         'website': v.website,
         'description': v.description,
+        'email': v.email,
+        'gegruendet': v.gegruendet,
         'logo_url': v.logo.url if v.logo else None,
     }
 
@@ -192,6 +194,8 @@ class VereinController:
             region=region,
             website=data.website,
             description=data.description,
+            email=data.email,
+            gegruendet=data.gegruendet,
         )
         verein.region = region
         return _verein_to_dict(verein)
@@ -240,6 +244,10 @@ class VereinController:
             verein.website = data.website
         if data.description is not None:
             verein.description = data.description
+        if data.email is not None:
+            verein.email = data.email
+        if 'gegruendet' in data.model_fields_set:
+            verein.gegruendet = data.gegruendet
         verein.save()
         # Kaskadierung: Mitgliedsnummern anpassen wenn Vereinsidentifier geändert wurde
         if verein.identifier != old_identifier:
