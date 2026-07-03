@@ -429,7 +429,7 @@
 			for (const prevId of mannschaftIds) {
 				const vorjahr = vorjahresDaten!.eigene_liga.mannschaften
 					.concat(vorjahresDaten!.liga_darueber.mannschaften)
-					.concat(vorjahresDaten!.liga_darunter.mannschaften)
+					.concat(vorjahresDaten!.ligen_darunter.flatMap((l) => l.mannschaften))
 					.find((m) => m.mannschaft_id === prevId);
 				if (!vorjahr) continue;
 

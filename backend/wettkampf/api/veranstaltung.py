@@ -327,12 +327,12 @@ class VeranstaltungController:
 
         current_liga = v.liga
         parent_liga = current_liga.uebergeordnete_liga
-        sub_liga = Liga.objects.filter(uebergeordnete_liga=current_liga).first()
+        sub_ligas = Liga.objects.filter(uebergeordnete_liga=current_liga).order_by('name')
 
         return VorjahresMannschaftenResponse(
             liga_darueber=_build_section(parent_liga),
             eigene_liga=_build_section(current_liga),
-            liga_darunter=_build_section(sub_liga),
+            ligen_darunter=[_build_section(l) for l in sub_ligas],
         )
 
     @route.get('/{veranstaltung_id}/einsatzuebersicht', response=list[EinsatzMitgliedSchema])

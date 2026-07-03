@@ -16,14 +16,16 @@
 
 	let selectedIds = $state<Set<number>>(new Set());
 	let showAllDarueber = $state(false);
-	let showAllDarunter = $state(false);
+	let activeSubLigaIdx = $state(0);
+	let showAllPerTab = $state<Set<number>>(new Set());
 	const PREVIEW_COUNT = 4;
 
 	$effect(() => {
 		if (open) {
 			selectedIds = new Set();
 			showAllDarueber = false;
-			showAllDarunter = false;
+			activeSubLigaIdx = 0;
+			showAllPerTab = new Set();
 		}
 	});
 
@@ -47,6 +49,16 @@
 
 	function sectionList(all: VorjahresMannschaftInfo[], showAll: boolean) {
 		return showAll ? all : all.slice(0, PREVIEW_COUNT);
+	}
+
+	function toggleShowAllTab(idx: number) {
+		const next = new Set(showAllPerTab);
+		if (next.has(idx)) {
+			next.delete(idx);
+		} else {
+			next.add(idx);
+		}
+		showAllPerTab = next;
 	}
 </script>
 
@@ -171,52 +183,109 @@
 
 						<hr class="my-3" />
 
-						<!-- Sektion: Liga darunter -->
+						<!-- Sektion: Liga(en) darunter -->
 						<div>
 							<h6 class="fw-semibold text-muted mb-2">
 								<Icon name="arrow-down" class="me-1" />
-								{data.liga_darunter.liga_name
-									? `${$_('mannschaften.vorjahr_section_darunter')} (${data.liga_darunter.liga_name})`
-									: $_('mannschaften.vorjahr_no_section')}
+								{$_('mannschaften.vorjahr_section_darunter')}
 							</h6>
-							{#if !data.liga_darunter.liga_id}
+
+							{#if data.ligen_darunter.length === 0}
 								<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_section')}</p>
-							{:else if !data.liga_darunter.veranstaltung_exists}
-								<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
-							{:else if data.liga_darunter.mannschaften.length === 0}
-								<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
-							{:else}
-								{@const list = sectionList(data.liga_darunter.mannschaften, showAllDarunter)}
-								<div class="list-group list-group-flush mb-2">
-									{#each list as m (m.mannschaft_id)}
-										{@const checked = selectedIds.has(m.mannschaft_id)}
-										<label
-											class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2"
-											class:disabled={!checked && maxReached}
+							{:else if data.ligen_darunter.length === 1}
+								{@const sub = data.ligen_darunter[0]}
+								{#if !sub.veranstaltung_exists}
+									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
+								{:else if sub.mannschaften.length === 0}
+									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
+								{:else}
+									{@const list = sectionList(sub.mannschaften, showAllPerTab.has(0))}
+									<div class="list-group list-group-flush mb-2">
+										{#each list as m (m.mannschaft_id)}
+											{@const checked = selectedIds.has(m.mannschaft_id)}
+											<label
+												class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2"
+												class:disabled={!checked && maxReached}
+											>
+												<input
+													type="checkbox"
+													class="form-check-input mt-0"
+													checked={checked}
+													disabled={!checked && maxReached}
+													onchange={() => toggle(m)}
+												/>
+												<span class="badge bg-secondary me-1">{m.position}</span>
+												<span>{m.verein_name}</span>
+											</label>
+										{/each}
+									</div>
+									{#if sub.mannschaften.length > PREVIEW_COUNT}
+										<Button
+											color="link"
+											size="sm"
+											class="p-0 ms-1"
+											onclick={() => toggleShowAllTab(0)}
 										>
-											<input
-												type="checkbox"
-												class="form-check-input mt-0"
-												checked={checked}
-												disabled={!checked && maxReached}
-												onchange={() => toggle(m)}
-											/>
-											<span class="badge bg-secondary me-1">{m.position}</span>
-											<span>{m.verein_name}</span>
-										</label>
+											{showAllPerTab.has(0)
+												? $_('mannschaften.vorjahr_show_fewer')
+												: $_('mannschaften.vorjahr_show_all')}
+										</Button>
+									{/if}
+								{/if}
+							{:else}
+								<!-- Mehrere Unterligen: Bootstrap Tabs -->
+								<ul class="nav nav-tabs mb-3">
+									{#each data.ligen_darunter as sub, i}
+										<li class="nav-item">
+											<button
+												class="nav-link"
+												class:active={activeSubLigaIdx === i}
+												onclick={() => activeSubLigaIdx = i}
+											>
+												{sub.liga_name}
+											</button>
+										</li>
 									{/each}
-								</div>
-								{#if data.liga_darunter.mannschaften.length > PREVIEW_COUNT}
-									<Button
-										color="link"
-										size="sm"
-										class="p-0 ms-1"
-										onclick={() => (showAllDarunter = !showAllDarunter)}
-									>
-										{showAllDarunter
-											? $_('mannschaften.vorjahr_show_fewer')
-											: $_('mannschaften.vorjahr_show_all')}
-									</Button>
+								</ul>
+
+								{@const activeSub = data.ligen_darunter[activeSubLigaIdx]}
+								{#if !activeSub.veranstaltung_exists}
+									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
+								{:else if activeSub.mannschaften.length === 0}
+									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
+								{:else}
+									{@const list = sectionList(activeSub.mannschaften, showAllPerTab.has(activeSubLigaIdx))}
+									<div class="list-group list-group-flush mb-2">
+										{#each list as m (m.mannschaft_id)}
+											{@const checked = selectedIds.has(m.mannschaft_id)}
+											<label
+												class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2"
+												class:disabled={!checked && maxReached}
+											>
+												<input
+													type="checkbox"
+													class="form-check-input mt-0"
+													checked={checked}
+													disabled={!checked && maxReached}
+													onchange={() => toggle(m)}
+												/>
+												<span class="badge bg-secondary me-1">{m.position}</span>
+												<span>{m.verein_name}</span>
+											</label>
+										{/each}
+									</div>
+									{#if activeSub.mannschaften.length > PREVIEW_COUNT}
+										<Button
+											color="link"
+											size="sm"
+											class="p-0 ms-1"
+											onclick={() => toggleShowAllTab(activeSubLigaIdx)}
+										>
+											{showAllPerTab.has(activeSubLigaIdx)
+												? $_('mannschaften.vorjahr_show_fewer')
+												: $_('mannschaften.vorjahr_show_all')}
+										</Button>
+									{/if}
 								{/if}
 							{/if}
 						</div>

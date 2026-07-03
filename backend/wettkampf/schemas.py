@@ -379,7 +379,7 @@ class VorjahresLigaSection(Schema):
 class VorjahresMannschaftenResponse(Schema):
     liga_darueber: VorjahresLigaSection
     eigene_liga: VorjahresLigaSection
-    liga_darunter: VorjahresLigaSection
+    ligen_darunter: list[VorjahresLigaSection]
 
 
 # ── Einsatzübersicht (Regelkonformitätsprüfung) ──────────────────────────────

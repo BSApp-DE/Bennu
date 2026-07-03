@@ -193,7 +193,7 @@ export interface VorjahresLigaSection {
 export interface VorjahresMannschaftenResponse {
 	liga_darueber: VorjahresLigaSection;
 	eigene_liga: VorjahresLigaSection;
-	liga_darunter: VorjahresLigaSection;
+	ligen_darunter: VorjahresLigaSection[];
 }
 
 export interface AssignMannschaftData {
