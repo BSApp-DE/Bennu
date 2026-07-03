@@ -25,6 +25,7 @@
 		Icon
 	} from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
+	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 
 	const routeId = $derived($page.params.id);
 	const isNew = $derived(routeId === 'neu');
@@ -414,15 +415,8 @@
 					</FormGroup>
 
 					<FormGroup>
-						<Label for="description">{$_('vereine.description')}</Label>
-						<Input
-							id="description"
-							type="textarea"
-							bind:value={description}
-							placeholder={$_('vereine.description_placeholder')}
-							rows={6}
-						/>
-						<div class="form-text text-muted">{$_('vereine.description_html_hint')}</div>
+						<Label>{$_('vereine.description')}</Label>
+						<RichTextEditor bind:value={description} />
 					</FormGroup>
 
 					<FormFooter
