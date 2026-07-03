@@ -114,6 +114,8 @@
 			<!-- Info-Card -->
 			<div class="card mb-4">
 				<div class="card-body">
+					<div class="d-flex gap-4 align-items-start">
+						<div class="flex-grow-1">
 					{#if verein.description}
 						<div class="rich-content mb-4">
 							{@html DOMPurify.sanitize(verein.description)}
@@ -144,6 +146,16 @@
 					{:else if !verein.description}
 						<p class="text-muted mb-0">{$_('verein.info_keine_info')}</p>
 					{/if}
+						</div>
+						{#if verein.logo_url}
+							<img
+								src={verein.logo_url}
+								alt={verein.name}
+								class="rounded flex-shrink-0"
+								style="width:96px;height:96px;object-fit:contain;"
+							/>
+						{/if}
+					</div>
 				</div>
 			</div>
 
