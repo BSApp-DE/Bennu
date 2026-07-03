@@ -15,10 +15,10 @@
 	let verein = $state<PublicVerein | null>(null);
 	let loading = $state(true);
 
-	const TABS = ['schuetzen', 'verlauf', 'info'] as const;
+	const TABS = ['info', 'schuetzen', 'verlauf'] as const;
 	type Tab = (typeof TABS)[number];
 
-	let activeTab = $state<Tab>('schuetzen');
+	let activeTab = $state<Tab>('info');
 
 	onMount(async () => {
 		const tabParam = $page.url.searchParams.get('tab') as Tab | null;
@@ -78,6 +78,17 @@
 				<button
 					type="button"
 					class="nav-link text-nowrap"
+					class:active={activeTab === 'info'}
+					onclick={() => selectTab('info')}
+				>
+					<Icon name="info-circle" class="me-1" />
+					{$_('verein.tab_info')}
+				</button>
+			</li>
+			<li class="nav-item">
+				<button
+					type="button"
+					class="nav-link text-nowrap"
 					class:active={activeTab === 'schuetzen'}
 					onclick={() => selectTab('schuetzen')}
 				>
@@ -96,25 +107,10 @@
 					{$_('verein.tab_verlauf')}
 				</button>
 			</li>
-			<li class="nav-item">
-				<button
-					type="button"
-					class="nav-link text-nowrap"
-					class:active={activeTab === 'info'}
-					onclick={() => selectTab('info')}
-				>
-					<Icon name="info-circle" class="me-1" />
-					{$_('verein.tab_info')}
-				</button>
-			</li>
 		</ul>
 
 		<!-- Tab-Inhalt -->
-		{#if activeTab === 'schuetzen'}
-			<VereinSchuetzen {vereinId} />
-		{:else if activeTab === 'verlauf'}
-			<VereinTabellenverlauf {vereinId} />
-		{:else if activeTab === 'info'}
+		{#if activeTab === 'info'}
 			<!-- Info-Card -->
 			<div class="card mb-4">
 				<div class="card-body">
@@ -181,6 +177,10 @@
 					{/if}
 				</div>
 			</div>
+		{:else if activeTab === 'schuetzen'}
+			<VereinSchuetzen {vereinId} />
+		{:else if activeTab === 'verlauf'}
+			<VereinTabellenverlauf {vereinId} />
 		{/if}
 	{/if}
 </Container>
