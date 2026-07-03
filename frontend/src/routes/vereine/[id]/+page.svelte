@@ -34,6 +34,10 @@
 		}
 	});
 
+	function safeUrl(url: string): string | null {
+		return /^https?:\/\//i.test(url) ? url : null;
+	}
+
 	function selectTab(tab: Tab) {
 		activeTab = tab;
 		const url = new URL($page.url);
@@ -122,10 +126,10 @@
 
 					{#if verein.website || verein.email || verein.gegruendet}
 						<dl class="row mb-0">
-							{#if verein.website}
+							{#if verein.website && safeUrl(verein.website)}
 								<dt class="col-sm-3">{$_('verein.info_website')}</dt>
 								<dd class="col-sm-9">
-									<a href={verein.website} target="_blank" rel="noopener noreferrer">
+									<a href={safeUrl(verein.website)!} target="_blank" rel="noopener noreferrer">
 										{verein.website}
 									</a>
 								</dd>
