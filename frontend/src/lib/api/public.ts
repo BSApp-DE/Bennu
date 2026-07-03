@@ -200,12 +200,29 @@ export interface PublicRegion {
 	logo_url: string | null;
 }
 
+export interface PublicVereinMannschaftVa {
+	id: number;
+	liga_name: string;
+	saison: string;
+}
+
+export interface PublicVereinMannschaft {
+	id: number;
+	nummer: number;
+	veranstaltung: PublicVereinMannschaftVa;
+}
+
 export interface PublicVerein {
 	id: number;
 	name: string;
 	region: string;
 	region_id: number;
 	logo_url: string | null;
+	website: string;
+	description: string;
+	email: string;
+	gegruendet: number | null;
+	mannschaften: PublicVereinMannschaft[];
 }
 
 export interface VereinSchuetzeSchnitt {

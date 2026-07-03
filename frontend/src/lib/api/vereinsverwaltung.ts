@@ -19,6 +19,8 @@ export interface Verein {
 	region_kuerzel_volles: string;
 	website: string;
 	description: string;
+	email: string;
+	gegruendet: number | null;
 	logo_url: string | null;
 }
 
@@ -28,6 +30,8 @@ export interface CreateVereinData {
 	region_id: number;
 	website?: string;
 	description?: string;
+	email?: string;
+	gegruendet?: number | null;
 }
 
 export interface UpdateVereinData {
@@ -36,6 +40,8 @@ export interface UpdateVereinData {
 	region_id?: number;
 	website?: string;
 	description?: string;
+	email?: string;
+	gegruendet?: number | null;
 }
 
 export interface Vereinsmitglied {
