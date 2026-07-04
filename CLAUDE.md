@@ -521,6 +521,22 @@ Der vollständige Design- und Anwendungsstyleguide liegt unter **`styleguide.md`
   - `PermGuard.svelte` — renders children only if permission/group check passes; props: `permission`, `group`, snippet: `fallback`
   - `DataTable.svelte` — generic sortable/filterable/paginated table; props: `data: T[]`, `columns: Column[]`, `sortable`, `filterable`, `paginated`, `pageSize` (all default `true`/`10`); snippets: `cell(row, key)` for custom cell rendering, `actions(row)` for actions column; exports `Column` type
 
+### Icon-only Buttons / Tooltips
+
+Jeder Button ohne sichtbaren Text-Label (nur ein `<Icon>`) **muss** ein Tooltip bekommen — über die Sveltestrap `Tooltip`-Komponente (`@sveltestrap/sveltestrap`), **nicht** über das native `title`-Attribut:
+
+```svelte
+<Button id="delete-liga-{row.id}" color="outline-danger" size="sm" onclick={...}>
+  <Icon name="trash" />
+</Button>
+<Tooltip target="delete-liga-{row.id}" delay={500}>{$_('ligen.confirm_delete_title')}</Tooltip>
+```
+
+- `delay={500}` (Zahl in Millisekunden) — die Komponente kennt nur einen einzigen Show-Delay, Hide ist immer sofort
+- `target` referenziert die `id` des Buttons als String (ohne `#`)
+- Bei `{#each}`-Schleifen: `id` pro Zeile eindeutig machen (z.B. `id={"delete-liga-" + row.id}`)
+- Tooltip-Text kommt aus i18n, als Slot-Kind der `Tooltip`-Komponente
+
 ## Code conventions
 
 - Frontend uses **Svelte 5 runes** (`$state`, `$derived`, `$effect`) — do not use legacy stores or `writable()`

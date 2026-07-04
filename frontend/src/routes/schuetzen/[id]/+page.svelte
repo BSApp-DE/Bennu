@@ -4,7 +4,7 @@
 	import { page } from '$app/stores';
 	import { publicApi, type PublicSchuetzeDetail } from '$lib/api/public';
 	import { APIError } from '$lib/api/client';
-	import { Container, Spinner, Icon, Modal, ModalBody } from '@sveltestrap/sveltestrap';
+	import { Container, Spinner, Icon, Modal, ModalBody, Tooltip } from '@sveltestrap/sveltestrap';
 	import DOMPurify from 'dompurify';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
@@ -63,10 +63,12 @@
 		<div class="d-flex align-items-center gap-4 mb-4 flex-wrap">
 			{#if schuetze.foto_url}
 				<button
+					id="foto-lightbox-open"
 					type="button"
 					class="border-0 p-0 bg-transparent flex-shrink-0"
 					onclick={() => (lightboxOpen = true)}
 					style="cursor:zoom-in"
+					aria-label={$_('schuetze.foto_vergroessern')}
 				>
 					<img
 						src={schuetze.foto_url}
@@ -75,6 +77,8 @@
 						style="width:120px;height:120px;object-fit:cover;"
 					/>
 				</button>
+				<Tooltip target="foto-lightbox-open" delay={500}>{$_('schuetze.foto_vergroessern')}</Tooltip
+				>
 			{:else}
 				<Icon name="person-circle" class="text-secondary flex-shrink-0" style="font-size:7rem;" />
 			{/if}
@@ -118,7 +122,9 @@
 								<tr>
 									<td>{s.saison}</td>
 									<td>{s.liga_name}</td>
-									<td class="text-end fw-semibold">{s.schnitt !== null ? s.schnitt.toFixed(2) : '–'}</td>
+									<td class="text-end fw-semibold"
+										>{s.schnitt !== null ? s.schnitt.toFixed(2) : '–'}</td
+									>
 								</tr>
 							{/each}
 						</tbody>
@@ -133,10 +139,12 @@
 	<Modal isOpen={lightboxOpen} toggle={() => (lightboxOpen = false)} size="lg" centered>
 		<ModalBody class="p-0 text-center bg-dark rounded">
 			<button
+				id="foto-lightbox-close"
 				type="button"
 				class="border-0 p-0 bg-transparent w-100"
 				onclick={() => (lightboxOpen = false)}
 				style="cursor:zoom-out"
+				aria-label={$_('common.close')}
 			>
 				<img
 					src={schuetze.foto_url}
@@ -145,6 +153,7 @@
 					style="max-height:90vh;"
 				/>
 			</button>
+			<Tooltip target="foto-lightbox-close" delay={500}>{$_('common.close')}</Tooltip>
 		</ModalBody>
 	</Modal>
 {/if}
