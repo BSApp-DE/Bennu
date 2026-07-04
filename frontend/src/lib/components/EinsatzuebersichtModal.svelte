@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { Button, Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { Button, Spinner, Icon, Tooltip } from '@sveltestrap/sveltestrap';
 	import type { EinsatzMitglied } from '$lib/api/wettkampf';
 
 	interface Props {
@@ -24,7 +24,9 @@
 		const liste = mannschaftFilter
 			? data.filter((m) => m.mannschaften_aktuell.includes(mannschaftFilter))
 			: data;
-		return [...liste].sort((a, b) => a.nachname.localeCompare(b.nachname) || a.vorname.localeCompare(b.vorname));
+		return [...liste].sort(
+			(a, b) => a.nachname.localeCompare(b.nachname) || a.vorname.localeCompare(b.vorname)
+		);
 	});
 </script>
 
@@ -45,7 +47,14 @@
 					<h5 class="modal-title">
 						<Icon name="people" class="me-2" />{$_('einsatzuebersicht.title')}
 					</h5>
-					<button type="button" class="btn-close" onclick={onCancel} aria-label="Close"></button>
+					<button
+						id="einsatzuebersicht-modal-close"
+						type="button"
+						class="btn-close"
+						onclick={onCancel}
+						aria-label={$_('common.close')}
+					></button>
+					<Tooltip target="einsatzuebersicht-modal-close" delay={500}>{$_('common.close')}</Tooltip>
 				</div>
 
 				<div class="modal-body">
@@ -56,7 +65,11 @@
 							<label class="form-label small fw-semibold" for="mannschaft-filter">
 								{$_('einsatzuebersicht.filter_mannschaft')}
 							</label>
-							<select id="mannschaft-filter" class="form-select form-select-sm" bind:value={mannschaftFilter}>
+							<select
+								id="mannschaft-filter"
+								class="form-select form-select-sm"
+								bind:value={mannschaftFilter}
+							>
 								<option value="">{$_('einsatzuebersicht.filter_alle')}</option>
 								{#each mannschaftsOptionen as m (m)}
 									<option value={m}>{m}</option>

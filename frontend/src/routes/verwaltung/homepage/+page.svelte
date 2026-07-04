@@ -12,7 +12,8 @@
 		Card,
 		CardBody,
 		CardHeader,
-		Icon
+		Icon,
+		Tooltip
 	} from '@sveltestrap/sveltestrap';
 	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
@@ -153,41 +154,53 @@
 							{/if}
 							<div class="d-flex gap-1">
 								<Button
+									id="widget-up-{widget.id}"
 									color="outline-secondary"
 									size="sm"
 									disabled={idx === 0}
 									onclick={() => moveUp(idx)}
-									title={$_('homepage.widget_up')}
 								>
 									<Icon name="arrow-up" />
 								</Button>
+								<Tooltip target="widget-up-{widget.id}" delay={500}
+									>{$_('homepage.widget_up')}</Tooltip
+								>
 								<Button
+									id="widget-down-{widget.id}"
 									color="outline-secondary"
 									size="sm"
 									disabled={idx === widgets.length - 1}
 									onclick={() => moveDown(idx)}
-									title={$_('homepage.widget_down')}
 								>
 									<Icon name="arrow-down" />
 								</Button>
+								<Tooltip target="widget-down-{widget.id}" delay={500}
+									>{$_('homepage.widget_down')}</Tooltip
+								>
 								<Button
+									id="widget-toggle-{widget.id}"
 									color="outline-primary"
 									size="sm"
 									onclick={() => (editingId = editingId === widget.id ? null : widget.id)}
-									title={editingId === widget.id
-										? $_('homepage.widget_done')
-										: $_('homepage.widget_edit_title')}
 								>
 									<Icon name={editingId === widget.id ? 'chevron-up' : 'pencil'} />
 								</Button>
+								<Tooltip target="widget-toggle-{widget.id}" delay={500}>
+									{editingId === widget.id
+										? $_('homepage.widget_done')
+										: $_('homepage.widget_edit_title')}
+								</Tooltip>
 								<Button
+									id="widget-delete-{widget.id}"
 									color="outline-danger"
 									size="sm"
 									onclick={() => deleteWidget(widget.id)}
-									title={$_('homepage.widget_delete_title')}
 								>
 									<Icon name="trash" />
 								</Button>
+								<Tooltip target="widget-delete-{widget.id}" delay={500}
+									>{$_('homepage.widget_delete_title')}</Tooltip
+								>
 							</div>
 						</CardHeader>
 

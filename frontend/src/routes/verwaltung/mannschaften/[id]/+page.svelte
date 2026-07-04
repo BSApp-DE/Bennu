@@ -24,7 +24,8 @@
 		Badge,
 		FormGroup,
 		Label,
-		Input
+		Input,
+		Tooltip
 	} from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
@@ -302,15 +303,18 @@
 							</div>
 							<div class="col-sm-2">
 								<Button
+									id="add-mitglied-btn"
 									type="submit"
 									color="success"
 									size="sm"
 									disabled={addingMitglied || !selectedMitgliedId}
 									class="w-100"
-									title={$_('mannschaften.add_mitglied')}
 								>
 									{#if addingMitglied}<Spinner size="sm" />{:else}<Icon name="plus-lg" />{/if}
 								</Button>
+								<Tooltip target="add-mitglied-btn" delay={500}
+									>{$_('mannschaften.add_mitglied')}</Tooltip
+								>
 							</div>
 						</form>
 					</div>
@@ -336,13 +340,16 @@
 										{#if canEdit && !isLocked}
 											<td class="text-end">
 												<Button
+													id="remove-mitglied-{mm.id}"
 													color="outline-danger"
 													size="sm"
 													onclick={() => (removeMitgliedTarget = mm)}
-													title={$_('mannschaften.remove_mitglied_title')}
 												>
 													<Icon name="trash" />
 												</Button>
+												<Tooltip target="remove-mitglied-{mm.id}" delay={500}
+													>{$_('mannschaften.remove_mitglied_title')}</Tooltip
+												>
 											</td>
 										{/if}
 									</tr>

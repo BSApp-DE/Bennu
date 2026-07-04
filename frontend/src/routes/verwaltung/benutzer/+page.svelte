@@ -22,7 +22,8 @@
 		ModalFooter,
 		FormGroup,
 		Label,
-		Input
+		Input,
+		Tooltip
 	} from '@sveltestrap/sveltestrap';
 
 	// ── access guards ────────────────────────────────────────────────────────────
@@ -401,9 +402,9 @@
 				<div class="d-flex gap-1 justify-content-end">
 					{#if auth.user?.is_staff && row.totp_active}
 						<Button
+							id="totp-reset-{row.id}"
 							color="outline-warning"
 							size="sm"
-							title={$_('admin.totp_reset_title')}
 							disabled={totpResetUserId === row.id}
 							onclick={() => resetTotp(row.id)}
 						>
@@ -413,6 +414,9 @@
 								<Icon name="shield-x" />
 							{/if}
 						</Button>
+						<Tooltip target="totp-reset-{row.id}" delay={500}
+							>{$_('admin.totp_reset_title')}</Tooltip
+						>
 					{/if}
 					{#if canEditUsers}
 						<Button color="outline-primary" size="sm" onclick={() => openEditUser(row)}>
@@ -421,13 +425,16 @@
 					{/if}
 					{#if canDeleteUser}
 						<Button
+							id="delete-user-{row.id}"
 							color="outline-danger"
 							size="sm"
-							title={$_('admin.delete_user_title')}
 							onclick={() => openDelete('user', row.id, row.username)}
 						>
 							<Icon name="trash" />
 						</Button>
+						<Tooltip target="delete-user-{row.id}" delay={500}
+							>{$_('admin.delete_user_title')}</Tooltip
+						>
 					{/if}
 				</div>
 			{/snippet}
@@ -466,13 +473,16 @@
 					{/if}
 					{#if canDeleteRole}
 						<Button
+							id="delete-role-{row.id}"
 							color="outline-danger"
 							size="sm"
-							title={$_('admin.delete_role_title')}
 							onclick={() => openDelete('role', row.id, row.name)}
 						>
 							<Icon name="trash" />
 						</Button>
+						<Tooltip target="delete-role-{row.id}" delay={500}
+							>{$_('admin.delete_role_title')}</Tooltip
+						>
 					{/if}
 				</div>
 			{/snippet}

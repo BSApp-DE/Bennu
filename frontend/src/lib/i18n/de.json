@@ -1,4 +1,9 @@
 {
+	"common": {
+		"close": "Schließen",
+		"aufklappen": "Aufklappen",
+		"zuklappen": "Zuklappen"
+	},
 	"nav": {
 		"logout": "Abmelden",
 		"login": "Anmelden",
@@ -564,7 +569,8 @@
 		"col_saison": "Saison",
 		"col_liga": "Liga",
 		"col_schnitt": "Schnitt",
-		"keine_statistiken": "Noch keine Wettkampfdaten vorhanden."
+		"keine_statistiken": "Noch keine Wettkampfdaten vorhanden.",
+		"foto_vergroessern": "Foto vergrößern"
 	},
 	"durchfuehrung": {
 		"nav": "Durchführung",

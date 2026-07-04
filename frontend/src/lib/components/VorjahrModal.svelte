@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { Button, Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { Button, Spinner, Icon, Tooltip } from '@sveltestrap/sveltestrap';
 	import type { VorjahresMannschaftenResponse, VorjahresMannschaftInfo } from '$lib/api/wettkampf';
 
 	interface Props {
@@ -79,7 +79,14 @@
 					<h5 class="modal-title">
 						<Icon name="arrow-left-right" class="me-2" />{$_('mannschaften.vorjahr_modal_title')}
 					</h5>
-					<button type="button" class="btn-close" onclick={onCancel} aria-label="Close"></button>
+					<button
+						id="vorjahr-modal-close"
+						type="button"
+						class="btn-close"
+						onclick={onCancel}
+						aria-label={$_('common.close')}
+					></button>
+					<Tooltip target="vorjahr-modal-close" delay={500}>{$_('common.close')}</Tooltip>
 				</div>
 
 				<div class="modal-body">
@@ -109,7 +116,9 @@
 							{:else if data.liga_darueber.mannschaften.length === 0}
 								<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
 							{:else}
-								{@const list = showAllDarueber ? data.liga_darueber.mannschaften : data.liga_darueber.mannschaften.slice(-PREVIEW_COUNT)}
+								{@const list = showAllDarueber
+									? data.liga_darueber.mannschaften
+									: data.liga_darueber.mannschaften.slice(-PREVIEW_COUNT)}
 								<div class="list-group list-group-flush mb-2">
 									{#each list as m (m.mannschaft_id)}
 										{@const checked = selectedIds.has(m.mannschaft_id)}
@@ -120,7 +129,7 @@
 											<input
 												type="checkbox"
 												class="form-check-input mt-0"
-												checked={checked}
+												{checked}
 												disabled={!checked && maxReached}
 												onchange={() => toggle(m)}
 											/>
@@ -169,7 +178,7 @@
 											<input
 												type="checkbox"
 												class="form-check-input mt-0"
-												checked={checked}
+												{checked}
 												disabled={!checked && maxReached}
 												onchange={() => toggle(m)}
 											/>
@@ -210,7 +219,7 @@
 												<input
 													type="checkbox"
 													class="form-check-input mt-0"
-													checked={checked}
+													{checked}
 													disabled={!checked && maxReached}
 													onchange={() => toggle(m)}
 												/>
@@ -240,7 +249,7 @@
 											<button
 												class="nav-link"
 												class:active={activeSubLigaIdx === i}
-												onclick={() => activeSubLigaIdx = i}
+												onclick={() => (activeSubLigaIdx = i)}
 											>
 												{sub.liga_name}
 											</button>
@@ -254,7 +263,10 @@
 								{:else if activeSub.mannschaften.length === 0}
 									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
 								{:else}
-									{@const list = sectionList(activeSub.mannschaften, showAllPerTab.has(activeSubLigaIdx))}
+									{@const list = sectionList(
+										activeSub.mannschaften,
+										showAllPerTab.has(activeSubLigaIdx)
+									)}
 									<div class="list-group list-group-flush mb-2">
 										{#each list as m (m.mannschaft_id)}
 											{@const checked = selectedIds.has(m.mannschaft_id)}
@@ -265,7 +277,7 @@
 												<input
 													type="checkbox"
 													class="form-check-input mt-0"
-													checked={checked}
+													{checked}
 													disabled={!checked && maxReached}
 													onchange={() => toggle(m)}
 												/>
@@ -302,11 +314,7 @@
 						<Button color="secondary" onclick={onCancel}>
 							{$_('vereine.cancel')}
 						</Button>
-						<Button
-							color="success"
-							disabled={selectedCount === 0}
-							onclick={handleConfirm}
-						>
+						<Button color="success" disabled={selectedCount === 0} onclick={handleConfirm}>
 							<Icon name="check-lg" class="me-1" />{$_('mannschaften.vorjahr_uebernehmen')}
 						</Button>
 					</div>
