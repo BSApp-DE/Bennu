@@ -61,6 +61,8 @@ class Vereinsmitglied(models.Model):
     mitgliedsnummer = models.CharField(max_length=50, unique=True)
     verein = models.ForeignKey(Verein, on_delete=models.PROTECT, related_name='mitglieder')
     beitrittsdatum = models.DateField()
+    bio = models.TextField(blank=True, default='')
+    foto = models.ImageField(upload_to='schuetzen/', null=True, blank=True)
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.SET_NULL, related_name='vereinsmitglied'

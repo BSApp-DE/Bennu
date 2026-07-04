@@ -73,6 +73,8 @@ class VereinsmigliedSchema(BaseModel):
     verein_id: int
     verein_name: str
     beitrittsdatum: datetime.date
+    bio: str = ''
+    foto_url: str | None = None
     user_id: int | None = None
 
 
@@ -122,3 +124,4 @@ class UpdateVereinsmitgliedSchema(BaseModel):
     mitgliedsnummer: str | None = None
     verein_id: int | None = None
     beitrittsdatum: datetime.date | None = None
+    bio: str | None = None

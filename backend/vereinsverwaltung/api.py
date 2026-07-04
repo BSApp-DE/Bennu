@@ -415,6 +415,8 @@ def _mitglied_to_dict(m: Vereinsmitglied) -> dict:
         'verein_id': m.verein_id,
         'verein_name': m.verein.name,
         'beitrittsdatum': m.beitrittsdatum,
+        'bio': m.bio,
+        'foto_url': m.foto.url if m.foto else None,
         'user_id': m.user_id,
     }
 
@@ -522,6 +524,8 @@ class VereinsmigliedController:
                 raise HttpError(404, 'Verein not found')
         if data.beitrittsdatum is not None:
             mitglied.beitrittsdatum = data.beitrittsdatum
+        if data.bio is not None:
+            mitglied.bio = data.bio
         mitglied.save()
         return _mitglied_to_dict(mitglied)
 
@@ -558,3 +562,40 @@ class VereinsmigliedController:
                     'Die persönlichen Daten wurden gemäß DSGVO anonymisiert.'
                 ),
             }
+
+    @route.patch('/{mitglied_id}/foto', response=VereinsmigliedSchema, auth=JWTAuth())
+    def upload_foto(self, request, mitglied_id: int, foto: UploadedFile = File(...)):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.change_vereinsmitglied')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            mitglied = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
+        except Vereinsmitglied.DoesNotExist:
+            raise HttpError(404, 'Mitglied not found')
+        if is_sportleiter(request.user) and mitglied.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        allowed = {'image/jpeg', 'image/png', 'image/webp'}
+        if foto.content_type not in allowed:
+            raise HttpError(400, 'Nur JPG, PNG oder WebP erlaubt.')
+        if foto.size > 2 * 1024 * 1024:
+            raise HttpError(400, 'Foto zu groß (max. 2 MB).')
+        if mitglied.foto:
+            mitglied.foto.delete(save=False)
+        mitglied.foto = foto
+        mitglied.save(update_fields=['foto'])
+        return _mitglied_to_dict(mitglied)
+
+    @route.delete('/{mitglied_id}/foto', response={204: None}, auth=JWTAuth())
+    def delete_foto(self, request, mitglied_id: int):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.change_vereinsmitglied')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            mitglied = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
+        except Vereinsmitglied.DoesNotExist:
+            raise HttpError(404, 'Mitglied not found')
+        if is_sportleiter(request.user) and mitglied.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if mitglied.foto:
+            mitglied.foto.delete(save=False)
+            mitglied.foto = None
+            mitglied.save(update_fields=['foto'])
+        return 204, None

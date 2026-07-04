@@ -181,6 +181,28 @@ class PublicMannschaftDetailSchema(Schema):
     mitglieder: list[PublicMannschaftMitgliedSchema]
 
 
+class PublicSchuetzeVereinSchema(Schema):
+    id: int
+    name: str
+
+
+class PublicSchuetzeStatistikSchema(Schema):
+    veranstaltung_id: int
+    liga_name: str
+    saison: str
+    schnitt: Optional[float]
+
+
+class PublicSchuetzeDetailSchema(Schema):
+    id: int
+    vorname: str
+    nachname: str
+    bio: str
+    foto_url: Optional[str]
+    verein: PublicSchuetzeVereinSchema
+    statistiken: list[PublicSchuetzeStatistikSchema]
+
+
 class VereinSchuetzeSchnittSchema(Schema):
     vereinsmitglied_id: int
     name: str
@@ -1144,3 +1166,54 @@ class PublicController:
             })
 
         return result
+
+    @route.get('/schuetzen/{mitglied_id}', response=PublicSchuetzeDetailSchema, auth=None)
+    def get_schuetze_public(self, request, mitglied_id: int):
+        from django.db.models import Sum, Count, F
+        from vereinsverwaltung.models import Vereinsmitglied
+
+        mitglied = get_object_or_404(
+            Vereinsmitglied.objects.select_related('verein'),
+            id=mitglied_id,
+        )
+
+        passen_agg = (
+            Passe.objects
+            .filter(
+                mannschaftsmitglied__vereinsmitglied=mitglied,
+                ringzahl_pfeil1__isnull=False,
+                ringzahl_pfeil2__isnull=False,
+            )
+            .values(
+                'match__wettkampftag__veranstaltung__id',
+                'match__wettkampftag__veranstaltung__sportjahr',
+                'match__wettkampftag__veranstaltung__liga__name',
+            )
+            .annotate(
+                total=Sum(F('ringzahl_pfeil1') + F('ringzahl_pfeil2')),
+                count=Count('id'),
+            )
+            .order_by('-match__wettkampftag__veranstaltung__sportjahr')
+        )
+
+        statistiken = []
+        for row in passen_agg:
+            sportjahr = row['match__wettkampftag__veranstaltung__sportjahr']
+            total = row['total']
+            count = row['count']
+            statistiken.append({
+                'veranstaltung_id': row['match__wettkampftag__veranstaltung__id'],
+                'liga_name': row['match__wettkampftag__veranstaltung__liga__name'],
+                'saison': f'{sportjahr}/{sportjahr + 1}',
+                'schnitt': round(total / (count * 2), 2) if count else None,
+            })
+
+        return {
+            'id': mitglied.id,
+            'vorname': mitglied.vorname,
+            'nachname': mitglied.nachname,
+            'bio': mitglied.bio,
+            'foto_url': request.build_absolute_uri(mitglied.foto.url) if mitglied.foto else None,
+            'verein': {'id': mitglied.verein.id, 'name': mitglied.verein.name},
+            'statistiken': statistiken,
+        }
