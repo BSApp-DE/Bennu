@@ -407,6 +407,8 @@ except ProtectedError:
     return 200, {'status': 'anonymisiert', 'message': '...'}
 ```
 
+**Ausnahme `Vereinsmitglied`:** Dieses generische Muster ist eine Vorlage für neue Modelle — bei `Vereinsmitglied` (Schützen) werden `vorname`/`nachname` bewusst **nicht** überschrieben, da sie für die Nachvollziehbarkeit historischer Ergebnislisten benötigt werden. Fachliche Begründung siehe [FACHLICHKEIT.md](FACHLICHKEIT.md) („DSGVO-Löschregel").
+
 Django Ninja unterstützt mehrere Response-Codes: `response={204: None, 200: MeinSchema}`. Frontend muss beide Fälle behandeln (204 = gelöscht, 200 + status = anonymisiert).
 
 ### Rate-Limiting (Django Cache)

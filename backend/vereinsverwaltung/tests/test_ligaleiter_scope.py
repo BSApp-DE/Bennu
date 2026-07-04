@@ -96,9 +96,13 @@ class DeleteMitgliedDsgvoTests(LigaleiterScopeBase):
         data = r.json()
         self.assertEqual(data['status'], 'anonymisiert')
         self.mitglied.refresh_from_db()
-        self.assertEqual(self.mitglied.vorname, 'Anonym')
-        self.assertEqual(self.mitglied.nachname, '[DSGVO-gelöscht]')
+        # Name bleibt für Ergebnislisten erhalten (siehe Issue #68)
+        self.assertEqual(self.mitglied.vorname, 'Hans')
+        self.assertEqual(self.mitglied.nachname, 'Muster')
         self.assertIsNone(self.mitglied.user)
+        self.assertEqual(self.mitglied.geburtsdatum, datetime.date(1900, 1, 1))
+        self.assertEqual(self.mitglied.nationalitaet, 'XX')
+        self.assertEqual(self.mitglied.mitgliedsnummer, f'DSGVO-{self.mitglied.pk}')
 
     def test_delete_mitglied_not_found(self):
         r = self.delete(f'{MITGLIEDER_URL}/999999', user=self.staff)
