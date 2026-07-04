@@ -509,7 +509,31 @@
 		"vorjahr_capacity": "{selected} / {free} free slots selected",
 		"vorjahr_max_reached": "Maximum number of free slots reached",
 		"vorjahr_uebernehmen": "Import",
-		"vorjahr_success": "Teams imported successfully"
+		"vorjahr_success": "Teams imported successfully",
+		"beschreibung": "Description",
+		"beschreibung_placeholder": "Short description of the team …",
+		"foto_title": "Team Photo",
+		"foto_upload": "Upload photo",
+		"foto_delete": "Remove photo",
+		"foto_hint": "JPG, PNG or WebP – max. 2 MB",
+		"foto_error_upload": "Photo could not be uploaded.",
+		"foto_error_delete": "Photo could not be deleted.",
+		"foto_error_size": "Photo is too large. Maximum 2 MB allowed.",
+		"beschreibung_save": "Save description",
+		"beschreibung_saving": "Saving…",
+		"beschreibung_saved": "Description saved."
+	},
+	"mannschaft": {
+		"loading": "Loading…",
+		"not_found": "Team not found.",
+		"verein": "Club",
+		"liga": "League",
+		"saison": "Season",
+		"kader": "Roster",
+		"rueckennummer": "No.",
+		"name": "Name",
+		"kein_kader": "No members in the roster yet.",
+		"kein_kontext": "Not registered for an event."
 	},
 	"durchfuehrung": {
 		"nav": "Competition",

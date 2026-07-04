@@ -179,7 +179,11 @@
 							<tbody>
 								{#each verein.mannschaften as m (m.id)}
 									<tr>
-										<td>{m.nummer}</td>
+										<td>
+											<a href="/mannschaften/{m.id}" class="text-decoration-none fw-semibold">
+												{m.nummer}
+											</a>
+										</td>
 										<td>{m.veranstaltung.liga_name}</td>
 										<td>{m.veranstaltung.saison}</td>
 									</tr>

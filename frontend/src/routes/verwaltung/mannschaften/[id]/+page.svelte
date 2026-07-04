@@ -49,6 +49,16 @@
 	let removeMitgliedTarget = $state<Mannschaftsmitglied | null>(null);
 	let removingMitglied = $state(false);
 
+	// ── Beschreibung ──────────────────────────────────────────────────────────
+	let beschreibung = $state('');
+	let savingBeschreibung = $state(false);
+
+	// ── Foto ──────────────────────────────────────────────────────────────────
+	let fotoUrl = $state<string | null>(null);
+	let uploadingFoto = $state(false);
+	let deletingFoto = $state(false);
+	let fotoFileInput = $state<HTMLInputElement | null>(null);
+
 	/** Nur Vereinsmitglieder anzeigen die noch nicht in der Mannschaft sind */
 	const verfuegbareMitglieder = $derived(
 		vereinsmitglieder.filter((vm) => !mitglieder.some((mm) => mm.vereinsmitglied_id === vm.id))
@@ -89,6 +99,8 @@
 				wettkampfApi.listMitglieder(auth.accessToken!, mannschaftId)
 			]);
 			mannschaft = m;
+			beschreibung = m.beschreibung;
+			fotoUrl = m.foto_url;
 			mitglieder = mm;
 
 			// Vereinsmitglieder des Vereins laden für die Hinzufügen-Auswahl
@@ -131,6 +143,53 @@
 			removeMitgliedTarget = null;
 		} finally {
 			removingMitglied = false;
+		}
+	}
+
+	async function saveBeschreibung() {
+		savingBeschreibung = true;
+		try {
+			const updated = await wettkampfApi.updateMannschaft(auth.accessToken!, mannschaftId, { beschreibung });
+			mannschaft = updated;
+			toasts.success($_('mannschaften.beschreibung_saved'));
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			savingBeschreibung = false;
+		}
+	}
+
+	async function onFotoSelected(e: Event) {
+		const file = (e.target as HTMLInputElement).files?.[0];
+		if (!file) return;
+		if (file.size > 2 * 1024 * 1024) {
+			toasts.error($_('mannschaften.foto_error_size'));
+			if (fotoFileInput) fotoFileInput.value = '';
+			return;
+		}
+		uploadingFoto = true;
+		try {
+			const updated = await wettkampfApi.uploadFoto(auth.accessToken!, mannschaftId, file);
+			fotoUrl = updated.foto_url;
+			mannschaft = updated;
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			uploadingFoto = false;
+			if (fotoFileInput) fotoFileInput.value = '';
+		}
+	}
+
+	async function removeFoto() {
+		deletingFoto = true;
+		try {
+			await wettkampfApi.deleteFoto(auth.accessToken!, mannschaftId);
+			fotoUrl = null;
+			if (mannschaft) mannschaft = { ...mannschaft, foto_url: null };
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			deletingFoto = false;
 		}
 	}
 </script>
@@ -267,6 +326,79 @@
 				{/if}
 			</CardBody>
 		</Card>
+
+		{#if canEdit}
+			<!-- ── Beschreibung ─────────────────────────────────────────────────── -->
+			<Card class="mt-4 shadow-sm border-0">
+				<CardHeader class="bg-transparent fw-semibold">
+					<Icon name="text-left" class="me-1" />{$_('mannschaften.beschreibung')}
+				</CardHeader>
+				<CardBody>
+					<textarea
+						class="form-control mb-3"
+						rows={4}
+						placeholder={$_('mannschaften.beschreibung_placeholder')}
+						bind:value={beschreibung}
+					></textarea>
+					<Button color="primary" onclick={saveBeschreibung} disabled={savingBeschreibung}>
+						{#if savingBeschreibung}
+							<Spinner size="sm" class="me-1" />
+							{$_('mannschaften.beschreibung_saving')}
+						{:else}
+							<Icon name="floppy" class="me-1" />
+							{$_('mannschaften.beschreibung_save')}
+						{/if}
+					</Button>
+				</CardBody>
+			</Card>
+
+			<!-- ── Foto ──────────────────────────────────────────────────────────── -->
+			<Card class="mt-4 shadow-sm border-0">
+				<CardHeader class="bg-transparent fw-semibold">
+					<Icon name="image" class="me-1" />{$_('mannschaften.foto_title')}
+				</CardHeader>
+				<CardBody>
+					<div class="d-flex align-items-center gap-4 flex-wrap">
+						<div class="border rounded d-flex align-items-center justify-content-center bg-light"
+							style="width:120px;height:90px;overflow:hidden;">
+							{#if fotoUrl}
+								<img src={fotoUrl} alt="" class="w-100 h-100" style="object-fit:cover;" />
+							{:else}
+								<Icon name="image" class="text-secondary" style="font-size:2.5rem;" />
+							{/if}
+						</div>
+						<div class="d-flex flex-column gap-2">
+							<input
+								bind:this={fotoFileInput}
+								type="file"
+								accept="image/jpeg,image/png,image/webp"
+								class="d-none"
+								onchange={onFotoSelected}
+							/>
+							<Button color="primary" size="sm" onclick={() => fotoFileInput?.click()} disabled={uploadingFoto}>
+								{#if uploadingFoto}
+									<Spinner size="sm" class="me-1" />
+								{:else}
+									<Icon name="upload" class="me-1" />
+								{/if}
+								{$_('mannschaften.foto_upload')}
+							</Button>
+							{#if fotoUrl}
+								<Button color="danger" size="sm" onclick={removeFoto} disabled={deletingFoto}>
+									{#if deletingFoto}
+										<Spinner size="sm" class="me-1" />
+									{:else}
+										<Icon name="trash" class="me-1" />
+									{/if}
+									{$_('mannschaften.foto_delete')}
+								</Button>
+							{/if}
+							<small class="text-muted">{$_('mannschaften.foto_hint')}</small>
+						</div>
+					</div>
+				</CardBody>
+			</Card>
+		{/if}
 	{/if}
 </Container>
 

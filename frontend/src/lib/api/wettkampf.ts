@@ -164,6 +164,9 @@ export interface Mannschaft {
 	nummer_fixiert: boolean;
 	/** True, wenn eine andere Mannschaft desselben Vereins/Sportjahres/Disziplin dieselbe Nummer trägt */
 	nummer_doppelt: boolean;
+	startposition: number | null;
+	beschreibung: string;
+	foto_url: string | null;
 }
 
 export interface CreateMannschaftData {
@@ -174,6 +177,7 @@ export interface CreateMannschaftData {
 export interface UpdateMannschaftData {
 	nummer?: number;
 	nummer_fixiert?: boolean;
+	beschreibung?: string;
 }
 
 export interface VorjahresMannschaftInfo {
@@ -424,6 +428,13 @@ export const wettkampfApi = {
 		client.post<Mannschaft>(`/mannschaften/${id}/assign`, data, token),
 	unassignMannschaft: (token: string, id: number) =>
 		client.post<Mannschaft>(`/mannschaften/${id}/unassign`, {}, token),
+	uploadFoto: (token: string, mannschaftId: number, file: File) => {
+		const fd = new FormData();
+		fd.append('foto', file);
+		return client.uploadFile<Mannschaft>(`/mannschaften/${mannschaftId}/foto`, fd, token);
+	},
+	deleteFoto: (token: string, mannschaftId: number) =>
+		client.delete<void>(`/mannschaften/${mannschaftId}/foto`, token),
 	addPlatzhalter: (token: string, veranstaltungId: number) =>
 		client.post<Mannschaft>(`/veranstaltungen/${veranstaltungId}/platzhalter`, {}, token),
 	getVorjahresMannschaften: (token: string, veranstaltungId: number) =>

@@ -225,6 +225,35 @@ export interface PublicVerein {
 	mannschaften: PublicVereinMannschaft[];
 }
 
+export interface PublicMannschaftMitglied {
+	id: number; // Vereinsmitglied.id
+	vorname: string;
+	nachname: string;
+	rueckennummer: number | null;
+}
+
+export interface PublicMannschaftVerein {
+	id: number;
+	name: string;
+}
+
+export interface PublicMannschaftVeranstaltung {
+	id: number;
+	liga_name: string;
+	saison: string;
+}
+
+export interface PublicMannschaftDetail {
+	id: number;
+	name: string;
+	nummer: number;
+	beschreibung: string;
+	foto_url: string | null;
+	verein: PublicMannschaftVerein;
+	veranstaltung: PublicMannschaftVeranstaltung | null;
+	mitglieder: PublicMannschaftMitglied[];
+}
+
 export interface VereinSchuetzeSchnitt {
 	vereinsmitglied_id: number;
 	name: string;
@@ -279,6 +308,9 @@ export const publicApi = {
 
 	listMannschaften: (veranstaltungId: number) =>
 		apiClient.get<PublicMannschaft[]>(`/public/mannschaften?veranstaltung_id=${veranstaltungId}`),
+
+	getMannschaftDetail: (mannschaftId: number) =>
+		apiClient.get<PublicMannschaftDetail>(`/public/mannschaften/${mannschaftId}`),
 
 	getStatistikSchnitte: (veranstaltungId: number, mannschaftId: number) =>
 		apiClient.get<SchuetzeSchnitt[]>(

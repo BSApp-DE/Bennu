@@ -510,7 +510,31 @@
 		"vorjahr_capacity": "{selected} / {free} freie Plätze ausgewählt",
 		"vorjahr_max_reached": "Maximale Anzahl freier Plätze erreicht",
 		"vorjahr_uebernehmen": "Übernehmen",
-		"vorjahr_success": "Mannschaften erfolgreich übernommen"
+		"vorjahr_success": "Mannschaften erfolgreich übernommen",
+		"beschreibung": "Beschreibung",
+		"beschreibung_placeholder": "Kurze Beschreibung der Mannschaft …",
+		"foto_title": "Mannschaftsfoto",
+		"foto_upload": "Foto hochladen",
+		"foto_delete": "Foto entfernen",
+		"foto_hint": "JPG, PNG oder WebP – max. 2 MB",
+		"foto_error_upload": "Foto konnte nicht hochgeladen werden.",
+		"foto_error_delete": "Foto konnte nicht gelöscht werden.",
+		"foto_error_size": "Foto ist zu groß. Maximal 2 MB erlaubt.",
+		"beschreibung_save": "Beschreibung speichern",
+		"beschreibung_saving": "Speichern…",
+		"beschreibung_saved": "Beschreibung gespeichert."
+	},
+	"mannschaft": {
+		"loading": "Laden…",
+		"not_found": "Mannschaft nicht gefunden.",
+		"verein": "Verein",
+		"liga": "Liga",
+		"saison": "Saison",
+		"kader": "Kader",
+		"rueckennummer": "Nr.",
+		"name": "Name",
+		"kein_kader": "Noch keine Mitglieder im Kader.",
+		"kein_kontext": "Nicht in einer Veranstaltung gemeldet."
 	},
 	"durchfuehrung": {
 		"nav": "Durchführung",
