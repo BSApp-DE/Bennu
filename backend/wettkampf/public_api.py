@@ -127,12 +127,80 @@ class PublicVereinListSchema(Schema):
     logo_url: Optional[str]
 
 
+class PublicVereinMannschaftVaSchema(Schema):
+    id: int
+    liga_name: str
+    saison: str
+
+
+class PublicVereinMannschaftSchema(Schema):
+    id: int
+    nummer: int
+    veranstaltung: PublicVereinMannschaftVaSchema
+
+
 class PublicVereinDetailSchema(Schema):
     id: int
     name: str
     region: str
     region_id: int
     logo_url: Optional[str]
+    website: str
+    description: str
+    email: str
+    gegruendet: Optional[int]
+    mannschaften: list[PublicVereinMannschaftSchema]
+
+
+class PublicMannschaftMitgliedSchema(Schema):
+    id: int  # Vereinsmitglied.id — für spätere Verlinkung zur Schützen-Profilseite
+    vorname: str
+    nachname: str
+    rueckennummer: Optional[int]
+
+
+class PublicMannschaftVereinSchema(Schema):
+    id: int
+    name: str
+
+
+class PublicMannschaftVeranstaltungSchema(Schema):
+    id: int
+    liga_name: str
+    saison: str
+
+
+class PublicMannschaftDetailSchema(Schema):
+    id: int
+    name: str
+    nummer: int
+    beschreibung: str
+    foto_url: Optional[str]
+    verein: PublicMannschaftVereinSchema
+    veranstaltung: Optional[PublicMannschaftVeranstaltungSchema]
+    mitglieder: list[PublicMannschaftMitgliedSchema]
+
+
+class PublicSchuetzeVereinSchema(Schema):
+    id: int
+    name: str
+
+
+class PublicSchuetzeStatistikSchema(Schema):
+    veranstaltung_id: int
+    liga_name: str
+    saison: str
+    schnitt: Optional[float]
+
+
+class PublicSchuetzeDetailSchema(Schema):
+    id: int
+    vorname: str
+    nachname: str
+    bio: str
+    foto_url: Optional[str]
+    verein: PublicSchuetzeVereinSchema
+    statistiken: list[PublicSchuetzeStatistikSchema]
 
 
 class VereinSchuetzeSchnittSchema(Schema):
@@ -851,9 +919,72 @@ class PublicController:
     @route.get('/vereine/{verein_id}', response=PublicVereinDetailSchema)
     def get_verein_public(self, request, verein_id: int):
         from vereinsverwaltung.models import Verein
-        v = get_object_or_404(Verein.objects.select_related('region'), id=verein_id)
-        return {'id': v.id, 'name': v.name, 'region': v.region.region_name,
-                'region_id': v.region_id, 'logo_url': v.logo.url if v.logo else None}
+        v = get_object_or_404(
+            Verein.objects.select_related('region').prefetch_related(
+                'mannschaften__veranstaltung__liga'
+            ),
+            id=verein_id,
+        )
+        mannschaften = [
+            {
+                'id': m.id,
+                'nummer': m.nummer,
+                'veranstaltung': {
+                    'id': m.veranstaltung.id,
+                    'liga_name': m.veranstaltung.liga.name,
+                    'saison': f'{m.veranstaltung.sportjahr}/{m.veranstaltung.sportjahr + 1}',
+                },
+            }
+            for m in v.mannschaften.all()
+            if m.veranstaltung_id is not None
+        ]
+        return {
+            'id': v.id,
+            'name': v.name,
+            'region': v.region.region_name,
+            'region_id': v.region_id,
+            'logo_url': v.logo.url if v.logo else None,
+            'website': v.website,
+            'description': v.description,
+            'email': v.email,
+            'gegruendet': v.gegruendet,
+            'mannschaften': mannschaften,
+        }
+
+    @route.get('/mannschaften/{mannschaft_id}', response=PublicMannschaftDetailSchema)
+    def get_mannschaft_public(self, request, mannschaft_id: int):
+        m = get_object_or_404(
+            Mannschaft.objects.select_related(
+                'verein', 'veranstaltung__liga'
+            ).prefetch_related('mitglieder__vereinsmitglied'),
+            id=mannschaft_id,
+        )
+        veranstaltung = None
+        if m.veranstaltung:
+            veranstaltung = {
+                'id': m.veranstaltung.id,
+                'liga_name': m.veranstaltung.liga.name,
+                'saison': f'{m.veranstaltung.sportjahr}/{m.veranstaltung.sportjahr + 1}',
+            }
+        mitglieder = [
+            {
+                'id': mm.vereinsmitglied.id,
+                'vorname': mm.vereinsmitglied.vorname,
+                'nachname': mm.vereinsmitglied.nachname,
+                'rueckennummer': mm.rueckennummer,
+            }
+            for mm in m.mitglieder.all()
+        ]
+        return {
+            'id': m.id,
+            'name': str(m),
+            'nummer': m.nummer,
+            'beschreibung': m.beschreibung,
+            'foto_url': m.foto.url if m.foto else None,
+            'verein': {'id': m.verein.id, 'name': m.verein.name},
+            'veranstaltung': veranstaltung,
+            'mitglieder': mitglieder,
+        }
 
     @route.get('/vereine/{verein_id}/schuetzen-schnitt', response=VereinSchuetzenSchnittResponseSchema)
     def get_verein_schuetzen_schnitt(self, request, verein_id: int):
@@ -1035,3 +1166,54 @@ class PublicController:
             })
 
         return result
+
+    @route.get('/schuetzen/{mitglied_id}', response=PublicSchuetzeDetailSchema, auth=None)
+    def get_schuetze_public(self, request, mitglied_id: int):
+        from django.db.models import Sum, Count, F
+        from vereinsverwaltung.models import Vereinsmitglied
+
+        mitglied = get_object_or_404(
+            Vereinsmitglied.objects.select_related('verein'),
+            id=mitglied_id,
+        )
+
+        passen_agg = (
+            Passe.objects
+            .filter(
+                mannschaftsmitglied__vereinsmitglied=mitglied,
+                ringzahl_pfeil1__isnull=False,
+                ringzahl_pfeil2__isnull=False,
+            )
+            .values(
+                'match__wettkampftag__veranstaltung__id',
+                'match__wettkampftag__veranstaltung__sportjahr',
+                'match__wettkampftag__veranstaltung__liga__name',
+            )
+            .annotate(
+                total=Sum(F('ringzahl_pfeil1') + F('ringzahl_pfeil2')),
+                count=Count('id'),
+            )
+            .order_by('-match__wettkampftag__veranstaltung__sportjahr')
+        )
+
+        statistiken = []
+        for row in passen_agg:
+            sportjahr = row['match__wettkampftag__veranstaltung__sportjahr']
+            total = row['total']
+            count = row['count']
+            statistiken.append({
+                'veranstaltung_id': row['match__wettkampftag__veranstaltung__id'],
+                'liga_name': row['match__wettkampftag__veranstaltung__liga__name'],
+                'saison': f'{sportjahr}/{sportjahr + 1}',
+                'schnitt': round(total / (count * 2), 2) if count else None,
+            })
+
+        return {
+            'id': mitglied.id,
+            'vorname': mitglied.vorname,
+            'nachname': mitglied.nachname,
+            'bio': mitglied.bio,
+            'foto_url': request.build_absolute_uri(mitglied.foto.url) if mitglied.foto else None,
+            'verein': {'id': mitglied.verein.id, 'name': mitglied.verein.name},
+            'statistiken': statistiken,
+        }

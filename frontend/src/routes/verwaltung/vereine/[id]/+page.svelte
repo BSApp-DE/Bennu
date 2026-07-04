@@ -25,6 +25,7 @@
 		Icon
 	} from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
+	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 
 	const routeId = $derived($page.params.id);
 	const isNew = $derived(routeId === 'neu');
@@ -49,6 +50,8 @@
 	let regionId = $state<number | null>(null);
 	let website = $state('');
 	let description = $state('');
+	let email = $state('');
+	let gegruendet = $state<number | null>(null);
 
 	let regionen = $state<Region[]>([]);
 	let loading = $state(true);
@@ -134,6 +137,8 @@
 				identifierSuffix = v.identifier.startsWith(prefix) ? v.identifier.slice(prefix.length) : v.identifier;
 				website = v.website;
 				description = v.description;
+				email = v.email;
+				gegruendet = v.gegruendet;
 				logoUrl = v.logo_url;
 			} else {
 				regionId = regionen[0]?.id ?? null;
@@ -149,7 +154,7 @@
 		if (!regionId) return;
 		saving = true;
 		try {
-			const data = { name, identifier: identifierPrefix + identifierSuffix, region_id: regionId, website, description };
+			const data = { name, identifier: identifierPrefix + identifierSuffix, region_id: regionId, website, description, email, gegruendet };
 			if (isNew) {
 				await vereineApi.createVerein(auth.accessToken!, data);
 			} else {
@@ -388,16 +393,30 @@
 					</FormGroup>
 
 					<FormGroup>
-						<Label for="description">{$_('vereine.description')}</Label>
+						<Label for="email">{$_('vereine.email')}</Label>
 						<Input
-							id="description"
-							type="textarea"
-							bind:value={description}
-							placeholder={$_('vereine.description_placeholder')}
-							maxlength={300}
-							rows={3}
+							id="email"
+							type="email"
+							bind:value={email}
+							placeholder={$_('vereine.email_placeholder')}
 						/>
-						<div class="form-text text-muted text-end">{description.length}/300</div>
+					</FormGroup>
+
+					<FormGroup>
+						<Label for="gegruendet">{$_('vereine.gegruendet')}</Label>
+						<Input
+							id="gegruendet"
+							type="number"
+							bind:value={gegruendet}
+							placeholder={$_('vereine.gegruendet_placeholder')}
+							min={1000}
+							max={2100}
+						/>
+					</FormGroup>
+
+					<FormGroup>
+						<Label>{$_('vereine.description')}</Label>
+						<RichTextEditor bind:value={description} />
 					</FormGroup>
 
 					<FormFooter

@@ -10,6 +10,7 @@
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import FormFooter from '$lib/components/FormFooter.svelte';
 	import MitgliedFormFields from '$lib/components/MitgliedFormFields.svelte';
+	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 	import {
 		Container,
 		Card,
@@ -19,7 +20,9 @@
 		FormGroup,
 		Label,
 		Input,
-		Spinner
+		Spinner,
+		Button,
+		Icon
 	} from '@sveltestrap/sveltestrap';
 
 	const routeId = $derived($page.params.id);
@@ -43,6 +46,14 @@
 	let mitgliedsnummerSuffix = $state('');
 	let vereinId = $state<number | null>(null);
 	let beitrittsdatum = $state('');
+
+	// Bio + Foto (nur für bestehende Mitglieder)
+	let bio = $state('');
+	let savingBio = $state(false);
+	let fotoUrl = $state<string | null>(null);
+	let uploadingFoto = $state(false);
+	let deletingFoto = $state(false);
+	let fotoFileInput = $state<HTMLInputElement | null>(null);
 
 	let vereine = $state<Verein[]>([]);
 	let loading = $state(true);
@@ -77,6 +88,8 @@
 				const prefix = vereine.find((v) => v.id === m.verein_id)?.identifier ?? '';
 				mitgliedsnummerSuffix = m.mitgliedsnummer.startsWith(prefix) ? m.mitgliedsnummer.slice(prefix.length) : m.mitgliedsnummer;
 				beitrittsdatum = m.beitrittsdatum;
+				bio = m.bio;
+				fotoUrl = m.foto_url;
 			} else {
 				vereinId = vereine[0]?.id ?? null;
 			}
@@ -121,6 +134,56 @@
 		!!vorname && !!nachname && !!geburtsdatum && !!nationalitaet &&
 		!!mitgliedsnummerSuffix && !!vereinId && !!beitrittsdatum
 	);
+
+	async function saveBio() {
+		savingBio = true;
+		try {
+			await vereineApi.updateMitglied(auth.accessToken!, Number(routeId), { bio });
+			toasts.success($_('mitglieder.bio_saved'));
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			savingBio = false;
+		}
+	}
+
+	async function onFotoSelected(e: Event) {
+		const file = (e.target as HTMLInputElement).files?.[0];
+		if (!file) return;
+		const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+		if (!allowed.includes(file.type)) {
+			toasts.error($_('mitglieder.foto_error_type'));
+			if (fotoFileInput) fotoFileInput.value = '';
+			return;
+		}
+		if (file.size > 2 * 1024 * 1024) {
+			toasts.error($_('mitglieder.foto_error_size'));
+			if (fotoFileInput) fotoFileInput.value = '';
+			return;
+		}
+		uploadingFoto = true;
+		try {
+			const updated = await vereineApi.uploadMitgliedFoto(auth.accessToken!, Number(routeId), file);
+			fotoUrl = updated.foto_url;
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			uploadingFoto = false;
+			if (fotoFileInput) fotoFileInput.value = '';
+		}
+	}
+
+	async function removeFoto() {
+		deletingFoto = true;
+		try {
+			await vereineApi.deleteMitgliedFoto(auth.accessToken!, Number(routeId));
+			fotoUrl = null;
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			deletingFoto = false;
+		}
+	}
 </script>
 
 <Container class="py-4" xl>
@@ -174,4 +237,72 @@
 			{/if}
 		</CardBody>
 	</Card>
+
+	{#if !isNew && !loading}
+		<!-- Bio -->
+		<Card class="mt-4 shadow-sm border-0">
+			<CardHeader class="bg-transparent fw-semibold">
+				<Icon name="text-left" class="me-1" />{$_('mitglieder.bio')}
+			</CardHeader>
+			<CardBody>
+				<div class="mb-3">
+					<RichTextEditor bind:value={bio} />
+				</div>
+				<Button color="primary" onclick={saveBio} disabled={savingBio}>
+					{#if savingBio}
+						<Spinner size="sm" class="me-1" />{$_('mitglieder.bio_saving')}
+					{:else}
+						<Icon name="floppy" class="me-1" />{$_('mitglieder.bio_save')}
+					{/if}
+				</Button>
+			</CardBody>
+		</Card>
+
+		<!-- Foto -->
+		<Card class="mt-4 shadow-sm border-0">
+			<CardHeader class="bg-transparent fw-semibold">
+				<Icon name="image" class="me-1" />{$_('mitglieder.foto_title')}
+			</CardHeader>
+			<CardBody>
+				<div class="d-flex align-items-center gap-4 flex-wrap">
+					<div class="border rounded-circle d-flex align-items-center justify-content-center bg-light overflow-hidden flex-shrink-0"
+						style="width:100px;height:100px;">
+						{#if fotoUrl}
+							<img src={fotoUrl} alt="" class="w-100 h-100" style="object-fit:cover;" />
+						{:else}
+							<Icon name="person-circle" class="text-secondary" style="font-size:3.5rem;" />
+						{/if}
+					</div>
+					<div class="d-flex flex-column gap-2">
+						<input
+							bind:this={fotoFileInput}
+							type="file"
+							accept="image/jpeg,image/png,image/webp"
+							class="d-none"
+							onchange={onFotoSelected}
+						/>
+						<Button color="primary" size="sm" onclick={() => fotoFileInput?.click()} disabled={uploadingFoto}>
+							{#if uploadingFoto}
+								<Spinner size="sm" class="me-1" />
+							{:else}
+								<Icon name="upload" class="me-1" />
+							{/if}
+							{$_('mitglieder.foto_upload')}
+						</Button>
+						{#if fotoUrl}
+							<Button color="danger" size="sm" onclick={removeFoto} disabled={deletingFoto}>
+								{#if deletingFoto}
+									<Spinner size="sm" class="me-1" />
+								{:else}
+									<Icon name="trash" class="me-1" />
+								{/if}
+								{$_('mitglieder.foto_delete')}
+							</Button>
+						{/if}
+						<small class="text-muted">{$_('mitglieder.foto_hint')}</small>
+					</div>
+				</div>
+			</CardBody>
+		</Card>
+	{/if}
 </Container>

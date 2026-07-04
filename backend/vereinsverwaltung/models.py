@@ -35,7 +35,9 @@ class Verein(models.Model):
     identifier = models.CharField(max_length=20, unique=True)
     region = models.ForeignKey(Region, on_delete=models.PROTECT, related_name='vereine')
     website = models.URLField(blank=True, default='')
-    description = models.TextField(max_length=300, blank=True, default='')
+    description = models.TextField(blank=True, default='')
+    email = models.EmailField(blank=True, default='')
+    gegruendet = models.SmallIntegerField(null=True, blank=True)
     logo = models.ImageField(upload_to='verein_logos/', null=True, blank=True)
     mitarbeiter = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
@@ -59,6 +61,8 @@ class Vereinsmitglied(models.Model):
     mitgliedsnummer = models.CharField(max_length=50, unique=True)
     verein = models.ForeignKey(Verein, on_delete=models.PROTECT, related_name='mitglieder')
     beitrittsdatum = models.DateField()
+    bio = models.TextField(blank=True, default='')
+    foto = models.ImageField(upload_to='schuetzen/', null=True, blank=True)
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.SET_NULL, related_name='vereinsmitglied'

@@ -137,6 +137,8 @@ class Mannschaft(models.Model):
     )
     startposition = models.PositiveSmallIntegerField(null=True, blank=True)
     nummer_fixiert = models.BooleanField(default=False)
+    beschreibung = models.TextField(blank=True, default='')
+    foto = models.ImageField(upload_to='mannschaft_fotos/', null=True, blank=True)
 
     class Meta:
         ordering = ['-sportjahr', 'nummer']

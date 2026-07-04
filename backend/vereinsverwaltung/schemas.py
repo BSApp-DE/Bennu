@@ -1,5 +1,8 @@
 import datetime
-from pydantic import BaseModel
+import nh3
+from pydantic import BaseModel, field_validator
+
+_ALLOWED_HTML_TAGS = {'p', 'br', 'strong', 'em', 'h2', 'h3', 'ul', 'ol', 'li'}
 
 
 class RegionSchema(BaseModel):
@@ -21,6 +24,8 @@ class VereinSchema(BaseModel):
     region_kuerzel_volles: str
     website: str = ''
     description: str = ''
+    email: str = ''
+    gegruendet: int | None = None
     logo_url: str | None = None
 
 
@@ -30,6 +35,22 @@ class CreateVereinSchema(BaseModel):
     region_id: int
     website: str = ''
     description: str = ''
+    email: str = ''
+    gegruendet: int | None = None
+
+    @field_validator('description', mode='before')
+    @classmethod
+    def sanitize_description(cls, v: str) -> str:
+        if not v:
+            return v
+        return nh3.clean(v, tags=_ALLOWED_HTML_TAGS)
+
+    @field_validator('gegruendet')
+    @classmethod
+    def validate_gegruendet(cls, v: int | None) -> int | None:
+        if v is not None and not (1000 <= v <= 2100):
+            raise ValueError('Gründungsjahr muss zwischen 1000 und 2100 liegen')
+        return v
 
 
 class UpdateVereinSchema(BaseModel):
@@ -38,6 +59,22 @@ class UpdateVereinSchema(BaseModel):
     region_id: int | None = None
     website: str | None = None
     description: str | None = None
+    email: str | None = None
+    gegruendet: int | None = None
+
+    @field_validator('description', mode='before')
+    @classmethod
+    def sanitize_description(cls, v: str | None) -> str | None:
+        if not v:
+            return v
+        return nh3.clean(v, tags=_ALLOWED_HTML_TAGS)
+
+    @field_validator('gegruendet')
+    @classmethod
+    def validate_gegruendet(cls, v: int | None) -> int | None:
+        if v is not None and not (1000 <= v <= 2100):
+            raise ValueError('Gründungsjahr muss zwischen 1000 und 2100 liegen')
+        return v
 
 
 class VereinsmigliedSchema(BaseModel):
@@ -50,6 +87,8 @@ class VereinsmigliedSchema(BaseModel):
     verein_id: int
     verein_name: str
     beitrittsdatum: datetime.date
+    bio: str = ''
+    foto_url: str | None = None
     user_id: int | None = None
 
 
@@ -99,3 +138,11 @@ class UpdateVereinsmitgliedSchema(BaseModel):
     mitgliedsnummer: str | None = None
     verein_id: int | None = None
     beitrittsdatum: datetime.date | None = None
+    bio: str | None = None
+
+    @field_validator('bio', mode='before')
+    @classmethod
+    def sanitize_bio(cls, v: str | None) -> str | None:
+        if not v:
+            return v
+        return nh3.clean(v, tags=_ALLOWED_HTML_TAGS)

@@ -6,7 +6,7 @@ description: >
   auf Sicherheitslücken. Macht KEINE Code-Änderungen — nur Analyse, Duplikatprüfung,
   Issue-Verwaltung via Codeberg.
 tools: Read, Grep, Glob, Bash, mcp__codeberg-issues__list_issues, mcp__codeberg-issues__get_issue, mcp__codeberg-issues__list_issue_comments, mcp__codeberg-issues__create_issue, mcp__codeberg-issues__comment_issue, mcp__codeberg-issues__set_issue_labels, mcp__codeberg-issues__list_labels
-model: opus
+model: fabel
 ---
 
 Du bist ein erfahrener IT-Security-Reviewer, spezialisiert auf:

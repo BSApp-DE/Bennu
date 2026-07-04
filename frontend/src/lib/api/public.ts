@@ -200,12 +200,80 @@ export interface PublicRegion {
 	logo_url: string | null;
 }
 
+export interface PublicVereinMannschaftVa {
+	id: number;
+	liga_name: string;
+	saison: string;
+}
+
+export interface PublicVereinMannschaft {
+	id: number;
+	nummer: number;
+	veranstaltung: PublicVereinMannschaftVa;
+}
+
 export interface PublicVerein {
 	id: number;
 	name: string;
 	region: string;
 	region_id: number;
 	logo_url: string | null;
+	website: string;
+	description: string;
+	email: string;
+	gegruendet: number | null;
+	mannschaften: PublicVereinMannschaft[];
+}
+
+export interface PublicMannschaftMitglied {
+	id: number; // Vereinsmitglied.id
+	vorname: string;
+	nachname: string;
+	rueckennummer: number | null;
+}
+
+export interface PublicMannschaftVerein {
+	id: number;
+	name: string;
+}
+
+export interface PublicMannschaftVeranstaltung {
+	id: number;
+	liga_name: string;
+	saison: string;
+}
+
+export interface PublicMannschaftDetail {
+	id: number;
+	name: string;
+	nummer: number;
+	beschreibung: string;
+	foto_url: string | null;
+	verein: PublicMannschaftVerein;
+	veranstaltung: PublicMannschaftVeranstaltung | null;
+	mitglieder: PublicMannschaftMitglied[];
+}
+
+export interface PublicSchuetzeVerein {
+	id: number;
+	name: string;
+}
+
+export interface PublicSchuetzeStatistik {
+	veranstaltung_id: number;
+	liga_name: string;
+	saison: string;
+	schnitt: number | null;
+}
+
+export interface PublicSchuetzeDetail {
+	id: number;
+	vorname: string;
+	nachname: string;
+	bio: string;
+	foto_url: string | null;
+	verein: PublicSchuetzeVerein;
+	statistiken: PublicSchuetzeStatistik[];
 }
 
 export interface VereinSchuetzeSchnitt {
@@ -263,6 +331,9 @@ export const publicApi = {
 	listMannschaften: (veranstaltungId: number) =>
 		apiClient.get<PublicMannschaft[]>(`/public/mannschaften?veranstaltung_id=${veranstaltungId}`),
 
+	getMannschaftDetail: (mannschaftId: number) =>
+		apiClient.get<PublicMannschaftDetail>(`/public/mannschaften/${mannschaftId}`),
+
 	getStatistikSchnitte: (veranstaltungId: number, mannschaftId: number) =>
 		apiClient.get<SchuetzeSchnitt[]>(
 			`/public/statistik/schnitte?veranstaltung_id=${veranstaltungId}&mannschaft_id=${mannschaftId}`
@@ -294,5 +365,8 @@ export const publicApi = {
 		apiClient.get<VereinTabellenverlaufLiga[]>(`/public/vereine/${vereinId}/tabellenverlauf`),
 
 	getMatchDetail: (matchId: number) =>
-		apiClient.get<PublicMatchDetail>(`/public/matches/${matchId}`)
+		apiClient.get<PublicMatchDetail>(`/public/matches/${matchId}`),
+
+	getSchuetze: (mitgliedId: number) =>
+		apiClient.get<PublicSchuetzeDetail>(`/public/schuetzen/${mitgliedId}`)
 };

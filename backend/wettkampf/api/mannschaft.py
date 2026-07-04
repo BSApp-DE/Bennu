@@ -2,7 +2,9 @@ from datetime import date as _date, timedelta
 
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
+from ninja import File
 from ninja.errors import HttpError
+from ninja.files import UploadedFile
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
@@ -123,6 +125,8 @@ def _mannschaft_out(m: Mannschaft, doppelt_ids: set[int] | None = None) -> dict:
         'startposition': m.startposition,
         'nummer_fixiert': m.nummer_fixiert,
         'nummer_doppelt': m.id in doppelt_ids,
+        'beschreibung': m.beschreibung,
+        'foto_url': m.foto.url if m.foto else None,
     }
 
 
@@ -200,9 +204,10 @@ class MannschaftController:
             raise HttpError(403, 'Forbidden')
         if is_sportleiter(request.user) and m.verein_id not in sportleiter_verein_ids(request.user):
             raise HttpError(403, 'Forbidden')
-        if m.veranstaltung and m.veranstaltung.phase != Veranstaltung.Phase.GEPLANT:
-            raise HttpError(409, 'Setzliste nur in Phase Geplant änderbar')
         fields = data.model_fields_set
+        setzliste_fields = {'startposition', 'nummer', 'nummer_fixiert'}
+        if fields & setzliste_fields and m.veranstaltung and m.veranstaltung.phase != Veranstaltung.Phase.GEPLANT:
+            raise HttpError(409, 'Setzliste nur in Phase Geplant änderbar')
         m.startposition = data.startposition
         update_fields = ['startposition']
         if 'nummer' in fields and data.nummer is not None:
@@ -213,6 +218,9 @@ class MannschaftController:
             m.nummer_fixiert = data.nummer_fixiert
             if 'nummer_fixiert' not in update_fields:
                 update_fields.append('nummer_fixiert')
+        if 'beschreibung' in fields and data.beschreibung is not None:
+            m.beschreibung = data.beschreibung
+            update_fields.append('beschreibung')
         m.save(update_fields=update_fields)
         _renumber(m.verein_id, m.sportjahr)
         return _mannschaft_out(
@@ -320,6 +328,52 @@ class MannschaftController:
             mannschaft_id=mannschaft_id
         )
         return [_mitglied_out(mm) for mm in qs]
+
+    @route.patch('/{mannschaft_id}/foto', response=MannschaftSchema)
+    def upload_foto(self, request, mannschaft_id: int, foto: UploadedFile = File(...)):
+        if not _can(request.user, 'wettkampf.change_mannschaft'):
+            raise HttpError(403, 'Forbidden')
+        m = get_object_or_404(Mannschaft.objects.select_related('verein', 'veranstaltung__liga'), id=mannschaft_id)
+        if is_ligaleiter(request.user) and m.verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if is_sportleiter(request.user) and m.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        allowed = {'image/jpeg', 'image/png', 'image/webp'}
+        if foto.content_type not in allowed:
+            raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: JPG, PNG, WebP')
+        if foto.size > 2 * 1024 * 1024:
+            raise HttpError(400, 'Foto darf maximal 2 MB groß sein')
+        try:
+            from PIL import Image
+            img = Image.open(foto.file)
+            img.verify()
+            foto.file.seek(0)
+        except Exception:
+            raise HttpError(400, 'Datei ist kein gültiges Bild.')
+        if m.foto:
+            m.foto.delete(save=False)
+        m.foto = foto
+        m.save(update_fields=['foto'])
+        return _mannschaft_out(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
+            .annotate(mitglieder_count=Count('mitglieder'))
+            .get(id=m.id)
+        )
+
+    @route.delete('/{mannschaft_id}/foto', response={204: None})
+    def delete_foto(self, request, mannschaft_id: int):
+        if not _can(request.user, 'wettkampf.change_mannschaft'):
+            raise HttpError(403, 'Forbidden')
+        m = get_object_or_404(Mannschaft.objects.select_related('verein', 'veranstaltung__liga'), id=mannschaft_id)
+        if is_ligaleiter(request.user) and m.verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if is_sportleiter(request.user) and m.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if m.foto:
+            m.foto.delete(save=False)
+            m.foto = None
+            m.save(update_fields=['foto'])
+        return 204, None
 
     @route.post('/{mannschaft_id}/mitglieder', response=MannschaftsmitgliedSchema)
     def add_mitglied(self, request, mannschaft_id: int, data: CreateMannschaftsmitgliedSchema):

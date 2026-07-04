@@ -70,6 +70,8 @@ def _verein_to_dict(v: Verein) -> dict:
         'region_kuerzel_volles': v.region.get_volles_kuerzel(),
         'website': v.website,
         'description': v.description,
+        'email': v.email,
+        'gegruendet': v.gegruendet,
         'logo_url': v.logo.url if v.logo else None,
     }
 
@@ -192,6 +194,8 @@ class VereinController:
             region=region,
             website=data.website,
             description=data.description,
+            email=data.email,
+            gegruendet=data.gegruendet,
         )
         verein.region = region
         return _verein_to_dict(verein)
@@ -240,6 +244,10 @@ class VereinController:
             verein.website = data.website
         if data.description is not None:
             verein.description = data.description
+        if data.email is not None:
+            verein.email = data.email
+        if 'gegruendet' in data.model_fields_set:
+            verein.gegruendet = data.gegruendet
         verein.save()
         # Kaskadierung: Mitgliedsnummern anpassen wenn Vereinsidentifier geändert wurde
         if verein.identifier != old_identifier:
@@ -407,6 +415,8 @@ def _mitglied_to_dict(m: Vereinsmitglied) -> dict:
         'verein_id': m.verein_id,
         'verein_name': m.verein.name,
         'beitrittsdatum': m.beitrittsdatum,
+        'bio': m.bio,
+        'foto_url': m.foto.url if m.foto else None,
         'user_id': m.user_id,
     }
 
@@ -514,6 +524,8 @@ class VereinsmigliedController:
                 raise HttpError(404, 'Verein not found')
         if data.beitrittsdatum is not None:
             mitglied.beitrittsdatum = data.beitrittsdatum
+        if data.bio is not None:
+            mitglied.bio = data.bio
         mitglied.save()
         return _mitglied_to_dict(mitglied)
 
@@ -541,6 +553,10 @@ class VereinsmigliedController:
             mitglied.nationalitaet = 'XX'
             mitglied.mitgliedsnummer = f'DSGVO-{mitglied.pk}'
             mitglied.beitrittsdatum = date(1900, 1, 1)
+            mitglied.bio = ''
+            if mitglied.foto:
+                mitglied.foto.delete(save=False)
+                mitglied.foto = None
             mitglied.user = None
             mitglied.save()
             return 200, {
@@ -550,3 +566,47 @@ class VereinsmigliedController:
                     'Die persönlichen Daten wurden gemäß DSGVO anonymisiert.'
                 ),
             }
+
+    @route.patch('/{mitglied_id}/foto', response=VereinsmigliedSchema, auth=JWTAuth())
+    def upload_foto(self, request, mitglied_id: int, foto: UploadedFile = File(...)):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.change_vereinsmitglied')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            mitglied = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
+        except Vereinsmitglied.DoesNotExist:
+            raise HttpError(404, 'Mitglied not found')
+        if is_sportleiter(request.user) and mitglied.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        allowed = {'image/jpeg', 'image/png', 'image/webp'}
+        if foto.content_type not in allowed:
+            raise HttpError(400, 'Nur JPG, PNG oder WebP erlaubt.')
+        if foto.size > 2 * 1024 * 1024:
+            raise HttpError(400, 'Foto zu groß (max. 2 MB).')
+        try:
+            from PIL import Image
+            img = Image.open(foto.file)
+            img.verify()
+            foto.file.seek(0)
+        except Exception:
+            raise HttpError(400, 'Datei ist kein gültiges Bild.')
+        if mitglied.foto:
+            mitglied.foto.delete(save=False)
+        mitglied.foto = foto
+        mitglied.save(update_fields=['foto'])
+        return _mitglied_to_dict(mitglied)
+
+    @route.delete('/{mitglied_id}/foto', response={204: None}, auth=JWTAuth())
+    def delete_foto(self, request, mitglied_id: int):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.change_vereinsmitglied')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            mitglied = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
+        except Vereinsmitglied.DoesNotExist:
+            raise HttpError(404, 'Mitglied not found')
+        if is_sportleiter(request.user) and mitglied.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if mitglied.foto:
+            mitglied.foto.delete(save=False)
+            mitglied.foto = None
+            mitglied.save(update_fields=['foto'])
+        return 204, None

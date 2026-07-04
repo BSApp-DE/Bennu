@@ -6,6 +6,7 @@
 	import { publicApi, type PublicVerein } from '$lib/api/public';
 	import { Container, Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
+	import DOMPurify from 'dompurify';
 	import VereinSchuetzen from '$lib/components/VereinSchuetzen.svelte';
 	import VereinTabellenverlauf from '$lib/components/VereinTabellenverlauf.svelte';
 
@@ -14,10 +15,10 @@
 	let verein = $state<PublicVerein | null>(null);
 	let loading = $state(true);
 
-	const TABS = ['schuetzen', 'verlauf'] as const;
+	const TABS = ['info', 'schuetzen', 'verlauf'] as const;
 	type Tab = (typeof TABS)[number];
 
-	let activeTab = $state<Tab>('schuetzen');
+	let activeTab = $state<Tab>('info');
 
 	onMount(async () => {
 		const tabParam = $page.url.searchParams.get('tab') as Tab | null;
@@ -32,6 +33,10 @@
 			loading = false;
 		}
 	});
+
+	function safeUrl(url: string): string | null {
+		return /^https?:\/\//i.test(url) ? url : null;
+	}
 
 	function selectTab(tab: Tab) {
 		activeTab = tab;
@@ -73,6 +78,17 @@
 				<button
 					type="button"
 					class="nav-link text-nowrap"
+					class:active={activeTab === 'info'}
+					onclick={() => selectTab('info')}
+				>
+					<Icon name="info-circle" class="me-1" />
+					{$_('verein.tab_info')}
+				</button>
+			</li>
+			<li class="nav-item">
+				<button
+					type="button"
+					class="nav-link text-nowrap"
 					class:active={activeTab === 'schuetzen'}
 					onclick={() => selectTab('schuetzen')}
 				>
@@ -94,7 +110,94 @@
 		</ul>
 
 		<!-- Tab-Inhalt -->
-		{#if activeTab === 'schuetzen'}
+		{#if activeTab === 'info'}
+			<!-- Info-Card -->
+			<div class="card mb-4">
+				<div class="card-body">
+					<div class="d-flex gap-4 align-items-start">
+						<div class="flex-grow-1">
+					{#if verein.description}
+						<div class="rich-content mb-4">
+							{@html DOMPurify.sanitize(verein.description)}
+						</div>
+					{/if}
+
+					{#if verein.website || verein.email || verein.gegruendet}
+						<dl class="row mb-0">
+							{#if verein.website && safeUrl(verein.website)}
+								<dt class="col-sm-3">{$_('verein.info_website')}</dt>
+								<dd class="col-sm-9">
+									<a href={safeUrl(verein.website)!} target="_blank" rel="noopener noreferrer">
+										{verein.website}
+									</a>
+								</dd>
+							{/if}
+							{#if verein.email}
+								<dt class="col-sm-3">{$_('verein.info_email')}</dt>
+								<dd class="col-sm-9">
+									<a href="mailto:{verein.email}">{verein.email}</a>
+								</dd>
+							{/if}
+							{#if verein.gegruendet}
+								<dt class="col-sm-3">{$_('verein.info_gegruendet')}</dt>
+								<dd class="col-sm-9">{verein.gegruendet}</dd>
+							{/if}
+						</dl>
+					{:else if !verein.description}
+						<p class="text-muted mb-0">{$_('verein.info_keine_info')}</p>
+					{/if}
+						</div>
+						{#if verein.logo_url}
+							<img
+								src={verein.logo_url}
+								alt={verein.name}
+								class="rounded flex-shrink-0"
+								style="width:96px;height:96px;object-fit:contain;"
+							/>
+						{/if}
+					</div>
+				</div>
+			</div>
+
+			<!-- Mannschafts-Übersicht -->
+			<div class="card">
+				<div class="card-header fw-semibold">
+					<Icon name="people" class="me-1" />{$_('verein.info_mannschaften')}
+				</div>
+				<div class="card-body p-0">
+					{#if verein.mannschaften.length === 0}
+						<p class="text-muted m-3">{$_('verein.info_keine_mannschaften')}</p>
+					{:else}
+						<table class="table table-striped table-hover mb-0">
+							<thead>
+								<tr>
+									<th>{$_('verein.info_nummer')}</th>
+									<th>{$_('verein.info_liga')}</th>
+									<th>{$_('verein.info_saison')}</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each verein.mannschaften as m (m.id)}
+									<tr>
+										<td>
+											<a href="/mannschaften/{m.id}" class="text-decoration-none fw-semibold">
+												{m.nummer}
+											</a>
+										</td>
+										<td>
+											<a href="/mannschaften/{m.id}" class="text-decoration-none">
+												{m.veranstaltung.liga_name}
+											</a>
+										</td>
+										<td>{m.veranstaltung.saison}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					{/if}
+				</div>
+			</div>
+		{:else if activeTab === 'schuetzen'}
 			<VereinSchuetzen {vereinId} />
 		{:else if activeTab === 'verlauf'}
 			<VereinTabellenverlauf {vereinId} />
