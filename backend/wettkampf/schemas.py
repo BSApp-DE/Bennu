@@ -1,7 +1,10 @@
+import nh3
 from ninja import Schema
 from typing import Optional
 from datetime import date, datetime
 from pydantic import field_validator
+
+_ALLOWED_HTML_TAGS = {'p', 'br', 'strong', 'em', 'h2', 'h3', 'ul', 'ol', 'li'}
 
 
 class DisziplinSchema(Schema):
@@ -234,6 +237,13 @@ class UpdateMannschaftSchema(Schema):
         if v is not None and v < 1:
             raise ValueError('Mannschaftsnummer muss mindestens 1 sein')
         return v
+
+    @field_validator('beschreibung', mode='before')
+    @classmethod
+    def sanitize_beschreibung(cls, v: str | None) -> str | None:
+        if not v:
+            return v
+        return nh3.clean(v, tags=_ALLOWED_HTML_TAGS)
 
 
 # ── Mannschaftsmitglied ──────────────────────────────────────────────────────

@@ -4,6 +4,7 @@
 	import { page } from '$app/stores';
 	import { publicApi, type PublicMannschaftDetail } from '$lib/api/public';
 	import { Container, Spinner, Icon, Badge, Modal, ModalBody } from '@sveltestrap/sveltestrap';
+	import DOMPurify from 'dompurify';
 
 	let lightboxOpen = $state(false);
 	import { toastFromError } from '$lib/stores/toast.svelte';
@@ -99,7 +100,7 @@
 		{#if mannschaft.beschreibung}
 			<div class="card mb-4">
 				<div class="card-body">
-					<p class="mb-0" style="white-space:pre-wrap">{mannschaft.beschreibung}</p>
+					<div class="rich-content mb-0">{@html DOMPurify.sanitize(mannschaft.beschreibung)}</div>
 				</div>
 			</div>
 		{/if}

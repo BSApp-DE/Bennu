@@ -18,6 +18,7 @@
 	} from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 
 	const mannschaftId = $derived(Number($page.params.id));
 
@@ -334,12 +335,9 @@
 					<Icon name="text-left" class="me-1" />{$_('mannschaften.beschreibung')}
 				</CardHeader>
 				<CardBody>
-					<textarea
-						class="form-control mb-3"
-						rows={4}
-						placeholder={$_('mannschaften.beschreibung_placeholder')}
-						bind:value={beschreibung}
-					></textarea>
+					<div class="mb-3">
+						<RichTextEditor bind:value={beschreibung} />
+					</div>
 					<Button color="primary" onclick={saveBeschreibung} disabled={savingBeschreibung}>
 						{#if savingBeschreibung}
 							<Spinner size="sm" class="me-1" />
