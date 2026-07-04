@@ -329,7 +329,7 @@ class MannschaftController:
         )
         return [_mitglied_out(mm) for mm in qs]
 
-    @route.post('/{mannschaft_id}/foto', response=MannschaftSchema)
+    @route.patch('/{mannschaft_id}/foto', response=MannschaftSchema)
     def upload_foto(self, request, mannschaft_id: int, foto: UploadedFile = File(...)):
         if not _can(request.user, 'wettkampf.change_mannschaft'):
             raise HttpError(403, 'Forbidden')
