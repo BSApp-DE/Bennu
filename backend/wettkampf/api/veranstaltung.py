@@ -268,7 +268,7 @@ class VeranstaltungController:
         return 204, None
 
     @route.get('/{veranstaltung_id}/vorjahres-mannschaften', response=VorjahresMannschaftenResponse)
-    def get_vorjahres_mannschaften(self, request, veranstaltung_id: int):
+    def get_vorjahres_mannschaften(self, request, veranstaltung_id: int, gleiches_jahr: bool = False):
         v = get_object_or_404(Veranstaltung.objects.select_related('liga__uebergeordnete_liga'), id=veranstaltung_id)
         is_own = v.ligaleiter_id == request.user.id
         if not request.user.is_staff and not _can(request.user, 'wettkampf.change_veranstaltung') and not is_own:
@@ -276,15 +276,15 @@ class VeranstaltungController:
 
         from .scoring import _get_tabelle
 
-        vorjahr = v.sportjahr - 1
+        ziel_jahr = v.sportjahr if gleiches_jahr else v.sportjahr - 1
         allowed_region_ids = None
         if is_ligaleiter(request.user):
             allowed_region_ids = ligaleiter_region_ids(request.user)
 
-        def _build_section(liga: Liga | None) -> VorjahresLigaSection:
+        def _build_section(liga: Liga | None, ziel_jahr: int) -> VorjahresLigaSection:
             if liga is None:
                 return VorjahresLigaSection(veranstaltung_exists=False, mannschaften=[])
-            prev_va = Veranstaltung.objects.filter(liga=liga, sportjahr=vorjahr).first()
+            prev_va = Veranstaltung.objects.filter(liga=liga, sportjahr=ziel_jahr).first()
             if prev_va is None:
                 return VorjahresLigaSection(
                     liga_id=liga.id, liga_name=liga.name,
@@ -329,10 +329,11 @@ class VeranstaltungController:
         parent_liga = current_liga.uebergeordnete_liga
         sub_ligas = Liga.objects.filter(uebergeordnete_liga=current_liga).order_by('name')
 
+        leere_section = VorjahresLigaSection(veranstaltung_exists=False, mannschaften=[])
         return VorjahresMannschaftenResponse(
-            liga_darueber=_build_section(parent_liga),
-            eigene_liga=_build_section(current_liga),
-            ligen_darunter=[_build_section(l) for l in sub_ligas],
+            liga_darueber=leere_section if gleiches_jahr else _build_section(parent_liga, ziel_jahr),
+            eigene_liga=leere_section if gleiches_jahr else _build_section(current_liga, ziel_jahr),
+            ligen_darunter=[_build_section(l, ziel_jahr) for l in sub_ligas],
         )
 
     @route.get('/{veranstaltung_id}/einsatzuebersicht', response=list[EinsatzMitgliedSchema])

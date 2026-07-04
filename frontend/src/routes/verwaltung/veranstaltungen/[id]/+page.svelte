@@ -120,6 +120,7 @@
 	let vorjahresDaten = $state<VorjahresMannschaftenResponse | null>(null);
 	let loadingVorjahr = $state(false);
 	let uebernehmend = $state(false);
+	let gleichesJahr = $state(false);
 
 	// ── Einsatzübersicht ─────────────────────────────────────────────────────
 	let showEinsatzModal = $state(false);
@@ -416,12 +417,19 @@
 
 	async function openVorjahrModal() {
 		if (!veranstaltungId) return;
+		gleichesJahr = false;
 		showVorjahrModal = true;
+		await loadVorjahresDaten();
+	}
+
+	async function loadVorjahresDaten() {
+		if (!veranstaltungId) return;
 		loadingVorjahr = true;
 		try {
 			vorjahresDaten = await wettkampfApi.getVorjahresMannschaften(
 				auth.accessToken!,
-				veranstaltungId
+				veranstaltungId,
+				gleichesJahr
 			);
 		} catch (e) {
 			toastFromError(e);
@@ -429,6 +437,11 @@
 		} finally {
 			loadingVorjahr = false;
 		}
+	}
+
+	async function onToggleGleichesJahr(value: boolean) {
+		gleichesJahr = value;
+		await loadVorjahresDaten();
 	}
 
 	async function openEinsatzuebersicht() {
@@ -1165,6 +1178,7 @@
 															size="sm"
 															onclick={() => startEditNummer(m)}
 															class="me-1"
+															title={$_('mannschaften.nummer_bearbeiten')}
 														>
 															<Icon name="pencil" />
 														</Button>
@@ -1179,6 +1193,7 @@
 																onclick={() => freigebenNummer(m)}
 																class="me-1"
 																disabled={savingNummer}
+																title={$_('mannschaften.nummer_freigeben')}
 															>
 																<Icon name="unlock" />
 															</Button>
@@ -1350,8 +1365,10 @@
 	data={vorjahresDaten}
 	loading={loadingVorjahr || uebernehmend}
 	freePlaces={groesse - mannschaften.length}
+	{gleichesJahr}
 	onConfirm={uebernehmeMannschaften}
 	onCancel={() => (showVorjahrModal = false)}
+	{onToggleGleichesJahr}
 />
 
 <EinsatzuebersichtModal

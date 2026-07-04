@@ -525,6 +525,7 @@
 		"platzhalter_hint": "Fehlende Mannschaft als Platzhalter (inkl. 3 Schützen) auffüllen",
 		"vorjahr_btn": "Aus Vorjahr übernehmen",
 		"vorjahr_modal_title": "Mannschaften aus Vorjahr übernehmen",
+		"vorjahr_gleiches_jahr_label": "Mannschaften aus gleichem Sportjahr übernehmen (Ligen darunter)",
 		"vorjahr_section_darueber": "Liga darüber – Abstiegskandidaten",
 		"vorjahr_section_eigen": "Eigene Liga – Bestandsmannschaften",
 		"vorjahr_section_darunter": "Liga darunter – Aufstiegskandidaten",
