@@ -152,6 +152,35 @@ class PublicVereinDetailSchema(Schema):
     mannschaften: list[PublicVereinMannschaftSchema]
 
 
+class PublicMannschaftMitgliedSchema(Schema):
+    id: int  # Vereinsmitglied.id — für spätere Verlinkung zur Schützen-Profilseite
+    vorname: str
+    nachname: str
+    rueckennummer: Optional[int]
+
+
+class PublicMannschaftVereinSchema(Schema):
+    id: int
+    name: str
+
+
+class PublicMannschaftVeranstaltungSchema(Schema):
+    id: int
+    liga_name: str
+    saison: str
+
+
+class PublicMannschaftDetailSchema(Schema):
+    id: int
+    name: str
+    nummer: int
+    beschreibung: str
+    foto_url: Optional[str]
+    verein: PublicMannschaftVereinSchema
+    veranstaltung: Optional[PublicMannschaftVeranstaltungSchema]
+    mitglieder: list[PublicMannschaftMitgliedSchema]
+
+
 class VereinSchuetzeSchnittSchema(Schema):
     vereinsmitglied_id: int
     name: str
@@ -898,6 +927,41 @@ class PublicController:
             'email': v.email,
             'gegruendet': v.gegruendet,
             'mannschaften': mannschaften,
+        }
+
+    @route.get('/mannschaften/{mannschaft_id}', response=PublicMannschaftDetailSchema)
+    def get_mannschaft_public(self, request, mannschaft_id: int):
+        m = get_object_or_404(
+            Mannschaft.objects.select_related(
+                'verein', 'veranstaltung__liga'
+            ).prefetch_related('mitglieder__vereinsmitglied'),
+            id=mannschaft_id,
+        )
+        veranstaltung = None
+        if m.veranstaltung:
+            veranstaltung = {
+                'id': m.veranstaltung.id,
+                'liga_name': m.veranstaltung.liga.name,
+                'saison': f'{m.veranstaltung.sportjahr}/{m.veranstaltung.sportjahr + 1}',
+            }
+        mitglieder = [
+            {
+                'id': mm.vereinsmitglied.id,
+                'vorname': mm.vereinsmitglied.vorname,
+                'nachname': mm.vereinsmitglied.nachname,
+                'rueckennummer': mm.rueckennummer,
+            }
+            for mm in m.mitglieder.all()
+        ]
+        return {
+            'id': m.id,
+            'name': str(m),
+            'nummer': m.nummer,
+            'beschreibung': m.beschreibung,
+            'foto_url': m.foto.url if m.foto else None,
+            'verein': {'id': m.verein.id, 'name': m.verein.name},
+            'veranstaltung': veranstaltung,
+            'mitglieder': mitglieder,
         }
 
     @route.get('/vereine/{verein_id}/schuetzen-schnitt', response=VereinSchuetzenSchnittResponseSchema)

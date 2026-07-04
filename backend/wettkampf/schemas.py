@@ -209,6 +209,8 @@ class MannschaftSchema(Schema):
     startposition: Optional[int] = None
     nummer_fixiert: bool = False
     nummer_doppelt: bool = False
+    beschreibung: str = ''
+    foto_url: Optional[str] = None
 
 
 class CreateMannschaftSchema(Schema):
@@ -224,6 +226,7 @@ class UpdateMannschaftSchema(Schema):
     startposition: Optional[int] = None
     nummer: Optional[int] = None
     nummer_fixiert: Optional[bool] = None
+    beschreibung: Optional[str] = None
 
     @field_validator('nummer')
     @classmethod
