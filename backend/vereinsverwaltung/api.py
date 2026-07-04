@@ -553,6 +553,10 @@ class VereinsmigliedController:
             mitglied.nationalitaet = 'XX'
             mitglied.mitgliedsnummer = f'DSGVO-{mitglied.pk}'
             mitglied.beitrittsdatum = date(1900, 1, 1)
+            mitglied.bio = ''
+            if mitglied.foto:
+                mitglied.foto.delete(save=False)
+                mitglied.foto = None
             mitglied.user = None
             mitglied.save()
             return 200, {
