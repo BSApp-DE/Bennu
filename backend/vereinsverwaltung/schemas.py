@@ -125,3 +125,10 @@ class UpdateVereinsmitgliedSchema(BaseModel):
     verein_id: int | None = None
     beitrittsdatum: datetime.date | None = None
     bio: str | None = None
+
+    @field_validator('bio', mode='before')
+    @classmethod
+    def sanitize_bio(cls, v: str | None) -> str | None:
+        if not v:
+            return v
+        return nh3.clean(v, tags=_ALLOWED_HTML_TAGS)

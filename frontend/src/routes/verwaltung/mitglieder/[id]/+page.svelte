@@ -10,6 +10,7 @@
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import FormFooter from '$lib/components/FormFooter.svelte';
 	import MitgliedFormFields from '$lib/components/MitgliedFormFields.svelte';
+	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 	import {
 		Container,
 		Card,
@@ -244,12 +245,9 @@
 				<Icon name="text-left" class="me-1" />{$_('mitglieder.bio')}
 			</CardHeader>
 			<CardBody>
-				<textarea
-					class="form-control mb-3"
-					rows={4}
-					placeholder={$_('mitglieder.bio_placeholder')}
-					bind:value={bio}
-				></textarea>
+				<div class="mb-3">
+					<RichTextEditor bind:value={bio} />
+				</div>
 				<Button color="primary" onclick={saveBio} disabled={savingBio}>
 					{#if savingBio}
 						<Spinner size="sm" class="me-1" />{$_('mitglieder.bio_saving')}

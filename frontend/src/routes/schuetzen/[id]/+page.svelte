@@ -5,6 +5,7 @@
 	import { publicApi, type PublicSchuetzeDetail } from '$lib/api/public';
 	import { APIError } from '$lib/api/client';
 	import { Container, Spinner, Icon, Modal, ModalBody } from '@sveltestrap/sveltestrap';
+	import DOMPurify from 'dompurify';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	const schuetzeId = $derived(Number($page.params.id));
@@ -91,7 +92,7 @@
 		<!-- Bio -->
 		{#if schuetze.bio}
 			<div class="card mb-4 shadow-sm border-0">
-				<div class="card-body" style="white-space:pre-wrap">{schuetze.bio}</div>
+				<div class="card-body rich-content">{@html DOMPurify.sanitize(schuetze.bio)}</div>
 			</div>
 		{/if}
 
