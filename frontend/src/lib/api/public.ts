@@ -254,6 +254,28 @@ export interface PublicMannschaftDetail {
 	mitglieder: PublicMannschaftMitglied[];
 }
 
+export interface PublicSchuetzeVerein {
+	id: number;
+	name: string;
+}
+
+export interface PublicSchuetzeStatistik {
+	veranstaltung_id: number;
+	liga_name: string;
+	saison: string;
+	schnitt: number | null;
+}
+
+export interface PublicSchuetzeDetail {
+	id: number;
+	vorname: string;
+	nachname: string;
+	bio: string;
+	foto_url: string | null;
+	verein: PublicSchuetzeVerein;
+	statistiken: PublicSchuetzeStatistik[];
+}
+
 export interface VereinSchuetzeSchnitt {
 	vereinsmitglied_id: number;
 	name: string;
@@ -343,5 +365,8 @@ export const publicApi = {
 		apiClient.get<VereinTabellenverlaufLiga[]>(`/public/vereine/${vereinId}/tabellenverlauf`),
 
 	getMatchDetail: (matchId: number) =>
-		apiClient.get<PublicMatchDetail>(`/public/matches/${matchId}`)
+		apiClient.get<PublicMatchDetail>(`/public/matches/${matchId}`),
+
+	getSchuetze: (mitgliedId: number) =>
+		apiClient.get<PublicSchuetzeDetail>(`/public/schuetzen/${mitgliedId}`)
 };

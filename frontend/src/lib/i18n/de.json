@@ -452,7 +452,18 @@
 		"error_save": "Speichern fehlgeschlagen.",
 		"error_delete": "Löschen fehlgeschlagen.",
 		"error_duplicate": "Diese Mitgliedsnummer ist bereits vergeben.",
-		"no_mitglieder": "Noch keine Mitglieder vorhanden."
+		"no_mitglieder": "Noch keine Mitglieder vorhanden.",
+		"bio": "Bio",
+		"bio_placeholder": "Kurze Beschreibung des Schützens …",
+		"bio_save": "Bio speichern",
+		"bio_saving": "Speichern…",
+		"bio_saved": "Bio gespeichert.",
+		"foto_title": "Profilfoto",
+		"foto_upload": "Foto hochladen",
+		"foto_delete": "Foto entfernen",
+		"foto_hint": "JPG, PNG oder WebP – max. 2 MB",
+		"foto_error_size": "Foto ist zu groß. Maximal 2 MB erlaubt.",
+		"foto_error_type": "Nur JPG, PNG oder WebP erlaubt (kein SVG)."
 	},
 	"mannschaften": {
 		"title": "Mannschaften",
@@ -535,6 +546,16 @@
 		"name": "Name",
 		"kein_kader": "Noch keine Mitglieder im Kader.",
 		"kein_kontext": "Nicht in einer Veranstaltung gemeldet."
+	},
+	"schuetze": {
+		"loading": "Laden…",
+		"not_found": "Schütze nicht gefunden.",
+		"verein": "Verein",
+		"statistiken": "Statistiken",
+		"col_saison": "Saison",
+		"col_liga": "Liga",
+		"col_schnitt": "Schnitt",
+		"keine_statistiken": "Noch keine Wettkampfdaten vorhanden."
 	},
 	"durchfuehrung": {
 		"nav": "Durchführung",

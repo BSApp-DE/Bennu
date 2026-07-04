@@ -231,7 +231,11 @@
 								{#each alleSchnitte as row, i (row.vereinsmitglied_id + '-' + row.verein_name)}
 									<tr>
 										<td class="text-center text-muted small">{i + 1}</td>
-										<td class="fw-semibold">{row.name}</td>
+										<td class="fw-semibold">
+											<a href="/schuetzen/{row.vereinsmitglied_id}" class="text-decoration-none text-body">
+												{row.name}
+											</a>
+										</td>
 										<td class="text-muted">{row.verein_name}</td>
 										{#each row.tag_schnitte as s}
 											<td class="text-end">{fmt(s)}</td>
@@ -269,7 +273,11 @@
 							{#each schnitte as row (row.vereinsmitglied_id)}
 								<tr>
 									<td class="text-center text-muted small">{row.rueckennummer ?? '–'}</td>
-									<td class="fw-semibold">{row.name}</td>
+									<td class="fw-semibold">
+										<a href="/schuetzen/{row.vereinsmitglied_id}" class="text-decoration-none text-body">
+											{row.name}
+										</a>
+									</td>
 									{#each row.tag_schnitte as s}
 										<td class="text-end">{fmt(s)}</td>
 									{/each}

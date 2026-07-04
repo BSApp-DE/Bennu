@@ -451,7 +451,18 @@
 		"error_save": "Failed to save.",
 		"error_delete": "Failed to delete.",
 		"error_duplicate": "This member number is already taken.",
-		"no_mitglieder": "No members yet."
+		"no_mitglieder": "No members yet.",
+		"bio": "Bio",
+		"bio_placeholder": "Short description of the archer …",
+		"bio_save": "Save bio",
+		"bio_saving": "Saving…",
+		"bio_saved": "Bio saved.",
+		"foto_title": "Profile photo",
+		"foto_upload": "Upload photo",
+		"foto_delete": "Remove photo",
+		"foto_hint": "JPG, PNG or WebP – max. 2 MB",
+		"foto_error_size": "Photo is too large. Maximum 2 MB allowed.",
+		"foto_error_type": "Only JPG, PNG or WebP allowed (no SVG)."
 	},
 	"mannschaften": {
 		"title": "Teams",
@@ -534,6 +545,16 @@
 		"name": "Name",
 		"kein_kader": "No members in the roster yet.",
 		"kein_kontext": "Not registered for an event."
+	},
+	"schuetze": {
+		"loading": "Loading…",
+		"not_found": "Archer not found.",
+		"verein": "Club",
+		"statistiken": "Statistics",
+		"col_saison": "Season",
+		"col_liga": "League",
+		"col_schnitt": "Average",
+		"keine_statistiken": "No competition data available yet."
 	},
 	"durchfuehrung": {
 		"nav": "Competition",

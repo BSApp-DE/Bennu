@@ -54,6 +54,8 @@ export interface Vereinsmitglied {
 	verein_id: number;
 	verein_name: string;
 	beitrittsdatum: string; // YYYY-MM-DD
+	bio: string;
+	foto_url: string | null;
 	user_id: number | null;
 }
 
@@ -93,6 +95,7 @@ export interface UpdateVereinsmitgliedData {
 	mitgliedsnummer?: string;
 	verein_id?: number;
 	beitrittsdatum?: string;
+	bio?: string;
 }
 
 export const vereineApi = {
@@ -127,6 +130,15 @@ export const vereineApi = {
 
 	deleteMitglied: (token: string, id: number) =>
 		apiClient.delete<{ status: string; message: string } | undefined>(`/mitglieder/${id}`, token),
+
+	uploadMitgliedFoto: (token: string, mitgliedId: number, file: File) => {
+		const fd = new FormData();
+		fd.append('foto', file);
+		return apiClient.uploadFile<Vereinsmitglied>(`/mitglieder/${mitgliedId}/foto`, fd, token);
+	},
+
+	deleteMitgliedFoto: (token: string, mitgliedId: number) =>
+		apiClient.delete<void>(`/mitglieder/${mitgliedId}/foto`, token),
 
 	uploadRegionLogo: (token: string, regionId: number, file: File) => {
 		const fd = new FormData();
