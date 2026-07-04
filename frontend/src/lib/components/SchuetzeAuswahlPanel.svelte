@@ -111,7 +111,7 @@
 									<button
 										class="btn btn-outline-secondary btn-sm py-0 px-1"
 										onclick={() => onswap(i - 1, i)}
-										title="Nach oben"
+										title={$_('schusszettel.nach_oben')}
 									>
 										<Icon name="arrow-up" />
 									</button>
@@ -120,7 +120,7 @@
 									<button
 										class="btn btn-outline-secondary btn-sm py-0 px-1"
 										onclick={() => onswap(i, i + 1)}
-										title="Nach unten"
+										title={$_('schusszettel.nach_unten')}
 									>
 										<Icon name="arrow-down" />
 									</button>

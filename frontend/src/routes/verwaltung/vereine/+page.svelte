@@ -74,10 +74,9 @@
 </script>
 
 <Container xl class="py-4">
-	<Breadcrumb items={[
-		{ label: $_('verwaltung.title'), href: '/verwaltung' },
-		{ label: $_('vereine.title') }
-	]} />
+	<Breadcrumb
+		items={[{ label: $_('verwaltung.title'), href: '/verwaltung' }, { label: $_('vereine.title') }]}
+	/>
 	<PageHeader
 		title={$_('vereine.title')}
 		createHref={canCreate ? '/verwaltung/vereine/neu' : undefined}
@@ -106,11 +105,22 @@
 				{/if}
 			{/snippet}
 			{#snippet actions(row)}
-				<Button color="outline-primary" size="sm" href="/verwaltung/vereine/{row.id}" class="me-1">
+				<Button
+					color="outline-primary"
+					size="sm"
+					href="/verwaltung/vereine/{row.id}"
+					class="me-1"
+					title={$_('vereine.edit_title')}
+				>
 					<Icon name="pencil" />
 				</Button>
 				{#if canDelete}
-					<Button color="outline-danger" size="sm" onclick={() => (deleteTarget = row)}>
+					<Button
+						color="outline-danger"
+						size="sm"
+						onclick={() => (deleteTarget = row)}
+						title={$_('vereine.confirm_delete_title')}
+					>
 						<Icon name="trash" />
 					</Button>
 				{/if}

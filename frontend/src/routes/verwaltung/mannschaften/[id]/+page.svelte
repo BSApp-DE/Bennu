@@ -13,8 +13,18 @@
 	import { vereineApi, type Vereinsmitglied } from '$lib/api/vereinsverwaltung';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import {
-		Container, Card, CardBody, CardHeader, Button, Spinner, Alert, Icon,
-		Badge, FormGroup, Label, Input
+		Container,
+		Card,
+		CardBody,
+		CardHeader,
+		Button,
+		Spinner,
+		Alert,
+		Icon,
+		Badge,
+		FormGroup,
+		Label,
+		Input
 	} from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
@@ -27,7 +37,11 @@
 	);
 
 	$effect(() => {
-		if (auth.initialized && !auth.hasPermission('wettkampf.view_mannschaft') && !auth.user?.is_staff) {
+		if (
+			auth.initialized &&
+			!auth.hasPermission('wettkampf.view_mannschaft') &&
+			!auth.user?.is_staff
+		) {
 			goto('/verwaltung');
 		}
 	});
@@ -150,7 +164,9 @@
 	async function saveBeschreibung() {
 		savingBeschreibung = true;
 		try {
-			const updated = await wettkampfApi.updateMannschaft(auth.accessToken!, mannschaftId, { beschreibung });
+			const updated = await wettkampfApi.updateMannschaft(auth.accessToken!, mannschaftId, {
+				beschreibung
+			});
 			mannschaft = updated;
 			toasts.success($_('mannschaften.beschreibung_saved'));
 		} catch (e) {
@@ -196,14 +212,16 @@
 </script>
 
 <Container class="py-4" style="max-width:720px">
-	<Breadcrumb items={[
-		{ label: $_('verwaltung.title'), href: '/verwaltung' },
-		{ label: $_('vereine.title'), href: '/verwaltung/vereine' },
-		...(mannschaft
-			? [{ label: mannschaft.verein_name, href: `/verwaltung/vereine/${mannschaft.verein_id}` }]
-			: []),
-		{ label: mannschaft ? `${$_('mannschaften.titel_kurz')} ${mannschaft.nummer}` : '…' }
-	]} />
+	<Breadcrumb
+		items={[
+			{ label: $_('verwaltung.title'), href: '/verwaltung' },
+			{ label: $_('vereine.title'), href: '/verwaltung/vereine' },
+			...(mannschaft
+				? [{ label: mannschaft.verein_name, href: `/verwaltung/vereine/${mannschaft.verein_id}` }]
+				: []),
+			{ label: mannschaft ? `${$_('mannschaften.titel_kurz')} ${mannschaft.nummer}` : '…' }
+		]}
+	/>
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
@@ -283,7 +301,14 @@
 								/>
 							</div>
 							<div class="col-sm-2">
-								<Button type="submit" color="success" size="sm" disabled={addingMitglied || !selectedMitgliedId} class="w-100">
+								<Button
+									type="submit"
+									color="success"
+									size="sm"
+									disabled={addingMitglied || !selectedMitgliedId}
+									class="w-100"
+									title={$_('mannschaften.add_mitglied')}
+								>
 									{#if addingMitglied}<Spinner size="sm" />{:else}<Icon name="plus-lg" />{/if}
 								</Button>
 							</div>
@@ -314,6 +339,7 @@
 													color="outline-danger"
 													size="sm"
 													onclick={() => (removeMitgliedTarget = mm)}
+													title={$_('mannschaften.remove_mitglied_title')}
 												>
 													<Icon name="trash" />
 												</Button>
@@ -357,8 +383,10 @@
 				</CardHeader>
 				<CardBody>
 					<div class="d-flex align-items-center gap-4 flex-wrap">
-						<div class="border rounded d-flex align-items-center justify-content-center bg-light"
-							style="width:120px;height:90px;overflow:hidden;">
+						<div
+							class="border rounded d-flex align-items-center justify-content-center bg-light"
+							style="width:120px;height:90px;overflow:hidden;"
+						>
 							{#if fotoUrl}
 								<img src={fotoUrl} alt="" class="w-100 h-100" style="object-fit:cover;" />
 							{:else}
@@ -373,7 +401,12 @@
 								class="d-none"
 								onchange={onFotoSelected}
 							/>
-							<Button color="primary" size="sm" onclick={() => fotoFileInput?.click()} disabled={uploadingFoto}>
+							<Button
+								color="primary"
+								size="sm"
+								onclick={() => fotoFileInput?.click()}
+								disabled={uploadingFoto}
+							>
 								{#if uploadingFoto}
 									<Spinner size="sm" class="me-1" />
 								{:else}
@@ -403,7 +436,9 @@
 <ConfirmModal
 	open={removeMitgliedTarget !== null}
 	title={$_('mannschaften.remove_mitglied_title')}
-	message={$_('mannschaften.remove_mitglied_confirm', { values: { name: removeMitgliedTarget?.vereinsmitglied_name ?? '' } })}
+	message={$_('mannschaften.remove_mitglied_confirm', {
+		values: { name: removeMitgliedTarget?.vereinsmitglied_name ?? '' }
+	})}
 	confirmLabel={$_('mannschaften.remove_mitglied')}
 	loading={removingMitglied}
 	onConfirm={confirmRemoveMitglied}

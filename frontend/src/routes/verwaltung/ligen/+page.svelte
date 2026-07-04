@@ -12,12 +12,8 @@
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
-	const canView = $derived(
-		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.view_liga'))
-	);
-	const canCreate = $derived(
-		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.add_liga'))
-	);
+	const canView = $derived(!!(auth.user?.is_staff || auth.hasPermission('wettkampf.view_liga')));
+	const canCreate = $derived(!!(auth.user?.is_staff || auth.hasPermission('wettkampf.add_liga')));
 	const canDelete = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.delete_liga'))
 	);
@@ -81,10 +77,9 @@
 </script>
 
 <Container xl class="py-4">
-	<Breadcrumb items={[
-		{ label: $_('verwaltung.title'), href: '/verwaltung' },
-		{ label: $_('ligen.title') }
-	]} />
+	<Breadcrumb
+		items={[{ label: $_('verwaltung.title'), href: '/verwaltung' }, { label: $_('ligen.title') }]}
+	/>
 	<PageHeader
 		title={$_('ligen.title')}
 		createHref={canCreate ? '/verwaltung/ligen/neu' : undefined}
@@ -107,11 +102,22 @@
 				{/if}
 			{/snippet}
 			{#snippet actions(row)}
-				<Button color="outline-primary" size="sm" href="/verwaltung/ligen/{row.id}" class="me-1">
+				<Button
+					color="outline-primary"
+					size="sm"
+					href="/verwaltung/ligen/{row.id}"
+					class="me-1"
+					title={$_('ligen.edit_title')}
+				>
 					<Icon name="pencil" />
 				</Button>
 				{#if canDelete}
-					<Button color="outline-danger" size="sm" onclick={() => (deleteTarget = row)}>
+					<Button
+						color="outline-danger"
+						size="sm"
+						onclick={() => (deleteTarget = row)}
+						title={$_('ligen.confirm_delete_title')}
+					>
 						<Icon name="trash" />
 					</Button>
 				{/if}

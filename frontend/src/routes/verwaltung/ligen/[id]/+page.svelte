@@ -9,7 +9,13 @@
 	import { adminApi, type AdminUser } from '$lib/api/admin';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import {
-		Container, Button, Spinner, Form, FormGroup, Label, Icon
+		Container,
+		Button,
+		Spinner,
+		Form,
+		FormGroup,
+		Label,
+		Icon
 	} from '@sveltestrap/sveltestrap';
 	import FormField from '$lib/components/FormField.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
@@ -20,7 +26,10 @@
 	const ligaId = $derived(isNew ? null : Number($page.params.id));
 
 	const canEdit = $derived(
-		!!(auth.user?.is_staff || auth.hasPermission(isNew ? 'wettkampf.add_liga' : 'wettkampf.change_liga'))
+		!!(
+			auth.user?.is_staff ||
+			auth.hasPermission(isNew ? 'wettkampf.add_liga' : 'wettkampf.change_liga')
+		)
 	);
 
 	$effect(() => {
@@ -146,7 +155,7 @@
 				wettkampfApi.listDisziplinen(auth.accessToken!),
 				wettkampfApi.listLigen(auth.accessToken!),
 				adminApi.listUsersByGroup(auth.accessToken!, 'Ligaleiter').catch(() => [] as AdminUser[]),
-				adminApi.listUsersByGroup(auth.accessToken!, 'Admin').catch(() => [] as AdminUser[]),
+				adminApi.listUsersByGroup(auth.accessToken!, 'Admin').catch(() => [] as AdminUser[])
 			]);
 			regionen = r;
 			disziplinen = d;
@@ -211,11 +220,13 @@
 </script>
 
 <Container class="py-4" xl>
-	<Breadcrumb items={[
-		{ label: $_('verwaltung.title'), href: '/verwaltung' },
-		{ label: $_('ligen.title'), href: '/verwaltung/ligen' },
-		{ label: isNew ? $_('ligen.create_title') : (name || '…') }
-	]} />
+	<Breadcrumb
+		items={[
+			{ label: $_('verwaltung.title'), href: '/verwaltung' },
+			{ label: $_('ligen.title'), href: '/verwaltung/ligen' },
+			{ label: isNew ? $_('ligen.create_title') : name || '…' }
+		]}
+	/>
 	<h1 class="h4 mb-4">{isNew ? $_('ligen.create_title') : $_('ligen.edit_title')}</h1>
 
 	{#if loading}
@@ -282,11 +293,7 @@
 						{/each}
 					</select>
 				{:else}
-					<input
-						class="form-control"
-						value={auth.user?.username ?? '—'}
-						disabled
-					/>
+					<input class="form-control" value={auth.user?.username ?? '—'} disabled />
 				{/if}
 			</FormGroup>
 
@@ -315,7 +322,10 @@
 						{#if logoUrl}
 							<img src={logoUrl} alt={name} style="width:100px;height:100px;object-fit:contain;" />
 						{:else}
-							<div class="text-muted" style="width:100px;height:100px;display:flex;align-items:center;justify-content:center;border:2px dashed #dee2e6;border-radius:8px;">
+							<div
+								class="text-muted"
+								style="width:100px;height:100px;display:flex;align-items:center;justify-content:center;border:2px dashed #dee2e6;border-radius:8px;"
+							>
 								<Icon name="trophy" style="font-size:2.5rem;" />
 							</div>
 						{/if}
@@ -353,61 +363,73 @@
 				</div>
 			</div>
 
-		<!-- ── Dateien ───────────────────────────────────────────────── -->
-		<div class="card border-0 shadow-sm mt-4">
-			<div class="card-header bg-transparent fw-semibold">
-				<Icon name="paperclip" class="me-1" />{$_('ligen.dateien_title')}
-			</div>
-			<div class="card-body">
-				{#if dateien.length > 0}
-					<ul class="list-group list-group-flush mb-3">
-						{#each dateien as d (d.id)}
-							<li class="list-group-item d-flex align-items-center gap-2 px-0">
-								<Icon name={d.url.endsWith('.pdf') ? 'file-earmark-pdf' : 'file-earmark-image'} class="text-muted flex-shrink-0" />
-								<a href={`/api/ligen/${ligaId}/dateien/${d.id}/download`} class="flex-grow-1 text-truncate">{d.name}</a>
-								<Button color="danger" size="sm" disabled={deletingDateiId === d.id} onclick={() => removeDatei(d.id)}>
-									{#if deletingDateiId === d.id}
-										<Spinner size="sm" />
-									{:else}
-										<Icon name="trash" />
-									{/if}
-								</Button>
-							</li>
-						{/each}
-					</ul>
-				{:else}
-					<p class="text-muted small mb-3">{$_('ligen.dateien_empty')}</p>
-				{/if}
-
-				<div class="d-flex gap-2 align-items-end flex-wrap">
-					<div class="flex-grow-1" style="min-width:180px">
-						<label class="form-label small mb-1">{$_('ligen.dateien_name_label')}</label>
-						<input
-							type="text"
-							class="form-control form-control-sm"
-							placeholder={$_('ligen.dateien_name_placeholder')}
-							bind:value={dateiName}
-						/>
-					</div>
-					<label class="btn btn-success btn-sm mb-0" class:disabled={uploadingDatei}>
-						{#if uploadingDatei}
-							<Spinner size="sm" class="me-1" />
-						{:else}
-							<Icon name="upload" class="me-1" />
-						{/if}
-						{$_('ligen.dateien_upload')}
-						<input
-							type="file"
-							accept="application/pdf,image/jpeg,image/png,image/webp,image/gif"
-							class="d-none"
-							bind:this={dateiFileInput}
-							onchange={onDateiFileSelected}
-						/>
-					</label>
+			<!-- ── Dateien ───────────────────────────────────────────────── -->
+			<div class="card border-0 shadow-sm mt-4">
+				<div class="card-header bg-transparent fw-semibold">
+					<Icon name="paperclip" class="me-1" />{$_('ligen.dateien_title')}
 				</div>
-				<div class="text-muted small mt-1">{$_('ligen.dateien_hint')}</div>
+				<div class="card-body">
+					{#if dateien.length > 0}
+						<ul class="list-group list-group-flush mb-3">
+							{#each dateien as d (d.id)}
+								<li class="list-group-item d-flex align-items-center gap-2 px-0">
+									<Icon
+										name={d.url.endsWith('.pdf') ? 'file-earmark-pdf' : 'file-earmark-image'}
+										class="text-muted flex-shrink-0"
+									/>
+									<a
+										href={`/api/ligen/${ligaId}/dateien/${d.id}/download`}
+										class="flex-grow-1 text-truncate">{d.name}</a
+									>
+									<Button
+										color="danger"
+										size="sm"
+										disabled={deletingDateiId === d.id}
+										onclick={() => removeDatei(d.id)}
+										title={$_('ligen.datei_delete_title')}
+									>
+										{#if deletingDateiId === d.id}
+											<Spinner size="sm" />
+										{:else}
+											<Icon name="trash" />
+										{/if}
+									</Button>
+								</li>
+							{/each}
+						</ul>
+					{:else}
+						<p class="text-muted small mb-3">{$_('ligen.dateien_empty')}</p>
+					{/if}
+
+					<div class="d-flex gap-2 align-items-end flex-wrap">
+						<div class="flex-grow-1" style="min-width:180px">
+							<label class="form-label small mb-1">{$_('ligen.dateien_name_label')}</label>
+							<input
+								type="text"
+								class="form-control form-control-sm"
+								placeholder={$_('ligen.dateien_name_placeholder')}
+								bind:value={dateiName}
+							/>
+						</div>
+						<label class="btn btn-success btn-sm mb-0" class:disabled={uploadingDatei}>
+							{#if uploadingDatei}
+								<Spinner size="sm" class="me-1" />
+							{:else}
+								<Icon name="upload" class="me-1" />
+							{/if}
+							{$_('ligen.dateien_upload')}
+							<input
+								type="file"
+								accept="application/pdf,image/jpeg,image/png,image/webp,image/gif"
+								class="d-none"
+								bind:this={dateiFileInput}
+								onchange={onDateiFileSelected}
+							/>
+						</label>
+					</div>
+					<div class="text-muted small mt-1">{$_('ligen.dateien_hint')}</div>
+				</div>
 			</div>
-		</div>
 		{/if}
 	{/if}
 </Container>

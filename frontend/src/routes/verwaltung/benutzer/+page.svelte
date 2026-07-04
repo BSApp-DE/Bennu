@@ -3,12 +3,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
-	import {
-		adminApi,
-		type AdminPermission,
-		type AdminRole,
-		type AdminUser
-	} from '$lib/api/admin';
+	import { adminApi, type AdminPermission, type AdminRole, type AdminUser } from '$lib/api/admin';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
@@ -40,12 +35,8 @@
 		)
 	);
 	const canCreateUser = $derived(!!(auth.user?.is_staff || auth.hasPermission('auth.add_user')));
-	const canEditUsers = $derived(
-		!!(auth.user?.is_staff || auth.hasPermission('auth.change_user'))
-	);
-	const canDeleteUser = $derived(
-		!!(auth.user?.is_staff || auth.hasPermission('auth.delete_user'))
-	);
+	const canEditUsers = $derived(!!(auth.user?.is_staff || auth.hasPermission('auth.change_user')));
+	const canDeleteUser = $derived(!!(auth.user?.is_staff || auth.hasPermission('auth.delete_user')));
 	const canManageRoles = $derived(
 		!!(
 			auth.user?.is_staff ||
@@ -324,7 +315,7 @@
 		totpResetUserId = userId;
 		try {
 			await adminApi.resetUserTotp(auth.accessToken!, userId);
-			users = users.map((u) => u.id === userId ? { ...u, totp_active: false } : u);
+			users = users.map((u) => (u.id === userId ? { ...u, totp_active: false } : u));
 			toasts.success('TOTP wurde zurückgesetzt.');
 		} catch (e) {
 			toastFromError(e);
@@ -335,10 +326,12 @@
 </script>
 
 <Container xl class="py-4">
-	<Breadcrumb items={[
-		{ label: $_('verwaltung.title'), href: '/verwaltung' },
-		{ label: $_('verwaltung.benutzer_title') }
-	]} />
+	<Breadcrumb
+		items={[
+			{ label: $_('verwaltung.title'), href: '/verwaltung' },
+			{ label: $_('verwaltung.benutzer_title') }
+		]}
+	/>
 	<h4 class="mb-4">{$_('admin.title')}</h4>
 
 	<Nav tabs class="mb-4">
@@ -410,7 +403,7 @@
 						<Button
 							color="outline-warning"
 							size="sm"
-							title="TOTP zurücksetzen"
+							title={$_('admin.totp_reset_title')}
 							disabled={totpResetUserId === row.id}
 							onclick={() => resetTotp(row.id)}
 						>
@@ -430,6 +423,7 @@
 						<Button
 							color="outline-danger"
 							size="sm"
+							title={$_('admin.delete_user_title')}
 							onclick={() => openDelete('user', row.id, row.username)}
 						>
 							<Icon name="trash" />
@@ -474,6 +468,7 @@
 						<Button
 							color="outline-danger"
 							size="sm"
+							title={$_('admin.delete_role_title')}
 							onclick={() => openDelete('role', row.id, row.name)}
 						>
 							<Icon name="trash" />
@@ -503,12 +498,7 @@
 		</FormGroup>
 		<FormGroup class="mb-3">
 			<div class="form-check form-switch">
-				<Input
-					type="switch"
-					id="edit-staff"
-					bind:checked={editIsStaff}
-					label={$_('admin.staff')}
-				/>
+				<Input type="switch" id="edit-staff" bind:checked={editIsStaff} label={$_('admin.staff')} />
 			</div>
 		</FormGroup>
 		{#if roles.length}
@@ -573,12 +563,7 @@
 		</FormGroup>
 		<FormGroup class="mb-3">
 			<div class="form-check form-switch">
-				<Input
-					type="switch"
-					id="new-staff"
-					bind:checked={newIsStaff}
-					label={$_('admin.staff')}
-				/>
+				<Input type="switch" id="new-staff" bind:checked={newIsStaff} label={$_('admin.staff')} />
 			</div>
 		</FormGroup>
 		{#if roles.length}
@@ -602,7 +587,11 @@
 		{/if}
 	</ModalBody>
 	<ModalFooter>
-		<Button color="success" onclick={createUser} disabled={creatingUser || !newUsername || !newPassword}>
+		<Button
+			color="success"
+			onclick={createUser}
+			disabled={creatingUser || !newUsername || !newPassword}
+		>
 			{#if creatingUser}
 				<Spinner size="sm" class="me-2" />{$_('admin.saving')}
 			{:else}
