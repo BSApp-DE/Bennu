@@ -68,7 +68,10 @@
 		"stand_nach_tag": "After day {n}",
 		"no_liga": "Please select a league.",
 		"no_veranstaltung": "No active or completed events found for this league.",
-		"error_load": "Failed to load data."
+		"error_load": "Failed to load data.",
+		"vorteil_setzen": "Set advantage",
+		"vorteil_entfernen": "Remove advantage",
+		"vorteil_badge_tooltip": "Ranking determined by manual decision (e.g. tiebreaker, draw, head-to-head)"
 	},
 	"ergebnisse": {
 		"error_load": "Failed to load results.",

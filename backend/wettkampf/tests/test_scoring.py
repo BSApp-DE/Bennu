@@ -5,7 +5,7 @@ from django.test import TestCase
 
 from tests_base import BaseAPITestCase
 from wettkampf.models import (
-    Disziplin, Liga, Veranstaltung, Wettkampftag, Mannschaft,
+    Disziplin, Liga, Veranstaltung, Wettkampftag, Mannschaft, MannschaftVorteil,
     Mannschaftsmitglied, Match, Passe,
 )
 from wettkampf.api import (
@@ -289,6 +289,184 @@ class TabelleTests(BaseAPITestCase):
         tabelle = _get_tabelle(self.veranstaltung)
         m0_entry = next(t for t in tabelle if t['mannschaft_id'] == m0.id)
         self.assertIsNone(m0_entry['avg_set_score'])
+
+
+class MannschaftVorteilTests(TabelleTests):
+    """Tests für den manuellen Tabellen-Vorteil bei Gleichstand (Issue #71)."""
+
+    def _create_pair(self, begegnung, scheibe_home, m_home, m_away, sp_home, sp_away, mp_home, mp_away):
+        Match.objects.create(
+            wettkampftag=self.wtag, nr=1, begegnung=begegnung,
+            mannschaft=m_home, scheibennummer=scheibe_home,
+            satzpunkte=sp_home, matchpunkte=mp_home,
+        )
+        Match.objects.create(
+            wettkampftag=self.wtag, nr=1, begegnung=begegnung,
+            mannschaft=m_away, scheibennummer=scheibe_home + 1,
+            satzpunkte=sp_away, matchpunkte=mp_away,
+        )
+
+    def _setup_tie_with_h2h(self):
+        """m0 und m1 stehen bei Matchpunkten UND Satzdifferenz exakt gleich,
+        der automatische direkte Vergleich favorisiert aber m1 (m1 hat das
+        direkte Duell gegen m0 gewonnen)."""
+        m0, m1, m2, m3 = self.mannschaften
+        # Direktes Duell: m1 gewinnt gegen m0
+        self._create_pair(1, 1, m0, m1, sp_home=2, sp_away=6, mp_home=0, mp_away=2)
+        # m0 gleicht über einen hohen Sieg gegen m2 aus
+        self._create_pair(2, 3, m0, m2, sp_home=6, sp_away=2, mp_home=2, mp_away=0)
+        # m1 verliert gegen m3 im gleichen Umfang, damit die Gesamtwerte gleichauf bleiben
+        self._create_pair(3, 5, m1, m3, sp_home=2, sp_away=6, mp_home=0, mp_away=2)
+        return m0, m1
+
+    def test_ohne_vorteil_entscheidet_automatischer_direkter_vergleich(self):
+        """Regressionsschutz: ohne MannschaftVorteil-Eintrag bleibt das bisherige
+        Verhalten (automatischer direkter Vergleich) unverändert."""
+        m0, m1 = self._setup_tie_with_h2h()
+        tabelle = _get_tabelle(self.veranstaltung, vorteil_wettkampftag=self.wtag)
+        e0 = next(t for t in tabelle if t['mannschaft_id'] == m0.id)
+        e1 = next(t for t in tabelle if t['mannschaft_id'] == m1.id)
+        self.assertEqual(e0['matchpunkte'], e1['matchpunkte'])
+        self.assertEqual(e0['satzpunkte_netto'], e1['satzpunkte_netto'])
+        self.assertLess(e1['position'], e0['position'])
+        self.assertFalse(e0['hat_vorteil'])
+        self.assertFalse(e1['hat_vorteil'])
+
+    def test_vorteil_uebersticht_automatischen_direkten_vergleich(self):
+        """Ein manuell gesetzter Vorteil überstimmt den automatischen direkten
+        Vergleich und wirkt direkt nach Matchpunkte/Satzdifferenz."""
+        m0, m1 = self._setup_tie_with_h2h()
+        MannschaftVorteil.objects.create(wettkampftag=self.wtag, mannschaft=m0)
+
+        tabelle = _get_tabelle(self.veranstaltung, vorteil_wettkampftag=self.wtag)
+        e0 = next(t for t in tabelle if t['mannschaft_id'] == m0.id)
+        e1 = next(t for t in tabelle if t['mannschaft_id'] == m1.id)
+        self.assertLess(e0['position'], e1['position'])
+        self.assertTrue(e0['hat_vorteil'])
+        self.assertFalse(e1['hat_vorteil'])
+
+    def test_vorteil_ist_an_wettkampftag_gebunden(self):
+        """Ein Vorteil an einem anderen Wettkampftag hat keine Wirkung."""
+        m0, m1 = self._setup_tie_with_h2h()
+        anderer_tag = Wettkampftag.objects.create(
+            veranstaltung=self.veranstaltung, tag=2, datum=datetime.date(2025, 10, 1),
+        )
+        MannschaftVorteil.objects.create(wettkampftag=anderer_tag, mannschaft=m0)
+
+        tabelle = _get_tabelle(self.veranstaltung, vorteil_wettkampftag=self.wtag)
+        e0 = next(t for t in tabelle if t['mannschaft_id'] == m0.id)
+        e1 = next(t for t in tabelle if t['mannschaft_id'] == m1.id)
+        self.assertLess(e1['position'], e0['position'])
+
+    def test_default_vorteil_wettkampftag_ist_der_letzte_tag(self):
+        """Ohne explizit übergebenen vorteil_wettkampftag wird automatisch der
+        aktuellste Wettkampftag der Veranstaltung herangezogen."""
+        m0, m1 = self._setup_tie_with_h2h()
+        MannschaftVorteil.objects.create(wettkampftag=self.wtag, mannschaft=m0)
+
+        tabelle = _get_tabelle(self.veranstaltung)
+        e0 = next(t for t in tabelle if t['mannschaft_id'] == m0.id)
+        e1 = next(t for t in tabelle if t['mannschaft_id'] == m1.id)
+        self.assertLess(e0['position'], e1['position'])
+        self.assertTrue(e0['hat_vorteil'])
+
+
+class VorteilEndpointTests(BaseAPITestCase):
+    """RBAC- und CRUD-Tests für die Vorteil-Endpoints (Issue #71)."""
+
+    def setUp(self):
+        super().setUp()
+        self.staff = self.make_staff()
+        self.region = self.make_region()
+        self.verein = self.make_verein(region=self.region)
+        self.liga = self.make_liga(region=self.region)
+        self.veranstaltung = self.make_veranstaltung(liga=self.liga, ligaleiter=self.staff)
+        self.wtag = self.make_wettkampftag(veranstaltung=self.veranstaltung)
+        self.mannschaft = self.make_mannschaft(verein=self.verein, veranstaltung=self.veranstaltung)
+
+    def _url(self, wtag_id=None):
+        return f'/api/wettkampftage/{wtag_id or self.wtag.id}/vorteil'
+
+    def test_staff_kann_setzen_auflisten_entfernen(self):
+        r = self.post_json(self._url(), {'mannschaft_id': self.mannschaft.id}, user=self.staff)
+        self.assertEqual(r.status_code, 204)
+
+        r = self.get(self._url(), user=self.staff)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json(), [self.mannschaft.id])
+
+        r = self.delete(f'{self._url()}/{self.mannschaft.id}', user=self.staff)
+        self.assertEqual(r.status_code, 204)
+        r = self.get(self._url(), user=self.staff)
+        self.assertEqual(r.json(), [])
+
+    def test_setzen_ist_idempotent(self):
+        self.post_json(self._url(), {'mannschaft_id': self.mannschaft.id}, user=self.staff)
+        r = self.post_json(self._url(), {'mannschaft_id': self.mannschaft.id}, user=self.staff)
+        self.assertEqual(r.status_code, 204)
+        self.assertEqual(MannschaftVorteil.objects.filter(wettkampftag=self.wtag).count(), 1)
+
+    def test_entfernen_nicht_vorhandener_vorteil_gibt_404(self):
+        r = self.delete(f'{self._url()}/{self.mannschaft.id}', user=self.staff)
+        self.assertEqual(r.status_code, 404)
+
+    def test_unauthenticated(self):
+        r = self.get(self._url())
+        self.assertEqual(r.status_code, 401)
+
+    def test_sportleiter_ist_verboten(self):
+        sportleiter = self.make_user('sl')
+        self.grant(sportleiter, 'manage_own_verein')
+        r = self.post_json(self._url(), {'mannschaft_id': self.mannschaft.id}, user=sportleiter)
+        self.assertEqual(r.status_code, 403)
+
+    def test_ligaleiter_eigener_liga_erlaubt(self):
+        ligaleiter = self.make_user('ll_vorteil')
+        self.grant(ligaleiter, 'change_liga')
+        ligaleiter.verwaltete_ligen.add(self.liga)
+        r = self.post_json(self._url(), {'mannschaft_id': self.mannschaft.id}, user=ligaleiter)
+        self.assertEqual(r.status_code, 204)
+
+    def test_ligaleiter_fremder_liga_verboten(self):
+        ligaleiter = self.make_user('ll_fremd')
+        self.grant(ligaleiter, 'change_liga')
+        andere_liga = self.make_liga(region=self.make_region('Andere Region'))
+        ligaleiter.verwaltete_ligen.add(andere_liga)
+        r = self.post_json(self._url(), {'mannschaft_id': self.mannschaft.id}, user=ligaleiter)
+        self.assertEqual(r.status_code, 403)
+
+    def test_ausrichter_innerhalb_zeitfenster_erlaubt(self):
+        wtag_heute = Wettkampftag.objects.create(
+            veranstaltung=self.veranstaltung, tag=2, datum=datetime.date.today(),
+            ausrichter=self.verein,
+        )
+        ausrichter = self.make_user('ar_ok')
+        self.grant(ausrichter, 'run_wettkampftag')
+        ausrichter.zugeordnete_vereine.add(self.verein)
+        r = self.post_json(self._url(wtag_heute.id), {'mannschaft_id': self.mannschaft.id}, user=ausrichter)
+        self.assertEqual(r.status_code, 204)
+
+    def test_ausrichter_ausserhalb_zeitfenster_verboten(self):
+        # self.wtag hat ein Datum weit in der Vergangenheit (fixture-Standard)
+        self.wtag.ausrichter = self.verein
+        self.wtag.save()
+        ausrichter = self.make_user('ar_spaet')
+        self.grant(ausrichter, 'run_wettkampftag')
+        ausrichter.zugeordnete_vereine.add(self.verein)
+        r = self.post_json(self._url(), {'mannschaft_id': self.mannschaft.id}, user=ausrichter)
+        self.assertEqual(r.status_code, 403)
+
+    def test_ausrichter_falscher_verein_verboten(self):
+        wtag_heute = Wettkampftag.objects.create(
+            veranstaltung=self.veranstaltung, tag=2, datum=datetime.date.today(),
+            ausrichter=self.verein,
+        )
+        anderer_verein = self.make_verein(region=self.region, name='Anderer Verein', identifier='av')
+        ausrichter = self.make_user('ar_falsch')
+        self.grant(ausrichter, 'run_wettkampftag')
+        ausrichter.zugeordnete_vereine.add(anderer_verein)
+        r = self.post_json(self._url(wtag_heute.id), {'mannschaft_id': self.mannschaft.id}, user=ausrichter)
+        self.assertEqual(r.status_code, 403)
 
 
 class SpielplanTemplateValidationTests(TestCase):

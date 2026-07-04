@@ -193,6 +193,20 @@
 		return false;
 	});
 
+	// Tabellen-Vorteil setzen/entfernen (Issue #71): Ligaleiter/Staff immer; Ausrichter nur ±1 Tag
+	const canManageVorteil = $derived(() => {
+		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag')) return true;
+		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.datum) {
+			const tagDate = new Date(wettkampftag.datum);
+			const today = new Date();
+			tagDate.setHours(0, 0, 0, 0);
+			today.setHours(0, 0, 0, 0);
+			const diffDays = Math.abs(tagDate.getTime() - today.getTime()) / (24 * 60 * 60 * 1000);
+			return diffDays <= 1;
+		}
+		return false;
+	});
+
 	// ── computed ──────────────────────────────────────────────────────────────
 
 	const spielplanExists = $derived(begegnungen.length > 0);
@@ -424,7 +438,12 @@
 	{:else}
 		<!-- ── Tabelle / Startaufstellung ───────────────────────────────────── -->
 		{#if spielplanExists}
-			<LigaTabelle veranstaltungId={veranstaltung?.id ?? 0} token={auth.accessToken!} />
+			<LigaTabelle
+				veranstaltungId={veranstaltung?.id ?? 0}
+				token={auth.accessToken!}
+				{wettkampftagId}
+				canManageVorteil={canManageVorteil()}
+			/>
 		{:else}
 			<Card class="mb-4 shadow-sm border-0">
 				<CardHeader class="bg-transparent d-flex justify-content-between align-items-center">

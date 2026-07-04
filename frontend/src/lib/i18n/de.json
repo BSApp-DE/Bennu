@@ -68,7 +68,10 @@
 		"stand_nach_tag": "Stand nach Tag {n}",
 		"no_liga": "Bitte eine Liga auswählen.",
 		"no_veranstaltung": "Für diese Liga gibt es keine aktiven oder abgeschlossenen Veranstaltungen.",
-		"error_load": "Fehler beim Laden der Daten."
+		"error_load": "Fehler beim Laden der Daten.",
+		"vorteil_setzen": "Vorteil setzen",
+		"vorteil_entfernen": "Vorteil entfernen",
+		"vorteil_badge_tooltip": "Platzierung durch manuelle Entscheidung (z. B. Stechen, Losen, direkter Vergleich)"
 	},
 	"ergebnisse": {
 		"error_load": "Fehler beim Laden der Ergebnisse.",

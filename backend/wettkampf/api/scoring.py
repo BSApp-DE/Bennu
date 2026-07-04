@@ -4,7 +4,7 @@ from collections import defaultdict
 
 from ninja.errors import HttpError
 
-from ..models import Liga, Match, Passe, Wettkampftag, Mannschaft
+from ..models import Liga, Match, MannschaftVorteil, Passe, Wettkampftag, Mannschaft
 
 
 def _passe_out(p: Passe) -> dict:
@@ -303,11 +303,27 @@ def _matches_to_begegnungen(wtag: Wettkampftag) -> list[dict]:
     return result
 
 
-def _get_tabelle(veranstaltung, before_tag: int | None = None) -> list[dict]:
-    """Aktuelle Tabelle einer Veranstaltung berechnen."""
+def _get_tabelle(
+    veranstaltung, before_tag: int | None = None, vorteil_wettkampftag: Wettkampftag | None = None
+) -> list[dict]:
+    """Aktuelle Tabelle einer Veranstaltung berechnen.
+
+    `vorteil_wettkampftag` bestimmt, welcher Wettkampftag-Kontext für den manuellen
+    Tabellen-Vorteil (MannschaftVorteil) herangezogen wird. Wird kein Wettkampftag
+    explizit übergeben, wird automatisch der aktuellste Wettkampftag der Veranstaltung
+    verwendet (der Vorteil ist bewusst nicht dauerhaft, sondern an einen Tag gebunden).
+    """
     mannschaften = list(
         Mannschaft.objects.filter(veranstaltung=veranstaltung).select_related('verein')
     )
+
+    if vorteil_wettkampftag is None:
+        vorteil_wettkampftag = Wettkampftag.objects.filter(veranstaltung=veranstaltung).order_by('-tag').first()
+    vorteil_ids: set[int] = set()
+    if vorteil_wettkampftag is not None:
+        vorteil_ids = set(
+            MannschaftVorteil.objects.filter(wettkampftag=vorteil_wettkampftag).values_list('mannschaft_id', flat=True)
+        )
 
     stats: dict[int, dict] = {
         m.id: {
@@ -371,6 +387,9 @@ def _get_tabelle(veranstaltung, before_tag: int | None = None) -> list[dict]:
             return -1 if s1['mp'] > s2['mp'] else 1
         if s1['sp_net'] != s2['sp_net']:
             return -1 if s1['sp_net'] > s2['sp_net'] else 1
+        v1, v2 = m1.id in vorteil_ids, m2.id in vorteil_ids
+        if v1 != v2:
+            return -1 if v1 else 1
         h2h = head_to_head.get((m1.id, m2.id), (0, 0))
         if h2h[0] != h2h[1]:
             return -1 if h2h[0] > h2h[1] else 1
@@ -398,14 +417,17 @@ def _get_tabelle(veranstaltung, before_tag: int | None = None) -> list[dict]:
             'satzpunkte_neg': stats[m.id]['sp_neg'],
             'startposition': m.startposition,
             'avg_set_score': _avg_satz(m.id),
+            'hat_vorteil': m.id in vorteil_ids,
         }
         for pos, m in enumerate(mannschaften, 1)
     ]
 
 
-def _get_ranked_mannschaften(veranstaltung, before_tag: int) -> list[Mannschaft]:
+def _get_ranked_mannschaften(
+    veranstaltung, before_tag: int, vorteil_wettkampftag: Wettkampftag | None = None
+) -> list[Mannschaft]:
     """Mannschaften in Ranglistenreihenfolge für Spielplan-Erzeugung."""
-    tabelle = _get_tabelle(veranstaltung, before_tag=before_tag)
+    tabelle = _get_tabelle(veranstaltung, before_tag=before_tag, vorteil_wettkampftag=vorteil_wettkampftag)
     id_to_pos = {e['mannschaft_id']: e['position'] for e in tabelle}
     mannschaften = list(Mannschaft.objects.filter(veranstaltung=veranstaltung).select_related('verein'))
 

@@ -281,10 +281,15 @@ class TabellenEintragSchema(Schema):
     satzpunkte_neg: int
     startposition: Optional[int] = None
     avg_set_score: Optional[float] = None
+    hat_vorteil: bool = False
 
 
 class StartaufstellungSchema(Schema):
     mannschaft_ids: list[int]
+
+
+class VorteilCreateSchema(Schema):
+    mannschaft_id: int
 
 
 # ── Durchführung: Match & Passe ──────────────────────────────────────────────
