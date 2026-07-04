@@ -2,7 +2,7 @@
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
 	import { publicApi, type VereinSchuetzenSchnittResponse } from '$lib/api/public';
-	import { Spinner } from '@sveltestrap/sveltestrap';
+	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	interface Props {
@@ -42,11 +42,14 @@
 {:else if !data || data.schuetzen.length === 0}
 	<p class="text-muted text-center py-4">{$_('verein.keine_schuetzen')}</p>
 {:else}
-	<div class="card shadow-sm border-0">
+	<div class="card">
+		<div class="card-header fw-semibold">
+			<Icon name="person-lines-fill" class="me-1" />{$_('verein.tab_schuetzen')}
+		</div>
 		<div class="card-body p-0">
 			<div class="table-responsive">
-				<table class="table table-striped table-hover align-middle mb-0">
-					<thead class="table-dark">
+				<table class="table table-striped table-hover mb-0">
+					<thead>
 						<tr>
 							<th>{$_('verein.col_name')}</th>
 							{#each data.sportjahre as sj (sj)}
