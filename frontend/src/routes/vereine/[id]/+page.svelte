@@ -184,7 +184,11 @@
 												{m.nummer}
 											</a>
 										</td>
-										<td>{m.veranstaltung.liga_name}</td>
+										<td>
+											<a href="/mannschaften/{m.id}" class="text-decoration-none">
+												{m.veranstaltung.liga_name}
+											</a>
+										</td>
 										<td>{m.veranstaltung.saison}</td>
 									</tr>
 								{/each}
