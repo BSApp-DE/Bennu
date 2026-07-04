@@ -437,16 +437,13 @@ export const wettkampfApi = {
 		client.delete<void>(`/mannschaften/${mannschaftId}/foto`, token),
 	addPlatzhalter: (token: string, veranstaltungId: number) =>
 		client.post<Mannschaft>(`/veranstaltungen/${veranstaltungId}/platzhalter`, {}, token),
-	getVorjahresMannschaften: (token: string, veranstaltungId: number) =>
+	getVorjahresMannschaften: (token: string, veranstaltungId: number, gleichesJahr?: boolean) =>
 		client.get<VorjahresMannschaftenResponse>(
-			`/veranstaltungen/${veranstaltungId}/vorjahres-mannschaften`,
+			`/veranstaltungen/${veranstaltungId}/vorjahres-mannschaften${gleichesJahr ? '?gleiches_jahr=true' : ''}`,
 			token
 		),
 	getEinsatzuebersicht: (token: string, veranstaltungId: number) =>
-		client.get<EinsatzMitglied[]>(
-			`/veranstaltungen/${veranstaltungId}/einsatzuebersicht`,
-			token
-		),
+		client.get<EinsatzMitglied[]>(`/veranstaltungen/${veranstaltungId}/einsatzuebersicht`, token),
 
 	// Mannschaftsmitglieder
 	listMitglieder: (token: string, mannschaftId: number) =>
