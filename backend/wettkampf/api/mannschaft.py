@@ -343,6 +343,13 @@ class MannschaftController:
             raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: JPG, PNG, WebP')
         if foto.size > 2 * 1024 * 1024:
             raise HttpError(400, 'Foto darf maximal 2 MB groß sein')
+        try:
+            from PIL import Image
+            img = Image.open(foto.file)
+            img.verify()
+            foto.file.seek(0)
+        except Exception:
+            raise HttpError(400, 'Datei ist kein gültiges Bild.')
         if m.foto:
             m.foto.delete(save=False)
         m.foto = foto

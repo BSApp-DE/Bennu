@@ -45,6 +45,13 @@ class CreateVereinSchema(BaseModel):
             return v
         return nh3.clean(v, tags=_ALLOWED_HTML_TAGS)
 
+    @field_validator('gegruendet')
+    @classmethod
+    def validate_gegruendet(cls, v: int | None) -> int | None:
+        if v is not None and not (1000 <= v <= 2100):
+            raise ValueError('Gründungsjahr muss zwischen 1000 und 2100 liegen')
+        return v
+
 
 class UpdateVereinSchema(BaseModel):
     name: str | None = None
@@ -61,6 +68,13 @@ class UpdateVereinSchema(BaseModel):
         if not v:
             return v
         return nh3.clean(v, tags=_ALLOWED_HTML_TAGS)
+
+    @field_validator('gegruendet')
+    @classmethod
+    def validate_gegruendet(cls, v: int | None) -> int | None:
+        if v is not None and not (1000 <= v <= 2100):
+            raise ValueError('Gründungsjahr muss zwischen 1000 und 2100 liegen')
+        return v
 
 
 class VereinsmigliedSchema(BaseModel):

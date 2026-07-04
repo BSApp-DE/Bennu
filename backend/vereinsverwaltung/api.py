@@ -582,6 +582,13 @@ class VereinsmigliedController:
             raise HttpError(400, 'Nur JPG, PNG oder WebP erlaubt.')
         if foto.size > 2 * 1024 * 1024:
             raise HttpError(400, 'Foto zu groß (max. 2 MB).')
+        try:
+            from PIL import Image
+            img = Image.open(foto.file)
+            img.verify()
+            foto.file.seek(0)
+        except Exception:
+            raise HttpError(400, 'Datei ist kein gültiges Bild.')
         if mitglied.foto:
             mitglied.foto.delete(save=False)
         mitglied.foto = foto
