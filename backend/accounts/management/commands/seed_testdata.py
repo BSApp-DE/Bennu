@@ -191,6 +191,44 @@ def _generate_saetze(
     return passen
 
 
+def _fixed_saetze(
+    match_home: Match,
+    match_away: Match,
+    schuetzen_home: list,
+    schuetzen_away: list,
+    satz_winners: list[str],
+) -> list:
+    """
+    Wie `_generate_saetze`, aber vollständig deterministisch: `satz_winners`
+    gibt für jeden Satz explizit 'home' oder 'away' als Gewinner vor (feste
+    Pfeilwerte 9 für die gewinnende, 5 für die verlierende Mannschaft).
+    Stoppt wie im Original, sobald eine Mannschaft ≥ 6 Satzpunkte erreicht.
+    Dient reinen Test-/Demo-Zwecken (Issue #71 — Vorteil-Testfall).
+    """
+    passen = []
+    sp_home, sp_away = 0, 0
+    for satz_nr, winner in enumerate(satz_winners, start=1):
+        home_wert = 9 if winner == 'home' else 5
+        away_wert = 9 if winner == 'away' else 5
+        for mm in schuetzen_home:
+            passen.append(Passe(
+                match=match_home, mannschaftsmitglied=mm, lfd_nr=satz_nr,
+                ringzahl_pfeil1=home_wert, ringzahl_pfeil2=home_wert,
+            ))
+        for mm in schuetzen_away:
+            passen.append(Passe(
+                match=match_away, mannschaftsmitglied=mm, lfd_nr=satz_nr,
+                ringzahl_pfeil1=away_wert, ringzahl_pfeil2=away_wert,
+            ))
+        if winner == 'home':
+            sp_home += 2
+        else:
+            sp_away += 2
+        if sp_home >= 6 or sp_away >= 6:
+            break
+    return passen
+
+
 def _calc_und_speichere_punkte(match_home: Match, match_away: Match) -> None:
     passen_by_match: dict = defaultdict(list)
     for p in Passe.objects.filter(match__in=[match_home, match_away]):
@@ -423,6 +461,9 @@ class Command(BaseCommand):
             rng, unterliga_a, ligaleiter, region, disziplin,
             'Unterliga B Recurve', 'ULB', UNTERLIGA_B_VEREINE,
         )
+
+        # ── Vorteil-Demo (Issue #71) ──────────────────────────────────────────
+        self._seed_vorteil_demo(ligaleiter, region, disziplin)
 
         # ── Aktuelles Sportjahr setzen (laufende Saison) ──────────────────────
         laufende = next((s for s in seasons if s['phase'] == Veranstaltung.Phase.LAUFEND), None)
@@ -813,6 +854,181 @@ class Command(BaseCommand):
             _calc_und_speichere_punkte(home, away)
         if to_recalc:
             self.stdout.write(f'    ✓ {len(to_recalc)} Begegnungen ausgewertet')
+
+    def _seed_vorteil_demo(self, ligaleiter, region, disziplin):
+        """Eigenständige 4er-Liga mit vollständig deterministischen (nicht
+        zufälligen) Ergebnissen, die absichtlich einen echten Gleichstand
+        (Matchpunkte + Satzdifferenz) zwischen den Mannschaften 'Vorteil A'
+        und 'Vorteil B' erzeugen — bei dem der automatische direkte
+        Vergleich (Head-to-Head) eindeutig 'Vorteil B' favorisiert.
+
+        Dient als manueller Testfall für den Tabellen-Vorteil (Issue #71):
+        In der Durchführungs-Tabelle des angelegten Wettkampftags erscheinen
+        'Vorteil A' und 'Vorteil B' gleichauf (B vor A durch H2H) — über den
+        Stern-Button kann für 'Vorteil A' ein manueller Vorteil gesetzt
+        werden, wodurch A vor B rückt.
+        """
+        liga, created = Liga.objects.get_or_create(
+            name='Vorteil-Demo Liga',
+            defaults={
+                'region': region,
+                'disziplin': disziplin,
+                'verantwortlicher': ligaleiter,
+                'beschreibung': 'Testfall für den manuellen Tabellen-Vorteil bei Gleichstand (Issue #71).',
+            },
+        )
+        self._log(created, 'Liga', liga.name)
+
+        team_namen = ['Vorteil A', 'Vorteil B', 'Vorteil C', 'Vorteil D']
+        vereine = []
+        for i, name in enumerate(team_namen):
+            verein, created = Verein.objects.get_or_create(
+                identifier=f'VORTEIL{i+1:02d}',
+                defaults={'name': name, 'region': region},
+            )
+            self._log(created, 'Verein', verein.name)
+            mitglieder = []
+            for j in range(3):
+                mitgliedsnummer = f'VORTEIL{i+1:02d}-{j+1:02d}'
+                vm, created = Vereinsmitglied.objects.get_or_create(
+                    mitgliedsnummer=mitgliedsnummer,
+                    defaults={
+                        'vorname': VORNAMEN[(i * 3 + j) % len(VORNAMEN)],
+                        'nachname': NACHNAMEN[(i * 5 + j) % len(NACHNAMEN)],
+                        'geburtsdatum': date(1990, 1, 1),
+                        'nationalitaet': 'DE',
+                        'verein': verein,
+                        'beitrittsdatum': date(2020, 1, 1),
+                    },
+                )
+                mitglieder.append(vm)
+            vereine.append((verein, mitglieder))
+
+        sportjahr = 2025
+        va, created = Veranstaltung.objects.get_or_create(
+            liga=liga,
+            sportjahr=sportjahr,
+            defaults={
+                'name': f'{liga.name} {sportjahr}',
+                'ligaleiter': ligaleiter,
+                'meldedeadline': date(sportjahr, 9, 1),
+                'groesse': 4,
+                'phase': Veranstaltung.Phase.LAUFEND,
+            },
+        )
+        self._log(created, 'Veranstaltung', va.name)
+
+        wtag, created = Wettkampftag.objects.update_or_create(
+            veranstaltung=va, tag=1,
+            defaults={
+                'datum': date.today(),
+                'ortsname': vereine[0][0].name,
+                'beginn': '10:00',
+                'ausrichter': vereine[0][0],
+            },
+        )
+        self._log(created, 'Wettkampftag', f'Tag {wtag.tag} ({wtag.datum})')
+
+        mannschaften = []
+        for i, (verein, mitglieder) in enumerate(vereine):
+            mannschaft, created = Mannschaft.objects.get_or_create(
+                verein=verein, sportjahr=sportjahr, veranstaltung=va,
+                defaults={'nummer': i + 1, 'startposition': i + 1},
+            )
+            self._log(created, 'Mannschaft', f'{verein.name} ({sportjahr})')
+            for j, vm in enumerate(mitglieder):
+                Mannschaftsmitglied.objects.get_or_create(
+                    mannschaft=mannschaft, vereinsmitglied=vm,
+                    defaults={'rueckennummer': j + 1},
+                )
+            mannschaften.append(mannschaft)
+
+        # Reihenfolge A, B, C, D fest über die Startposition (1..4)
+        ranked = sorted(mannschaften, key=lambda m: m.startposition or 999)
+        a, b, c, d = ranked
+
+        existing_nrs = set(Match.objects.filter(wettkampftag=wtag).values_list('nr', flat=True))
+        new_matches = []
+        for nr, begegnung, home_pos, away_pos in _SPIELPLAN_4:
+            if nr in existing_nrs:
+                continue
+            home_m = ranked[home_pos - 1]
+            away_m = ranked[away_pos - 1]
+            new_matches.append(Match(
+                wettkampftag=wtag, nr=nr, begegnung=begegnung,
+                mannschaft=home_m, scheibennummer=(begegnung - 1) * 2 + 1,
+            ))
+            new_matches.append(Match(
+                wettkampftag=wtag, nr=nr, begegnung=begegnung,
+                mannschaft=away_m, scheibennummer=(begegnung - 1) * 2 + 2,
+            ))
+        if new_matches:
+            Match.objects.bulk_create(new_matches)
+            self.stdout.write(f'    + {len(new_matches)} Matches angelegt')
+
+        # Feste (nicht-zufällige) Satzgewinner je Runde, ausschließlich anhand
+        # der Mannschafts-Position im Spielplan-Template konstruiert — siehe
+        # Docstring: erzeugt exakten Gleichstand A/B mit entscheidendem H2H
+        # zugunsten B. 'home'/'away' beziehen sich auf die jeweilige Begegnung.
+        satz_winners_by_round = {
+            (1, 1): ['home', 'away', 'home', 'home'],  # A(home) vs D(away): A gewinnt 6:2
+            (1, 2): ['home', 'away', 'home', 'home'],  # B(home) vs C(away): B gewinnt 6:2
+            (2, 1): ['home', 'away', 'home', 'home'],  # A(home) vs C(away): A gewinnt 6:2
+            (2, 2): ['home', 'away', 'home', 'home'],  # B(home) vs D(away): B gewinnt 6:2
+            (3, 1): ['away', 'home', 'away', 'away'],  # A(home) vs B(away): B gewinnt 6:2 (H2H #1)
+            (3, 2): ['home', 'away', 'home', 'home'],  # C(home) vs D(away): C gewinnt 6:2
+            (4, 1): ['away', 'home', 'away', 'away'],  # D(home) vs A(away): A gewinnt 6:2
+            (4, 2): ['home', 'away', 'home', 'home'],  # C(home) vs B(away): C gewinnt 6:2 (B verliert)
+            (5, 1): ['away', 'home', 'away', 'away'],  # C(home) vs A(away): A gewinnt 6:2
+            (5, 2): ['home', 'away', 'home', 'home'],  # D(home) vs B(away): D gewinnt 6:2 (B verliert)
+            (6, 1): ['home', 'away', 'home', 'home'],  # B(home) vs A(away): B gewinnt 6:2 (H2H #2)
+            (6, 2): ['home', 'away', 'home', 'home'],  # D(home) vs C(away): D gewinnt 6:2
+        }
+
+        schuetzen_by_mannschaft: dict[int, list] = {
+            m.id: list(Mannschaftsmitglied.objects.filter(mannschaft=m).order_by('rueckennummer')[:3])
+            for m in mannschaften
+        }
+        matches_qs = list(Match.objects.filter(wettkampftag=wtag).order_by('nr', 'begegnung', 'scheibennummer'))
+        pairs: dict[tuple, list] = defaultdict(list)
+        for m in matches_qs:
+            pairs[(m.nr, m.begegnung)].append(m)
+
+        new_passen = []
+        to_recalc: list[tuple] = []
+        for (nr, begegnung), pair_matches in pairs.items():
+            if len(pair_matches) != 2:
+                continue
+            home = next((m for m in pair_matches if m.scheibennummer % 2 == 1), pair_matches[0])
+            away = next((m for m in pair_matches if m.scheibennummer % 2 == 0), pair_matches[1])
+            if Passe.objects.filter(match=home).exists():
+                if home.matchpunkte is None:
+                    to_recalc.append((home, away))
+                continue
+            new_passen.extend(_fixed_saetze(
+                home, away,
+                schuetzen_by_mannschaft.get(home.mannschaft_id, []),
+                schuetzen_by_mannschaft.get(away.mannschaft_id, []),
+                satz_winners_by_round[(nr, begegnung)],
+            ))
+            to_recalc.append((home, away))
+
+        if new_passen:
+            Passe.objects.bulk_create(new_passen)
+            self.stdout.write(f'    + {len(new_passen)} Pässe angelegt (deterministisch)')
+
+        for home, away in to_recalc:
+            _calc_und_speichere_punkte(home, away)
+        if to_recalc:
+            self.stdout.write(f'    ✓ {len(to_recalc)} Begegnungen ausgewertet')
+
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"  → Vorteil-Testfall bereit: '{a.verein.name}' und '{b.verein.name}' stehen in "
+                f"'{va.name}' (Tag {wtag.tag}) bei Matchpunkten und Satzdifferenz exakt gleich; "
+                f"ohne Vorteil steht '{b.verein.name}' aufgrund des direkten Vergleichs vorne."
+            )
+        )
 
     def _log(self, created: bool, typ: str, name: str):
         if created:
