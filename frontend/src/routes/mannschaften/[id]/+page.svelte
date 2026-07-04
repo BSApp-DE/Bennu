@@ -3,7 +3,9 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { publicApi, type PublicMannschaftDetail } from '$lib/api/public';
-	import { Container, Spinner, Icon, Badge } from '@sveltestrap/sveltestrap';
+	import { Container, Spinner, Icon, Badge, Modal, ModalBody } from '@sveltestrap/sveltestrap';
+
+	let lightboxOpen = $state(false);
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	const mannschaftId = $derived(Number($page.params.id));
@@ -76,12 +78,20 @@
 				{/if}
 			</div>
 			{#if mannschaft.foto_url}
-				<img
-					src={mannschaft.foto_url}
-					alt={mannschaft.name}
-					class="rounded"
-					style="max-height:200px;max-width:300px;object-fit:cover;"
-				/>
+				<button
+					type="button"
+					class="border-0 p-0 bg-transparent"
+					onclick={() => (lightboxOpen = true)}
+					title="Vergrößern"
+					style="cursor:zoom-in"
+				>
+					<img
+						src={mannschaft.foto_url}
+						alt={mannschaft.name}
+						class="rounded"
+						style="max-height:200px;max-width:300px;object-fit:cover;"
+					/>
+				</button>
 			{/if}
 		</div>
 
@@ -127,3 +137,23 @@
 		</div>
 	{/if}
 </Container>
+
+{#if mannschaft?.foto_url}
+	<Modal isOpen={lightboxOpen} toggle={() => (lightboxOpen = false)} size="xl" centered>
+		<ModalBody class="p-0 text-center bg-dark rounded">
+			<button
+				type="button"
+				class="border-0 p-0 bg-transparent w-100"
+				onclick={() => (lightboxOpen = false)}
+				style="cursor:zoom-out"
+			>
+				<img
+					src={mannschaft.foto_url}
+					alt={mannschaft.name}
+					class="img-fluid rounded"
+					style="max-height:90vh;"
+				/>
+			</button>
+		</ModalBody>
+	</Modal>
+{/if}
