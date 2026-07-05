@@ -332,7 +332,8 @@ class DruckVorlage(models.Model):
     """PDFme-Vorlage für ein Druckdokument (Rückennummern, Urkunden, ...).
 
     ist_standard markiert seedbare System-Vorlagen: nicht direkt editierbar/löschbar,
-    stattdessen per /duplizieren als privater Ausgangspunkt kopierbar.
+    stattdessen per /duplizieren als privater Ausgangspunkt kopierbar. owner ist bei
+    solchen System-Vorlagen None (kein echter Benutzer-Account nötig für Seed-Daten).
     """
 
     class DokumentTyp(models.TextChoices):
@@ -355,7 +356,8 @@ class DruckVorlage(models.Model):
         max_length=12, choices=Sichtbarkeit.choices, default=Sichtbarkeit.PRIVAT
     )
     owner = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='druckvorlagen'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='druckvorlagen',
+        null=True, blank=True,
     )
     template_json = models.JSONField()
     ist_standard = models.BooleanField(default=False)

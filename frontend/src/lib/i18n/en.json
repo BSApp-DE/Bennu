@@ -858,6 +858,9 @@
 		"confirm_delete": "Really delete \"{name}\"? This action cannot be undone.",
 		"error_load": "Could not load data.",
 		"error_save": "Save failed.",
-		"error_delete": "Delete failed."
+		"error_delete": "Delete failed.",
+		"modal_title": "PDF Preview",
+		"vorlage_waehlen": "Template",
+		"herunterladen": "Download"
 	}
 }

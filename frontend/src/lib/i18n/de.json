@@ -859,6 +859,9 @@
 		"confirm_delete": "\"{name}\" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
 		"error_load": "Daten konnten nicht geladen werden.",
 		"error_save": "Speichern fehlgeschlagen.",
-		"error_delete": "Löschen fehlgeschlagen."
+		"error_delete": "Löschen fehlgeschlagen.",
+		"modal_title": "PDF-Vorschau",
+		"vorlage_waehlen": "Vorlage",
+		"herunterladen": "Herunterladen"
 	}
 }

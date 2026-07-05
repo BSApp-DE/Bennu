@@ -38,7 +38,7 @@ describe('generateAndDownload', () => {
 
 		const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
-		await generateAndDownload('rueckennummern', 42, 1, 'token');
+		await generateAndDownload('rueckennummern', { type: 'wettkampftag', id: 42 }, 1, 'token');
 
 		expect(druckvorlagenApi.get).toHaveBeenCalledWith('token', 1);
 		expect(apiClient.get).toHaveBeenCalledWith(
@@ -51,5 +51,22 @@ describe('generateAndDownload', () => {
 		expect(clickSpy).toHaveBeenCalled();
 
 		clickSpy.mockRestore();
+	});
+
+	it('uses the mannschaft-scoped merge-data URL when scope.type is mannschaft', async () => {
+		(druckvorlagenApi.get as ReturnType<typeof vi.fn>).mockResolvedValue({
+			id: 2,
+			template_json: { basePdf: 'x', schemas: [[]] }
+		});
+		(apiClient.get as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+		(generate as ReturnType<typeof vi.fn>).mockResolvedValue(new Uint8Array([1]));
+		vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+		await generateAndDownload('rueckennummern', { type: 'mannschaft', id: 7 }, 2, 'token');
+
+		expect(apiClient.get).toHaveBeenCalledWith(
+			'/mannschaften/7/druckdaten/rueckennummern',
+			'token'
+		);
 	});
 });

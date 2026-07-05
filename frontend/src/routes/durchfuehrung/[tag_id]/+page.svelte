@@ -27,6 +27,7 @@
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import LigaTabelle from '$lib/components/LigaTabelle.svelte';
 	import NachmeldungModal from '$lib/components/NachmeldungModal.svelte';
+	import DruckModal from '$lib/components/DruckModal.svelte';
 
 	const wettkampftagId = $derived(Number($page.params.tag_id));
 
@@ -59,24 +60,20 @@
 
 	// ── druckdaten ────────────────────────────────────────────────────────────
 
-	type Dokument =
-		| 'rueckennummern'
-		| 'lizenzen'
-		| 'setzliste'
-		| 'bogenkontrollliste'
-		| 'meldezettel'
-		| 'schusszettel';
+	type Dokument = 'lizenzen' | 'setzliste' | 'bogenkontrollliste' | 'meldezettel' | 'schusszettel';
 	let downloadingDoc = $state<Dokument | null>(null);
 	let downloadProgress = $state(0);
 
 	const DOK_DURATION: Record<Dokument, number> = {
 		schusszettel: 5000,
 		lizenzen: 4000,
-		rueckennummern: 3000,
 		meldezettel: 3500,
 		bogenkontrollliste: 2500,
 		setzliste: 2000
 	};
+
+	// rueckennummern läuft bereits über die neue PDFme-Engine (DruckModal statt Direkt-Download)
+	let druckModalOpen = $state(false);
 
 	async function downloadDruckdaten(dok: Dokument) {
 		downloadingDoc = dok;
@@ -666,7 +663,7 @@
 			</CardHeader>
 			<CardBody>
 				<div class="d-flex flex-wrap gap-2 mb-3">
-					{#each [{ dok: 'setzliste', icon: 'table', label: $_('durchfuehrung.dok_setzliste') }, { dok: 'schusszettel', icon: 'file-earmark-ruled', label: $_('durchfuehrung.dok_schusszettel') }, { dok: 'bogenkontrollliste', icon: 'clipboard-check', label: $_('durchfuehrung.dok_bogenkontrollliste') }, { dok: 'meldezettel', icon: 'card-text', label: $_('durchfuehrung.dok_meldezettel') }, { dok: 'rueckennummern', icon: 'tag', label: $_('durchfuehrung.dok_rueckennummern') }, { dok: 'lizenzen', icon: 'patch-check', label: $_('durchfuehrung.dok_lizenzen') }] as { dok, icon, label } (dok)}
+					{#each [{ dok: 'setzliste', icon: 'table', label: $_('durchfuehrung.dok_setzliste') }, { dok: 'schusszettel', icon: 'file-earmark-ruled', label: $_('durchfuehrung.dok_schusszettel') }, { dok: 'bogenkontrollliste', icon: 'clipboard-check', label: $_('durchfuehrung.dok_bogenkontrollliste') }, { dok: 'meldezettel', icon: 'card-text', label: $_('durchfuehrung.dok_meldezettel') }, { dok: 'lizenzen', icon: 'patch-check', label: $_('durchfuehrung.dok_lizenzen') }] as { dok, icon, label } (dok)}
 						<Button
 							color="outline-primary"
 							size="sm"
@@ -677,6 +674,10 @@
 							{label}
 						</Button>
 					{/each}
+					<Button color="outline-primary" size="sm" onclick={() => (druckModalOpen = true)}>
+						<Icon name="tag" class="me-1" />
+						{$_('durchfuehrung.dok_rueckennummern')}
+					</Button>
 				</div>
 
 				{#if downloadingDoc !== null}
@@ -824,3 +825,11 @@
 		onSuccess={() => (nachmeldungOpen = false)}
 	/>
 {/if}
+
+<DruckModal
+	open={druckModalOpen}
+	dokumentTyp="rueckennummern"
+	scope={{ type: 'wettkampftag', id: wettkampftagId }}
+	filename="rueckennummern.pdf"
+	onClose={() => (druckModalOpen = false)}
+/>

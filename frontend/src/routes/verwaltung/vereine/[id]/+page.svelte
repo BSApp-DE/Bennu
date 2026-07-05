@@ -26,6 +26,7 @@
 		Tooltip
 	} from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
+	import DruckModal from '$lib/components/DruckModal.svelte';
 	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 
 	const routeId = $derived($page.params.id);
@@ -237,7 +238,7 @@
 		}
 	}
 
-	async function downloadMannschaftPdf(mannschaftId: number, dok: 'lizenzen' | 'rueckennummern') {
+	async function downloadMannschaftPdf(mannschaftId: number, dok: 'lizenzen') {
 		downloadingPdf = { id: mannschaftId, dok };
 		try {
 			await wettkampfApi.downloadMannschaftDruckdaten(auth.accessToken!, mannschaftId, dok);
@@ -247,6 +248,9 @@
 			downloadingPdf = null;
 		}
 	}
+
+	// rueckennummern läuft bereits über die neue PDFme-Engine (DruckModal statt Direkt-Download)
+	let druckModalMannschaftId = $state<number | null>(null);
 
 	// Sobald der Einstellungen-Store geladen ist, Standard-Jahr anpassen (falls noch kein Jahreswechsel)
 	$effect(() => {
@@ -614,14 +618,9 @@
 													color="outline-secondary"
 													size="sm"
 													class="me-1"
-													disabled={downloadingPdf?.id === m.id}
-													onclick={() => downloadMannschaftPdf(m.id, 'rueckennummern')}
+													onclick={() => (druckModalMannschaftId = m.id)}
 												>
-													{#if downloadingPdf?.id === m.id && downloadingPdf.dok === 'rueckennummern'}
-														<Spinner size="sm" />
-													{:else}
-														<Icon name="tag" />
-													{/if}
+													<Icon name="tag" />
 												</Button>
 												<Tooltip target="dl-rueckennummern-{m.id}" delay={500}
 													>{$_('durchfuehrung.dok_rueckennummern')}</Tooltip
@@ -745,6 +744,16 @@
 	onConfirm={confirmDeleteMannschaft}
 	onCancel={() => (deleteMannschaftTarget = null)}
 />
+
+{#if druckModalMannschaftId !== null}
+	<DruckModal
+		open={true}
+		dokumentTyp="rueckennummern"
+		scope={{ type: 'mannschaft', id: druckModalMannschaftId }}
+		filename="rueckennummern.pdf"
+		onClose={() => (druckModalMannschaftId = null)}
+	/>
+{/if}
 
 <style>
 	.logo-preview {

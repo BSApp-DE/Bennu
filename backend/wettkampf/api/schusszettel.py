@@ -131,8 +131,6 @@ class DruckdatenController:
             ).prefetch_related('veranstaltung__wettkampftage'),
             id=wettkampftag_id,
         )
-        if dokument == 'rueckennummern':
-            return print_views.build_rueckennummern(wtag)
         if dokument == 'lizenzen':
             return print_views.build_lizenzen(wtag)
         if dokument == 'setzliste':

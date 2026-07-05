@@ -94,23 +94,6 @@ def _load_matches(wtag: Wettkampftag):
 
 # ── Document builders ─────────────────────────────────────────────────────────
 
-def build_rueckennummern(wtag: Wettkampftag) -> HttpResponse:
-    ctx = _load_wtag_context(wtag)
-    schuetzen = []
-    for mann in _load_mannschaften(wtag):
-        for mm in mann.mitglieder.all():
-            vm = mm.vereinsmitglied
-            schuetzen.append({
-                'vorname': vm.vorname,
-                'nachname': vm.nachname,
-                'verein_name': mann.verein.name,
-                'rueckennummer': mm.rueckennummer or '',
-            })
-    schuetzen.sort(key=lambda s: (s['verein_name'], s['rueckennummer'] or 999))
-    ctx['schuetzen'] = schuetzen
-    return _render_pdf('wettkampf/print/rueckennummern.html', ctx)
-
-
 def build_lizenzen(wtag: Wettkampftag) -> HttpResponse:
     ctx = _load_wtag_context(wtag)
     v = wtag.veranstaltung
@@ -134,37 +117,6 @@ def build_lizenzen(wtag: Wettkampftag) -> HttpResponse:
     schuetzen.sort(key=lambda s: (s['verein_name'], s['rueckennummer'] or 999))
     ctx['schuetzen'] = schuetzen
     return _render_pdf('wettkampf/print/lizenzen.html', ctx)
-
-
-def build_rueckennummern_fuer_mannschaft(mannschaft: Mannschaft) -> HttpResponse:
-    mann = (
-        Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
-        .prefetch_related('mitglieder__vereinsmitglied')
-        .get(pk=mannschaft.pk)
-    )
-    ctx = {
-        'veranstaltung_name': mann.veranstaltung.name if mann.veranstaltung else '',
-        'liga_name': mann.veranstaltung.liga.name if mann.veranstaltung else '',
-        'liga_logo_b64': _logo_base64(mann.veranstaltung.liga.logo) if mann.veranstaltung else None,
-        'sportjahr': mann.sportjahr,
-        'wettkampftag_tag': '',
-        'wettkampftag_datum': '',
-        'wettkampftag_uhrzeit': '',
-        'wettkampftag_ort': '',
-        'print_date': date.today().strftime('%d.%m.%Y'),
-    }
-    schuetzen = []
-    for mm in mann.mitglieder.all():
-        vm = mm.vereinsmitglied
-        schuetzen.append({
-            'vorname': vm.vorname,
-            'nachname': vm.nachname,
-            'verein_name': mann.verein.name,
-            'rueckennummer': mm.rueckennummer or '',
-        })
-    schuetzen.sort(key=lambda s: s['rueckennummer'] or 999)
-    ctx['schuetzen'] = schuetzen
-    return _render_pdf('wettkampf/print/rueckennummern.html', ctx)
 
 
 def build_lizenzen_fuer_mannschaft(mannschaft: Mannschaft) -> HttpResponse:

@@ -428,7 +428,7 @@ class DruckVorlageSchema(Schema):
     name: str
     dokument_typ: str
     sichtbarkeit: str
-    owner_id: int
+    owner_id: Optional[int] = None
     template_json: dict[str, Any]
     ist_standard: bool
     erstellt_am: datetime
