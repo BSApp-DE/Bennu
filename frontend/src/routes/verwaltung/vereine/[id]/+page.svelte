@@ -6,6 +6,7 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { vereineApi, type Region, type VereinBenutzer } from '$lib/api/vereinsverwaltung';
 	import { wettkampfApi, type Mannschaft } from '$lib/api/wettkampf';
+	import type { DokumentTyp } from '$lib/api/druckvorlagen';
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
 	import { APIError } from '$lib/api/client';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
@@ -111,7 +112,6 @@
 	let creatingMannschaft = $state(false);
 	let deleteMannschaftTarget = $state<Mannschaft | null>(null);
 	let deletingMannschaft = $state(false);
-	let downloadingPdf = $state<{ id: number; dok: string } | null>(null);
 
 	const canDownloadMannschaftPdf = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_mannschaft'))
@@ -238,19 +238,9 @@
 		}
 	}
 
-	async function downloadMannschaftPdf(mannschaftId: number, dok: 'lizenzen') {
-		downloadingPdf = { id: mannschaftId, dok };
-		try {
-			await wettkampfApi.downloadMannschaftDruckdaten(auth.accessToken!, mannschaftId, dok);
-		} catch (e) {
-			toastFromError(e);
-		} finally {
-			downloadingPdf = null;
-		}
-	}
-
-	// rueckennummern läuft bereits über die neue PDFme-Engine (DruckModal statt Direkt-Download)
-	let druckModalMannschaftId = $state<number | null>(null);
+	// rueckennummern + lizenzen laufen bereits über die neue PDFme-Engine (DruckModal statt
+	// Direkt-Download) — null = Modal geschlossen, sonst gewählte Mannschaft + Dokumenttyp
+	let druckModalMannschaft = $state<{ id: number; dokumentTyp: DokumentTyp } | null>(null);
 
 	// Sobald der Einstellungen-Store geladen ist, Standard-Jahr anpassen (falls noch kein Jahreswechsel)
 	$effect(() => {
@@ -601,14 +591,10 @@
 													color="outline-secondary"
 													size="sm"
 													class="me-1"
-													disabled={downloadingPdf?.id === m.id}
-													onclick={() => downloadMannschaftPdf(m.id, 'lizenzen')}
+													onclick={() =>
+														(druckModalMannschaft = { id: m.id, dokumentTyp: 'lizenzen' })}
 												>
-													{#if downloadingPdf?.id === m.id && downloadingPdf.dok === 'lizenzen'}
-														<Spinner size="sm" />
-													{:else}
-														<Icon name="patch-check" />
-													{/if}
+													<Icon name="patch-check" />
 												</Button>
 												<Tooltip target="dl-lizenzen-{m.id}" delay={500}
 													>{$_('durchfuehrung.dok_lizenzen')}</Tooltip
@@ -618,7 +604,11 @@
 													color="outline-secondary"
 													size="sm"
 													class="me-1"
-													onclick={() => (druckModalMannschaftId = m.id)}
+													onclick={() =>
+														(druckModalMannschaft = {
+															id: m.id,
+															dokumentTyp: 'rueckennummern'
+														})}
 												>
 													<Icon name="tag" />
 												</Button>
@@ -745,13 +735,13 @@
 	onCancel={() => (deleteMannschaftTarget = null)}
 />
 
-{#if druckModalMannschaftId !== null}
+{#if druckModalMannschaft !== null}
 	<DruckModal
 		open={true}
-		dokumentTyp="rueckennummern"
-		scope={{ type: 'mannschaft', id: druckModalMannschaftId }}
-		filename="rueckennummern.pdf"
-		onClose={() => (druckModalMannschaftId = null)}
+		dokumentTyp={druckModalMannschaft.dokumentTyp}
+		scope={{ type: 'mannschaft', id: druckModalMannschaft.id }}
+		filename="{druckModalMannschaft.dokumentTyp}.pdf"
+		onClose={() => (druckModalMannschaft = null)}
 	/>
 {/if}
 

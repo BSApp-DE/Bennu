@@ -12,6 +12,7 @@
 		type TabellenEintrag,
 		type Begegnung
 	} from '$lib/api/wettkampf';
+	import type { DokumentTyp } from '$lib/api/druckvorlagen';
 	import {
 		Container,
 		Button,
@@ -60,20 +61,20 @@
 
 	// ── druckdaten ────────────────────────────────────────────────────────────
 
-	type Dokument = 'lizenzen' | 'setzliste' | 'bogenkontrollliste' | 'meldezettel' | 'schusszettel';
+	type Dokument = 'setzliste' | 'bogenkontrollliste' | 'meldezettel' | 'schusszettel';
 	let downloadingDoc = $state<Dokument | null>(null);
 	let downloadProgress = $state(0);
 
 	const DOK_DURATION: Record<Dokument, number> = {
 		schusszettel: 5000,
-		lizenzen: 4000,
 		meldezettel: 3500,
 		bogenkontrollliste: 2500,
 		setzliste: 2000
 	};
 
-	// rueckennummern läuft bereits über die neue PDFme-Engine (DruckModal statt Direkt-Download)
-	let druckModalOpen = $state(false);
+	// rueckennummern + lizenzen laufen bereits über die neue PDFme-Engine (DruckModal statt
+	// Direkt-Download) — null = Modal geschlossen, sonst gewählter Dokumenttyp
+	let druckModalDokumentTyp = $state<DokumentTyp | null>(null);
 
 	async function downloadDruckdaten(dok: Dokument) {
 		downloadingDoc = dok;
@@ -663,7 +664,7 @@
 			</CardHeader>
 			<CardBody>
 				<div class="d-flex flex-wrap gap-2 mb-3">
-					{#each [{ dok: 'setzliste', icon: 'table', label: $_('durchfuehrung.dok_setzliste') }, { dok: 'schusszettel', icon: 'file-earmark-ruled', label: $_('durchfuehrung.dok_schusszettel') }, { dok: 'bogenkontrollliste', icon: 'clipboard-check', label: $_('durchfuehrung.dok_bogenkontrollliste') }, { dok: 'meldezettel', icon: 'card-text', label: $_('durchfuehrung.dok_meldezettel') }, { dok: 'lizenzen', icon: 'patch-check', label: $_('durchfuehrung.dok_lizenzen') }] as { dok, icon, label } (dok)}
+					{#each [{ dok: 'setzliste', icon: 'table', label: $_('durchfuehrung.dok_setzliste') }, { dok: 'schusszettel', icon: 'file-earmark-ruled', label: $_('durchfuehrung.dok_schusszettel') }, { dok: 'bogenkontrollliste', icon: 'clipboard-check', label: $_('durchfuehrung.dok_bogenkontrollliste') }, { dok: 'meldezettel', icon: 'card-text', label: $_('durchfuehrung.dok_meldezettel') }] as { dok, icon, label } (dok)}
 						<Button
 							color="outline-primary"
 							size="sm"
@@ -674,7 +675,19 @@
 							{label}
 						</Button>
 					{/each}
-					<Button color="outline-primary" size="sm" onclick={() => (druckModalOpen = true)}>
+					<Button
+						color="outline-primary"
+						size="sm"
+						onclick={() => (druckModalDokumentTyp = 'lizenzen')}
+					>
+						<Icon name="patch-check" class="me-1" />
+						{$_('durchfuehrung.dok_lizenzen')}
+					</Button>
+					<Button
+						color="outline-primary"
+						size="sm"
+						onclick={() => (druckModalDokumentTyp = 'rueckennummern')}
+					>
 						<Icon name="tag" class="me-1" />
 						{$_('durchfuehrung.dok_rueckennummern')}
 					</Button>
@@ -826,10 +839,12 @@
 	/>
 {/if}
 
-<DruckModal
-	open={druckModalOpen}
-	dokumentTyp="rueckennummern"
-	scope={{ type: 'wettkampftag', id: wettkampftagId }}
-	filename="rueckennummern.pdf"
-	onClose={() => (druckModalOpen = false)}
-/>
+{#if druckModalDokumentTyp}
+	<DruckModal
+		open={true}
+		dokumentTyp={druckModalDokumentTyp}
+		scope={{ type: 'wettkampftag', id: wettkampftagId }}
+		filename="{druckModalDokumentTyp}.pdf"
+		onClose={() => (druckModalDokumentTyp = null)}
+	/>
+{/if}

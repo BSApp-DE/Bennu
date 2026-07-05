@@ -1,4 +1,5 @@
 """Druckvorlagen-Fundament: CRUD + PDFme-Merge-Daten-Scaffold (WP1, Issue #74)."""
+import json
 from typing import Any
 
 from django.db.models import Q
@@ -49,6 +50,51 @@ def _rueckennummern_druckdaten(liga, sportjahr: int, mannschaften) -> list[dict]
                 'liga_name': liga_name,
                 'saison': saison,
                 'liga_logo_b64': liga_logo_b64,
+            }))
+    rows.sort(key=lambda r: r[0])
+    return [r[1] for r in rows]
+
+
+def _lizenzen_druckdaten(liga, veranstaltung, mannschaften) -> list[dict]:
+    """PDFme-Merge-Daten für Lizenzen: ein Dict pro Schütze, sortiert nach (Verein, Rückennummer).
+
+    `mannschaften` muss `mitglieder__vereinsmitglied` prefetched haben (siehe `_load_mannschaften`).
+    `veranstaltung` darf None sein (Mannschaft ohne Veranstaltung) — Aufrufer muss das vorher
+    abfangen (siehe `get_mannschaft_druckdaten`), da ohne Veranstaltung weder Lizenznummer noch
+    Wettkampftage sinnvoll berechnet werden können.
+
+    `wettkampftage` ist ein JSON-String einer 2D-Zellen-Matrix (pdfme `table`-Schema-Format) —
+    eine Zeile pro Wettkampftag der Veranstaltung, für die dynamische "Nachweis der
+    Teilnahme"-Tabelle in der Standard-Vorlage. Das `table`-Schema wertet `{ausdruck}`-Syntax
+    nicht aus (wie Bild-Felder), sondern erwartet den vorformatierten JSON-String direkt als
+    Feldwert unter einem Feldnamen, der exakt diesem Merge-Daten-Key entspricht.
+    """
+    liga_name = liga.name if liga else ''
+    liga_logo_b64 = (print_views._logo_base64(liga.logo) if liga else None) or _BLANK_PIXEL_PNG
+    sportjahr = veranstaltung.sportjahr if veranstaltung else None
+    liga_id = liga.id if liga else 0
+    veranstaltung_id = veranstaltung.id if veranstaltung else 0
+    wettkampftage_json = json.dumps([
+        [f'{w.tag}. Wettkampftag ({w.datum.strftime("%d.%m.%Y") if w.datum else "-"})', '']
+        for w in (veranstaltung.wettkampftage.order_by('tag') if veranstaltung else [])
+    ])
+    rows = []
+    for mann in mannschaften:
+        for mm in mann.mitglieder.all():
+            vm = mm.vereinsmitglied
+            rueckennummer = mm.rueckennummer or 0
+            sort_key = (mann.verein.name, mm.rueckennummer if mm.rueckennummer is not None else 999)
+            rows.append((sort_key, {
+                'vorname': vm.vorname,
+                'nachname': vm.nachname,
+                'verein_name': mann.verein.name,
+                'mannschaft_name': f'{mann.verein.name} {mann.nummer}',
+                'rueckennummer': str(mm.rueckennummer) if mm.rueckennummer is not None else '',
+                'lizenznummer': print_views._lizenznummer(liga_id, veranstaltung_id, mann.id, rueckennummer),
+                'liga_name': liga_name,
+                'liga_logo_b64': liga_logo_b64,
+                'sportjahr': sportjahr,
+                'wettkampftage': wettkampftage_json,
             }))
     rows.sort(key=lambda r: r[0])
     return [r[1] for r in rows]
@@ -144,11 +190,17 @@ class DruckdatenScaffoldController:
         if not _can(request.user, 'wettkampf.view_wettkampftag'):
             raise HttpError(403, 'Forbidden')
         wtag = get_object_or_404(
-            Wettkampftag.objects.select_related('veranstaltung__liga'), id=wettkampftag_id
+            Wettkampftag.objects.select_related('veranstaltung__liga')
+            .prefetch_related('veranstaltung__wettkampftage'),
+            id=wettkampftag_id,
         )
         if dokument_typ == 'rueckennummern':
             return _rueckennummern_druckdaten(
                 wtag.veranstaltung.liga, wtag.veranstaltung.sportjahr, print_views._load_mannschaften(wtag)
             )
-        # WP3-WP9 (#76-#82): je einen weiteren Zweig ergänzen.
+        if dokument_typ == 'lizenzen':
+            return _lizenzen_druckdaten(
+                wtag.veranstaltung.liga, wtag.veranstaltung, print_views._load_mannschaften(wtag)
+            )
+        # WP4-WP9 (#77-#82): je einen weiteren Zweig ergänzen.
         raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')

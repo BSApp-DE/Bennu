@@ -865,6 +865,12 @@
 		"herunterladen": "Herunterladen",
 		"platzhalter_button": "Platzhalter",
 		"platzhalter_modal_title": "Verfügbare Platzhalter",
-		"platzhalter_keine": "Für diesen Dokumenttyp sind noch keine Platzhalter definiert."
+		"platzhalter_keine": "Für diesen Dokumenttyp sind noch keine Platzhalter definiert.",
+		"platzhalter_hint_text": "Textfeld im Eigenschaften-Panel als \"Nur Lesen\" markieren, dann den Platzhalter frei in den Text schreiben — beliebig oft wiederverwendbar, auch mitten im Fließtext.",
+		"platzhalter_hint_image": "Bild-Feld NICHT als \"Nur Lesen\" markieren. Stattdessen im Eigenschaften-Panel den Feldnamen exakt auf den Platzhalternamen setzen.",
+		"platzhalter_hint_table": "Tabellen-Feld NICHT als \"Nur Lesen\" markieren. Stattdessen im Eigenschaften-Panel den Feldnamen exakt auf den Platzhalternamen setzen — liefert automatisch eine Zeile pro Datensatz.",
+		"platzhalter_typ_text": "Text",
+		"platzhalter_typ_image": "Bild",
+		"platzhalter_typ_table": "Tabelle"
 	}
 }

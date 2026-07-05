@@ -12,6 +12,9 @@ vi.mock('@pdfme/generator', () => ({
 vi.mock('@pdfme/schemas', () => ({
 	text: {},
 	image: {},
+	table: {},
+	rectangle: {},
+	line: {},
 	barcodes: { qrcode: {} }
 }));
 

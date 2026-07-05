@@ -864,6 +864,12 @@
 		"herunterladen": "Download",
 		"platzhalter_button": "Placeholders",
 		"platzhalter_modal_title": "Available Placeholders",
-		"platzhalter_keine": "No placeholders are defined yet for this document type."
+		"platzhalter_keine": "No placeholders are defined yet for this document type.",
+		"platzhalter_hint_text": "Mark the text field as \"Read only\" in the properties panel, then write the placeholder freely into the text — reusable as often as you like, even inline within running text.",
+		"platzhalter_hint_image": "Do NOT mark the image field as \"Read only\". Instead, set the field name in the properties panel to exactly match the placeholder name.",
+		"platzhalter_hint_table": "Do NOT mark the table field as \"Read only\". Instead, set the field name in the properties panel to exactly match the placeholder name — automatically yields one row per record.",
+		"platzhalter_typ_text": "Text",
+		"platzhalter_typ_image": "Image",
+		"platzhalter_typ_table": "Table"
 	}
 }

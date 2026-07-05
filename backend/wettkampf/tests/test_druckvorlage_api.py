@@ -1,7 +1,10 @@
-"""Tests für DruckvorlageController (CRUD + duplizieren), Druckdaten-Scaffold (Issue #74, WP1)
-und die Rückennummern-Merge-Daten-Endpoints (Issue #75, WP2)."""
+"""Tests für DruckvorlageController (CRUD + duplizieren), Druckdaten-Scaffold (Issue #74, WP1),
+die Rückennummern- (Issue #75, WP2) und Lizenzen-Merge-Daten-Endpoints (Issue #76, WP3)."""
+import json
+
 from tests_base import BaseAPITestCase
 from wettkampf.models import DruckVorlage, Mannschaftsmitglied
+from wettkampf.print_views import _lizenznummer as _expected_lizenznummer
 
 
 DRUCKVORLAGEN_URL = '/api/druckvorlagen'
@@ -175,11 +178,11 @@ class DruckdatenScaffoldTests(BaseAPITestCase):
         self.wtag = self.make_wettkampftag(veranstaltung=veranstaltung)
 
     def test_scaffold_rejects_unmigrated_dokument_typ(self):
-        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/lizenzen', user=self.staff)
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/setzliste', user=self.staff)
         self.assertEqual(r.status_code, 400)
 
     def test_scaffold_unauthenticated(self):
-        r = self.client.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/lizenzen')
+        r = self.client.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/setzliste')
         self.assertEqual(r.status_code, 401)
 
 
@@ -246,7 +249,7 @@ class RueckennummernDruckdatenTests(BaseAPITestCase):
         self.assertTrue(all(d['verein_name'] == 'Aachener SV' for d in data))
 
     def test_mannschaft_rueckennummern_unmigrated_dokument_typ(self):
-        r = self.get(f'/api/mannschaften/{self.mann_a.id}/druckdaten/lizenzen', user=self.staff)
+        r = self.get(f'/api/mannschaften/{self.mann_a.id}/druckdaten/setzliste', user=self.staff)
         self.assertEqual(r.status_code, 400)
 
     def test_mannschaft_rueckennummern_sportleiter_forbidden_for_other_verein(self):
@@ -261,4 +264,105 @@ class RueckennummernDruckdatenTests(BaseAPITestCase):
         self.grant(sportleiter, 'manage_own_verein', 'change_mannschaft')
         self.verein_a.mitarbeiter.add(sportleiter)
         r = self.get(f'/api/mannschaften/{self.mann_a.id}/druckdaten/rueckennummern', user=sportleiter)
+        self.assertEqual(r.status_code, 200)
+
+
+class LizenzenDruckdatenTests(BaseAPITestCase):
+    """Merge-Daten-Endpoints für Lizenzen, wettkampftag- und mannschafts-scoped (Issue #76, WP3)."""
+
+    def setUp(self):
+        super().setUp()
+        self.staff = self.make_staff()
+        self.liga = self.make_liga(name='Testliga')
+        self.veranstaltung = self.make_veranstaltung(liga=self.liga, ligaleiter=self.staff, sportjahr=2025)
+        self.wtag1 = self.make_wettkampftag(veranstaltung=self.veranstaltung, tag=1)
+        self.wtag2 = self.make_wettkampftag(veranstaltung=self.veranstaltung, tag=2)
+
+        self.verein_a = self.make_verein(name='Aachener SV')
+        self.verein_b = self.make_verein(name='Bonner BSV')
+        self.mann_a = self.make_mannschaft(verein=self.verein_a, veranstaltung=self.veranstaltung, sportjahr=2025)
+        self.mann_b = self.make_mannschaft(
+            verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025, nummer=2
+        )
+
+        vm_a1 = self.make_mitglied(verein=self.verein_a, vorname='Anna', nachname='Adler')
+        vm_a2 = self.make_mitglied(verein=self.verein_a, vorname='Bert', nachname='Berger')
+        vm_b1 = self.make_mitglied(verein=self.verein_b, vorname='Clara', nachname='Cole')
+
+        Mannschaftsmitglied.objects.create(mannschaft=self.mann_a, vereinsmitglied=vm_a1, rueckennummer=5)
+        Mannschaftsmitglied.objects.create(mannschaft=self.mann_a, vereinsmitglied=vm_a2, rueckennummer=1)
+        Mannschaftsmitglied.objects.create(mannschaft=self.mann_b, vereinsmitglied=vm_b1, rueckennummer=3)
+
+    # ── Wettkampftag-scoped ───────────────────────────────────────────────────
+
+    def test_wettkampftag_lizenzen_fields(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag1.id}/druckdaten/lizenzen', user=self.staff)
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(len(data), 3)
+        d0 = data[0]
+        for key in (
+            'vorname', 'nachname', 'verein_name', 'mannschaft_name', 'rueckennummer',
+            'lizenznummer', 'liga_name', 'liga_logo_b64', 'sportjahr', 'wettkampftage',
+        ):
+            self.assertIn(key, d0)
+        self.assertEqual(d0['liga_name'], 'Testliga')
+        self.assertEqual(d0['sportjahr'], 2025)
+
+    def test_wettkampftag_lizenzen_sorted_by_verein_und_nummer(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag1.id}/druckdaten/lizenzen', user=self.staff)
+        namen = [(d['verein_name'], d['rueckennummer']) for d in r.json()]
+        self.assertEqual(namen, [
+            ('Aachener SV', '1'), ('Aachener SV', '5'), ('Bonner BSV', '3'),
+        ])
+
+    def test_wettkampftag_lizenzen_lizenznummer_matches_existing_formula(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag1.id}/druckdaten/lizenzen', user=self.staff)
+        data = r.json()
+        row = next(d for d in data if d['verein_name'] == 'Aachener SV' and d['rueckennummer'] == '5')
+        expected = _expected_lizenznummer(self.liga.id, self.veranstaltung.id, self.mann_a.id, 5)
+        self.assertEqual(row['lizenznummer'], expected)
+
+    def test_wettkampftag_lizenzen_wettkampftage_table_has_one_row_per_wettkampftag(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag1.id}/druckdaten/lizenzen', user=self.staff)
+        rows = json.loads(r.json()[0]['wettkampftage'])
+        self.assertEqual(len(rows), 2)
+        self.assertIn('1. Wettkampftag', rows[0][0])
+        self.assertIn('2. Wettkampftag', rows[1][0])
+
+    def test_wettkampftag_lizenzen_unauthenticated(self):
+        r = self.client.get(f'/api/wettkampftage/{self.wtag1.id}/druckdaten/lizenzen')
+        self.assertEqual(r.status_code, 401)
+
+    def test_wettkampftag_lizenzen_forbidden_without_permission(self):
+        user = self.make_user('noright')
+        r = self.get(f'/api/wettkampftage/{self.wtag1.id}/druckdaten/lizenzen', user=user)
+        self.assertEqual(r.status_code, 403)
+
+    # ── Mannschaft-scoped ─────────────────────────────────────────────────────
+
+    def test_mannschaft_lizenzen_scoped_to_own_team(self):
+        r = self.get(f'/api/mannschaften/{self.mann_a.id}/druckdaten/lizenzen', user=self.staff)
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(len(data), 2)
+        self.assertTrue(all(d['verein_name'] == 'Aachener SV' for d in data))
+
+    def test_mannschaft_lizenzen_ohne_veranstaltung_conflict(self):
+        mann_ohne = self.make_mannschaft(verein=self.verein_a, veranstaltung=None, sportjahr=2025, nummer=3)
+        r = self.get(f'/api/mannschaften/{mann_ohne.id}/druckdaten/lizenzen', user=self.staff)
+        self.assertEqual(r.status_code, 409)
+
+    def test_mannschaft_lizenzen_sportleiter_forbidden_for_other_verein(self):
+        sportleiter = self.make_user('sportleiter')
+        self.grant(sportleiter, 'manage_own_verein', 'change_mannschaft')
+        self.verein_b.mitarbeiter.add(sportleiter)
+        r = self.get(f'/api/mannschaften/{self.mann_a.id}/druckdaten/lizenzen', user=sportleiter)
+        self.assertEqual(r.status_code, 403)
+
+    def test_mannschaft_lizenzen_sportleiter_allowed_for_own_verein(self):
+        sportleiter = self.make_user('sportleiter')
+        self.grant(sportleiter, 'manage_own_verein', 'change_mannschaft')
+        self.verein_a.mitarbeiter.add(sportleiter)
+        r = self.get(f'/api/mannschaften/{self.mann_a.id}/druckdaten/lizenzen', user=sportleiter)
         self.assertEqual(r.status_code, 200)

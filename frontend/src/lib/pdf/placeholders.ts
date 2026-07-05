@@ -1,8 +1,21 @@
 import type { DokumentTyp } from '$lib/api/druckvorlagen';
 
+export type PlaceholderKind = 'text' | 'image' | 'table';
+
 export interface Placeholder {
 	name: string;
 	beschreibung: string;
+	/**
+	 * 'text': Feld im Designer als "Nur Lesen" markieren, danach `{name}` frei in den
+	 * Textinhalt schreiben — beliebig oft wiederverwendbar, auch mitten in Fließtext.
+	 * 'image': Feld NICHT "Nur Lesen" markieren; stattdessen im Eigenschaften-Panel den
+	 * Feldnamen exakt auf diesen Platzhalternamen setzen (pdfme wertet `{ausdruck}`-Syntax
+	 * nur bei Text-Feldern aus, ein Bild braucht den passenden Feldnamen als Merge-Key).
+	 * 'table': wie 'image' — Tabellen-Feld NICHT "Nur Lesen" markieren, Feldnamen exakt auf
+	 * diesen Platzhalternamen setzen. Liefert automatisch eine Zeile pro Datensatz (z.B. ein
+	 * Wettkampftag), Zeilenzahl variiert je nach Kontext.
+	 */
+	kind: PlaceholderKind;
 }
 
 /**
@@ -12,15 +25,30 @@ export interface Placeholder {
  */
 export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 	rueckennummern: [
-		{ name: 'vorname', beschreibung: 'Vorname des Schützen' },
-		{ name: 'nachname', beschreibung: 'Nachname des Schützen' },
-		{ name: 'verein_name', beschreibung: 'Name des Vereins' },
-		{ name: 'rueckennummer', beschreibung: 'Rückennummer des Schützen' },
-		{ name: 'liga_name', beschreibung: 'Name der Liga' },
-		{ name: 'saison', beschreibung: 'Saison im Format "2025/2026"' },
-		{ name: 'liga_logo_b64', beschreibung: 'Liga-Logo (Bild-Feld)' }
+		{ name: 'vorname', beschreibung: 'Vorname des Schützen', kind: 'text' },
+		{ name: 'nachname', beschreibung: 'Nachname des Schützen', kind: 'text' },
+		{ name: 'verein_name', beschreibung: 'Name des Vereins', kind: 'text' },
+		{ name: 'rueckennummer', beschreibung: 'Rückennummer des Schützen', kind: 'text' },
+		{ name: 'liga_name', beschreibung: 'Name der Liga', kind: 'text' },
+		{ name: 'saison', beschreibung: 'Saison im Format "2025/2026"', kind: 'text' },
+		{ name: 'liga_logo_b64', beschreibung: 'Liga-Logo', kind: 'image' }
 	],
-	lizenzen: [],
+	lizenzen: [
+		{ name: 'vorname', beschreibung: 'Vorname des Schützen', kind: 'text' },
+		{ name: 'nachname', beschreibung: 'Nachname des Schützen', kind: 'text' },
+		{ name: 'verein_name', beschreibung: 'Name des Vereins', kind: 'text' },
+		{ name: 'mannschaft_name', beschreibung: 'Name der Mannschaft', kind: 'text' },
+		{ name: 'rueckennummer', beschreibung: 'Rückennummer des Schützen', kind: 'text' },
+		{ name: 'lizenznummer', beschreibung: 'Lizenznummer des Schützen', kind: 'text' },
+		{ name: 'liga_name', beschreibung: 'Name der Liga', kind: 'text' },
+		{ name: 'sportjahr', beschreibung: 'Sportjahr, z.B. 2025', kind: 'text' },
+		{ name: 'liga_logo_b64', beschreibung: 'Liga-Logo', kind: 'image' },
+		{
+			name: 'wettkampftage',
+			beschreibung: 'Nachweis-Tabelle: eine Zeile pro Wettkampftag der Veranstaltung',
+			kind: 'table'
+		}
+	],
 	setzliste: [],
 	bogenkontrollliste: [],
 	meldezettel: [],

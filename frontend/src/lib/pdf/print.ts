@@ -26,7 +26,14 @@ export async function generatePdfBytes(
 		import('@pdfme/generator'),
 		import('@pdfme/schemas')
 	]);
-	const plugins = { text: schemas.text, image: schemas.image, ...schemas.barcodes };
+	const plugins = {
+		text: schemas.text,
+		image: schemas.image,
+		table: schemas.table,
+		rectangle: schemas.rectangle,
+		line: schemas.line,
+		...schemas.barcodes
+	};
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	return generate({ template: template as any, inputs, plugins });
 }

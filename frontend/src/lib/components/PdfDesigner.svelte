@@ -2,7 +2,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { _ } from 'svelte-i18n';
 	import { Designer } from '@pdfme/ui';
-	import { text, image, barcodes } from '@pdfme/schemas';
+	import { text, image, barcodes, table, rectangle, line } from '@pdfme/schemas';
 	import type { Template } from '@pdfme/common';
 	import { Button, Icon, Modal, ModalHeader, ModalBody } from '@sveltestrap/sveltestrap';
 	import type { DokumentTyp } from '$lib/api/druckvorlagen';
@@ -29,7 +29,7 @@
 			// $pdfme/ui calls structuredClone() internally, which fails on Svelte 5's
 			// reactive $state proxy — pass a plain snapshot instead.
 			template: $state.snapshot(template),
-			plugins: { text, image, ...barcodes }
+			plugins: { text, image, table, rectangle, line, ...barcodes }
 		});
 	});
 
@@ -42,9 +42,10 @@
 		if (designer) onSave(designer.getTemplate());
 	}
 
-	async function copyPlaceholder(name: string) {
-		await navigator.clipboard.writeText(name);
-		copiedName = name;
+	async function copyPlaceholder(placeholder: (typeof placeholders)[number]) {
+		const value = placeholder.kind === 'text' ? `{${placeholder.name}}` : placeholder.name;
+		await navigator.clipboard.writeText(value);
+		copiedName = placeholder.name;
 		setTimeout(() => (copiedName = null), 1500);
 	}
 </script>
@@ -71,18 +72,26 @@
 		{:else}
 			<ul class="list-unstyled mb-0">
 				{#each placeholders as placeholder (placeholder.name)}
-					<li class="d-flex justify-content-between align-items-center py-2 border-bottom">
-						<div>
-							<code>{placeholder.name}</code>
-							<div class="text-muted small">{placeholder.beschreibung}</div>
+					<li class="py-2 border-bottom">
+						<div class="d-flex justify-content-between align-items-center">
+							<div>
+								<code>{placeholder.kind === 'text' ? `{${placeholder.name}}` : placeholder.name}</code>
+								<span class="badge bg-secondary ms-1">
+									{$_(`druckvorlagen.platzhalter_typ_${placeholder.kind}`)}
+								</span>
+								<div class="text-muted small">{placeholder.beschreibung}</div>
+							</div>
+							<Button
+								color="outline-primary"
+								size="sm"
+								onclick={() => copyPlaceholder(placeholder)}
+							>
+								<Icon name={copiedName === placeholder.name ? 'check-lg' : 'clipboard'} />
+							</Button>
 						</div>
-						<Button
-							color="outline-primary"
-							size="sm"
-							onclick={() => copyPlaceholder(placeholder.name)}
-						>
-							<Icon name={copiedName === placeholder.name ? 'check-lg' : 'clipboard'} />
-						</Button>
+						<div class="text-muted small fst-italic mt-1">
+							{$_(`druckvorlagen.platzhalter_hint_${placeholder.kind}`)}
+						</div>
 					</li>
 				{/each}
 			</ul>

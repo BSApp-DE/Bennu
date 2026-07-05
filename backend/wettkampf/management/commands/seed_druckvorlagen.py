@@ -12,64 +12,252 @@ from django.core.management.base import BaseCommand
 
 from wettkampf.models import DruckVorlage
 
-# Identisch zu @pdfme/common's BLANK_PDF/CUSTOM_A4_PDF — ein leeres A4-Blatt als PDF-Grundlage,
-# damit selbst erstellte und geseedete Standard-Vorlagen im Designer gleich aussehen.
+# Wortwörtlich @pdfme/common's BLANK_PDF-Konstante — ein leeres A4-Blatt als PDF-Grundlage.
+# Nicht von Hand nachbauen: eine frühere, manuell abgetippte Version fehlte das
+# `/Filter /FlateDecode` am xref-Stream-Objekt, wodurch der strikte PDF-Parser im
+# Designer (`@pdfme/converter`, WASM-basiert) mit "Failed to load PDF page 1" scheiterte —
+# pdf-lib beim Merge/Generate tolerierte den Defekt stillschweigend, daher fiel es dort nicht auf.
 _BASE_A4_PDF = (
-    'data:application/pdf;base64,JVBERi0xLjcKJeLjz9MKNSAwIG9iago8PAovRmlsdGVyIC9GbGF0ZURlY29kZQ'
-    'ovTGVuZ3RoIDM4Cj4+CnN0cmVhbQp4nCvkMlAwUDC1NNUzMVGwMDHUszRSKErlCtfiyuMK5AIAXQ8GCgplbmRzdHJlYW1'
-    'lbmRvYmoKNCAwIG9iago8PAovVHlwZSAvUGFnZQovTWVkaWFCb3ggWzAgMCA1OTUuNDQgODQxLjkyXQovUmVzb3VyY2V'
-    'zIDw8Cj4+Ci9Db250ZW50cyA1IDAgUgovUGFyZW50IDIgMCBSCj4+CmVuZG9iagoyIDAgb2JqCjw8Ci9UeXBlIC9QYWd'
-    'lcwovS2lkcyBbNCAwIFJdCi9Db3VudCAxCj4+CmVuZG9iagoxIDAgb2JqCjw8Ci9UeXBlIC9DYXRhbG9nCi9QYWdlcyA'
-    'yIDAgUgo+PgplbmRvYmoKMyAwIG9iago8PAovdHJhcHBlZCAoZmFsc2UpCi9DcmVhdG9yIChTZXJpZiBBZmZpbml0eSB'
-    'EZXNpZ25lciAxLjEwLjQpCi9UaXRsZSAoVW50aXRsZWQucGRmKQovQ3JlYXRpb25EYXRlIChEOjIwMjIwMTA2MTQwODU'
-    '4KzA5JzAwJykKL1Byb2R1Y2VyIChpTG92ZVBERikKL01vZERhdGUgKEQ6MjAyMjAxMDYwNTA5MDlaKQo+PgplbmRvYmo'
-    'KNiAwIG9iago8PAovU2l6ZSA3Ci9Sb290IDEgMCBSCi9JbmZvIDMgMCBSCi9JRCBbPDI4OEIzRUQ1MDI4RTQwNzI0REE'
-    '3M0I5QTQ3OTg5QTBBPiA8RjVGQkY2ODg2RURENkFBQ0E0NEI0RkNGMEFENTFEOUM+XQovVHlwZSAvWFJlZgovVyBbMSA'
-    'yIDJdCi9JbmRleCBbMCA3XQovTGVuZ3RoIDM2Cj4+CnN0cmVhbQp4nGNgYPj/n5FRmYGBkeEVkGAMAbFqQAQ/kGASYWA'
-    'AAGVHBAkKZW5kc3RyZWFtCmVuZG9iagpzdGFydHhyZWYKNTMyCiUlRU9GCg=='
+    'data:application/pdf;base64,JVBERi0xLjcKJeLjz9MKNSAwIG9iago8PAovRmlsdGVyIC9G'
+    'bGF0ZURlY29kZQovTGVuZ3RoIDM4Cj4+CnN0cmVhbQp4nCvkMlAwUDC1NNUzMVGwMDHUszRSKErl'
+    'CtfiyuMK5AIAXQ8GCgplbmRzdHJlYW0KZW5kb2JqCjQgMCBvYmoKPDwKL1R5cGUgL1BhZ2UKL01l'
+    'ZGlhQm94IFswIDAgNTk1LjQ0IDg0MS45Ml0KL1Jlc291cmNlcyA8PAo+PgovQ29udGVudHMgNSAw'
+    'IFIKL1BhcmVudCAyIDAgUgo+PgplbmRvYmoKMiAwIG9iago8PAovVHlwZSAvUGFnZXMKL0tpZHMg'
+    'WzQgMCBSXQovQ291bnQgMQo+PgplbmRvYmoKMSAwIG9iago8PAovVHlwZSAvQ2F0YWxvZwovUGFn'
+    'ZXMgMiAwIFIKPj4KZW5kb2JqCjMgMCBvYmoKPDwKL3RyYXBwZWQgKGZhbHNlKQovQ3JlYXRvciAo'
+    'U2VyaWYgQWZmaW5pdHkgRGVzaWduZXIgMS4xMC40KQovVGl0bGUgKFVudGl0bGVkLnBkZikKL0Ny'
+    'ZWF0aW9uRGF0ZSAoRDoyMDIyMDEwNjE0MDg1OCswOScwMCcpCi9Qcm9kdWNlciAoaUxvdmVQREYp'
+    'Ci9Nb2REYXRlIChEOjIwMjIwMTA2MDUwOTA5WikKPj4KZW5kb2JqCjYgMCBvYmoKPDwKL1NpemUg'
+    'NwovUm9vdCAxIDAgUgovSW5mbyAzIDAgUgovSUQgWzwyODhCM0VENTAyOEU0MDcyNERBNzNCOUE0'
+    'Nzk4OUEwQT4gPEY1RkJGNjg4NkVERDZBQUNBNDRCNEZDRjBBRDUxRDlDPl0KL1R5cGUgL1hSZWYK'
+    'L1cgWzEgMiAyXQovRmlsdGVyIC9GbGF0ZURlY29kZQovSW5kZXggWzAgN10KL0xlbmd0aCAzNgo+'
+    'PgpzdHJlYW0KeJxjYGD4/5+RUZmBgZHhFZBgDAGxakAEP5BgEmFgAABlRwQJCmVuZHN0cmVhbQpl'
+    'bmRvYmoKc3RhcnR4cmVmCjUzMgolJUVPRgo='
 )
 
 
 def _rueckennummern_template() -> dict:
-    """Vorlage für die Rückennummer-Karte: Liga-Logo/Name/Saison, große Rückennummer,
-    Schützenname, Verein. Bewusst kein Pixel-perfektes Abbild der alten WeasyPrint-Karte —
-    inhaltlich gleichwertig, kann von Ligaleitern über den Designer weiter verfeinert werden."""
+    """Vorlage für die Rückennummer-Karte: Kopfzeile mit Liga-Logo/-Name/Saison, darunter
+    dominant die Rückennummer (wichtigste Information), darunter eng zusammenstehend Name
+    und Verein des Schützen. Bewusst kein Pixel-perfektes Abbild der alten WeasyPrint-Karte —
+    inhaltlich/optisch gleichwertig, kann von Ligaleitern über den Designer weiter verfeinert
+    werden.
+
+    Wichtigste Vorgabe aus der alten Lösung: die Karte wird auf A4 gedruckt und in der Mitte
+    gefaltet (siehe Vorgänger-Template in `print_views`) — der gesamte Inhalt muss daher in der
+    oberen Hälfte des A4-Blatts bleiben (0-148,5mm von 297mm). Alle Positionen unten enden
+    spätestens bei y=147mm, mit einem "— HIER FALTEN —"-Hinweis kurz davor.
+
+    Text-Felder sind `readOnly` mit `{platzhalter}`-Ausdruck im `content` (pdfme's eingebaute
+    Merge-Syntax) statt eines editierbaren Felds, dessen Name auf einen Merge-Daten-Key passen
+    muss — so lässt sich derselbe Platzhalter beliebig oft und auch innerhalb von Fließtext
+    wiederverwenden (z.B. "{nachname}, {vorname}" in einem Feld). Rein statischer Text
+    (Falz-Hinweis) ist ebenfalls readOnly, aber ohne `{}`-Ausdruck — pdfme rendert den Content
+    dann unverändert. Das Bild-Feld (`liga_logo_b64`) bleibt bewusst nicht-readOnly: pdfme
+    wertet `{ausdruck}`-Syntax nur bei Text-Typen aus, ein Bild-Platzhalter braucht stattdessen
+    einen Feldnamen, der exakt einem Merge-Daten-Key entspricht.
+    """
     return {
         'basePdf': _BASE_A4_PDF,
         'schemas': [[
             {
                 'name': 'liga_logo_b64', 'type': 'image',
-                'position': {'x': 15, 'y': 15}, 'width': 25, 'height': 25,
+                'position': {'x': 15, 'y': 8}, 'width': 22, 'height': 22,
             },
             {
-                'name': 'liga_name', 'type': 'text', 'content': 'Liganame',
-                'position': {'x': 45, 'y': 18}, 'width': 100, 'height': 10,
-                'fontSize': 16,
+                'name': 'liga_name', 'type': 'text', 'content': '{liga_name}', 'readOnly': True,
+                'position': {'x': 42, 'y': 10}, 'width': 145, 'height': 8,
+                'fontSize': 13, 'alignment': 'left',
             },
             {
-                'name': 'saison', 'type': 'text', 'content': '2025/2026',
-                'position': {'x': 150, 'y': 18}, 'width': 45, 'height': 8,
-                'fontSize': 11, 'alignment': 'right',
+                'name': 'saison', 'type': 'text', 'content': 'Saison {saison}', 'readOnly': True,
+                'position': {'x': 42, 'y': 18}, 'width': 145, 'height': 6,
+                'fontSize': 9, 'alignment': 'left', 'fontColor': '#555555',
             },
             {
-                'name': 'rueckennummer', 'type': 'text', 'content': '00',
-                'position': {'x': 55, 'y': 100}, 'width': 100, 'height': 60,
-                'fontSize': 72, 'alignment': 'center', 'verticalAlignment': 'middle',
+                # Wichtigste Information der Karte — dominiert die Fläche zwischen Kopfzeile
+                # und Name/Verein, doppelt so groß wie eine erste Iteration (100pt).
+                'name': 'rueckennummer', 'type': 'text', 'content': '{rueckennummer}', 'readOnly': True,
+                'position': {'x': 20, 'y': 32}, 'width': 170, 'height': 86,
+                'fontSize': 200, 'alignment': 'center', 'verticalAlignment': 'middle',
             },
             {
-                'name': 'vorname', 'type': 'text', 'content': 'Vorname',
-                'position': {'x': 20, 'y': 180}, 'width': 85, 'height': 10,
-                'fontSize': 14, 'alignment': 'center',
+                'name': 'name', 'type': 'text', 'content': '{nachname}, {vorname}', 'readOnly': True,
+                'position': {'x': 20, 'y': 120}, 'width': 170, 'height': 10,
+                'fontSize': 18, 'alignment': 'center',
             },
             {
-                'name': 'nachname', 'type': 'text', 'content': 'Nachname',
-                'position': {'x': 105, 'y': 180}, 'width': 85, 'height': 10,
-                'fontSize': 14, 'alignment': 'center',
+                'name': 'verein_name', 'type': 'text', 'content': '{verein_name}', 'readOnly': True,
+                'position': {'x': 20, 'y': 130}, 'width': 170, 'height': 7,
+                'fontSize': 11, 'alignment': 'center', 'fontColor': '#444444',
             },
             {
-                'name': 'verein_name', 'type': 'text', 'content': 'Verein',
-                'position': {'x': 20, 'y': 195}, 'width': 170, 'height': 8,
-                'fontSize': 11, 'alignment': 'center', 'fontColor': '#666666',
+                'name': 'falz_hinweis', 'type': 'text', 'content': '— HIER FALTEN —', 'readOnly': True,
+                'position': {'x': 20, 'y': 141}, 'width': 170, 'height': 6,
+                'fontSize': 7, 'alignment': 'center', 'fontColor': '#bbbbbb',
+            },
+        ]],
+    }
+
+
+def _lizenzen_template() -> dict:
+    """Vorlage für die Startlizenz: Kopfzeile mit Lizenznummer, Nachname/Vorname/Verein/
+    Mannschaft-Grid, eine dynamische Tabelle "Nachweis der Teilnahme" (eine Zeile pro
+    Wettkampftag der Veranstaltung — 4, 6 oder 8, je nach `Veranstaltung.groesse`) sowie
+    Unterschriftsblöcke für Schütze und Ligaleiter. Orientiert sich am bisherigen
+    WeasyPrint-Layout (siehe Issue #76), kein Pixel-perfektes Abbild.
+
+    Das `table`-Schema (`wettkampftage`) ist pdfme's dynamischer Layout-Typ: seine tatsächliche
+    Höhe wird zur Generierungszeit aus der Zeilenanzahl der Merge-Daten berechnet, nachfolgende
+    Elemente (Unterschriftsblöcke) werden von pdfme automatisch nach unten verschoben, falls die
+    Tabelle größer ausfällt als hier deklariert — daher keine Notwendigkeit, Platz für den
+    ungünstigsten Fall (8 Wettkampftage) manuell freizuhalten.
+
+    Wichtig: dieses automatische Verschieben nachfolgender Elemente ("dynamic template
+    reflow") funktioniert bei pdfme **nur**, wenn `basePdf` im Blank-Objekt-Format
+    (`{width, height, padding}`) vorliegt — nicht bei einem eingebetteten PDF-Byte-String wie
+    `_BASE_A4_PDF` (das bei Tabellen/Listen-Schemas zur Laufzeit die Warnung "cannot use
+    features such as page breaks or re-layout of other elements" auslöst und Folgeelemente
+    bei mehr Zeilen überlappen ließe). Der äußere Rahmen wird daher komplett über das
+    `rectangle`-Schema gezeichnet statt über eine Hintergrund-PDF-Seite.
+    """
+    return {
+        'basePdf': {'width': 210, 'height': 297, 'padding': [0, 0, 0, 0]},
+        'schemas': [[
+            {
+                'name': 'rahmen', 'type': 'rectangle', 'readOnly': True,
+                'position': {'x': 10, 'y': 10}, 'width': 190, 'height': 277,
+                'borderWidth': 1.5, 'borderColor': '#111111', 'color': '',
+            },
+            {
+                'name': 'titel', 'type': 'text', 'content': 'STARTLIZENZ', 'readOnly': True,
+                'position': {'x': 20, 'y': 20}, 'width': 110, 'height': 10,
+                'fontSize': 20,
+            },
+            {
+                'name': 'untertitel', 'type': 'text', 'content': '{liga_name} · Sportjahr {sportjahr}',
+                'readOnly': True,
+                'position': {'x': 20, 'y': 31}, 'width': 110, 'height': 6,
+                'fontSize': 10, 'fontColor': '#555555',
+            },
+            {
+                'name': 'lizenznummer_label', 'type': 'text', 'content': 'LIZENZNUMMER', 'readOnly': True,
+                'position': {'x': 110, 'y': 20}, 'width': 80, 'height': 5,
+                'fontSize': 8, 'alignment': 'right', 'fontColor': '#666666',
+            },
+            {
+                'name': 'lizenznummer', 'type': 'text', 'content': '{lizenznummer}', 'readOnly': True,
+                'position': {'x': 110, 'y': 25}, 'width': 80, 'height': 8,
+                'fontSize': 15, 'alignment': 'right',
+            },
+            {
+                'name': 'kopf_trennlinie', 'type': 'line', 'readOnly': True, 'color': '#333333',
+                'position': {'x': 20, 'y': 40}, 'width': 170, 'height': 0.5,
+            },
+            {
+                'name': 'nachname_label', 'type': 'text', 'content': 'NACHNAME', 'readOnly': True,
+                'position': {'x': 20, 'y': 48}, 'width': 80, 'height': 5,
+                'fontSize': 7, 'fontColor': '#666666',
+            },
+            {
+                'name': 'nachname', 'type': 'text', 'content': '{nachname}', 'readOnly': True,
+                'position': {'x': 20, 'y': 53}, 'width': 80, 'height': 8,
+                'fontSize': 13,
+            },
+            {
+                'name': 'vorname_label', 'type': 'text', 'content': 'VORNAME', 'readOnly': True,
+                'position': {'x': 110, 'y': 48}, 'width': 80, 'height': 5,
+                'fontSize': 7, 'fontColor': '#666666',
+            },
+            {
+                'name': 'vorname', 'type': 'text', 'content': '{vorname}', 'readOnly': True,
+                'position': {'x': 110, 'y': 53}, 'width': 80, 'height': 8,
+                'fontSize': 13,
+            },
+            {
+                'name': 'verein_label', 'type': 'text', 'content': 'VEREIN', 'readOnly': True,
+                'position': {'x': 20, 'y': 66}, 'width': 80, 'height': 5,
+                'fontSize': 7, 'fontColor': '#666666',
+            },
+            {
+                'name': 'verein_name', 'type': 'text', 'content': '{verein_name}', 'readOnly': True,
+                'position': {'x': 20, 'y': 71}, 'width': 80, 'height': 8,
+                'fontSize': 13,
+            },
+            {
+                'name': 'mannschaft_label', 'type': 'text', 'content': 'MANNSCHAFT / RÜCKENNR.', 'readOnly': True,
+                'position': {'x': 110, 'y': 66}, 'width': 80, 'height': 5,
+                'fontSize': 7, 'fontColor': '#666666',
+            },
+            {
+                'name': 'mannschaft_name', 'type': 'text', 'content': '{mannschaft_name} · #{rueckennummer}',
+                'readOnly': True,
+                'position': {'x': 110, 'y': 71}, 'width': 80, 'height': 8,
+                'fontSize': 13,
+            },
+            {
+                'name': 'nachweis_titel', 'type': 'text', 'readOnly': True,
+                'content': 'NACHWEIS DER TEILNAHME (JE WETTKAMPFTAG DURCH KR ZU UNTERSCHREIBEN)',
+                'position': {'x': 20, 'y': 86}, 'width': 170, 'height': 6,
+                'fontSize': 9, 'fontColor': '#555555',
+            },
+            {
+                # `height` ist bewusst auf die tatsächliche Höhe bei 8 Wettkampftagen (Maximum
+                # von `Veranstaltung.groesse`) geschätzt: pdfme's dynamischer Seitenumbruch
+                # verschiebt Folgeelemente um (tatsächliche - deklarierte Höhe) — bei zu klein
+                # deklarierter Höhe würden die Unterschriftsblöcke unnötig auf eine zweite Seite
+                # rutschen, obwohl auf Seite 1 noch reichlich Platz ist.
+                'name': 'wettkampftage', 'type': 'table',
+                'position': {'x': 20, 'y': 94}, 'width': 170, 'height': 100,
+                'content': (
+                    '[["1. Wettkampftag (05.10.2025)", ""], '
+                    '["2. Wettkampftag (18.01.2026)", ""]]'
+                ),
+                'showHead': True, 'head': ['Wettkampftag', 'Unterschrift KR'],
+                'headWidthPercentages': [45, 55],
+                'columnStyles': {},
+                'tableStyles': {'borderColor': '#555555', 'borderWidth': 0.3},
+                'headStyles': {
+                    'alignment': 'left', 'verticalAlignment': 'middle',
+                    'fontSize': 9, 'lineHeight': 1, 'characterSpacing': 0,
+                    'fontColor': '#333333', 'backgroundColor': '#eeeeee',
+                    'borderColor': '#555555',
+                    'borderWidth': {'top': 0.3, 'right': 0.3, 'bottom': 0.3, 'left': 0.3},
+                    'padding': {'top': 3, 'right': 3, 'bottom': 3, 'left': 3},
+                },
+                'bodyStyles': {
+                    # padding.bottom lässt etwas Platz für die handschriftliche Unterschrift
+                    # innerhalb der Zelle (kein eigenes CSS-Box-Modell wie im alten
+                    # WeasyPrint-Template verfügbar). Bewusst moderat gehalten, damit auch bei
+                    # 8 Wettkampftagen (max. `Veranstaltung.groesse`) noch alles auf eine Seite
+                    # passt — pdfme's dynamischer Seitenumbruch würde sonst Folgeelemente
+                    # (Unterschriftsblöcke) auf eine zweite Seite verschieben.
+                    'alignment': 'left', 'verticalAlignment': 'top',
+                    'fontSize': 9, 'lineHeight': 1, 'characterSpacing': 0,
+                    'fontColor': '#111111', 'backgroundColor': '',
+                    'borderColor': '#555555',
+                    'borderWidth': {'top': 0.3, 'right': 0.3, 'bottom': 0.3, 'left': 0.3},
+                    'padding': {'top': 3, 'right': 3, 'bottom': 5, 'left': 3},
+                    'alternateBackgroundColor': '',
+                },
+            },
+            {
+                'name': 'sig_linie_schuetze', 'type': 'line', 'readOnly': True, 'color': '#555555',
+                'position': {'x': 20, 'y': 250}, 'width': 75, 'height': 0.3,
+            },
+            {
+                'name': 'sig_label_schuetze', 'type': 'text', 'content': 'Unterschrift Schütze', 'readOnly': True,
+                'position': {'x': 20, 'y': 251}, 'width': 75, 'height': 5,
+                'fontSize': 8, 'fontColor': '#666666',
+            },
+            {
+                'name': 'sig_linie_ligaleiter', 'type': 'line', 'readOnly': True, 'color': '#555555',
+                'position': {'x': 115, 'y': 250}, 'width': 75, 'height': 0.3,
+            },
+            {
+                'name': 'sig_label_ligaleiter', 'type': 'text', 'content': 'Unterschrift Ligaleiter', 'readOnly': True,
+                'position': {'x': 115, 'y': 251}, 'width': 75, 'height': 5,
+                'fontSize': 8, 'fontColor': '#666666',
             },
         ]],
     }
@@ -77,6 +265,7 @@ def _rueckennummern_template() -> dict:
 
 DOKUMENTE: dict[str, Callable[[], dict]] = {
     'rueckennummern': _rueckennummern_template,
+    'lizenzen': _lizenzen_template,
 }
 
 
