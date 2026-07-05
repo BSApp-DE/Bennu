@@ -861,6 +861,9 @@
 		"error_delete": "Delete failed.",
 		"modal_title": "PDF Preview",
 		"vorlage_waehlen": "Template",
-		"herunterladen": "Download"
+		"herunterladen": "Download",
+		"platzhalter_button": "Placeholders",
+		"platzhalter_modal_title": "Available Placeholders",
+		"platzhalter_keine": "No placeholders are defined yet for this document type."
 	}
 }

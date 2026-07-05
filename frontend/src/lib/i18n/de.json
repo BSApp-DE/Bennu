@@ -862,6 +862,9 @@
 		"error_delete": "Löschen fehlgeschlagen.",
 		"modal_title": "PDF-Vorschau",
 		"vorlage_waehlen": "Vorlage",
-		"herunterladen": "Herunterladen"
+		"herunterladen": "Herunterladen",
+		"platzhalter_button": "Platzhalter",
+		"platzhalter_modal_title": "Verfügbare Platzhalter",
+		"platzhalter_keine": "Für diesen Dokumenttyp sind noch keine Platzhalter definiert."
 	}
 }

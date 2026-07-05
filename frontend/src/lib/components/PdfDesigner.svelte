@@ -4,16 +4,23 @@
 	import { Designer } from '@pdfme/ui';
 	import { text, image, barcodes } from '@pdfme/schemas';
 	import type { Template } from '@pdfme/common';
-	import { Button, Icon } from '@sveltestrap/sveltestrap';
+	import { Button, Icon, Modal, ModalHeader, ModalBody } from '@sveltestrap/sveltestrap';
+	import type { DokumentTyp } from '$lib/api/druckvorlagen';
+	import { PLACEHOLDER_CATALOG } from '$lib/pdf/placeholders';
 
 	interface Props {
 		template: Template;
+		dokumentTyp: DokumentTyp;
 		onSave: (template: Template) => void;
 	}
-	let { template, onSave }: Props = $props();
+	let { template, dokumentTyp, onSave }: Props = $props();
 
 	let container = $state<HTMLDivElement | null>(null);
 	let designer: Designer | null = null;
+	let platzhalterOpen = $state(false);
+	let copiedName = $state<string | null>(null);
+
+	const placeholders = $derived(PLACEHOLDER_CATALOG[dokumentTyp] ?? []);
 
 	onMount(() => {
 		if (!container) return;
@@ -34,16 +41,54 @@
 	function handleSave() {
 		if (designer) onSave(designer.getTemplate());
 	}
+
+	async function copyPlaceholder(name: string) {
+		await navigator.clipboard.writeText(name);
+		copiedName = name;
+		setTimeout(() => (copiedName = null), 1500);
+	}
 </script>
 
 <div class="pdf-designer">
-	<div class="d-flex justify-content-end mb-2">
+	<div class="d-flex justify-content-end gap-2 mb-2">
+		<Button color="outline-secondary" onclick={() => (platzhalterOpen = true)}>
+			<Icon name="braces" class="me-1" />{$_('druckvorlagen.platzhalter_button')}
+		</Button>
 		<Button color="success" onclick={handleSave}>
 			<Icon name="floppy" class="me-1" />{$_('druckvorlagen.speichern')}
 		</Button>
 	</div>
 	<div bind:this={container} class="pdf-designer-container"></div>
 </div>
+
+<Modal isOpen={platzhalterOpen} toggle={() => (platzhalterOpen = false)}>
+	<ModalHeader toggle={() => (platzhalterOpen = false)}>
+		{$_('druckvorlagen.platzhalter_modal_title')}
+	</ModalHeader>
+	<ModalBody>
+		{#if placeholders.length === 0}
+			<p class="text-muted mb-0">{$_('druckvorlagen.platzhalter_keine')}</p>
+		{:else}
+			<ul class="list-unstyled mb-0">
+				{#each placeholders as placeholder (placeholder.name)}
+					<li class="d-flex justify-content-between align-items-center py-2 border-bottom">
+						<div>
+							<code>{placeholder.name}</code>
+							<div class="text-muted small">{placeholder.beschreibung}</div>
+						</div>
+						<Button
+							color="outline-primary"
+							size="sm"
+							onclick={() => copyPlaceholder(placeholder.name)}
+						>
+							<Icon name={copiedName === placeholder.name ? 'check-lg' : 'clipboard'} />
+						</Button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</ModalBody>
+</Modal>
 
 <style>
 	.pdf-designer-container {

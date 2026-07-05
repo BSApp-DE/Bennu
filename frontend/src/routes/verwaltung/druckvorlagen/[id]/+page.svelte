@@ -189,7 +189,7 @@
 		{#if !name.trim()}
 			<Alert color="warning" class="mb-3">{$_('druckvorlagen.name_erforderlich')}</Alert>
 		{/if}
-		<PdfDesigner template={templateJson} onSave={handleDesignerSave} />
+		<PdfDesigner template={templateJson} {dokumentTyp} onSave={handleDesignerSave} />
 
 		<div class="d-flex align-items-center gap-2 mt-3">
 			{#if saving}<Spinner size="sm" />{/if}
