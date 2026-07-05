@@ -134,6 +134,36 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 			kind: 'table'
 		}
 	],
-	schusszettel: [],
+	schusszettel: [
+		{ name: 'wettkampftag_tag', beschreibung: 'Laufende Nummer des Wettkampftags', kind: 'text' },
+		...['erste_', 'zweite_'].flatMap((p): Placeholder[] => [
+			{ name: `${p}team_name`, beschreibung: 'Eigener Team-Name dieser Zettel-Hälfte', kind: 'text' },
+			{ name: `${p}heim_name`, beschreibung: 'Name der Heim-Mannschaft', kind: 'text' },
+			{ name: `${p}gast_name`, beschreibung: 'Name der Gast-Mannschaft', kind: 'text' },
+			{ name: `${p}nr`, beschreibung: 'Match-Nummer', kind: 'text' },
+			{ name: `${p}scheibennummer`, beschreibung: 'Scheibennummer', kind: 'text' },
+			{
+				name: `${p}stechen_hinweis`,
+				beschreibung: 'Warnhinweis bei 5:5-Satzgleichstand (KO), leer wenn nicht zutreffend',
+				kind: 'text'
+			},
+			{
+				name: `${p}schuetzen_tabelle`,
+				beschreibung: 'Schützen-Tabelle: 3 Schützen-Zeilen + Summe-Zeile, Spalten je Satz × Pfeil1/Pfeil2',
+				kind: 'table'
+			},
+			{
+				name: `${p}ringabzug_tabelle`,
+				beschreibung: 'Ringabzug-Tabelle: eine Zeile pro Satz',
+				kind: 'table'
+			},
+			{
+				name: `${p}score_summary_tabelle`,
+				beschreibung: 'Mini-Ergebnisraster: Heim-/Gast-Zeile mit Satzpunkte/Matchpunkte',
+				kind: 'table'
+			},
+			{ name: `${p}qr_base64`, beschreibung: 'QR-Code zur externen App (leer wenn nicht konfiguriert)', kind: 'image' }
+		])
+	],
 	urkunde: []
 };

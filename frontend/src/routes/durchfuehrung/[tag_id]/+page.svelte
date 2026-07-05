@@ -61,43 +61,9 @@
 
 	// ── druckdaten ────────────────────────────────────────────────────────────
 
-	type Dokument = 'schusszettel';
-	let downloadingDoc = $state<Dokument | null>(null);
-	let downloadProgress = $state(0);
-
-	const DOK_DURATION: Record<Dokument, number> = {
-		schusszettel: 5000
-	};
-
-	// rueckennummern + lizenzen + setzliste + bogenkontrollliste + meldezettel laufen bereits
-	// über die neue PDFme-Engine (DruckModal statt Direkt-Download) — null = Modal geschlossen,
-	// sonst gewählter Dokumenttyp
+	// Alle Dokumenttypen laufen über die PDFme-Engine (DruckModal statt Direkt-Download) —
+	// null = Modal geschlossen, sonst gewählter Dokumenttyp
 	let druckModalDokumentTyp = $state<DokumentTyp | null>(null);
-
-	async function downloadDruckdaten(dok: Dokument) {
-		downloadingDoc = dok;
-		downloadProgress = 0;
-
-		const duration = DOK_DURATION[dok];
-		const start = Date.now();
-		const timer = setInterval(() => {
-			const ratio = Math.min((Date.now() - start) / duration, 1);
-			downloadProgress = Math.round(85 * (1 - Math.pow(1 - ratio, 2)));
-		}, 80);
-
-		try {
-			await wettkampfApi.downloadDruckdaten(auth.accessToken!, wettkampftagId, dok);
-			clearInterval(timer);
-			downloadProgress = 100;
-			await new Promise<void>((r) => setTimeout(r, 400));
-		} catch (e) {
-			clearInterval(timer);
-			toastFromError(e);
-		} finally {
-			downloadProgress = 0;
-			downloadingDoc = null;
-		}
-	}
 
 	// ── app token ────────────────────────────────────────────────────────────
 
@@ -665,8 +631,7 @@
 					<Button
 						color="outline-primary"
 						size="sm"
-						onclick={() => downloadDruckdaten('schusszettel')}
-						disabled={downloadingDoc !== null}
+						onclick={() => (druckModalDokumentTyp = 'schusszettel')}
 					>
 						<Icon name="file-earmark-ruled" class="me-1" />
 						{$_('durchfuehrung.dok_schusszettel')}
@@ -712,25 +677,6 @@
 						{$_('durchfuehrung.dok_rueckennummern')}
 					</Button>
 				</div>
-
-				{#if downloadingDoc !== null}
-					<div>
-						<div class="d-flex justify-content-between align-items-baseline mb-1">
-							<small class="text-muted fw-semibold">
-								<Icon name="file-earmark-pdf" class="me-1" />
-								{$_('durchfuehrung.dok_' + downloadingDoc)}
-								{$_('durchfuehrung.generating')}
-							</small>
-							<small class="text-muted">{downloadProgress}%</small>
-						</div>
-						<div class="progress" style="height: 5px;">
-							<div
-								class="progress-bar progress-bar-striped progress-bar-animated"
-								style="width: {downloadProgress}%; transition: width 0.1s linear;"
-							></div>
-						</div>
-					</div>
-				{/if}
 			</CardBody>
 		</Card>
 		<!-- ── Nachmeldung ────────────────────────────────────────────────────── -->

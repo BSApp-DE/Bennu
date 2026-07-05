@@ -95,23 +95,6 @@ async function uploadFile<T>(
 	return res.json();
 }
 
-async function downloadBlob(endpoint: string, filename: string, token?: string | null): Promise<void> {
-	const headers: Record<string, string> = {};
-	if (token) headers['Authorization'] = `Bearer ${token}`;
-	const res = await fetch(`${API_URL}${endpoint}`, { method: 'GET', headers });
-	if (!res.ok) {
-		const data = await res.json().catch(() => ({}));
-		throw new APIError(res.status, data);
-	}
-	const blob = await res.blob();
-	const url = URL.createObjectURL(blob);
-	const a = document.createElement('a');
-	a.href = url;
-	a.download = filename;
-	a.click();
-	URL.revokeObjectURL(url);
-}
-
 export const apiClient = {
 	get: <T>(endpoint: string, token?: string | null) =>
 		request<T>(endpoint, { method: 'GET' }, token),
@@ -126,7 +109,5 @@ export const apiClient = {
 		request<T>(endpoint, { method: 'DELETE' }, token),
 
 	uploadFile: <T>(endpoint: string, formData: FormData, token?: string | null) =>
-		uploadFile<T>(endpoint, formData, token),
-
-	downloadBlob
+		uploadFile<T>(endpoint, formData, token)
 };

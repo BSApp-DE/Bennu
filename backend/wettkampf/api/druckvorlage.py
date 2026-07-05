@@ -1,8 +1,12 @@
 """Druckvorlagen-Fundament: CRUD + PDFme-Merge-Daten-Scaffold (WP1, Issue #74)."""
+import base64
+import io
 import json
 from collections import defaultdict
 from typing import Any
 
+import qrcode
+import qrcode.image.pil
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
@@ -27,6 +31,16 @@ _BLANK_PIXEL_PNG = (
     'data:image/png;base64,'
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
 )
+
+
+def _qr_base64(url: str) -> str:
+    """Erzeugt einen QR-Code als data-URI. Verschoben aus `print_views.py` (WP8, Issue #81) —
+    einziger verbleibender Nutzer war `build_schusszettel`, das durch `_schusszettel_druckdaten`
+    ersetzt wurde."""
+    img = qrcode.make(url, image_factory=qrcode.image.pil.PilImage)
+    buf = io.BytesIO()
+    img.save(buf, format='PNG')
+    return f'data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}'
 
 
 def _rueckennummern_druckdaten(liga, sportjahr: int, mannschaften) -> list[dict]:
@@ -459,6 +473,188 @@ def _ergebnisliste_druckdaten(wtag: Wettkampftag) -> list[dict]:
     return [seite]
 
 
+_SCHUSSZETTEL_SAETZE = list(range(1, 6))
+
+
+def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
+    """PDFme-Merge-Daten für den Schusszettel: ein Datensatz pro physischer Seite (zwei
+    Zettel-Hälften, Heim+Gast derselben Begegnung — Paarungslogik 1:1 aus dem alten
+    `print_views.build_schusszettel` übernommen, inkl. KO-Platzhalter ("Sieger aus Runde X,
+    Begegnung Y") und Stechen-Hinweis).
+
+    Felder sind flach mit `erste_`/`zweite_`-Präfix statt eines verschachtelten
+    `erste_haelfte`/`zweite_haelfte`-Objekts (wie im Ticket skizziert) — PDFme-Vorlagen binden
+    nur an flache Top-Level-Keys, analog zu `team{n}_*` (WP5) / `match{n}_*` (WP6). Fehlt die
+    zweite Hälfte (ungerade Zettel-Anzahl), werden alle `zweite_*`-Felder mit Leerwerten belegt
+    statt den Key wegzulassen — die Vorlage bindet fest an diese Feldnamen.
+
+    Schützen-/Ringabzug-Tabellen sind flache `table`-2D-Arrays (JSON-Strings). Der ursprünglich
+    zweizeilige Tabellenkopf ("1. Satz/Pfeile" + "Pfeil 1"/"Pfeil 2") wird einzeilig
+    ("1.Satz P1", "1.Satz P2", …) abgebildet, da PDFme kein Rowspan/Colspan im Tabellenkopf
+    kennt.
+    """
+    ctx = print_views._load_wtag_context(wtag)
+    matches = print_views._load_matches(wtag)
+
+    try:
+        app_link = wtag.access_token.app_link or None
+    except Exception:
+        app_link = None
+
+    passen_by_match: dict[int, list] = defaultdict(list)
+    for m in matches:
+        for p in m.passen.all():
+            passen_by_match[m.id].append(p)
+
+    pairs_dict: dict = defaultdict(list)
+    for m in matches:
+        pairs_dict[(m.nr, m.begegnung)].append(m)
+
+    match_round_lookup: dict[int, tuple[int, int]] = {m.id: (m.nr, m.begegnung) for m in matches}
+
+    def _team_label(m, is_home: bool) -> str:
+        if m.mannschaft:
+            return f'{m.mannschaft.verein.name} {m.mannschaft.nummer}'
+        parent_id = m.bracket_parent_home_id if is_home else m.bracket_parent_away_id
+        parent = match_round_lookup.get(parent_id) if parent_id else None
+        if parent:
+            return f'Sieger aus Runde {parent[0]}, Begegnung {parent[1]}'
+        return '—'
+
+    def _satz_summen(m) -> list:
+        passen = passen_by_match.get(m.id, [])
+        totals = []
+        for satz in _SCHUSSZETTEL_SAETZE:
+            satz_passen = [p for p in passen if p.lfd_nr == satz]
+            if satz_passen and all(
+                p.ringzahl_pfeil1 is not None and p.ringzahl_pfeil2 is not None
+                for p in satz_passen
+            ):
+                totals.append(sum((p.ringzahl_pfeil1 or 0) + (p.ringzahl_pfeil2 or 0) for p in satz_passen))
+            else:
+                totals.append('')
+        return totals
+
+    def _schuetzen_tabelle(m) -> str:
+        passen = passen_by_match.get(m.id, [])
+        by_mm: dict[int, dict] = {}
+        for p in passen:
+            mid = p.mannschaftsmitglied_id
+            vm = p.mannschaftsmitglied.vereinsmitglied
+            if mid not in by_mm:
+                by_mm[mid] = {
+                    'name': f'{vm.vorname} {vm.nachname}',
+                    'rueckennummer': p.mannschaftsmitglied.rueckennummer or '',
+                    'saetze': {s: {'pfeil1': '', 'pfeil2': ''} for s in _SCHUSSZETTEL_SAETZE},
+                }
+            satz = p.lfd_nr
+            if p.ringzahl_pfeil1 is not None:
+                by_mm[mid]['saetze'][satz]['pfeil1'] = p.ringzahl_pfeil1
+            if p.ringzahl_pfeil2 is not None:
+                by_mm[mid]['saetze'][satz]['pfeil2'] = p.ringzahl_pfeil2
+        schuetzen = sorted(by_mm.values(), key=lambda x: (x['rueckennummer'] or 999, x['name']))
+        while len(schuetzen) < 3:
+            schuetzen.append({
+                'name': '', 'rueckennummer': '',
+                'saetze': {s: {'pfeil1': '', 'pfeil2': ''} for s in _SCHUSSZETTEL_SAETZE},
+            })
+
+        rows = []
+        for s in schuetzen[:3]:
+            label = f"#{s['rueckennummer']} {s['name']}" if s['rueckennummer'] else s['name']
+            row = [label]
+            for satz in _SCHUSSZETTEL_SAETZE:
+                row += [str(s['saetze'][satz]['pfeil1']), str(s['saetze'][satz]['pfeil2'])]
+            rows.append(row)
+
+        summe_row = ['Summe']
+        for wert in _satz_summen(m):
+            summe_row += [str(wert) if wert != '' else '', '']
+        rows.append(summe_row)
+        rows.append([''] * 11)  # Leerzeile wie im alten Layout (siehe Referenzbild Issue #81)
+        return json.dumps(rows)
+
+    def _ringabzug_tabelle(m) -> str:
+        rows = []
+        for i, satz in enumerate(_SCHUSSZETTEL_SAETZE, start=1):
+            fp = getattr(m, f'strafpunkte_satz{satz}') or ''
+            rows.append([f'{i}. Satz', str(fp) if fp != '' else ''])
+        return json.dumps(rows)
+
+    def _score_summary_tabelle(heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp) -> str:
+        def _cell(v):
+            return str(v) if v is not None else ''
+        return json.dumps([
+            [heim_name, '', '', '', '', '', _cell(heim_sp), _cell(heim_mp)],
+            [gast_name, '', '', '', '', '', _cell(gast_sp), _cell(gast_mp)],
+        ])
+
+    def _make_haelfte(m, team_name, heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp, qr) -> dict:
+        return {
+            'team_name': team_name,
+            'heim_name': heim_name,
+            'gast_name': gast_name,
+            'nr': str(m.nr),
+            'scheibennummer': str(m.scheibennummer),
+            'stechen_hinweis': 'Stechen ausstehend bei 5:5-Satzgleichstand' if m.stechen_ausstehend else '',
+            'schuetzen_tabelle': _schuetzen_tabelle(m),
+            'ringabzug_tabelle': _ringabzug_tabelle(m),
+            'score_summary_tabelle': _score_summary_tabelle(
+                heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp,
+            ),
+            'qr_base64': qr or _BLANK_PIXEL_PNG,
+        }
+
+    def _leere_haelfte() -> dict:
+        return {
+            'team_name': '', 'heim_name': '', 'gast_name': '',
+            'nr': '', 'scheibennummer': '', 'stechen_hinweis': '',
+            'schuetzen_tabelle': json.dumps([]), 'ringabzug_tabelle': json.dumps([]),
+            'score_summary_tabelle': json.dumps([]), 'qr_base64': _BLANK_PIXEL_PNG,
+        }
+
+    sorted_pairs = [
+        (nr, beg, pairs_dict[(nr, beg)])
+        for (nr, beg) in sorted(pairs_dict.keys())
+        if len(pairs_dict[(nr, beg)]) == 2
+    ]
+    all_matches = []
+    for _, _beg, pair in sorted_pairs:
+        home = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
+        away = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
+        all_matches.extend([home, away])
+
+    if app_link:
+        qr_by_match_id = {m.id: _qr_base64(app_link.replace('{match_id}', str(m.id))) for m in all_matches}
+    else:
+        qr_by_match_id = {m.id: None for m in all_matches}
+
+    haelften = []
+    for _nr, _beg, pair in sorted_pairs:
+        home = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
+        away = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
+        heim_name = _team_label(home, is_home=True)
+        gast_name = _team_label(away, is_home=False)
+        for m, is_home in [(home, True), (away, False)]:
+            team_name = heim_name if is_home else gast_name
+            haelften.append(_make_haelfte(
+                m, team_name, heim_name, gast_name,
+                home.satzpunkte, away.satzpunkte, home.matchpunkte, away.matchpunkte,
+                qr_by_match_id[m.id],
+            ))
+
+    result = []
+    for i in range(0, len(haelften), 2):
+        erste = haelften[i]
+        zweite = haelften[i + 1] if i + 1 < len(haelften) else _leere_haelfte()
+        seite = {'wettkampftag_tag': ctx['wettkampftag_tag']}
+        for prefix, h in [('erste_', erste), ('zweite_', zweite)]:
+            for key, value in h.items():
+                seite[f'{prefix}{key}'] = value
+        result.append(seite)
+    return result
+
+
 @api_controller('/druckvorlagen', auth=JWTAuth(), tags=['Druckvorlagen'])
 class DruckvorlageController:
 
@@ -567,5 +763,7 @@ class DruckdatenScaffoldController:
             return _bogenkontrollliste_druckdaten(wtag)
         if dokument_typ == 'meldezettel':
             return _meldezettel_druckdaten(wtag)
-        # WP7-WP9 (#80-#82): je einen weiteren Zweig ergänzen.
+        if dokument_typ == 'schusszettel':
+            return _schusszettel_druckdaten(wtag)
+        # WP9 (#82): weiteren Zweig ergänzen.
         raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')

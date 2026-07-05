@@ -857,6 +857,210 @@ def _ergebnisliste_template() -> dict:
     }
 
 
+# Exakter Abstands-Fix aus Issue #69/#81: 6mm Rand oben/unten (übernommen aus der alten
+# `@page { margin: 6mm 8mm }`), je Zettel-Hälfte 130mm (übernommen aus der alten
+# `.sz-half { height: 130mm }`) — der GESAMTE dadurch gewonnene Freiraum wandert in die Lücke
+# um die Schnittkante: 6 + 130 + 25 + 130 + 6 = 297mm exakt. Vorher lag die zweite Hälfte
+# direkt hinter der ersten (Lücke ~12mm), wodurch der komplette Rest (~19mm) ungenutzt am
+# Seitenende verblieb, statt symmetrisch verteilt zu werden.
+_SCHUSSZETTEL_PAGE_MARGIN = 6
+_SCHUSSZETTEL_HALF_HEIGHT = 130
+_SCHUSSZETTEL_GAP = 25
+_SCHUSSZETTEL_BOX_X = 10
+_SCHUSSZETTEL_BOX_W = 190
+_SCHUSSZETTEL_BOX_H = 124
+
+
+def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
+    """Eine Zettel-Hälfte (äußere Kopfzeile + umrandete Box) für Merge-Feld-Präfix `prefix`
+    ('erste_' oder 'zweite_'), beginnend bei absoluter Seiten-Position `y`.
+
+    Inhalt/Aufbau ist 1:1 vom alten WeasyPrint-Layout übernommen (Match-Header mit
+    Mini-Ergebnisraster, Schützen-Tabelle mit 5 Sätzen × Pfeil1/Pfeil2, Ringabzug-Spalte,
+    Unterschriftenzeilen, QR-Code) — nur die Position auf der Seite ändert sich (siehe
+    `_SCHUSSZETTEL_GAP`-Kommentar oben). Der zweizeilige Tabellenkopf der alten Schützen-Tabelle
+    ("1. Satz/Pfeile" + "Pfeil 1"/"Pfeil 2") wird einzeilig ("1.S P1", "1.S P2", …) abgebildet,
+    da PDFme kein Rowspan/Colspan im Tabellenkopf kennt.
+    """
+    p = prefix
+    x, w = _SCHUSSZETTEL_BOX_X, _SCHUSSZETTEL_BOX_W
+    box_top = y + 5.5
+
+    tabelle_head_styles = {
+        'alignment': 'center', 'verticalAlignment': 'middle',
+        'fontSize': 6, 'lineHeight': 1, 'characterSpacing': 0,
+        'fontColor': '#333333', 'backgroundColor': '#f0f0f0',
+        'borderColor': '#000000',
+        'borderWidth': {'top': 0.3, 'right': 0.3, 'bottom': 0.3, 'left': 0.3},
+        'padding': {'top': 1, 'right': 0.5, 'bottom': 1, 'left': 0.5},
+    }
+    tabelle_body_styles = {
+        'alignment': 'center', 'verticalAlignment': 'middle',
+        'fontSize': 7.5, 'lineHeight': 1, 'characterSpacing': 0,
+        'fontColor': '#000000', 'backgroundColor': '',
+        'borderColor': '#999999',
+        'borderWidth': {'top': 0.2, 'right': 0.2, 'bottom': 0.2, 'left': 0.2},
+        'padding': {'top': 1, 'right': 0.5, 'bottom': 1, 'left': 0.5},
+        'alternateBackgroundColor': '',
+    }
+
+    return [
+        # ── Äußere Kopfzeile (außerhalb der Box) ────────────────────────────────
+        {
+            'name': f'{p}team_name', 'type': 'text', 'content': f'{{{p}team_name}}', 'readOnly': True,
+            'position': {'x': x, 'y': y}, 'width': 90, 'height': 5, 'fontSize': 9,
+        },
+        {
+            'name': f'{p}wk_label', 'type': 'text', 'content': '{wettkampftag_tag}. Wettkampf', 'readOnly': True,
+            'position': {'x': x + 60, 'y': y}, 'width': 70, 'height': 5, 'fontSize': 9, 'alignment': 'center',
+        },
+        {
+            'name': f'{p}scheibe_label', 'type': 'text', 'content': f'Scheibe {{{p}scheibennummer}}',
+            'readOnly': True,
+            'position': {'x': x + 130, 'y': y}, 'width': 60, 'height': 5, 'fontSize': 9, 'alignment': 'right',
+        },
+        # ── Box-Rahmen ───────────────────────────────────────────────────────────
+        {
+            'name': f'{p}box_rahmen', 'type': 'rectangle', 'readOnly': True,
+            'position': {'x': x, 'y': box_top}, 'width': w, 'height': _SCHUSSZETTEL_BOX_H,
+            'color': '', 'borderWidth': 0.6, 'borderColor': '#000000',
+        },
+        # ── Stechen-Hinweis (leer, wenn nicht zutreffend) ───────────────────────
+        {
+            'name': f'{p}stechen_hinweis', 'type': 'text', 'content': f'{{{p}stechen_hinweis}}', 'readOnly': True,
+            'position': {'x': x + 2, 'y': box_top + 1.5}, 'width': w - 4, 'height': 4,
+            'fontSize': 7, 'fontColor': '#8a6500',
+        },
+        # ── Match-Header ─────────────────────────────────────────────────────────
+        {
+            'name': f'{p}nr_label', 'type': 'text', 'content': f'{{{p}nr}}. Match', 'readOnly': True,
+            'position': {'x': x + 2, 'y': box_top + 6}, 'width': 30, 'height': 10, 'fontSize': 16,
+        },
+        {
+            'name': f'{p}mh_heim', 'type': 'text', 'content': f'{{{p}heim_name}}', 'readOnly': True,
+            'position': {'x': x + 33, 'y': box_top + 6}, 'width': 72, 'height': 5, 'fontSize': 9.5,
+        },
+        {
+            'name': f'{p}mh_gegen', 'type': 'text', 'content': 'gegen', 'readOnly': True,
+            'position': {'x': x + 33, 'y': box_top + 12.5}, 'width': 72, 'height': 4,
+            'fontSize': 8, 'fontColor': '#333333',
+        },
+        {
+            'name': f'{p}mh_gast', 'type': 'text', 'content': f'{{{p}gast_name}}', 'readOnly': True,
+            'position': {'x': x + 33, 'y': box_top + 17.5}, 'width': 72, 'height': 5, 'fontSize': 9.5,
+        },
+        {
+            'name': f'{p}score_summary_tabelle', 'type': 'table',
+            'position': {'x': x + 105, 'y': box_top + 6}, 'width': 83, 'height': 17,
+            'content': json.dumps([['SV Adler Testheim 1', '', '', '', '', '', '6', '2']]),
+            'showHead': True,
+            'head': ['', '1. Satz', '2. Satz', '3. Satz', '4. Satz', '5. Satz', 'Summe', 'Match'],
+            # Name-Spalte bewusst breit + kleine Schrift (siehe bodyStyles unten), damit lange
+            # Vereinsnamen nicht umbrechen — ein Zeilenumbruch würde die Tabelle über ihre
+            # deklarierte Höhe hinaus wachsen lassen und mit der Schützen-/Ringabzug-Tabelle
+            # darunter kollidieren (kein Nachrück-Effekt zwischen nebeneinander liegenden
+            # Tabellen, nur zwischen direkt gestapelten wie in `_bogenkontrollliste_team_slot`).
+            'headWidthPercentages': [38, 5, 5, 5, 5, 5, 18.5, 18.5],
+            'columnStyles': {'alignment': {0: 'left'}},
+            'tableStyles': {'borderColor': '#000000', 'borderWidth': 0.3},
+            'headStyles': {**tabelle_head_styles, 'fontSize': 5.5},
+            'bodyStyles': {**tabelle_body_styles, 'fontSize': 6, 'alignment': 'center'},
+        },
+        # ── Schützen-Tabelle + Ringabzug ─────────────────────────────────────────
+        {
+            'name': f'{p}schuetzen_tabelle', 'type': 'table',
+            'position': {'x': x, 'y': box_top + 32}, 'width': 155, 'height': 42,
+            'content': json.dumps([
+                ['#1 Peter Hartmann', '9', '9', '10', '9', '9', '9', '', '', '', ''],
+            ]),
+            'showHead': True,
+            'head': ['Schütze', '1.S P1', '1.S P2', '2.S P1', '2.S P2', '3.S P1', '3.S P2', '4.S P1', '4.S P2', '5.S P1', '5.S P2'],
+            'headWidthPercentages': [20, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+            'columnStyles': {'alignment': {0: 'left'}},
+            'tableStyles': {'borderColor': '#000000', 'borderWidth': 0.3},
+            'headStyles': tabelle_head_styles,
+            'bodyStyles': {**tabelle_body_styles, 'alignment': 'center'},
+        },
+        {
+            'name': f'{p}ringabzug_tabelle', 'type': 'table',
+            'position': {'x': x + 155, 'y': box_top + 32}, 'width': 35, 'height': 42,
+            'content': json.dumps([['1. Satz', '']]),
+            'showHead': True,
+            'head': ['Satz', 'Abzug'],
+            'headWidthPercentages': [55, 45],
+            'columnStyles': {},
+            'tableStyles': {'borderColor': '#000000', 'borderWidth': 0.3},
+            'headStyles': tabelle_head_styles,
+            'bodyStyles': tabelle_body_styles,
+        },
+        # ── Footer: Unterschriften + QR ──────────────────────────────────────────
+        {
+            'name': f'{p}sig_heim_name', 'type': 'text', 'content': f'{{{p}heim_name}}', 'readOnly': True,
+            'position': {'x': x + 2, 'y': box_top + 102}, 'width': 78, 'height': 5, 'fontSize': 8.5,
+        },
+        {
+            'name': f'{p}sig_heim_linie', 'type': 'line', 'readOnly': True, 'color': '#555555',
+            'position': {'x': x + 2, 'y': box_top + 109}, 'width': 60, 'height': 0.4,
+        },
+        {
+            'name': f'{p}sig_heim_label', 'type': 'text', 'content': 'Unterschrift', 'readOnly': True,
+            'position': {'x': x + 2, 'y': box_top + 109.5}, 'width': 60, 'height': 4,
+            'fontSize': 7, 'fontColor': '#444444',
+        },
+        {
+            'name': f'{p}sig_gast_name', 'type': 'text', 'content': f'{{{p}gast_name}}', 'readOnly': True,
+            'position': {'x': x + 82, 'y': box_top + 102}, 'width': 78, 'height': 5, 'fontSize': 8.5,
+        },
+        {
+            'name': f'{p}sig_gast_linie', 'type': 'line', 'readOnly': True, 'color': '#555555',
+            'position': {'x': x + 82, 'y': box_top + 109}, 'width': 60, 'height': 0.4,
+        },
+        {
+            'name': f'{p}sig_gast_label', 'type': 'text', 'content': 'Unterschrift', 'readOnly': True,
+            'position': {'x': x + 82, 'y': box_top + 109.5}, 'width': 60, 'height': 4,
+            'fontSize': 7, 'fontColor': '#444444',
+        },
+        {
+            'name': f'{p}qr_base64', 'type': 'image',
+            'position': {'x': x + 165, 'y': box_top + 100}, 'width': 18, 'height': 18,
+        },
+        {
+            'name': f'{p}qr_label', 'type': 'text', 'content': 'Digital', 'readOnly': True,
+            'position': {'x': x + 165, 'y': box_top + 119}, 'width': 18, 'height': 3,
+            'fontSize': 5, 'alignment': 'center', 'fontColor': '#aaaaaa',
+        },
+    ]
+
+
+def _schusszettel_template() -> dict:
+    """Vorlage für den Schusszettel (Issue #81, WP8): zwei Zettel-Hälften pro A4-Seite (Heim +
+    Gast derselben Begegnung), mit dem #69-Abstands-Fix — Zettel 1 am Seitenanfang, Zettel 2 am
+    Seitenende, der gesamte Freiraum symmetrisch um die Schnittkante verteilt (siehe
+    `_SCHUSSZETTEL_GAP`-Kommentar). Inhalt pro Hälfte siehe `_schusszettel_haelfte`.
+    """
+    halbe1_y = _SCHUSSZETTEL_PAGE_MARGIN
+    halbe2_y = halbe1_y + _SCHUSSZETTEL_HALF_HEIGHT + _SCHUSSZETTEL_GAP
+    schnittkante_y = halbe1_y + _SCHUSSZETTEL_HALF_HEIGHT + _SCHUSSZETTEL_GAP / 2
+
+    schema = _schusszettel_haelfte('erste_', halbe1_y) + [
+        {
+            'name': 'schnittkante_linie', 'type': 'line', 'readOnly': True, 'color': '#aaaaaa',
+            'position': {'x': _SCHUSSZETTEL_BOX_X, 'y': schnittkante_y}, 'width': _SCHUSSZETTEL_BOX_W, 'height': 0.3,
+        },
+        {
+            'name': 'schnittkante_label', 'type': 'text', 'content': '✂ — — — — — SCHNITTKANTE — — — — —',
+            'readOnly': True,
+            'position': {'x': _SCHUSSZETTEL_BOX_X, 'y': schnittkante_y - 3}, 'width': _SCHUSSZETTEL_BOX_W, 'height': 4,
+            'fontSize': 6, 'alignment': 'center', 'fontColor': '#bbbbbb',
+        },
+    ] + _schusszettel_haelfte('zweite_', halbe2_y)
+
+    return {
+        'basePdf': {'width': 210, 'height': 297, 'padding': [0, 0, 0, 0]},
+        'schemas': [schema],
+    }
+
+
 DOKUMENTE: dict[str, Callable[[], dict]] = {
     'rueckennummern': _rueckennummern_template,
     'lizenzen': _lizenzen_template,
@@ -864,6 +1068,7 @@ DOKUMENTE: dict[str, Callable[[], dict]] = {
     'bogenkontrollliste': _bogenkontrollliste_template,
     'meldezettel': _meldezettel_template,
     'ergebnisliste': _ergebnisliste_template,
+    'schusszettel': _schusszettel_template,
 }
 
 

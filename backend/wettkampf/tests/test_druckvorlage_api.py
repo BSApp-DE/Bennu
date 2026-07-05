@@ -1,6 +1,7 @@
 """Tests für DruckvorlageController (CRUD + duplizieren), Druckdaten-Scaffold (Issue #74, WP1),
 die Rückennummern- (Issue #75, WP2), Lizenzen- (Issue #76, WP3), Setzliste- (Issue #77, WP4),
-Bogenkontrollliste- (Issue #78, WP5) und Meldezettel-Merge-Daten-Endpoints (Issue #79, WP6)."""
+Bogenkontrollliste- (Issue #78, WP5), Meldezettel- (Issue #79, WP6) und Schusszettel-
+Merge-Daten-Endpoints (Issue #81, WP8)."""
 import json
 
 from tests_base import BaseAPITestCase
@@ -612,4 +613,45 @@ class MeldezettelDruckdatenTests(BaseAPITestCase):
 
     def test_mannschaft_scoped_meldezettel_not_supported(self):
         r = self.get(f'/api/mannschaften/{self.mann_a.id}/druckdaten/meldezettel', user=self.staff)
+        self.assertEqual(r.status_code, 400)
+
+
+class SchusszettelDruckdatenTests(BaseAPITestCase):
+    """Merge-Daten-Endpoint für den Schusszettel, wettkampftag-scoped (Issue #81, WP8)."""
+
+    def setUp(self):
+        super().setUp()
+        self.staff = self.make_staff()
+        self.veranstaltung = self.make_veranstaltung(ligaleiter=self.staff, sportjahr=2025)
+        self.wtag = self.make_wettkampftag(veranstaltung=self.veranstaltung)
+        self.verein_a = self.make_verein(name='Aachener SV')
+        self.verein_b = self.make_verein(name='Bonner BSV')
+        self.mann_a = self.make_mannschaft(verein=self.verein_a, veranstaltung=self.veranstaltung, sportjahr=2025)
+        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025, nummer=2)
+        Match.objects.create(wettkampftag=self.wtag, nr=1, begegnung=1, mannschaft=self.mann_a, scheibennummer=1)
+        Match.objects.create(wettkampftag=self.wtag, nr=1, begegnung=1, mannschaft=self.mann_b, scheibennummer=2)
+
+    def test_wettkampftag_schusszettel_fields(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/schusszettel', user=self.staff)
+        self.assertEqual(r.status_code, 200)
+        seite = r.json()[0]
+        for key in (
+            'wettkampftag_tag', 'erste_team_name', 'erste_heim_name', 'erste_gast_name',
+            'erste_nr', 'erste_scheibennummer', 'erste_stechen_hinweis',
+            'erste_schuetzen_tabelle', 'erste_ringabzug_tabelle', 'erste_score_summary_tabelle',
+            'erste_qr_base64', 'zweite_heim_name',
+        ):
+            self.assertIn(key, seite)
+
+    def test_wettkampftag_schusszettel_unauthenticated(self):
+        r = self.client.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/schusszettel')
+        self.assertEqual(r.status_code, 401)
+
+    def test_wettkampftag_schusszettel_forbidden_without_permission(self):
+        user = self.make_user('noright')
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/schusszettel', user=user)
+        self.assertEqual(r.status_code, 403)
+
+    def test_mannschaft_scoped_schusszettel_not_supported(self):
+        r = self.get(f'/api/mannschaften/{self.mann_a.id}/druckdaten/schusszettel', user=self.staff)
         self.assertEqual(r.status_code, 400)
