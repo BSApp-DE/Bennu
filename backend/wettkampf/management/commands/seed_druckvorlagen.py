@@ -712,12 +712,158 @@ def _meldezettel_template() -> dict:
     }
 
 
+# Muss mit `druckvorlage._ERGEBNISLISTE_MAX_ROUNDS` übereinstimmen.
+_ERGEBNISLISTE_MAX_ROUNDS = 7
+_ERGEBNISLISTE_HEAD = [
+    '', 'S1', 'S2', 'S3', 'S4', 'S5', '', 'S1', 'S2', 'S3', 'S4', 'S5', 'Satzpunkte', 'Matchpunkte',
+]
+_ERGEBNISLISTE_HEAD_WIDTHS = [20, 4, 4, 4, 4, 4, 20, 4, 4, 4, 4, 4, 10, 10]
+_ERGEBNISLISTE_COLUMN_ALIGNMENT = {i: 'center' for i in (1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13)}
+
+
+def _ergebnisliste_round_slot(n: int, y: float, show_head: bool) -> list[dict]:
+    """Ein Runden-Block (dunkler "Match N"-Balken + Begegnungs-Tabelle) für Runden-Slot `n`
+    (1-7), beginnend bei vertikaler Position `y`. Nur Slot 1 zeigt die Spalten-Kopfzeile
+    (S1-S5 etc.) — wie im alten Layout, das den Tabellenkopf auch nur einmal oben zeigt, nicht
+    vor jeder Runde erneut."""
+    p = f'round{n}_'
+    return [
+        {
+            'name': f'{p}bg', 'type': 'rectangle', 'readOnly': True,
+            'position': {'x': 10, 'y': y}, 'width': 190, 'height': 5,
+            'color': '#555555', 'borderWidth': 0, 'borderColor': '',
+        },
+        {
+            'name': f'{p}label', 'type': 'text', 'content': f'Match {{{p}nr}}', 'readOnly': True,
+            'position': {'x': 10, 'y': y + 0.8}, 'width': 190, 'height': 4,
+            'fontSize': 8, 'alignment': 'center', 'fontColor': '#ffffff',
+        },
+        {
+            'name': f'{p}tabelle', 'type': 'table',
+            'position': {'x': 10, 'y': y + 5}, 'width': 190,
+            'height': (5 if show_head else 0) + 4 * 6,
+            'content': json.dumps([
+                ['SV Adler Testheim 1', '21', '22', '23', '24', '25',
+                 'BSC Blauer Pfeil 2', '20', '21', '22', '23', '24', '3 : 1', '2 : 0'],
+            ]),
+            'showHead': show_head,
+            'head': _ERGEBNISLISTE_HEAD,
+            'headWidthPercentages': _ERGEBNISLISTE_HEAD_WIDTHS,
+            'columnStyles': {'alignment': _ERGEBNISLISTE_COLUMN_ALIGNMENT},
+            'tableStyles': {'borderColor': '#999999', 'borderWidth': 0.2},
+            'headStyles': {
+                'alignment': 'center', 'verticalAlignment': 'middle',
+                'fontSize': 6.5, 'lineHeight': 1, 'characterSpacing': 0,
+                'fontColor': '#ffffff', 'backgroundColor': '#333333',
+                'borderColor': '#999999',
+                'borderWidth': {'top': 0.2, 'right': 0.2, 'bottom': 0.2, 'left': 0.2},
+                'padding': {'top': 1.5, 'right': 1, 'bottom': 1.5, 'left': 1},
+            },
+            'bodyStyles': {
+                'alignment': 'left', 'verticalAlignment': 'middle',
+                'fontSize': 7, 'lineHeight': 1, 'characterSpacing': 0,
+                'fontColor': '#111111', 'backgroundColor': '',
+                'borderColor': '#dddddd',
+                'borderWidth': {'top': 0.2, 'right': 0.2, 'bottom': 0.2, 'left': 0.2},
+                'padding': {'top': 1, 'right': 1, 'bottom': 1, 'left': 1},
+                'alternateBackgroundColor': '#f6f6f6',
+            },
+        },
+    ]
+
+
+def _ergebnisliste_template() -> dict:
+    """Vorlage für die öffentliche Ergebnisliste (Issue #80, WP7): Titelzeile, darunter bis zu
+    7 Runden-Blöcke (dunkler "Match N"-Balken + Begegnungs-Tabelle je Runde — analog zum
+    bisherigen WeasyPrint-Layout, siehe `_ergebnisliste_round_slot`), darunter Titel „Tabelle"
+    + eine Tabelle mit dem Tabellenstand.
+
+    Alle Tabellen sind pdfme's dynamischer Layout-Typ: jede rückt zur Generierungszeit
+    automatisch direkt hinter die vorherige nach — schrumpft oder wächst abhängig von der
+    tatsächlichen Zeilenzahl (siehe `_bogenkontrollliste_team_slot` für das gleiche, bereits
+    erprobte Nachrück-Prinzip). Ungenutzte Runden-Slots (weniger als 7 Runden) hinterlassen
+    einen schmalen Leerraum (der "Match N"-Balken ist statisch, kann nicht datengetrieben
+    kollabieren — gleiche Einschränkung wie bei der Bogenkontrollliste, WP5).
+    """
+    kopf: list[dict] = [
+        {
+            'name': 'titel', 'type': 'text', 'content': '{wettkampftag_tag}. Wettkampftag – {liga_name}',
+            'readOnly': True,
+            'position': {'x': 10, 'y': 10}, 'width': 190, 'height': 7,
+            'fontSize': 13, 'alignment': 'center',
+        },
+        {
+            'name': 'untertitel', 'type': 'text', 'content': 'Saison {sportjahr} – {sportjahr_ende}',
+            'readOnly': True,
+            'position': {'x': 10, 'y': 17.5}, 'width': 190, 'height': 5,
+            'fontSize': 9, 'alignment': 'center', 'fontColor': '#444444',
+        },
+        {
+            'name': 'kopf_trennlinie', 'type': 'line', 'readOnly': True, 'color': '#333333',
+            'position': {'x': 10, 'y': 23}, 'width': 190, 'height': 0.5,
+        },
+    ]
+    # Slot 1: 5mm Kopfzeile + 5mm Balken + 4×6mm Zeilen = 34mm; Slots 2-7: ohne Kopfzeile = 29mm.
+    rounds: list[dict] = []
+    y = 26.0
+    for n in range(1, _ERGEBNISLISTE_MAX_ROUNDS + 1):
+        show_head = n == 1
+        rounds += _ergebnisliste_round_slot(n, y, show_head)
+        y += 5 + (5 if show_head else 0) + 4 * 6
+
+    standings: list[dict] = [
+        {
+            'name': 'tabelle_titel', 'type': 'text', 'content': 'Tabelle', 'readOnly': True,
+            'position': {'x': 10, 'y': y + 2}, 'width': 190, 'height': 6,
+            'fontSize': 10, 'alignment': 'center',
+        },
+        {
+            'name': 'standings_tabelle', 'type': 'table',
+            'position': {'x': 52.75, 'y': y + 9}, 'width': 104.5, 'height': 60,
+            'content': json.dumps([
+                ['1', 'SV Adler Testheim 1', '+4', '6 : 2'],
+                ['2', 'BSC Blauer Pfeil 2', '-4', '2 : 6'],
+            ]),
+            'showHead': True,
+            'head': ['Platz', 'Mannschaft', 'Differenz', 'Punkte'],
+            'headWidthPercentages': [10, 50, 20, 20],
+            'columnStyles': {
+                'alignment': {0: 'center', 2: 'center', 3: 'center'},
+            },
+            'tableStyles': {'borderColor': '#999999', 'borderWidth': 0.2},
+            'headStyles': {
+                'alignment': 'center', 'verticalAlignment': 'middle',
+                'fontSize': 7, 'lineHeight': 1, 'characterSpacing': 0,
+                'fontColor': '#ffffff', 'backgroundColor': '#333333',
+                'borderColor': '#999999',
+                'borderWidth': {'top': 0.2, 'right': 0.2, 'bottom': 0.2, 'left': 0.2},
+                'padding': {'top': 1.5, 'right': 1.5, 'bottom': 1.5, 'left': 1.5},
+            },
+            'bodyStyles': {
+                'alignment': 'left', 'verticalAlignment': 'middle',
+                'fontSize': 7.5, 'lineHeight': 1, 'characterSpacing': 0,
+                'fontColor': '#111111', 'backgroundColor': '',
+                'borderColor': '#dddddd',
+                'borderWidth': {'top': 0.2, 'right': 0.2, 'bottom': 0.2, 'left': 0.2},
+                'padding': {'top': 1, 'right': 1.5, 'bottom': 1, 'left': 1.5},
+                'alternateBackgroundColor': '#f6f6f6',
+            },
+        },
+    ]
+
+    return {
+        'basePdf': {'width': 210, 'height': 297, 'padding': [0, 0, 0, 0]},
+        'schemas': [kopf + rounds + standings],
+    }
+
+
 DOKUMENTE: dict[str, Callable[[], dict]] = {
     'rueckennummern': _rueckennummern_template,
     'lizenzen': _lizenzen_template,
     'setzliste': _setzliste_template,
     'bogenkontrollliste': _bogenkontrollliste_template,
     'meldezettel': _meldezettel_template,
+    'ergebnisliste': _ergebnisliste_template,
 }
 
 

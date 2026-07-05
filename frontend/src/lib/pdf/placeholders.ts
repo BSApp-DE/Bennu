@@ -111,7 +111,29 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 			{ name: `match${n}_gegner_name`, beschreibung: `Gegner-Mannschaft des ${n}. Matches`, kind: 'text' }
 		])
 	],
-	ergebnisliste: [],
+	ergebnisliste: [
+		{ name: 'liga_name', beschreibung: 'Name der Liga', kind: 'text' },
+		{ name: 'wettkampftag_tag', beschreibung: 'Laufende Nummer des Wettkampftags', kind: 'text' },
+		{ name: 'sportjahr', beschreibung: 'Sportjahr, z.B. 2025', kind: 'text' },
+		{ name: 'sportjahr_ende', beschreibung: 'Sportjahr + 1, z.B. 2026', kind: 'text' },
+		...[1, 2, 3, 4, 5, 6, 7].flatMap((n): Placeholder[] => [
+			{
+				name: `round${n}_nr`,
+				beschreibung: `Runden-Nummer des ${n}. Runden-Blocks, leer wenn Slot ungenutzt`,
+				kind: 'text'
+			},
+			{
+				name: `round${n}_tabelle`,
+				beschreibung: `Begegnungs-Tabelle des ${n}. Runden-Blocks (Heim/S1-S5/Gast/S1-S5/Satzpunkte/Matchpunkte)`,
+				kind: 'table'
+			}
+		]),
+		{
+			name: 'standings_tabelle',
+			beschreibung: 'Tabellenstand nach diesem Wettkampftag: eine Zeile pro Mannschaft',
+			kind: 'table'
+		}
+	],
 	schusszettel: [],
 	urkunde: []
 };

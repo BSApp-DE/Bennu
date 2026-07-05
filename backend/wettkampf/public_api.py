@@ -1,6 +1,6 @@
 import datetime
 from collections import defaultdict
-from typing import Optional
+from typing import Any, Optional
 
 from django.shortcuts import get_object_or_404
 from ninja import Schema
@@ -886,14 +886,28 @@ class PublicController:
             'gast': _build_team(gast),
         }
 
-    @route.get('/ergebnisliste/{wettkampftag_id}')
-    def get_ergebnisliste_pdf(self, request, wettkampftag_id: int):
-        from . import print_views
+    @route.get('/wettkampftage/{wettkampftag_id}/druckdaten/ergebnisliste', response=list[dict[str, Any]])
+    def get_ergebnisliste_druckdaten(self, request, wettkampftag_id: int):
+        """PDFme-Merge-Daten für die öffentliche Ergebnisliste. Bleibt bewusst ein eigener
+        öffentlicher Endpoint (nicht der authentifizierte `DruckdatenScaffoldController`) —
+        die Ergebnisliste ist das einzige Dokument, das ohne Login abrufbar sein muss (Issue
+        #80, WP7). Gleiches Phase-Gating wie zuvor: nur während/nach dem Wettkampftag."""
         from ninja.errors import HttpError
-        wt = get_object_or_404(Wettkampftag, id=wettkampftag_id)
-        if wt.veranstaltung.phase not in (2, 3):
+        from .api.druckvorlage import _ergebnisliste_druckdaten
+        wt = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung__liga'), id=wettkampftag_id)
+        if wt.veranstaltung.phase not in (Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN):
             raise HttpError(404, 'Not found')
-        return print_views.build_ergebnisliste(wt)
+        return _ergebnisliste_druckdaten(wt)
+
+    @route.get('/druckvorlagen/ergebnisliste/standard', response=dict[str, Any])
+    def get_ergebnisliste_standard_vorlage(self, request):
+        """Liefert die geseedete Standard-Vorlage für die öffentliche Ergebnisliste. Anonyme
+        Besucher haben keine eigenen Vorlagen und keine Auswahl-UI — es gibt nur diese eine."""
+        from .models import DruckVorlage
+        vorlage = get_object_or_404(
+            DruckVorlage, dokument_typ='ergebnisliste', ist_standard=True,
+        )
+        return vorlage.template_json
 
     # ── Verein-Statistiken ────────────────────────────────────────────────────
 

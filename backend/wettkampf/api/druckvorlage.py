@@ -343,6 +343,122 @@ def _meldezettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
     return result
 
 
+# Rundenergebnisse werden — wie im alten WeasyPrint-Layout — als eigener "MATCH N"-Block
+# dargestellt (dunkle Kopfzeile + Begegnungs-Tabelle), nicht als eine große Tabelle mit
+# Runden-Spalte: pdfme's `table`-Schema hat keine Colspan-Zeilen. Jede Runde bekommt daher
+# einen eigenen, festen Vorlagen-Slot (statischer "Match N"-Balken + dynamische Tabelle) —
+# analog zum Bogenkontrollliste-Team-Slot-Muster (WP5). 7 entspricht dem Maximum an Runden
+# (Liga-Größe 8 im Satzsystem, siehe `_SPIELPLAN_8`).
+_ERGEBNISLISTE_MAX_ROUNDS = 7
+
+
+def _ergebnisliste_druckdaten(wtag: Wettkampftag) -> list[dict]:
+    """PDFme-Merge-Daten für die öffentliche Ergebnisliste: ein einziger Datensatz (eine Seite).
+
+    Übernimmt exakt die Gruppierungs-/Berechnungslogik aus dem alten
+    `print_views.build_ergebnisliste` (Runden-Ergebnisse + Tabellenstand inkl. `mp_gegen`).
+    Pro Runde ein `round{n}_tabelle`-Feld (eigener Vorlagen-Slot, siehe
+    `_ERGEBNISLISTE_MAX_ROUNDS`) statt einer großen Tabelle — damit sieht das Ergebnis wie im
+    alten Layout aus (dunkler "Match N"-Balken zwischen den Runden), nicht wie eine einzige
+    lange Liste mit Runden-Spalte. Nur die erste Runde zeigt die Spalten-Kopfzeile (S1-S5 etc.)
+    an — analog zur alten CSS-Vorlage, die den Tabellenkopf auch nur einmal oben zeigt.
+
+    Alle Tabellen (Runden + Tabellenstand) sind pdfme's dynamischer Layout-Typ: jede rückt zur
+    Generierungszeit automatisch direkt hinter die vorherige nach — schrumpft oder wächst
+    abhängig von der tatsächlichen Zeilenzahl (siehe `_bogenkontrollliste_team_slot` für das
+    gleiche, bereits erprobte Nachrück-Prinzip).
+
+    Anders als die übrigen Dokumente wird diese Funktion von einem **öffentlichen** Endpoint
+    (`public_api.py`, `auth=None`) aufgerufen, nicht vom authentifizierten
+    `DruckdatenScaffoldController` — daher kein Aufruf hier, sondern eigener Dispatch in
+    `public_api.py`.
+    """
+    from .scoring import _calc_satz_summe, _get_tabelle
+
+    ctx = print_views._load_wtag_context(wtag)
+    va = wtag.veranstaltung
+    matches_today = print_views._load_matches(wtag)
+
+    passen_by_match: dict = defaultdict(list)
+    for m in matches_today:
+        for p in m.passen.all():
+            passen_by_match[m.id].append(p)
+
+    pairs_dict: dict = defaultdict(list)
+    for m in matches_today:
+        pairs_dict[(m.nr, m.begegnung)].append(m)
+
+    rounds_dict: dict = defaultdict(list)
+    for (nr, _beg), pair in pairs_dict.items():
+        if len(pair) != 2:
+            continue
+        heim = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
+        gast = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
+        heim_name = f'{heim.mannschaft.verein.name} {heim.mannschaft.nummer}' if heim.mannschaft else '—'
+        gast_name = f'{gast.mannschaft.verein.name} {gast.mannschaft.nummer}' if gast.mannschaft else '—'
+        heim_saetze = [_calc_satz_summe(heim, i, passen_by_match) for i in range(1, 6)]
+        gast_saetze = [_calc_satz_summe(gast, i, passen_by_match) for i in range(1, 6)]
+        sp = f'{heim.satzpunkte} : {gast.satzpunkte}' if heim.satzpunkte is not None and gast.satzpunkte is not None else '–'
+        mp = f'{heim.matchpunkte} : {gast.matchpunkte}' if heim.matchpunkte is not None and gast.matchpunkte is not None else '–'
+        rounds_dict[nr].append({
+            'row': [
+                heim_name, *[str(s) if s else '0' for s in heim_saetze],
+                gast_name, *[str(s) if s else '0' for s in gast_saetze],
+                sp, mp,
+            ],
+            'sort_key': heim_name,
+        })
+
+    round_numbers = sorted(rounds_dict.keys())
+
+    tabelle_base = _get_tabelle(va, before_tag=wtag.tag + 1)
+    all_pairs: dict = defaultdict(list)
+    for m in print_views.Match.objects.filter(
+        wettkampftag__veranstaltung=va,
+        matchpunkte__isnull=False,
+        wettkampftag__tag__lte=wtag.tag,
+    ).select_related('mannschaft'):
+        all_pairs[(m.wettkampftag_id, m.nr, m.begegnung)].append(m)
+
+    mp_gegen: dict[int, int] = {}
+    for pair_ms in all_pairs.values():
+        if len(pair_ms) == 2:
+            m1, m2 = pair_ms
+            if m1.mannschaft_id:
+                mp_gegen[m1.mannschaft_id] = mp_gegen.get(m1.mannschaft_id, 0) + (m2.matchpunkte or 0)
+            if m2.mannschaft_id:
+                mp_gegen[m2.mannschaft_id] = mp_gegen.get(m2.mannschaft_id, 0) + (m1.matchpunkte or 0)
+
+    standings_tabelle = [
+        [
+            str(row['position']),
+            row['mannschaft_name'],
+            f"{'+' if row['satzpunkte_netto'] > 0 else ''}{row['satzpunkte_netto']}",
+            f"{row['matchpunkte']} : {mp_gegen.get(row['mannschaft_id'], 0)}",
+        ]
+        for row in tabelle_base
+    ]
+
+    seite = {
+        'liga_name': ctx['liga_name'],
+        'wettkampftag_tag': ctx['wettkampftag_tag'],
+        'sportjahr': ctx['sportjahr'],
+        'sportjahr_ende': ctx['sportjahr'] + 1,
+        'standings_tabelle': json.dumps(standings_tabelle),
+    }
+    for i in range(_ERGEBNISLISTE_MAX_ROUNDS):
+        prefix = f'round{i + 1}_'
+        if i < len(round_numbers):
+            nr = round_numbers[i]
+            rows = [r['row'] for r in sorted(rounds_dict[nr], key=lambda x: x['sort_key'])]
+            seite[f'{prefix}nr'] = str(nr)
+            seite[f'{prefix}tabelle'] = json.dumps(rows)
+        else:
+            seite[f'{prefix}nr'] = ''
+            seite[f'{prefix}tabelle'] = json.dumps([])
+    return [seite]
+
+
 @api_controller('/druckvorlagen', auth=JWTAuth(), tags=['Druckvorlagen'])
 class DruckvorlageController:
 
