@@ -18,8 +18,19 @@
 	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import {
-		Container, Button, Spinner, Badge, Icon, Form, FormGroup, Label, Input,
-		Card, CardBody, CardHeader
+		Container,
+		Button,
+		Spinner,
+		Badge,
+		Icon,
+		Form,
+		FormGroup,
+		Label,
+		Input,
+		Card,
+		CardBody,
+		CardHeader,
+		Tooltip
 	} from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import VorjahrModal from '$lib/components/VorjahrModal.svelte';
@@ -35,11 +46,16 @@
 	const veranstaltungId = $derived(isNew ? null : Number($page.params.id));
 
 	const canEdit = $derived(
-		!!(auth.user?.is_staff || auth.hasPermission(isNew ? 'wettkampf.add_veranstaltung' : 'wettkampf.change_veranstaltung'))
+		!!(
+			auth.user?.is_staff ||
+			auth.hasPermission(isNew ? 'wettkampf.add_veranstaltung' : 'wettkampf.change_veranstaltung')
+		)
 	);
 
 	// Einsatzübersicht ist eine Regelkonformitätsprüfung — nur dem Ligaleiter zugänglich (Issue #31)
-	const canViewEinsatzuebersicht = $derived(!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga')));
+	const canViewEinsatzuebersicht = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga'))
+	);
 
 	$effect(() => {
 		if (auth.initialized && !canEdit) goto('/verwaltung/veranstaltungen');
@@ -104,6 +120,7 @@
 	let vorjahresDaten = $state<VorjahresMannschaftenResponse | null>(null);
 	let loadingVorjahr = $state(false);
 	let uebernehmend = $state(false);
+	let gleichesJahr = $state(false);
 
 	// ── Einsatzübersicht ─────────────────────────────────────────────────────
 	let showEinsatzModal = $state(false);
@@ -292,7 +309,11 @@
 		try {
 			const [assigned, pool] = await Promise.all([
 				wettkampfApi.listMannschaften(auth.accessToken!, { veranstaltung_id: veranstaltungId }),
-				wettkampfApi.listMannschaften(auth.accessToken!, { sportjahr: sj, pool: true, veranstaltung_id: veranstaltungId ?? undefined })
+				wettkampfApi.listMannschaften(auth.accessToken!, {
+					sportjahr: sj,
+					pool: true,
+					veranstaltung_id: veranstaltungId ?? undefined
+				})
 			]);
 			mannschaften = assigned;
 			poolMannschaften = pool;
@@ -396,16 +417,31 @@
 
 	async function openVorjahrModal() {
 		if (!veranstaltungId) return;
+		gleichesJahr = false;
 		showVorjahrModal = true;
+		await loadVorjahresDaten();
+	}
+
+	async function loadVorjahresDaten() {
+		if (!veranstaltungId) return;
 		loadingVorjahr = true;
 		try {
-			vorjahresDaten = await wettkampfApi.getVorjahresMannschaften(auth.accessToken!, veranstaltungId);
+			vorjahresDaten = await wettkampfApi.getVorjahresMannschaften(
+				auth.accessToken!,
+				veranstaltungId,
+				gleichesJahr
+			);
 		} catch (e) {
 			toastFromError(e);
 			showVorjahrModal = false;
 		} finally {
 			loadingVorjahr = false;
 		}
+	}
+
+	async function onToggleGleichesJahr(value: boolean) {
+		gleichesJahr = value;
+		await loadVorjahresDaten();
 	}
 
 	async function openEinsatzuebersicht() {
@@ -507,7 +543,11 @@
 		if (!veranstaltungId) return;
 		savingTemplate = true;
 		try {
-			const t = await wettkampfApi.setSpielplanTemplate(auth.accessToken!, veranstaltungId, templateRows);
+			const t = await wettkampfApi.setSpielplanTemplate(
+				auth.accessToken!,
+				veranstaltungId,
+				templateRows
+			);
 			templateRows = t.rows;
 			isCustomTemplate = t.is_custom;
 			if (veranstaltung) veranstaltung = { ...veranstaltung, has_custom_spielplan: t.is_custom };
@@ -544,11 +584,13 @@
 </script>
 
 <Container xl class="py-4">
-	<Breadcrumb items={[
-		{ label: $_('verwaltung.title'), href: '/verwaltung' },
-		{ label: $_('veranstaltungen.title'), href: '/verwaltung/veranstaltungen' },
-		{ label: isNew ? $_('veranstaltungen.create_title') : (name || '…') }
-	]} />
+	<Breadcrumb
+		items={[
+			{ label: $_('verwaltung.title'), href: '/verwaltung' },
+			{ label: $_('veranstaltungen.title'), href: '/verwaltung/veranstaltungen' },
+			{ label: isNew ? $_('veranstaltungen.create_title') : name || '…' }
+		]}
+	/>
 	<div class="d-flex align-items-center gap-2 mb-4 flex-wrap">
 		<h1 class="h4 mb-0">
 			{isNew ? $_('veranstaltungen.create_title') : $_('veranstaltungen.edit_title')}
@@ -584,7 +626,13 @@
 						<div class="col-sm-6">
 							<FormGroup>
 								<Label for="liga">{$_('veranstaltungen.liga')}</Label>
-								<select id="liga" class="form-select" bind:value={ligaId} required disabled={isLocked || phase === 2}>
+								<select
+									id="liga"
+									class="form-select"
+									bind:value={ligaId}
+									required
+									disabled={isLocked || phase === 2}
+								>
 									<option value={null} disabled>— Liga wählen —</option>
 									{#each ligen as l (l.id)}
 										<option value={l.id}>{l.name}</option>
@@ -624,7 +672,13 @@
 						<div class="col-sm-6">
 							<FormGroup>
 								<Label for="groesse">{$_('veranstaltungen.groesse')}</Label>
-								<select id="groesse" class="form-select" bind:value={groesse} required disabled={isLocked || phase === 2}>
+								<select
+									id="groesse"
+									class="form-select"
+									bind:value={groesse}
+									required
+									disabled={isLocked || phase === 2}
+								>
 									{#each GROESSE_OPTIONS as g (g)}
 										<option value={g}>{g} Teams</option>
 									{/each}
@@ -637,7 +691,13 @@
 					<FormGroup class="mb-4">
 						<Label for="ligaleiter">{$_('veranstaltungen.ligaleiter')}</Label>
 						{#if users.length > 0}
-							<select id="ligaleiter" class="form-select" bind:value={ligaleiterId} required disabled={isLocked}>
+							<select
+								id="ligaleiter"
+								class="form-select"
+								bind:value={ligaleiterId}
+								required
+								disabled={isLocked}
+							>
 								<option value={null} disabled>— Ligaleiter wählen —</option>
 								{#each users as u (u.id)}
 									<option value={u.id}>{u.username} ({u.email})</option>
@@ -654,12 +714,12 @@
 
 					{#if !isLocked}
 						<FormFooter
-						{saving}
-						disabled={!canSave}
-						cancelHref="/verwaltung/veranstaltungen"
-						saveLabel={$_('vereine.save')}
-						cancelLabel={$_('vereine.cancel')}
-					/>
+							{saving}
+							disabled={!canSave}
+							cancelHref="/verwaltung/veranstaltungen"
+							saveLabel={$_('vereine.save')}
+							cancelLabel={$_('vereine.cancel')}
+						/>
 					{/if}
 				</Form>
 			</CardBody>
@@ -725,16 +785,28 @@
 										<Input bind:value={newTag.beginn} placeholder="10:00" />
 									</div>
 									<div class="col-6 col-sm-2 d-flex gap-1">
-										<Button type="submit" color="success" size="sm" disabled={savingTag}>
+										<Button
+											id="add-tag-save"
+											type="submit"
+											color="success"
+											size="sm"
+											disabled={savingTag}
+										>
 											{#if savingTag}<Spinner size="sm" />{:else}<Icon name="check" />{/if}
 										</Button>
+										<Tooltip target="add-tag-save" delay={500}>{$_('veranstaltungen.save')}</Tooltip
+										>
 										<Button
+											id="add-tag-cancel"
 											color="outline-secondary"
 											size="sm"
 											onclick={() => (showAddTag = false)}
 										>
 											<Icon name="x" />
 										</Button>
+										<Tooltip target="add-tag-cancel" delay={500}
+											>{$_('veranstaltungen.cancel')}</Tooltip
+										>
 									</div>
 								</div>
 								<!-- optional fields -->
@@ -786,12 +858,34 @@
 										{#if editingTagId === w.id}
 											<!-- Zeile 1: Pflichtfelder -->
 											<tr class="table-warning">
-												<td><Input type="number" bind:value={editTagData.tag} min={1} style="width:70px" /></td>
-												<td><Input type="date" bind:value={editTagData.datum} style="width:150px" /></td>
+												<td
+													><Input
+														type="number"
+														bind:value={editTagData.tag}
+														min={1}
+														style="width:70px"
+													/></td
+												>
+												<td
+													><Input
+														type="date"
+														bind:value={editTagData.datum}
+														style="width:150px"
+													/></td
+												>
 												<td><Input bind:value={editTagData.ortsname} placeholder="Ort" /></td>
-												<td><Input bind:value={editTagData.beginn} placeholder="10:00" style="width:90px" /></td>
+												<td
+													><Input
+														bind:value={editTagData.beginn}
+														placeholder="10:00"
+														style="width:90px"
+													/></td
+												>
 												<td>
-													<select class="form-select form-select-sm" bind:value={editTagData.ausrichter_id}>
+													<select
+														class="form-select form-select-sm"
+														bind:value={editTagData.ausrichter_id}
+													>
 														<option value={null}>{$_('veranstaltungen.wettkampftag_none')}</option>
 														{#each vereine as v (v.id)}
 															<option value={v.id}>{v.name}</option>
@@ -799,12 +893,30 @@
 													</select>
 												</td>
 												<td class="text-end">
-													<Button color="success" size="sm" onclick={saveTag} disabled={savingTag} class="me-1">
+													<Button
+														id="edit-tag-save-{w.id}"
+														color="success"
+														size="sm"
+														onclick={saveTag}
+														disabled={savingTag}
+														class="me-1"
+													>
 														{#if savingTag}<Spinner size="sm" />{:else}<Icon name="check" />{/if}
 													</Button>
-													<Button color="outline-secondary" size="sm" onclick={() => (editingTagId = null)}>
+													<Tooltip target="edit-tag-save-{w.id}" delay={500}
+														>{$_('veranstaltungen.save')}</Tooltip
+													>
+													<Button
+														id="edit-tag-cancel-{w.id}"
+														color="outline-secondary"
+														size="sm"
+														onclick={() => (editingTagId = null)}
+													>
 														<Icon name="x" />
 													</Button>
+													<Tooltip target="edit-tag-cancel-{w.id}" delay={500}
+														>{$_('veranstaltungen.cancel')}</Tooltip
+													>
 												</td>
 											</tr>
 											<!-- Zeile 2: optionale Adressfelder -->
@@ -812,16 +924,28 @@
 												<td colspan="6" class="pt-0 pb-2">
 													<div class="row g-2">
 														<div class="col-sm-4">
-															<Label class="small">{$_('veranstaltungen.wettkampftag_strasse')}</Label>
-															<Input bind:value={editTagData.strasse} placeholder="Straße" bsSize="sm" />
+															<Label class="small"
+																>{$_('veranstaltungen.wettkampftag_strasse')}</Label
+															>
+															<Input
+																bind:value={editTagData.strasse}
+																placeholder="Straße"
+																bsSize="sm"
+															/>
 														</div>
 														<div class="col-3 col-sm-2">
 															<Label class="small">{$_('veranstaltungen.wettkampftag_plz')}</Label>
 															<Input bind:value={editTagData.plz} placeholder="PLZ" bsSize="sm" />
 														</div>
 														<div class="col-sm-6">
-															<Label class="small">{$_('veranstaltungen.wettkampftag_ortsinfo')}</Label>
-															<Input bind:value={editTagData.ortsinfo} placeholder="Ortsinfo" bsSize="sm" />
+															<Label class="small"
+																>{$_('veranstaltungen.wettkampftag_ortsinfo')}</Label
+															>
+															<Input
+																bind:value={editTagData.ortsinfo}
+																placeholder="Ortsinfo"
+																bsSize="sm"
+															/>
 														</div>
 													</div>
 												</td>
@@ -845,16 +969,29 @@
 														</Button>
 													{/if}
 													{#if !isLocked}
-														<Button color="outline-primary" size="sm" onclick={() => startEditTag(w)} class="me-1">
+														<Button
+															id="tag-edit-{w.id}"
+															color="outline-primary"
+															size="sm"
+															onclick={() => startEditTag(w)}
+															class="me-1"
+														>
 															<Icon name="pencil" />
 														</Button>
+														<Tooltip target="tag-edit-{w.id}" delay={500}
+															>{$_('veranstaltungen.tag_edit_title')}</Tooltip
+														>
 														<Button
+															id="tag-delete-{w.id}"
 															color="outline-danger"
 															size="sm"
 															onclick={() => (deleteTagTarget = w)}
 														>
 															<Icon name="trash" />
 														</Button>
+														<Tooltip target="tag-delete-{w.id}" delay={500}
+															>{$_('veranstaltungen.confirm_delete_tag_title')}</Tooltip
+														>
 													{/if}
 												</td>
 											</tr>
@@ -869,12 +1006,16 @@
 
 			<!-- ── Gemeldete Mannschaften ──────────────────────────────── -->
 			<Card class="mt-4 shadow-sm border-0">
-				<CardHeader class="bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
+				<CardHeader
+					class="bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2"
+				>
 					<span class="fw-semibold">
 						<Icon name="people-fill" class="me-1" />{$_('mannschaften.pool_section')}
 						<!-- Kapazitätsanzeige: gemeldete Teams vs. Veranstaltungs-Limit -->
 						<span class="text-muted fw-normal small ms-2">
-							{$_('mannschaften.capacity_hint', { values: { count: mannschaften.length, max: groesse } })}
+							{$_('mannschaften.capacity_hint', {
+								values: { count: mannschaften.length, max: groesse }
+							})}
 						</span>
 					</span>
 					<div class="d-flex gap-2 flex-wrap">
@@ -888,14 +1029,25 @@
 							>
 								<Icon name="arrow-left-right" class="me-1" />{$_('mannschaften.vorjahr_btn')}
 							</Button>
-							<Button color="success" size="sm" onclick={() => (showPoolSelect = !showPoolSelect)} disabled={mannschaften.length >= groesse}>
+							<Button
+								color="success"
+								size="sm"
+								onclick={() => (showPoolSelect = !showPoolSelect)}
+								disabled={mannschaften.length >= groesse}
+							>
 								<Icon name="plus-lg" class="me-1" />{$_('mannschaften.assign_from_pool')}
 							</Button>
-							<Button color="outline-secondary" size="sm" onclick={addPlatzhalter}
+							<Button
+								color="outline-secondary"
+								size="sm"
+								onclick={addPlatzhalter}
 								disabled={addingPlatzhalter || mannschaften.length >= groesse}
 								title={$_('mannschaften.platzhalter_hint')}
 							>
-								{#if addingPlatzhalter}<Spinner size="sm" class="me-1" />{:else}<Icon name="person-dash" class="me-1" />{/if}
+								{#if addingPlatzhalter}<Spinner size="sm" class="me-1" />{:else}<Icon
+										name="person-dash"
+										class="me-1"
+									/>{/if}
 								{$_('mannschaften.platzhalter_add')}
 							</Button>
 						{/if}
@@ -922,13 +1074,26 @@
 									<div class="form-text text-muted">{$_('mannschaften.keine_pool')}</div>
 								{/if}
 							</div>
-							<Button color="success" size="sm" disabled={!selectedPoolId || assigningId !== null} onclick={assignFromPool}>
+							<Button
+								color="success"
+								size="sm"
+								disabled={!selectedPoolId || assigningId !== null}
+								onclick={assignFromPool}
+							>
 								{#if assigningId}<Spinner size="sm" />{:else}<Icon name="check" />{/if}
 								{$_('mannschaften.assign')}
 							</Button>
-							<Button color="outline-secondary" size="sm" onclick={() => (showPoolSelect = false)}>
+							<Button
+								id="pool-select-cancel"
+								color="outline-secondary"
+								size="sm"
+								onclick={() => (showPoolSelect = false)}
+							>
 								<Icon name="x" />
 							</Button>
+							<Tooltip target="pool-select-cancel" delay={500}
+								>{$_('veranstaltungen.cancel')}</Tooltip
+							>
 						</div>
 					{/if}
 
@@ -959,19 +1124,46 @@
 															style="width:70px"
 															bsSize="sm"
 														/>
-														<Button color="success" size="sm" onclick={saveNummer} disabled={savingNummer}>
-															{#if savingNummer}<Spinner size="sm" />{:else}<Icon name="check" />{/if}
+														<Button
+															id="nummer-save-{m.id}"
+															color="success"
+															size="sm"
+															onclick={saveNummer}
+															disabled={savingNummer}
+														>
+															{#if savingNummer}<Spinner size="sm" />{:else}<Icon
+																	name="check"
+																/>{/if}
 														</Button>
-														<Button color="outline-secondary" size="sm" onclick={() => (editingNummerId = null)}>
+														<Tooltip target="nummer-save-{m.id}" delay={500}
+															>{$_('veranstaltungen.save')}</Tooltip
+														>
+														<Button
+															id="nummer-cancel-{m.id}"
+															color="outline-secondary"
+															size="sm"
+															onclick={() => (editingNummerId = null)}
+														>
 															<Icon name="x" />
 														</Button>
+														<Tooltip target="nummer-cancel-{m.id}" delay={500}
+															>{$_('veranstaltungen.cancel')}</Tooltip
+														>
 													{:else}
 														<span class="fw-semibold">{m.nummer}</span>
 														{#if m.nummer_fixiert}
-															<Icon name="lock-fill" class="text-muted" title={$_('mannschaften.nummer_fixiert_hint')} />
+															<Icon
+																name="lock-fill"
+																class="text-muted"
+																title={$_('mannschaften.nummer_fixiert_hint')}
+															/>
 														{/if}
 														{#if m.nummer_doppelt}
-															<Icon name="info-circle-fill" class="text-warning" title={$_('mannschaften.nummer_doppelt_hinweis')} />
+															<Icon
+																name="info-circle-fill"
+																class="text-warning"
+																title={$_('mannschaften.nummer_doppelt_hinweis')}
+															/>
 														{/if}
 													{/if}
 												</div>
@@ -980,23 +1172,64 @@
 											{#if !isLocked}
 												<td class="text-end">
 													{#if phase === 1 && editingNummerId !== m.id}
-														<Button color="outline-primary" size="sm" onclick={() => startEditNummer(m)} class="me-1" title={$_('mannschaften.nummer_bearbeiten')}>
+														<Button
+															id="nummer-edit-{m.id}"
+															color="outline-primary"
+															size="sm"
+															onclick={() => startEditNummer(m)}
+															class="me-1"
+															title={$_('mannschaften.nummer_bearbeiten')}
+														>
 															<Icon name="pencil" />
 														</Button>
+														<Tooltip target="nummer-edit-{m.id}" delay={500}
+															>{$_('mannschaften.nummer_bearbeiten')}</Tooltip
+														>
 														{#if m.nummer_fixiert}
-															<Button color="outline-secondary" size="sm" onclick={() => freigebenNummer(m)} class="me-1" disabled={savingNummer} title={$_('mannschaften.nummer_freigeben')}>
+															<Button
+																id="nummer-freigeben-{m.id}"
+																color="outline-secondary"
+																size="sm"
+																onclick={() => freigebenNummer(m)}
+																class="me-1"
+																disabled={savingNummer}
+																title={$_('mannschaften.nummer_freigeben')}
+															>
 																<Icon name="unlock" />
 															</Button>
+															<Tooltip target="nummer-freigeben-{m.id}" delay={500}
+																>{$_('mannschaften.nummer_freigeben')}</Tooltip
+															>
 														{/if}
 													{/if}
-													<Button color="outline-primary" size="sm" href="/verwaltung/mannschaften/{m.id}" class="me-1">
+													<Button
+														id="zur-mannschaft-{m.id}"
+														color="outline-primary"
+														size="sm"
+														href="/verwaltung/mannschaften/{m.id}"
+														class="me-1"
+													>
 														<Icon name="people" />
 													</Button>
+													<Tooltip target="zur-mannschaft-{m.id}" delay={500}
+														>{$_('mannschaften.zur_mannschaft_title')}</Tooltip
+													>
 													<!-- Abmelden → zurück in den Pool: nur in Phase GEPLANT möglich (Backend lehnt sonst mit 409 ab) -->
 													{#if phase === 1}
-														<Button color="outline-danger" size="sm" disabled={unassigningId === m.id} onclick={() => unassign(m)}>
-															{#if unassigningId === m.id}<Spinner size="sm" />{:else}<Icon name="x-circle" />{/if}
+														<Button
+															id="abmelden-{m.id}"
+															color="outline-danger"
+															size="sm"
+															disabled={unassigningId === m.id}
+															onclick={() => unassign(m)}
+														>
+															{#if unassigningId === m.id}<Spinner size="sm" />{:else}<Icon
+																	name="x-circle"
+																/>{/if}
 														</Button>
+														<Tooltip target="abmelden-{m.id}" delay={500}
+															>{$_('mannschaften.abmelden_title')}</Tooltip
+														>
 													{/if}
 												</td>
 											{/if}
@@ -1011,11 +1244,16 @@
 
 			<!-- ── Abweichender Spielplan ────────────────────────────────── -->
 			<Card class="mt-4 shadow-sm border-0">
-				<CardHeader class="bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
+				<CardHeader
+					class="bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2"
+				>
 					<span class="fw-semibold">
 						<Icon name="diagram-3" class="me-1" />{$_('spielplan_template.title')}
 						{#if veranstaltung}
-							<Badge color={veranstaltung.has_custom_spielplan ? 'warning' : 'secondary'} class="ms-2">
+							<Badge
+								color={veranstaltung.has_custom_spielplan ? 'warning' : 'secondary'}
+								class="ms-2"
+							>
 								{veranstaltung.has_custom_spielplan
 									? $_('spielplan_template.custom')
 									: $_('spielplan_template.standard')}
@@ -1029,7 +1267,9 @@
 							onclick={toggleTemplateEditor}
 						>
 							<Icon name={showTemplateEditor ? 'chevron-up' : 'pencil'} class="me-1" />
-							{showTemplateEditor ? $_('spielplan_template.collapse') : $_('spielplan_template.edit')}
+							{showTemplateEditor
+								? $_('spielplan_template.collapse')
+								: $_('spielplan_template.edit')}
 						</Button>
 					{/if}
 				</CardHeader>
@@ -1055,25 +1295,37 @@
 										</thead>
 										<tbody>
 											{#each round.rows as row}
-												{@const idx = templateRows.findIndex((r) => r.nr === row.nr && r.beg === row.beg)}
+												{@const idx = templateRows.findIndex(
+													(r) => r.nr === row.nr && r.beg === row.beg
+												)}
 												{@const scheibe1 = (row.beg - 1) * 2 + 1}
 												{@const scheibe2 = (row.beg - 1) * 2 + 2}
 												<tr>
 													<td class="fw-semibold">{scheibe1}+{scheibe2}</td>
 													<td>
-														<select class="form-select form-select-sm" bind:value={templateRows[idx].home}>
+														<select
+															class="form-select form-select-sm"
+															bind:value={templateRows[idx].home}
+														>
 															<option value={0}>— {$_('spielplan_template.freilos')} —</option>
 															{#each positionOptions(groesse) as pos}
-																<option value={pos}>{$_('spielplan_template.position')} {pos}</option>
+																<option value={pos}
+																	>{$_('spielplan_template.position')} {pos}</option
+																>
 															{/each}
 														</select>
 													</td>
 													<td class="text-center text-muted">vs</td>
 													<td>
-														<select class="form-select form-select-sm" bind:value={templateRows[idx].away}>
+														<select
+															class="form-select form-select-sm"
+															bind:value={templateRows[idx].away}
+														>
 															<option value={0}>— {$_('spielplan_template.freilos')} —</option>
 															{#each positionOptions(groesse) as pos}
-																<option value={pos}>{$_('spielplan_template.position')} {pos}</option>
+																<option value={pos}
+																	>{$_('spielplan_template.position')} {pos}</option
+																>
 															{/each}
 														</select>
 													</td>
@@ -1094,7 +1346,9 @@
 										size="sm"
 										onclick={() => (resetTemplateConfirmOpen = true)}
 									>
-										<Icon name="arrow-counterclockwise" class="me-1" />{$_('spielplan_template.reset')}
+										<Icon name="arrow-counterclockwise" class="me-1" />{$_(
+											'spielplan_template.reset'
+										)}
 									</Button>
 								{/if}
 							</div>
@@ -1111,8 +1365,10 @@
 	data={vorjahresDaten}
 	loading={loadingVorjahr || uebernehmend}
 	freePlaces={groesse - mannschaften.length}
+	{gleichesJahr}
 	onConfirm={uebernehmeMannschaften}
 	onCancel={() => (showVorjahrModal = false)}
+	{onToggleGleichesJahr}
 />
 
 <EinsatzuebersichtModal
@@ -1135,7 +1391,9 @@
 <ConfirmModal
 	open={deleteTagTarget !== null}
 	title={$_('veranstaltungen.confirm_delete_tag_title')}
-	message={$_('veranstaltungen.confirm_delete_tag', { values: { tag: deleteTagTarget?.tag ?? '' } })}
+	message={$_('veranstaltungen.confirm_delete_tag', {
+		values: { tag: deleteTagTarget?.tag ?? '' }
+	})}
 	loading={deletingTag}
 	onConfirm={confirmDeleteTag}
 	onCancel={() => (deleteTagTarget = null)}

@@ -1,6 +1,14 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { Badge, Card, CardBody, CardHeader, Icon, Spinner } from '@sveltestrap/sveltestrap';
+	import {
+		Badge,
+		Card,
+		CardBody,
+		CardHeader,
+		Icon,
+		Spinner,
+		Tooltip
+	} from '@sveltestrap/sveltestrap';
 	import type { Mannschaftsmitglied } from '$lib/api/wettkampf';
 
 	interface Props {
@@ -109,21 +117,27 @@
 							<div class="ms-auto d-flex gap-1">
 								{#if i > 0}
 									<button
+										id="swap-up-{mm.id}"
 										class="btn btn-outline-secondary btn-sm py-0 px-1"
 										onclick={() => onswap(i - 1, i)}
-										title="Nach oben"
 									>
 										<Icon name="arrow-up" />
 									</button>
+									<Tooltip target="swap-up-{mm.id}" delay={500}
+										>{$_('schusszettel.nach_oben')}</Tooltip
+									>
 								{/if}
 								{#if i < selected.length - 1}
 									<button
+										id="swap-down-{mm.id}"
 										class="btn btn-outline-secondary btn-sm py-0 px-1"
 										onclick={() => onswap(i, i + 1)}
-										title="Nach unten"
 									>
 										<Icon name="arrow-down" />
 									</button>
+									<Tooltip target="swap-down-{mm.id}" delay={500}
+										>{$_('schusszettel.nach_unten')}</Tooltip
+									>
 								{/if}
 							</div>
 						</div>

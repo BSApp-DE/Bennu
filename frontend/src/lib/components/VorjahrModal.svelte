@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { Button, Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { Button, Spinner, Icon, Tooltip, Input, FormGroup } from '@sveltestrap/sveltestrap';
 	import type { VorjahresMannschaftenResponse, VorjahresMannschaftInfo } from '$lib/api/wettkampf';
 
 	interface Props {
@@ -8,11 +8,22 @@
 		data: VorjahresMannschaftenResponse | null;
 		loading: boolean;
 		freePlaces: number;
+		gleichesJahr: boolean;
 		onConfirm: (mannschaftIds: number[]) => void;
 		onCancel: () => void;
+		onToggleGleichesJahr: (value: boolean) => void;
 	}
 
-	let { open, data, loading, freePlaces, onConfirm, onCancel }: Props = $props();
+	let {
+		open,
+		data,
+		loading,
+		freePlaces,
+		gleichesJahr,
+		onConfirm,
+		onCancel,
+		onToggleGleichesJahr
+	}: Props = $props();
 
 	let selectedIds = $state<Set<number>>(new Set());
 	let showAllDarueber = $state(false);
@@ -79,10 +90,31 @@
 					<h5 class="modal-title">
 						<Icon name="arrow-left-right" class="me-2" />{$_('mannschaften.vorjahr_modal_title')}
 					</h5>
-					<button type="button" class="btn-close" onclick={onCancel} aria-label="Close"></button>
+					<button
+						id="vorjahr-modal-close"
+						type="button"
+						class="btn-close"
+						onclick={onCancel}
+						aria-label={$_('common.close')}
+					></button>
+					<Tooltip target="vorjahr-modal-close" delay={500}>{$_('common.close')}</Tooltip>
 				</div>
 
 				<div class="modal-body">
+					<FormGroup class="mb-3">
+						<div class="form-check form-switch">
+							<Input
+								type="switch"
+								id="vorjahr-gleiches-jahr-switch"
+								checked={gleichesJahr}
+								disabled={loading}
+								label={$_('mannschaften.vorjahr_gleiches_jahr_label')}
+								onchange={(e: Event) =>
+									onToggleGleichesJahr((e.target as HTMLInputElement).checked)}
+							/>
+						</div>
+					</FormGroup>
+
 					{#if loading}
 						<div class="text-center py-4"><Spinner /></div>
 					{:else if data}
@@ -94,92 +126,96 @@
 							</div>
 						{/if}
 
-						<!-- Sektion: Liga darüber -->
-						<div class="mb-4">
-							<h6 class="fw-semibold text-muted mb-2">
-								<Icon name="arrow-up" class="me-1" />
-								{data.liga_darueber.liga_name
-									? `${$_('mannschaften.vorjahr_section_darueber')} (${data.liga_darueber.liga_name})`
-									: $_('mannschaften.vorjahr_no_section')}
-							</h6>
-							{#if !data.liga_darueber.liga_id}
-								<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_section')}</p>
-							{:else if !data.liga_darueber.veranstaltung_exists}
-								<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
-							{:else if data.liga_darueber.mannschaften.length === 0}
-								<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
-							{:else}
-								{@const list = showAllDarueber ? data.liga_darueber.mannschaften : data.liga_darueber.mannschaften.slice(-PREVIEW_COUNT)}
-								<div class="list-group list-group-flush mb-2">
-									{#each list as m (m.mannschaft_id)}
-										{@const checked = selectedIds.has(m.mannschaft_id)}
-										<label
-											class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2"
-											class:disabled={!checked && maxReached}
+						{#if !gleichesJahr}
+							<!-- Sektion: Liga darüber -->
+							<div class="mb-4">
+								<h6 class="fw-semibold text-muted mb-2">
+									<Icon name="arrow-up" class="me-1" />
+									{data.liga_darueber.liga_name
+										? `${$_('mannschaften.vorjahr_section_darueber')} (${data.liga_darueber.liga_name})`
+										: $_('mannschaften.vorjahr_no_section')}
+								</h6>
+								{#if !data.liga_darueber.liga_id}
+									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_section')}</p>
+								{:else if !data.liga_darueber.veranstaltung_exists}
+									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
+								{:else if data.liga_darueber.mannschaften.length === 0}
+									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
+								{:else}
+									{@const list = showAllDarueber
+										? data.liga_darueber.mannschaften
+										: data.liga_darueber.mannschaften.slice(-PREVIEW_COUNT)}
+									<div class="list-group list-group-flush mb-2">
+										{#each list as m (m.mannschaft_id)}
+											{@const checked = selectedIds.has(m.mannschaft_id)}
+											<label
+												class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2"
+												class:disabled={!checked && maxReached}
+											>
+												<input
+													type="checkbox"
+													class="form-check-input mt-0"
+													{checked}
+													disabled={!checked && maxReached}
+													onchange={() => toggle(m)}
+												/>
+												<span class="badge bg-secondary me-1">{m.position}</span>
+												<span>{m.verein_name}</span>
+											</label>
+										{/each}
+									</div>
+									{#if data.liga_darueber.mannschaften.length > PREVIEW_COUNT}
+										<Button
+											color="link"
+											size="sm"
+											class="p-0 ms-1"
+											onclick={() => (showAllDarueber = !showAllDarueber)}
 										>
-											<input
-												type="checkbox"
-												class="form-check-input mt-0"
-												checked={checked}
-												disabled={!checked && maxReached}
-												onchange={() => toggle(m)}
-											/>
-											<span class="badge bg-secondary me-1">{m.position}</span>
-											<span>{m.verein_name}</span>
-										</label>
-									{/each}
-								</div>
-								{#if data.liga_darueber.mannschaften.length > PREVIEW_COUNT}
-									<Button
-										color="link"
-										size="sm"
-										class="p-0 ms-1"
-										onclick={() => (showAllDarueber = !showAllDarueber)}
-									>
-										{showAllDarueber
-											? $_('mannschaften.vorjahr_show_fewer')
-											: $_('mannschaften.vorjahr_show_all')}
-									</Button>
+											{showAllDarueber
+												? $_('mannschaften.vorjahr_show_fewer')
+												: $_('mannschaften.vorjahr_show_all')}
+										</Button>
+									{/if}
 								{/if}
-							{/if}
-						</div>
+							</div>
 
-						<hr class="my-3" />
+							<hr class="my-3" />
 
-						<!-- Sektion: Eigene Liga -->
-						<div class="mb-4">
-							<h6 class="fw-semibold text-muted mb-2">
-								<Icon name="house" class="me-1" />
-								{data.eigene_liga.liga_name
-									? `${$_('mannschaften.vorjahr_section_eigen')} (${data.eigene_liga.liga_name})`
-									: $_('mannschaften.vorjahr_section_eigen')}
-							</h6>
-							{#if !data.eigene_liga.veranstaltung_exists}
-								<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
-							{:else if data.eigene_liga.mannschaften.length === 0}
-								<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
-							{:else}
-								<div class="list-group list-group-flush mb-2">
-									{#each data.eigene_liga.mannschaften as m (m.mannschaft_id)}
-										{@const checked = selectedIds.has(m.mannschaft_id)}
-										<label
-											class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2"
-											class:disabled={!checked && maxReached}
-										>
-											<input
-												type="checkbox"
-												class="form-check-input mt-0"
-												checked={checked}
-												disabled={!checked && maxReached}
-												onchange={() => toggle(m)}
-											/>
-											<span class="badge bg-secondary me-1">{m.position}</span>
-											<span>{m.verein_name}</span>
-										</label>
-									{/each}
-								</div>
-							{/if}
-						</div>
+							<!-- Sektion: Eigene Liga -->
+							<div class="mb-4">
+								<h6 class="fw-semibold text-muted mb-2">
+									<Icon name="house" class="me-1" />
+									{data.eigene_liga.liga_name
+										? `${$_('mannschaften.vorjahr_section_eigen')} (${data.eigene_liga.liga_name})`
+										: $_('mannschaften.vorjahr_section_eigen')}
+								</h6>
+								{#if !data.eigene_liga.veranstaltung_exists}
+									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
+								{:else if data.eigene_liga.mannschaften.length === 0}
+									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
+								{:else}
+									<div class="list-group list-group-flush mb-2">
+										{#each data.eigene_liga.mannschaften as m (m.mannschaft_id)}
+											{@const checked = selectedIds.has(m.mannschaft_id)}
+											<label
+												class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2"
+												class:disabled={!checked && maxReached}
+											>
+												<input
+													type="checkbox"
+													class="form-check-input mt-0"
+													{checked}
+													disabled={!checked && maxReached}
+													onchange={() => toggle(m)}
+												/>
+												<span class="badge bg-secondary me-1">{m.position}</span>
+												<span>{m.verein_name}</span>
+											</label>
+										{/each}
+									</div>
+								{/if}
+							</div>
+						{/if}
 
 						<hr class="my-3" />
 
@@ -210,7 +246,7 @@
 												<input
 													type="checkbox"
 													class="form-check-input mt-0"
-													checked={checked}
+													{checked}
 													disabled={!checked && maxReached}
 													onchange={() => toggle(m)}
 												/>
@@ -240,7 +276,7 @@
 											<button
 												class="nav-link"
 												class:active={activeSubLigaIdx === i}
-												onclick={() => activeSubLigaIdx = i}
+												onclick={() => (activeSubLigaIdx = i)}
 											>
 												{sub.liga_name}
 											</button>
@@ -254,7 +290,10 @@
 								{:else if activeSub.mannschaften.length === 0}
 									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
 								{:else}
-									{@const list = sectionList(activeSub.mannschaften, showAllPerTab.has(activeSubLigaIdx))}
+									{@const list = sectionList(
+										activeSub.mannschaften,
+										showAllPerTab.has(activeSubLigaIdx)
+									)}
 									<div class="list-group list-group-flush mb-2">
 										{#each list as m (m.mannschaft_id)}
 											{@const checked = selectedIds.has(m.mannschaft_id)}
@@ -265,7 +304,7 @@
 												<input
 													type="checkbox"
 													class="form-check-input mt-0"
-													checked={checked}
+													{checked}
 													disabled={!checked && maxReached}
 													onchange={() => toggle(m)}
 												/>
@@ -302,11 +341,7 @@
 						<Button color="secondary" onclick={onCancel}>
 							{$_('vereine.cancel')}
 						</Button>
-						<Button
-							color="success"
-							disabled={selectedCount === 0}
-							onclick={handleConfirm}
-						>
+						<Button color="success" disabled={selectedCount === 0} onclick={handleConfirm}>
 							<Icon name="check-lg" class="me-1" />{$_('mannschaften.vorjahr_uebernehmen')}
 						</Button>
 					</div>

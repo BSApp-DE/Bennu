@@ -1,4 +1,9 @@
 {
+	"common": {
+		"close": "Close",
+		"aufklappen": "Expand",
+		"zuklappen": "Collapse"
+	},
 	"nav": {
 		"logout": "Logout",
 		"login": "Login",
@@ -63,7 +68,10 @@
 		"stand_nach_tag": "After day {n}",
 		"no_liga": "Please select a league.",
 		"no_veranstaltung": "No active or completed events found for this league.",
-		"error_load": "Failed to load data."
+		"error_load": "Failed to load data.",
+		"vorteil_setzen": "Set advantage",
+		"vorteil_entfernen": "Remove advantage",
+		"vorteil_badge_tooltip": "Ranking determined by manual decision (e.g. tiebreaker, draw, head-to-head)"
 	},
 	"ergebnisse": {
 		"error_load": "Failed to load results.",
@@ -265,6 +273,9 @@
 		"new_role": "New Role",
 		"create_role": "Create Role",
 		"edit_role": "Edit Role",
+		"delete_user_title": "Delete user",
+		"delete_role_title": "Delete role",
+		"totp_reset_title": "Reset TOTP",
 		"role_name": "Role name",
 		"permissions": "Permissions",
 		"no_permissions": "No permissions assigned",
@@ -379,7 +390,8 @@
 		"dateien_hint": "PDF, JPG, PNG, WebP or GIF – max. 10 MB",
 		"datei_error_upload": "Failed to upload file.",
 		"datei_error_delete": "Failed to remove file.",
-		"datei_error_size": "File is too large. Maximum 10 MB allowed."
+		"datei_error_size": "File is too large. Maximum 10 MB allowed.",
+		"datei_delete_title": "Remove file"
 	},
 	"veranstaltungen": {
 		"title": "Events",
@@ -419,7 +431,10 @@
 		"error_load": "Failed to load data.",
 		"error_save": "Failed to save.",
 		"error_delete": "Failed to delete.",
-		"error_duplicate": "This league already has an event for this sports year."
+		"error_duplicate": "This league already has an event for this sports year.",
+		"save": "Save",
+		"cancel": "Cancel",
+		"tag_edit_title": "Edit competition day"
 	},
 	"mitglieder": {
 		"title": "Club Members",
@@ -498,6 +513,8 @@
 		"remove_mitglied": "Remove",
 		"remove_mitglied_title": "Remove member",
 		"remove_mitglied_confirm": "Remove \"{name}\" from the team?",
+		"zur_mannschaft_title": "Go to team",
+		"abmelden_title": "Deregister team",
 		"rueckennummer": "Jersey no.",
 		"mitglied_name": "Member",
 		"select_mitglied": "Select club member",
@@ -510,6 +527,7 @@
 		"platzhalter_hint": "Fill missing slot with a placeholder team (incl. 3 shooters)",
 		"vorjahr_btn": "Import from previous year",
 		"vorjahr_modal_title": "Import teams from previous year",
+		"vorjahr_gleiches_jahr_label": "Import teams from the same season (leagues below)",
 		"vorjahr_section_darueber": "Higher league – Relegation candidates",
 		"vorjahr_section_eigen": "Own league – Existing teams",
 		"vorjahr_section_darunter": "Lower league – Promotion candidates",
@@ -554,7 +572,8 @@
 		"col_saison": "Season",
 		"col_liga": "League",
 		"col_schnitt": "Average",
-		"keine_statistiken": "No competition data available yet."
+		"keine_statistiken": "No competition data available yet.",
+		"foto_vergroessern": "Enlarge photo"
 	},
 	"durchfuehrung": {
 		"nav": "Competition",
@@ -657,6 +676,8 @@
 		"nav_next": "Next",
 		"nav_position": "Match {current} of {total}",
 		"nav_unsaved_warning": "You have unsaved entries. If you navigate away now, they will be lost. Continue anyway?",
+		"nach_oben": "Move up",
+		"nach_unten": "Move down",
 		"nr_eingabe": "No.:",
 		"sieger_aus": "Winner of match {nr}, match {begegnung}",
 		"warten_auf_sieger": "awaiting winner",
@@ -751,6 +772,8 @@
 		"widget_up": "Move up",
 		"widget_down": "Move down",
 		"widget_done": "Done",
+		"widget_edit_title": "Edit",
+		"widget_delete_title": "Delete widget",
 		"no_widgets": "No widgets configured yet.",
 		"type_text_block": "Text block",
 		"type_naechste_wettkampftage": "Upcoming competition days",

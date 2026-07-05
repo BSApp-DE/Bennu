@@ -7,7 +7,7 @@
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
-	import { Container, Button, Spinner, Icon, Badge } from '@sveltestrap/sveltestrap';
+	import { Container, Button, Spinner, Icon, Badge, Tooltip } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 
@@ -81,10 +81,12 @@
 </script>
 
 <Container xl class="py-4">
-	<Breadcrumb items={[
-		{ label: $_('verwaltung.title'), href: '/verwaltung' },
-		{ label: $_('mitglieder.title') }
-	]} />
+	<Breadcrumb
+		items={[
+			{ label: $_('verwaltung.title'), href: '/verwaltung' },
+			{ label: $_('mitglieder.title') }
+		]}
+	/>
 	<PageHeader
 		title={$_('mitglieder.title')}
 		createHref={canCreate ? '/verwaltung/mitglieder/neu' : undefined}
@@ -106,6 +108,7 @@
 			{/snippet}
 			{#snippet actions(row)}
 				<Button
+					id="edit-mitglied-{row.id}"
 					color="outline-primary"
 					size="sm"
 					href="/verwaltung/mitglieder/{row.id}"
@@ -113,10 +116,19 @@
 				>
 					<Icon name="pencil" />
 				</Button>
+				<Tooltip target="edit-mitglied-{row.id}" delay={500}>{$_('mitglieder.edit_title')}</Tooltip>
 				{#if canDelete}
-					<Button color="outline-danger" size="sm" onclick={() => (deleteTarget = row)}>
+					<Button
+						id="delete-mitglied-{row.id}"
+						color="outline-danger"
+						size="sm"
+						onclick={() => (deleteTarget = row)}
+					>
 						<Icon name="trash" />
 					</Button>
+					<Tooltip target="delete-mitglied-{row.id}" delay={500}
+						>{$_('mitglieder.confirm_delete_title')}</Tooltip
+					>
 				{/if}
 			{/snippet}
 		</DataTable>

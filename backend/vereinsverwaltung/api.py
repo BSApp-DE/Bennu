@@ -547,8 +547,7 @@ class VereinsmigliedController:
             return 204, None
         except ProtectedError:
             # Mitglied ist in einer Mannschaft — DSGVO-Anonymisierung statt Löschung
-            mitglied.vorname = 'Anonym'
-            mitglied.nachname = '[DSGVO-gelöscht]'
+            # (Name bleibt für Ergebnislisten erhalten)
             mitglied.geburtsdatum = date(1900, 1, 1)
             mitglied.nationalitaet = 'XX'
             mitglied.mitgliedsnummer = f'DSGVO-{mitglied.pk}'

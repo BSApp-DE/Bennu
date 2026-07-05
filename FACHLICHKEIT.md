@@ -113,7 +113,8 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
 
 ### DSGVO-Löschregel (Vereinsmitglieder)
 - Vereinsmitglieder, die bereits in einer Mannschaft eingesetzt wurden (`Mannschaftsmitglied`), **können nicht gelöscht werden** — historische Wettkampfdaten würden fehlen.
-- Stattdessen werden die Personendaten **anonymisiert**: Vorname/Nachname/Geburtsdatum/Mitgliedsnummer werden überschrieben, Benutzerkonto-Verlinkung entfernt.
+- Stattdessen werden die Personendaten **anonymisiert**: Geburtsdatum/Nationalität/Mitgliedsnummer/Beitrittsdatum/Bio/Foto werden überschrieben bzw. gelöscht, Benutzerkonto-Verlinkung entfernt.
+- **Ausnahme:** `vorname`/`nachname` bleiben unverändert erhalten — sie werden benötigt, um historische Ergebnislisten (Match-Details, Vereins-Schützentabelle, Statistiken) weiterhin nachvollziehbar darzustellen. Diese Ausnahme gilt ausschließlich für `Vereinsmitglied`/Schützen.
 - Das Frontend zeigt eine gelbe Warnung mit dem Hinweis auf die DSGVO-Anonymisierung.
 - Mitglieder ohne Mannschafts-Einsatz werden normal gelöscht (204).
 

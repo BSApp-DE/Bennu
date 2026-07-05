@@ -8,7 +8,7 @@
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
-	import { Container, Button, Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { Container, Button, Spinner, Icon, Tooltip } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 
 	const canView = $derived(
@@ -74,10 +74,9 @@
 </script>
 
 <Container xl class="py-4">
-	<Breadcrumb items={[
-		{ label: $_('verwaltung.title'), href: '/verwaltung' },
-		{ label: $_('vereine.title') }
-	]} />
+	<Breadcrumb
+		items={[{ label: $_('verwaltung.title'), href: '/verwaltung' }, { label: $_('vereine.title') }]}
+	/>
 	<PageHeader
 		title={$_('vereine.title')}
 		createHref={canCreate ? '/verwaltung/vereine/neu' : undefined}
@@ -106,13 +105,28 @@
 				{/if}
 			{/snippet}
 			{#snippet actions(row)}
-				<Button color="outline-primary" size="sm" href="/verwaltung/vereine/{row.id}" class="me-1">
+				<Button
+					id="edit-verein-{row.id}"
+					color="outline-primary"
+					size="sm"
+					href="/verwaltung/vereine/{row.id}"
+					class="me-1"
+				>
 					<Icon name="pencil" />
 				</Button>
+				<Tooltip target="edit-verein-{row.id}" delay={500}>{$_('vereine.edit_title')}</Tooltip>
 				{#if canDelete}
-					<Button color="outline-danger" size="sm" onclick={() => (deleteTarget = row)}>
+					<Button
+						id="delete-verein-{row.id}"
+						color="outline-danger"
+						size="sm"
+						onclick={() => (deleteTarget = row)}
+					>
 						<Icon name="trash" />
 					</Button>
+					<Tooltip target="delete-verein-{row.id}" delay={500}
+						>{$_('vereine.confirm_delete_title')}</Tooltip
+					>
 				{/if}
 			{/snippet}
 		</DataTable>

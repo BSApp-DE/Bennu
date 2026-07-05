@@ -1,4 +1,9 @@
 {
+	"common": {
+		"close": "Schließen",
+		"aufklappen": "Aufklappen",
+		"zuklappen": "Zuklappen"
+	},
 	"nav": {
 		"logout": "Abmelden",
 		"login": "Anmelden",
@@ -63,7 +68,10 @@
 		"stand_nach_tag": "Stand nach Tag {n}",
 		"no_liga": "Bitte eine Liga auswählen.",
 		"no_veranstaltung": "Für diese Liga gibt es keine aktiven oder abgeschlossenen Veranstaltungen.",
-		"error_load": "Fehler beim Laden der Daten."
+		"error_load": "Fehler beim Laden der Daten.",
+		"vorteil_setzen": "Vorteil setzen",
+		"vorteil_entfernen": "Vorteil entfernen",
+		"vorteil_badge_tooltip": "Platzierung durch manuelle Entscheidung (z. B. Stechen, Losen, direkter Vergleich)"
 	},
 	"ergebnisse": {
 		"error_load": "Fehler beim Laden der Ergebnisse.",
@@ -266,6 +274,9 @@
 		"new_role": "Neue Rolle",
 		"create_role": "Rolle anlegen",
 		"edit_role": "Rolle bearbeiten",
+		"delete_user_title": "Benutzer löschen",
+		"delete_role_title": "Rolle löschen",
+		"totp_reset_title": "TOTP zurücksetzen",
 		"role_name": "Rollenname",
 		"permissions": "Berechtigungen",
 		"no_permissions": "Keine Berechtigungen zugewiesen",
@@ -380,7 +391,8 @@
 		"dateien_hint": "PDF, JPG, PNG, WebP oder GIF – max. 10 MB",
 		"datei_error_upload": "Datei konnte nicht hochgeladen werden.",
 		"datei_error_delete": "Datei konnte nicht gelöscht werden.",
-		"datei_error_size": "Datei ist zu groß. Maximal 10 MB erlaubt."
+		"datei_error_size": "Datei ist zu groß. Maximal 10 MB erlaubt.",
+		"datei_delete_title": "Datei entfernen"
 	},
 	"veranstaltungen": {
 		"title": "Veranstaltungen",
@@ -420,7 +432,10 @@
 		"error_load": "Daten konnten nicht geladen werden.",
 		"error_save": "Speichern fehlgeschlagen.",
 		"error_delete": "Löschen fehlgeschlagen.",
-		"error_duplicate": "Diese Liga hat bereits eine Veranstaltung in diesem Sportjahr."
+		"error_duplicate": "Diese Liga hat bereits eine Veranstaltung in diesem Sportjahr.",
+		"save": "Speichern",
+		"cancel": "Abbrechen",
+		"tag_edit_title": "Wettkampftag bearbeiten"
 	},
 	"mitglieder": {
 		"title": "Vereinsmitglieder",
@@ -499,6 +514,8 @@
 		"remove_mitglied": "Entfernen",
 		"remove_mitglied_title": "Mitglied entfernen",
 		"remove_mitglied_confirm": "\"{name}\" aus der Mannschaft entfernen?",
+		"zur_mannschaft_title": "Zur Mannschaft",
+		"abmelden_title": "Mannschaft abmelden",
 		"rueckennummer": "Rückennr.",
 		"mitglied_name": "Mitglied",
 		"select_mitglied": "Vereinsmitglied wählen",
@@ -511,6 +528,7 @@
 		"platzhalter_hint": "Fehlende Mannschaft als Platzhalter (inkl. 3 Schützen) auffüllen",
 		"vorjahr_btn": "Aus Vorjahr übernehmen",
 		"vorjahr_modal_title": "Mannschaften aus Vorjahr übernehmen",
+		"vorjahr_gleiches_jahr_label": "Mannschaften aus gleichem Sportjahr übernehmen (Ligen darunter)",
 		"vorjahr_section_darueber": "Liga darüber – Abstiegskandidaten",
 		"vorjahr_section_eigen": "Eigene Liga – Bestandsmannschaften",
 		"vorjahr_section_darunter": "Liga darunter – Aufstiegskandidaten",
@@ -555,7 +573,8 @@
 		"col_saison": "Saison",
 		"col_liga": "Liga",
 		"col_schnitt": "Schnitt",
-		"keine_statistiken": "Noch keine Wettkampfdaten vorhanden."
+		"keine_statistiken": "Noch keine Wettkampfdaten vorhanden.",
+		"foto_vergroessern": "Foto vergrößern"
 	},
 	"durchfuehrung": {
 		"nav": "Durchführung",
@@ -658,6 +677,8 @@
 		"nav_next": "Nächster",
 		"nav_position": "Match {current} von {total}",
 		"nav_unsaved_warning": "Es gibt ungespeicherte Eingaben. Wenn du jetzt navigierst, gehen sie verloren. Trotzdem fortfahren?",
+		"nach_oben": "Nach oben",
+		"nach_unten": "Nach unten",
 		"nr_eingabe": "Nr.:",
 		"sieger_aus": "Sieger aus Match {nr}, Begegnung {begegnung}",
 		"warten_auf_sieger": "wartet auf Sieger",
@@ -752,6 +773,8 @@
 		"widget_up": "Nach oben",
 		"widget_down": "Nach unten",
 		"widget_done": "Fertig",
+		"widget_edit_title": "Bearbeiten",
+		"widget_delete_title": "Widget löschen",
 		"no_widgets": "Noch keine Widgets konfiguriert.",
 		"type_text_block": "Textblock",
 		"type_naechste_wettkampftage": "Nächste Wettkampftage",

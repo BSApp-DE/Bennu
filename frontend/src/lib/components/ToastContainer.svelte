@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { _ } from 'svelte-i18n';
 	import { toasts } from '$lib/stores/toast.svelte';
-	import { Icon } from '@sveltestrap/sveltestrap';
+	import { Icon, Tooltip } from '@sveltestrap/sveltestrap';
 
 	const iconMap: Record<string, string> = {
 		success: 'check-circle-fill',
@@ -23,11 +24,13 @@
 					<span>{toast.message}</span>
 				</div>
 				<button
+					id="toast-close-{toast.id}"
 					type="button"
 					class="btn-close btn-close-white me-2 m-auto"
-					aria-label="Schließen"
+					aria-label={$_('common.close')}
 					onclick={() => toasts.dismiss(toast.id)}
 				></button>
+				<Tooltip target="toast-close-{toast.id}" delay={500}>{$_('common.close')}</Tooltip>
 			</div>
 		</div>
 	{/each}

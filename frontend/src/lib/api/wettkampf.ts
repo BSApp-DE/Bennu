@@ -289,6 +289,7 @@ export interface TabellenEintrag {
 	satzpunkte_neg: number;
 	startposition: number | null;
 	avg_set_score: number | null;
+	hat_vorteil: boolean;
 }
 
 export interface PasseInput {
@@ -437,16 +438,13 @@ export const wettkampfApi = {
 		client.delete<void>(`/mannschaften/${mannschaftId}/foto`, token),
 	addPlatzhalter: (token: string, veranstaltungId: number) =>
 		client.post<Mannschaft>(`/veranstaltungen/${veranstaltungId}/platzhalter`, {}, token),
-	getVorjahresMannschaften: (token: string, veranstaltungId: number) =>
+	getVorjahresMannschaften: (token: string, veranstaltungId: number, gleichesJahr?: boolean) =>
 		client.get<VorjahresMannschaftenResponse>(
-			`/veranstaltungen/${veranstaltungId}/vorjahres-mannschaften`,
+			`/veranstaltungen/${veranstaltungId}/vorjahres-mannschaften${gleichesJahr ? '?gleiches_jahr=true' : ''}`,
 			token
 		),
 	getEinsatzuebersicht: (token: string, veranstaltungId: number) =>
-		client.get<EinsatzMitglied[]>(
-			`/veranstaltungen/${veranstaltungId}/einsatzuebersicht`,
-			token
-		),
+		client.get<EinsatzMitglied[]>(`/veranstaltungen/${veranstaltungId}/einsatzuebersicht`, token),
 
 	// Mannschaftsmitglieder
 	listMitglieder: (token: string, mannschaftId: number) =>
@@ -459,19 +457,39 @@ export const wettkampfApi = {
 		client.delete(`/mannschaftsmitglieder/${id}`, token),
 
 	// Tabelle & Startaufstellung
-	getTabelle: (token: string, veranstaltungId: number, beforeTag?: number) =>
-		client.get<TabellenEintrag[]>(
-			beforeTag !== undefined
-				? `/veranstaltungen/${veranstaltungId}/tabelle?before_tag=${beforeTag}`
-				: `/veranstaltungen/${veranstaltungId}/tabelle`,
+	getTabelle: (
+		token: string,
+		veranstaltungId: number,
+		beforeTag?: number,
+		wettkampftagId?: number
+	) => {
+		const params = new URLSearchParams();
+		if (beforeTag !== undefined) params.set('before_tag', String(beforeTag));
+		if (wettkampftagId !== undefined) params.set('wettkampftag_id', String(wettkampftagId));
+		const qs = params.toString();
+		return client.get<TabellenEintrag[]>(
+			`/veranstaltungen/${veranstaltungId}/tabelle${qs ? `?${qs}` : ''}`,
 			token
-		),
+		);
+	},
 	setStartaufstellung: (token: string, veranstaltungId: number, mannschaftIds: number[]) =>
 		client.post<TabellenEintrag[]>(
 			`/veranstaltungen/${veranstaltungId}/tabelle/startaufstellung`,
 			{ mannschaft_ids: mannschaftIds },
 			token
 		),
+
+	// Manueller Tabellen-Vorteil (Issue #71)
+	getVorteile: (token: string, wettkampftagId: number) =>
+		client.get<number[]>(`/wettkampftage/${wettkampftagId}/vorteil`, token),
+	setVorteil: (token: string, wettkampftagId: number, mannschaftId: number) =>
+		client.post<void>(
+			`/wettkampftage/${wettkampftagId}/vorteil`,
+			{ mannschaft_id: mannschaftId },
+			token
+		),
+	removeVorteil: (token: string, wettkampftagId: number, mannschaftId: number) =>
+		client.delete<void>(`/wettkampftage/${wettkampftagId}/vorteil/${mannschaftId}`, token),
 
 	// Spielplan
 	getSpielplan: (token: string, wettkampftagId: number) =>

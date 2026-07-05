@@ -7,7 +7,7 @@
 		type PublicWettkampftag,
 		type TabellenEintrag
 	} from '$lib/api/public';
-	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { Spinner, Icon, Tooltip } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	const PHASE_LABELS: Record<number, string> = { 1: 'Geplant', 2: 'Laufend', 3: 'Abgeschlossen' };
@@ -205,7 +205,10 @@
 								>
 									{$_('durchfuehrung.tabelle_avg_satz')}
 									{#if avgSortDir}
-										<Icon name={avgSortDir === 'desc' ? 'caret-down-fill' : 'caret-up-fill'} class="ms-1" />
+										<Icon
+											name={avgSortDir === 'desc' ? 'caret-down-fill' : 'caret-up-fill'}
+											class="ms-1"
+										/>
 									{/if}
 								</th>
 							</tr>
@@ -217,10 +220,22 @@
 									<td>
 										<span>{eintrag.mannschaft_name}</span>
 										<span class="text-muted small ms-1">({eintrag.verein_name})</span>
+										{#if eintrag.hat_vorteil}
+											<Icon
+												id="vorteil-badge-{eintrag.mannschaft_id}"
+												name="star-fill"
+												class="text-warning ms-1"
+											/>
+											<Tooltip target="vorteil-badge-{eintrag.mannschaft_id}" delay={500}>
+												{$_('tabelle.vorteil_badge_tooltip')}
+											</Tooltip>
+										{/if}
 									</td>
 									<td class="text-end fw-semibold text-nowrap">
 										{eintrag.matchpunkte}
-										<span class="text-muted fw-normal small ms-1">({eintrag.matchpunkte}:{eintrag.matchpunkte_neg})</span>
+										<span class="text-muted fw-normal small ms-1"
+											>({eintrag.matchpunkte}:{eintrag.matchpunkte_neg})</span
+										>
 									</td>
 									<td
 										class="text-end"

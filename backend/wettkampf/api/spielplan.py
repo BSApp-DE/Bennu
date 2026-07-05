@@ -14,11 +14,18 @@ from .scoring import _get_ranked_mannschaften, _get_tabelle, _matches_to_begegnu
 class TabelleController:
 
     @route.get('', response=list[TabellenEintragSchema])
-    def get_tabelle(self, request, veranstaltung_id: int, before_tag: int | None = None):
+    def get_tabelle(
+        self, request, veranstaltung_id: int, before_tag: int | None = None,
+        wettkampftag_id: int | None = None,
+    ):
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
             raise HttpError(403, 'Forbidden')
         v = get_object_or_404(Veranstaltung, id=veranstaltung_id)
-        return _get_tabelle(v, before_tag=before_tag)
+        vorteil_wettkampftag = (
+            get_object_or_404(Wettkampftag, id=wettkampftag_id, veranstaltung=v)
+            if wettkampftag_id is not None else None
+        )
+        return _get_tabelle(v, before_tag=before_tag, vorteil_wettkampftag=vorteil_wettkampftag)
 
     @route.post('/startaufstellung', response=list[TabellenEintragSchema])
     def set_startaufstellung(self, request, veranstaltung_id: int, data: StartaufstellungSchema):
@@ -72,7 +79,7 @@ class SpielplanController:
             return self._create_satzsystem_spielplan(wtag, v, mannschaften)
 
     def _create_satzsystem_spielplan(self, wtag, v, mannschaften):
-        ranked = _get_ranked_mannschaften(v, before_tag=wtag.tag)
+        ranked = _get_ranked_mannschaften(v, before_tag=wtag.tag, vorteil_wettkampftag=wtag)
         if v.custom_spielplan is not None:
             template = [tuple(r) for r in v.custom_spielplan]
         else:

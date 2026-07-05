@@ -189,6 +189,28 @@ class Match(models.Model):
         return self.satzpunkte == 5 and self.matchpunkte is None and self.vorteil_heim is None
 
 
+class MannschaftVorteil(models.Model):
+    """Manueller Tabellen-Vorteil bei Gleichstand (Matchpunkte + Satzdifferenz),
+    gebunden an einen einzelnen Wettkampftag (kein automatisches Fortbestehen)."""
+    wettkampftag = models.ForeignKey(
+        Wettkampftag, on_delete=models.CASCADE, related_name='mannschaft_vorteile'
+    )
+    mannschaft = models.ForeignKey(
+        Mannschaft, on_delete=models.CASCADE, related_name='vorteile'
+    )
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['wettkampftag', 'mannschaft'], name='unique_vorteil_je_wettkampftag_mannschaft'
+            )
+        ]
+
+    def __str__(self):
+        return f'Vorteil: {self.mannschaft} @ {self.wettkampftag}'
+
+
 class Mannschaftsmitglied(models.Model):
     mannschaft = models.ForeignKey(
         Mannschaft, on_delete=models.CASCADE, related_name='mitglieder'

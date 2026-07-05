@@ -6,7 +6,14 @@
 	import { homepageApi, type WidgetType } from '$lib/api/homepage';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import {
-		Container, Button, Spinner, Card, CardBody, CardHeader, Icon
+		Container,
+		Button,
+		Spinner,
+		Card,
+		CardBody,
+		CardHeader,
+		Icon,
+		Tooltip
 	} from '@sveltestrap/sveltestrap';
 	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
@@ -101,10 +108,12 @@
 </svelte:head>
 
 <Container class="py-4" xl>
-	<Breadcrumb items={[
-		{ label: $_('verwaltung.title'), href: '/verwaltung' },
-		{ label: $_('homepage.admin_title') }
-	]} />
+	<Breadcrumb
+		items={[
+			{ label: $_('verwaltung.title'), href: '/verwaltung' },
+			{ label: $_('homepage.admin_title') }
+		]}
+	/>
 
 	<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
 		<div>
@@ -130,26 +139,68 @@
 						<CardHeader class="bg-transparent d-flex align-items-center gap-2 py-2">
 							<Icon name={TYPE_ICONS[widget.type]} class="text-primary" />
 							<span class="fw-semibold flex-grow-1">
-								{widget.type === 'text_block' ? $_('homepage.type_text_block') : $_('homepage.type_naechste_wettkampftage')}
+								{widget.type === 'text_block'
+									? $_('homepage.type_text_block')
+									: $_('homepage.type_naechste_wettkampftage')}
 							</span>
 							{#if widget.type === 'text_block' && widget.title}
-								<span class="text-muted small me-2 text-truncate" style="max-width:200px">{widget.title}</span>
+								<span class="text-muted small me-2 text-truncate" style="max-width:200px"
+									>{widget.title}</span
+								>
 							{:else if widget.type === 'naechste_wettkampftage'}
-								<span class="text-muted small me-2">{widget.count} {$_('homepage.naechste_wettkampftage_count_suffix')}</span>
+								<span class="text-muted small me-2"
+									>{widget.count} {$_('homepage.naechste_wettkampftage_count_suffix')}</span
+								>
 							{/if}
 							<div class="d-flex gap-1">
-								<Button color="outline-secondary" size="sm" disabled={idx === 0} onclick={() => moveUp(idx)} title={$_('homepage.widget_up')}>
+								<Button
+									id="widget-up-{widget.id}"
+									color="outline-secondary"
+									size="sm"
+									disabled={idx === 0}
+									onclick={() => moveUp(idx)}
+								>
 									<Icon name="arrow-up" />
 								</Button>
-								<Button color="outline-secondary" size="sm" disabled={idx === widgets.length - 1} onclick={() => moveDown(idx)} title={$_('homepage.widget_down')}>
+								<Tooltip target="widget-up-{widget.id}" delay={500}
+									>{$_('homepage.widget_up')}</Tooltip
+								>
+								<Button
+									id="widget-down-{widget.id}"
+									color="outline-secondary"
+									size="sm"
+									disabled={idx === widgets.length - 1}
+									onclick={() => moveDown(idx)}
+								>
 									<Icon name="arrow-down" />
 								</Button>
-								<Button color="outline-primary" size="sm" onclick={() => (editingId = editingId === widget.id ? null : widget.id)}>
+								<Tooltip target="widget-down-{widget.id}" delay={500}
+									>{$_('homepage.widget_down')}</Tooltip
+								>
+								<Button
+									id="widget-toggle-{widget.id}"
+									color="outline-primary"
+									size="sm"
+									onclick={() => (editingId = editingId === widget.id ? null : widget.id)}
+								>
 									<Icon name={editingId === widget.id ? 'chevron-up' : 'pencil'} />
 								</Button>
-								<Button color="outline-danger" size="sm" onclick={() => deleteWidget(widget.id)}>
+								<Tooltip target="widget-toggle-{widget.id}" delay={500}>
+									{editingId === widget.id
+										? $_('homepage.widget_done')
+										: $_('homepage.widget_edit_title')}
+								</Tooltip>
+								<Button
+									id="widget-delete-{widget.id}"
+									color="outline-danger"
+									size="sm"
+									onclick={() => deleteWidget(widget.id)}
+								>
 									<Icon name="trash" />
 								</Button>
+								<Tooltip target="widget-delete-{widget.id}" delay={500}
+									>{$_('homepage.widget_delete_title')}</Tooltip
+								>
 							</div>
 						</CardHeader>
 
@@ -157,7 +208,9 @@
 							<CardBody class="border-top">
 								{#if widget.type === 'text_block'}
 									<div class="mb-3">
-										<label class="form-label small fw-semibold" for="title-{widget.id}">{$_('homepage.text_block_title_label')}</label>
+										<label class="form-label small fw-semibold" for="title-{widget.id}"
+											>{$_('homepage.text_block_title_label')}</label
+										>
 										<input
 											id="title-{widget.id}"
 											type="text"
@@ -167,7 +220,9 @@
 										/>
 									</div>
 									<div class="mb-2">
-										<div class="form-label small fw-semibold">{$_('homepage.text_block_content_label')}</div>
+										<div class="form-label small fw-semibold">
+											{$_('homepage.text_block_content_label')}
+										</div>
 										<RichTextEditor bind:value={widgets[idx].content} />
 									</div>
 								{:else if widget.type === 'naechste_wettkampftage'}
@@ -203,7 +258,9 @@
 				<Icon name="plus-circle" class="text-success fs-5" />
 				<select class="form-select form-select-sm" style="max-width:280px" bind:value={addType}>
 					<option value="">— {$_('homepage.widget_type_select')} —</option>
-					<option value="naechste_wettkampftage">{$_('homepage.type_naechste_wettkampftage')}</option>
+					<option value="naechste_wettkampftage"
+						>{$_('homepage.type_naechste_wettkampftage')}</option
+					>
 					<option value="text_block">{$_('homepage.type_text_block')}</option>
 				</select>
 				<Button color="success" size="sm" disabled={!addType} onclick={addWidget}>

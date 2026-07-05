@@ -22,7 +22,8 @@
 		Input,
 		Button,
 		Spinner,
-		Icon
+		Icon,
+		Tooltip
 	} from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
@@ -41,7 +42,7 @@
 	);
 
 	$effect(() => {
-		if (auth.initialized && !canWrite) goto("/verwaltung/vereine");
+		if (auth.initialized && !canWrite) goto('/verwaltung/vereine');
 	});
 
 	// ── Stammdaten ────────────────────────────────────────────────────────────
@@ -58,7 +59,9 @@
 	let saving = $state(false);
 
 	// Regionskürzel als Prefix — wird live aus dem ausgewählten Dropdown abgeleitet
-	const identifierPrefix = $derived(regionen.find((r) => r.id === regionId)?.region_kuerzel_volles ?? '');
+	const identifierPrefix = $derived(
+		regionen.find((r) => r.id === regionId)?.region_kuerzel_volles ?? ''
+	);
 
 	// ── Logo ─────────────────────────────────────────────────────────────────
 	let logoUrl = $state<string | null>(null);
@@ -134,7 +137,9 @@
 				regionId = v.region_id;
 				// Identifier in Prefix (Regionskürzel) + Suffix (eigener Teil) aufteilen
 				const prefix = v.region_kuerzel_volles;
-				identifierSuffix = v.identifier.startsWith(prefix) ? v.identifier.slice(prefix.length) : v.identifier;
+				identifierSuffix = v.identifier.startsWith(prefix)
+					? v.identifier.slice(prefix.length)
+					: v.identifier;
 				website = v.website;
 				description = v.description;
 				email = v.email;
@@ -154,13 +159,21 @@
 		if (!regionId) return;
 		saving = true;
 		try {
-			const data = { name, identifier: identifierPrefix + identifierSuffix, region_id: regionId, website, description, email, gegruendet };
+			const data = {
+				name,
+				identifier: identifierPrefix + identifierSuffix,
+				region_id: regionId,
+				website,
+				description,
+				email,
+				gegruendet
+			};
 			if (isNew) {
 				await vereineApi.createVerein(auth.accessToken!, data);
 			} else {
 				await vereineApi.updateVerein(auth.accessToken!, Number(routeId), data);
 			}
-			goto("/verwaltung/vereine");
+			goto('/verwaltung/vereine');
 		} catch (e) {
 			if (e instanceof APIError && e.status === 409) {
 				toasts.error($_('vereine.error_duplicate'));
@@ -254,7 +267,11 @@
 	// ── Benutzer-Zuordnung ────────────────────────────────────────────────────
 	// Sportleiter darf für seinen eigenen Verein einladen (Backend prüft mitarbeiter-Zugehörigkeit)
 	const canManageBenutzer = $derived(
-		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga') || auth.hasPermission('vereinsverwaltung.manage_own_verein'))
+		!!(
+			auth.user?.is_staff ||
+			auth.hasPermission('wettkampf.change_liga') ||
+			auth.hasPermission('vereinsverwaltung.manage_own_verein')
+		)
 	);
 
 	let vereinBenutzer = $state<VereinBenutzer[]>([]);
@@ -282,7 +299,12 @@
 		if (!vereinId || !einladungEmail.trim()) return;
 		sendingEinladung = true;
 		try {
-			const result = await vereineApi.einladen(auth.accessToken!, vereinId, einladungEmail.trim(), einladungRolle);
+			const result = await vereineApi.einladen(
+				auth.accessToken!,
+				vereinId,
+				einladungEmail.trim(),
+				einladungRolle
+			);
 			if (result.status === 'zugeordnet') {
 				toasts.success($_('vereine.einladung_success_zugeordnet'));
 				await loadBenutzer();
@@ -316,11 +338,13 @@
 </script>
 
 <Container class="py-4" xl>
-	<Breadcrumb items={[
-		{ label: $_('verwaltung.title'), href: '/verwaltung' },
-		{ label: $_('vereine.title'), href: '/verwaltung/vereine' },
-		{ label: isNew ? $_('vereine.create_title') : (name || '…') }
-	]} />
+	<Breadcrumb
+		items={[
+			{ label: $_('verwaltung.title'), href: '/verwaltung' },
+			{ label: $_('vereine.title'), href: '/verwaltung/vereine' },
+			{ label: isNew ? $_('vereine.create_title') : name || '…' }
+		]}
+	/>
 
 	<Card>
 		<CardHeader>
@@ -334,7 +358,12 @@
 					<Spinner />
 				</div>
 			{:else}
-				<Form onsubmit={(e) => { e.preventDefault(); save(); }}>
+				<Form
+					onsubmit={(e) => {
+						e.preventDefault();
+						save();
+					}}
+				>
 					<FormGroup>
 						<Label for="name">{$_('vereine.name')} *</Label>
 						<Input
@@ -370,12 +399,7 @@
 
 					<FormGroup>
 						<Label for="region">{$_('vereine.region')} *</Label>
-						<Input
-							id="region"
-							type="select"
-							bind:value={regionId}
-							required
-						>
+						<Input id="region" type="select" bind:value={regionId} required>
 							{#each regionen as r (r.id)}
 								<option value={r.id}>{r.region_name}</option>
 							{/each}
@@ -432,255 +456,291 @@
 		</CardBody>
 	</Card>
 
-<!-- ── Logo (nur bei bestehendem Verein) ─────────────────────────────────── -->
-{#if !isNew}
-	<Card class="mt-4">
-		<CardHeader class="fw-semibold">
-			<Icon name="image" class="me-1" />{$_('vereine.logo_title')}
-		</CardHeader>
-		<CardBody>
+	<!-- ── Logo (nur bei bestehendem Verein) ─────────────────────────────────── -->
+	{#if !isNew}
+		<Card class="mt-4">
+			<CardHeader class="fw-semibold">
+				<Icon name="image" class="me-1" />{$_('vereine.logo_title')}
+			</CardHeader>
+			<CardBody>
 				<div class="d-flex align-items-center gap-4 flex-wrap">
-				<!-- Vorschau -->
-				<div class="logo-preview border rounded d-flex align-items-center justify-content-center bg-light">
-					{#if logoUrl}
-						<img src={logoUrl} alt={name} class="logo-img" />
-					{:else}
-						<Icon name="shield" class="text-secondary" style="font-size: 3rem;" />
-					{/if}
-				</div>
-
-				<!-- Aktionen -->
-				<div class="d-flex flex-column gap-2">
-					<input
-						bind:this={fileInput}
-						type="file"
-						accept="image/jpeg,image/png,image/webp,image/svg+xml,image/gif"
-						class="d-none"
-						onchange={onLogoFileSelected}
-					/>
-					<Button
-						color="success"
-						size="sm"
-						disabled={uploadingLogo}
-						onclick={() => fileInput?.click()}
+					<!-- Vorschau -->
+					<div
+						class="logo-preview border rounded d-flex align-items-center justify-content-center bg-light"
 					>
-						{#if uploadingLogo}
-							<Spinner size="sm" class="me-1" />
+						{#if logoUrl}
+							<img src={logoUrl} alt={name} class="logo-img" />
 						{:else}
-							<Icon name="upload" class="me-1" />
+							<Icon name="shield" class="text-secondary" style="font-size: 3rem;" />
 						{/if}
-						{$_('vereine.logo_upload')}
-					</Button>
-					{#if logoUrl}
+					</div>
+
+					<!-- Aktionen -->
+					<div class="d-flex flex-column gap-2">
+						<input
+							bind:this={fileInput}
+							type="file"
+							accept="image/jpeg,image/png,image/webp,image/svg+xml,image/gif"
+							class="d-none"
+							onchange={onLogoFileSelected}
+						/>
 						<Button
-							color="outline-danger"
+							color="success"
 							size="sm"
-							disabled={deletingLogo}
-							onclick={removeLogo}
+							disabled={uploadingLogo}
+							onclick={() => fileInput?.click()}
 						>
-							{#if deletingLogo}
+							{#if uploadingLogo}
 								<Spinner size="sm" class="me-1" />
 							{:else}
-								<Icon name="trash" class="me-1" />
+								<Icon name="upload" class="me-1" />
 							{/if}
-							{$_('vereine.logo_delete')}
+							{$_('vereine.logo_upload')}
+						</Button>
+						{#if logoUrl}
+							<Button color="outline-danger" size="sm" disabled={deletingLogo} onclick={removeLogo}>
+								{#if deletingLogo}
+									<Spinner size="sm" class="me-1" />
+								{:else}
+									<Icon name="trash" class="me-1" />
+								{/if}
+								{$_('vereine.logo_delete')}
+							</Button>
+						{/if}
+						<p class="text-muted small mb-0">{$_('vereine.logo_hint')}</p>
+					</div>
+				</div>
+			</CardBody>
+		</Card>
+	{/if}
+
+	<!-- ── Mannschaften (nur bei bestehendem Verein) ─────────────────────────── -->
+	{#if !isNew}
+		<Card class="mt-4">
+			<CardHeader class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+				<span class="fw-semibold"
+					><Icon name="people-fill" class="me-1" />{$_('mannschaften.title')}</span
+				>
+				<div class="d-flex align-items-center gap-2">
+					<!-- Sportjahr-Wechsler: bestimmt welche Mannschaften angezeigt werden -->
+					<select class="form-select form-select-sm" style="width:auto" bind:value={mannschaftJahr}>
+						{#each Array.from({ length: 5 }, (_, i) => einstellungen.aktuellesSportjahr - i) as y (y)}
+							<option value={y}>{y}</option>
+						{/each}
+					</select>
+					{#if canManageMannschaften}
+						<Button
+							color="success"
+							size="sm"
+							onclick={createMannschaft}
+							disabled={creatingMannschaft}
+						>
+							{#if creatingMannschaft}<Spinner size="sm" class="me-1" />{:else}<Icon
+									name="plus-lg"
+									class="me-1"
+								/>{/if}
+							{$_('mannschaften.new')}
 						</Button>
 					{/if}
-					<p class="text-muted small mb-0">{$_('vereine.logo_hint')}</p>
 				</div>
-			</div>
-		</CardBody>
-	</Card>
-{/if}
-
-<!-- ── Mannschaften (nur bei bestehendem Verein) ─────────────────────────── -->
-{#if !isNew}
-	<Card class="mt-4">
-		<CardHeader class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-			<span class="fw-semibold"><Icon name="people-fill" class="me-1" />{$_('mannschaften.title')}</span>
-			<div class="d-flex align-items-center gap-2">
-				<!-- Sportjahr-Wechsler: bestimmt welche Mannschaften angezeigt werden -->
-				<select class="form-select form-select-sm" style="width:auto" bind:value={mannschaftJahr}>
-					{#each Array.from({ length: 5 }, (_, i) => einstellungen.aktuellesSportjahr - i) as y (y)}
-						<option value={y}>{y}</option>
-					{/each}
-				</select>
-				{#if canManageMannschaften}
-					<Button color="success" size="sm" onclick={createMannschaft} disabled={creatingMannschaft}>
-						{#if creatingMannschaft}<Spinner size="sm" class="me-1" />{:else}<Icon name="plus-lg" class="me-1" />{/if}
-						{$_('mannschaften.new')}
-					</Button>
-				{/if}
-			</div>
-		</CardHeader>
-		<CardBody class="p-0">
-			{#if mannschaftenLoading}
-				<div class="text-center py-4"><Spinner /></div>
-			{:else if mannschaften.length === 0}
-				<p class="text-muted text-center py-4 mb-0">{$_('mannschaften.keine')}</p>
-			{:else}
-				<div class="table-responsive">
-					<table class="table table-striped table-hover align-middle mb-0">
-						<thead class="table-light">
-							<tr>
-								<th style="width:60px">{$_('mannschaften.nummer')}</th>
-								<th>{$_('mannschaften.veranstaltung')}</th>
-								<th>{$_('mannschaften.mitglieder')}</th>
-								<th class="text-end">{$_('mitglieder.actions')}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each mannschaften as m (m.id)}
-								<tr>
-									<!-- Nummer ist liga-hierarchisch berechnet (höchste Liga = 1) -->
-									<td class="fw-semibold">{m.nummer}</td>
-									<td>
-										{#if m.veranstaltung_name}
-											<span class="badge bg-primary-subtle text-primary-emphasis">{m.liga_name}</span>
-											<span class="ms-1 small text-muted">{m.veranstaltung_name}</span>
-										{:else}
-											<span class="badge bg-secondary-subtle text-secondary-emphasis">{$_('mannschaften.pool')}</span>
-										{/if}
-									</td>
-									<td>{m.mitglieder_count}</td>
-									<td class="text-end">
-										<Button color="outline-primary" size="sm" href="/verwaltung/mannschaften/{m.id}" class="me-1">
-											<Icon name="people" />
-										</Button>
-										{#if canDownloadMannschaftPdf && m.veranstaltung_id}
-											<Button
-												color="outline-secondary"
-												size="sm"
-												class="me-1"
-												title={$_('durchfuehrung.dok_lizenzen')}
-												disabled={downloadingPdf?.id === m.id}
-												onclick={() => downloadMannschaftPdf(m.id, 'lizenzen')}
-											>
-												{#if downloadingPdf?.id === m.id && downloadingPdf.dok === 'lizenzen'}
-													<Spinner size="sm" />
-												{:else}
-													<Icon name="patch-check" />
-												{/if}
-											</Button>
-											<Button
-												color="outline-secondary"
-												size="sm"
-												class="me-1"
-												title={$_('durchfuehrung.dok_rueckennummern')}
-												disabled={downloadingPdf?.id === m.id}
-												onclick={() => downloadMannschaftPdf(m.id, 'rueckennummern')}
-											>
-												{#if downloadingPdf?.id === m.id && downloadingPdf.dok === 'rueckennummern'}
-													<Spinner size="sm" />
-												{:else}
-													<Icon name="tag" />
-												{/if}
-											</Button>
-										{/if}
-										{#if canManageMannschaften}
-											<Button
-												color="outline-danger"
-												size="sm"
-												onclick={() => (deleteMannschaftTarget = m)}
-											>
-												<Icon name="trash" />
-											</Button>
-										{/if}
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			{/if}
-		</CardBody>
-	</Card>
-{/if}
-
-<!-- ── Benutzer-Zuordnung (nur bei bestehendem Verein, für Berechtigte) ──── -->
-{#if !isNew && canManageBenutzer}
-	<Card class="mt-4">
-		<CardHeader class="fw-semibold">
-			<Icon name="person-badge" class="me-1" />{$_('vereine.benutzer_title')}
-		</CardHeader>
-		<CardBody>
-			{#if benutzerLoading}
-				<div class="text-center py-3"><Spinner /></div>
-			{:else}
-				{#if vereinBenutzer.length === 0}
-					<p class="text-muted small mb-3">{$_('vereine.benutzer_none')}</p>
+			</CardHeader>
+			<CardBody class="p-0">
+				{#if mannschaftenLoading}
+					<div class="text-center py-4"><Spinner /></div>
+				{:else if mannschaften.length === 0}
+					<p class="text-muted text-center py-4 mb-0">{$_('mannschaften.keine')}</p>
 				{:else}
-					<ul class="list-group list-group-flush mb-3">
-						{#each vereinBenutzer as u (u.id)}
-							<li class="list-group-item d-flex align-items-center gap-2 px-0">
-								<Icon name="person-circle" class="text-secondary flex-shrink-0" />
-								<div class="flex-grow-1">
-									<span class="fw-semibold">{u.username}</span>
-									<span class="text-muted small ms-2">{u.email}</span>
-									{#if u.groups.length}
-										<div class="d-flex flex-wrap gap-1 mt-1">
-											{#each u.groups as g (g)}
-												<span class="badge bg-secondary-subtle text-secondary-emphasis">{g}</span>
-											{/each}
-										</div>
-									{/if}
-								</div>
-								<Button
-									color="outline-danger"
-									size="sm"
-									disabled={removingBenutzerId === u.id}
-									onclick={() => removeBenutzer(u.id)}
-								>
-									{#if removingBenutzerId === u.id}
-										<Spinner size="sm" />
-									{:else}
-										<Icon name="x-lg" />
-									{/if}
-								</Button>
-							</li>
-						{/each}
-					</ul>
+					<div class="table-responsive">
+						<table class="table table-striped table-hover align-middle mb-0">
+							<thead class="table-light">
+								<tr>
+									<th style="width:60px">{$_('mannschaften.nummer')}</th>
+									<th>{$_('mannschaften.veranstaltung')}</th>
+									<th>{$_('mannschaften.mitglieder')}</th>
+									<th class="text-end">{$_('mitglieder.actions')}</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each mannschaften as m (m.id)}
+									<tr>
+										<!-- Nummer ist liga-hierarchisch berechnet (höchste Liga = 1) -->
+										<td class="fw-semibold">{m.nummer}</td>
+										<td>
+											{#if m.veranstaltung_name}
+												<span class="badge bg-primary-subtle text-primary-emphasis"
+													>{m.liga_name}</span
+												>
+												<span class="ms-1 small text-muted">{m.veranstaltung_name}</span>
+											{:else}
+												<span class="badge bg-secondary-subtle text-secondary-emphasis"
+													>{$_('mannschaften.pool')}</span
+												>
+											{/if}
+										</td>
+										<td>{m.mitglieder_count}</td>
+										<td class="text-end">
+											<Button
+												id="zur-mannschaft-{m.id}"
+												color="outline-primary"
+												size="sm"
+												href="/verwaltung/mannschaften/{m.id}"
+												class="me-1"
+											>
+												<Icon name="people" />
+											</Button>
+											<Tooltip target="zur-mannschaft-{m.id}" delay={500}
+												>{$_('mannschaften.zur_mannschaft_title')}</Tooltip
+											>
+											{#if canDownloadMannschaftPdf && m.veranstaltung_id}
+												<Button
+													id="dl-lizenzen-{m.id}"
+													color="outline-secondary"
+													size="sm"
+													class="me-1"
+													disabled={downloadingPdf?.id === m.id}
+													onclick={() => downloadMannschaftPdf(m.id, 'lizenzen')}
+												>
+													{#if downloadingPdf?.id === m.id && downloadingPdf.dok === 'lizenzen'}
+														<Spinner size="sm" />
+													{:else}
+														<Icon name="patch-check" />
+													{/if}
+												</Button>
+												<Tooltip target="dl-lizenzen-{m.id}" delay={500}
+													>{$_('durchfuehrung.dok_lizenzen')}</Tooltip
+												>
+												<Button
+													id="dl-rueckennummern-{m.id}"
+													color="outline-secondary"
+													size="sm"
+													class="me-1"
+													disabled={downloadingPdf?.id === m.id}
+													onclick={() => downloadMannschaftPdf(m.id, 'rueckennummern')}
+												>
+													{#if downloadingPdf?.id === m.id && downloadingPdf.dok === 'rueckennummern'}
+														<Spinner size="sm" />
+													{:else}
+														<Icon name="tag" />
+													{/if}
+												</Button>
+												<Tooltip target="dl-rueckennummern-{m.id}" delay={500}
+													>{$_('durchfuehrung.dok_rueckennummern')}</Tooltip
+												>
+											{/if}
+											{#if canManageMannschaften}
+												<Button
+													id="delete-mannschaft-{m.id}"
+													color="outline-danger"
+													size="sm"
+													onclick={() => (deleteMannschaftTarget = m)}
+												>
+													<Icon name="trash" />
+												</Button>
+												<Tooltip target="delete-mannschaft-{m.id}" delay={500}
+													>{$_('mannschaften.confirm_delete_title')}</Tooltip
+												>
+											{/if}
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 				{/if}
-				<div class="d-flex gap-2 align-items-end flex-wrap mt-2">
-					<div class="flex-grow-1" style="min-width:200px">
-						<label class="form-label small mb-1">{$_('vereine.einladung_email')}</label>
-						<input
-							type="email"
-							class="form-control form-control-sm"
-							placeholder={$_('vereine.einladung_email_placeholder')}
-							bind:value={einladungEmail}
-						/>
+			</CardBody>
+		</Card>
+	{/if}
+
+	<!-- ── Benutzer-Zuordnung (nur bei bestehendem Verein, für Berechtigte) ──── -->
+	{#if !isNew && canManageBenutzer}
+		<Card class="mt-4">
+			<CardHeader class="fw-semibold">
+				<Icon name="person-badge" class="me-1" />{$_('vereine.benutzer_title')}
+			</CardHeader>
+			<CardBody>
+				{#if benutzerLoading}
+					<div class="text-center py-3"><Spinner /></div>
+				{:else}
+					{#if vereinBenutzer.length === 0}
+						<p class="text-muted small mb-3">{$_('vereine.benutzer_none')}</p>
+					{:else}
+						<ul class="list-group list-group-flush mb-3">
+							{#each vereinBenutzer as u (u.id)}
+								<li class="list-group-item d-flex align-items-center gap-2 px-0">
+									<Icon name="person-circle" class="text-secondary flex-shrink-0" />
+									<div class="flex-grow-1">
+										<span class="fw-semibold">{u.username}</span>
+										<span class="text-muted small ms-2">{u.email}</span>
+										{#if u.groups.length}
+											<div class="d-flex flex-wrap gap-1 mt-1">
+												{#each u.groups as g (g)}
+													<span class="badge bg-secondary-subtle text-secondary-emphasis">{g}</span>
+												{/each}
+											</div>
+										{/if}
+									</div>
+									<Button
+										id="remove-benutzer-{u.id}"
+										color="outline-danger"
+										size="sm"
+										disabled={removingBenutzerId === u.id}
+										onclick={() => removeBenutzer(u.id)}
+									>
+										{#if removingBenutzerId === u.id}
+											<Spinner size="sm" />
+										{:else}
+											<Icon name="x-lg" />
+										{/if}
+									</Button>
+									<Tooltip target="remove-benutzer-{u.id}" delay={500}
+										>{$_('vereine.benutzer_remove')}</Tooltip
+									>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+					<div class="d-flex gap-2 align-items-end flex-wrap mt-2">
+						<div class="flex-grow-1" style="min-width:200px">
+							<label class="form-label small mb-1">{$_('vereine.einladung_email')}</label>
+							<input
+								type="email"
+								class="form-control form-control-sm"
+								placeholder={$_('vereine.einladung_email_placeholder')}
+								bind:value={einladungEmail}
+							/>
+						</div>
+						<div style="min-width:140px">
+							<label class="form-label small mb-1">{$_('vereine.einladung_rolle')}</label>
+							<select class="form-select form-select-sm" bind:value={einladungRolle}>
+								<option value="Sportleiter">Sportleiter</option>
+								<option value="Ausrichter">Ausrichter</option>
+							</select>
+						</div>
+						<Button
+							color="success"
+							size="sm"
+							disabled={!einladungEmail.trim() || sendingEinladung}
+							onclick={sendeEinladung}
+						>
+							{#if sendingEinladung}
+								<Spinner size="sm" class="me-1" />{$_('vereine.einladung_sending')}
+							{:else}
+								<Icon name="envelope-plus" class="me-1" />{$_('vereine.einladung_senden')}
+							{/if}
+						</Button>
 					</div>
-					<div style="min-width:140px">
-						<label class="form-label small mb-1">{$_('vereine.einladung_rolle')}</label>
-						<select class="form-select form-select-sm" bind:value={einladungRolle}>
-							<option value="Sportleiter">Sportleiter</option>
-							<option value="Ausrichter">Ausrichter</option>
-						</select>
-					</div>
-					<Button
-						color="success"
-						size="sm"
-						disabled={!einladungEmail.trim() || sendingEinladung}
-						onclick={sendeEinladung}
-					>
-						{#if sendingEinladung}
-							<Spinner size="sm" class="me-1" />{$_('vereine.einladung_sending')}
-						{:else}
-							<Icon name="envelope-plus" class="me-1" />{$_('vereine.einladung_senden')}
-						{/if}
-					</Button>
-				</div>
-			{/if}
-		</CardBody>
-	</Card>
-{/if}
+				{/if}
+			</CardBody>
+		</Card>
+	{/if}
 </Container>
 
 <ConfirmModal
 	open={deleteMannschaftTarget !== null}
 	title={$_('mannschaften.confirm_delete_title')}
-	message={$_('mannschaften.confirm_delete', { values: { nummer: deleteMannschaftTarget?.nummer ?? '' } })}
+	message={$_('mannschaften.confirm_delete', {
+		values: { nummer: deleteMannschaftTarget?.nummer ?? '' }
+	})}
 	loading={deletingMannschaft}
 	onConfirm={confirmDeleteMannschaft}
 	onCancel={() => (deleteMannschaftTarget = null)}

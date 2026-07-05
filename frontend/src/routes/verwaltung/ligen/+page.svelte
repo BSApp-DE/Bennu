@@ -8,16 +8,12 @@
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
-	import { Container, Button, Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { Container, Button, Spinner, Icon, Tooltip } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
-	const canView = $derived(
-		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.view_liga'))
-	);
-	const canCreate = $derived(
-		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.add_liga'))
-	);
+	const canView = $derived(!!(auth.user?.is_staff || auth.hasPermission('wettkampf.view_liga')));
+	const canCreate = $derived(!!(auth.user?.is_staff || auth.hasPermission('wettkampf.add_liga')));
 	const canDelete = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.delete_liga'))
 	);
@@ -81,10 +77,9 @@
 </script>
 
 <Container xl class="py-4">
-	<Breadcrumb items={[
-		{ label: $_('verwaltung.title'), href: '/verwaltung' },
-		{ label: $_('ligen.title') }
-	]} />
+	<Breadcrumb
+		items={[{ label: $_('verwaltung.title'), href: '/verwaltung' }, { label: $_('ligen.title') }]}
+	/>
 	<PageHeader
 		title={$_('ligen.title')}
 		createHref={canCreate ? '/verwaltung/ligen/neu' : undefined}
@@ -107,13 +102,28 @@
 				{/if}
 			{/snippet}
 			{#snippet actions(row)}
-				<Button color="outline-primary" size="sm" href="/verwaltung/ligen/{row.id}" class="me-1">
+				<Button
+					id="edit-liga-{row.id}"
+					color="outline-primary"
+					size="sm"
+					href="/verwaltung/ligen/{row.id}"
+					class="me-1"
+				>
 					<Icon name="pencil" />
 				</Button>
+				<Tooltip target="edit-liga-{row.id}" delay={500}>{$_('ligen.edit_title')}</Tooltip>
 				{#if canDelete}
-					<Button color="outline-danger" size="sm" onclick={() => (deleteTarget = row)}>
+					<Button
+						id="delete-liga-{row.id}"
+						color="outline-danger"
+						size="sm"
+						onclick={() => (deleteTarget = row)}
+					>
 						<Icon name="trash" />
 					</Button>
+					<Tooltip target="delete-liga-{row.id}" delay={500}
+						>{$_('ligen.confirm_delete_title')}</Tooltip
+					>
 				{/if}
 			{/snippet}
 		</DataTable>

@@ -164,3 +164,56 @@ class VorjahresMannschaftenTests(BaseAPITestCase):
         namen = [m['verein_name'] for m in data['eigene_liga']['mannschaften']]
         self.assertIn('Verein A', namen)
         self.assertNotIn('Fremder Verein', namen)
+
+    def test_gleiches_jahr_liefert_nur_ligen_darunter(self):
+        """Bei gleiches_jahr=true werden liga_darueber/eigene_liga als leere Stubs
+        zurückgegeben, nur ligen_darunter wird mit Mannschaften aus dem gleichen
+        Sportjahr (statt dem Vorjahr) befüllt."""
+        va_kreisliga_2026 = self.make_veranstaltung(
+            name='Kreisliga 2026', liga=self.kreisliga, ligaleiter=self.staff, sportjahr=2026
+        )
+        Mannschaft.objects.create(verein=self.verein_c, sportjahr=2026, nummer=1,
+                                  veranstaltung=va_kreisliga_2026)
+
+        resp = self.get(self._url(self.va_2026.id), user=self.staff, gleiches_jahr='true')
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+
+        self.assertFalse(data['liga_darueber']['veranstaltung_exists'])
+        self.assertEqual(data['liga_darueber']['mannschaften'], [])
+        self.assertIsNone(data['liga_darueber']['liga_id'])
+
+        self.assertFalse(data['eigene_liga']['veranstaltung_exists'])
+        self.assertEqual(data['eigene_liga']['mannschaften'], [])
+        self.assertIsNone(data['eigene_liga']['liga_id'])
+
+        self.assertEqual(len(data['ligen_darunter']), 1)
+        self.assertTrue(data['ligen_darunter'][0]['veranstaltung_exists'])
+        self.assertEqual(len(data['ligen_darunter'][0]['mannschaften']), 1)
+        self.assertEqual(data['ligen_darunter'][0]['mannschaften'][0]['verein_name'], 'Verein C')
+
+    def test_gleiches_jahr_false_ist_unveraendertes_verhalten(self):
+        """gleiches_jahr=false (bzw. weggelassen) verhält sich exakt wie bisher —
+        Regressionsschutz für das Default-Verhalten."""
+        Mannschaft.objects.create(verein=self.verein_a, sportjahr=2025, nummer=1,
+                                  veranstaltung=self.va_gauliga_2025)
+        Mannschaft.objects.create(verein=self.verein_b, sportjahr=2025, nummer=1,
+                                  veranstaltung=self.va_oberliga_2025)
+        Mannschaft.objects.create(verein=self.verein_c, sportjahr=2025, nummer=1,
+                                  veranstaltung=self.va_kreisliga_2025)
+
+        resp_default = self.get(self._url(self.va_2026.id), user=self.staff)
+        resp_explicit_false = self.get(self._url(self.va_2026.id), user=self.staff, gleiches_jahr='false')
+
+        self.assertEqual(resp_default.status_code, 200)
+        self.assertEqual(resp_explicit_false.status_code, 200)
+        self.assertEqual(resp_default.json(), resp_explicit_false.json())
+
+        data = resp_default.json()
+        self.assertTrue(data['liga_darueber']['veranstaltung_exists'])
+        self.assertEqual(len(data['liga_darueber']['mannschaften']), 1)
+        self.assertTrue(data['eigene_liga']['veranstaltung_exists'])
+        self.assertEqual(len(data['eigene_liga']['mannschaften']), 1)
+        self.assertEqual(len(data['ligen_darunter']), 1)
+        self.assertTrue(data['ligen_darunter'][0]['veranstaltung_exists'])
+        self.assertEqual(len(data['ligen_darunter'][0]['mannschaften']), 1)
