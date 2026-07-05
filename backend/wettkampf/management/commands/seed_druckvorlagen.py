@@ -491,11 +491,233 @@ def _bogenkontrollliste_template() -> dict:
     }
 
 
+# Exaktes Visitenkarten-Bogen-Raster (Issue #79): 2 Spalten × 5 Zeilen, 85×54mm je Karte.
+# Werte 1:1 aus der alten `meldezettel.html` (CSS-Grid) übernommen — dort bereits exakt
+# kalibriert: 85+10(Spaltenabstand)+85=180=210-15(links)-15(rechts);
+# 5×54+4×1,75(Zeilenabstand)=277=297-10(oben)-10(unten).
+_MELDEZETTEL_CARD_W = 85
+_MELDEZETTEL_CARD_H = 54
+_MELDEZETTEL_COL_X = [15, 110]
+_MELDEZETTEL_ROW_Y = [10, 65.75, 121.5, 177.25, 233]
+
+# Muss mit `druckvorlage._MELDEZETTEL_MAX_MATCHES` übereinstimmen (max. Match-Karten-Slots).
+_MELDEZETTEL_MAX_MATCHES = 7
+
+
+def _meldezettel_kopf_karte() -> list[dict]:
+    """Kopf-Karte (Zeile 1, spannt beide Spalten = 180×54mm): Titel/Liga links, Team rechts,
+    darunter zweispaltige Schützen-Liste."""
+    x, y = _MELDEZETTEL_COL_X[0], _MELDEZETTEL_ROW_Y[0]
+    w = (_MELDEZETTEL_COL_X[1] + _MELDEZETTEL_CARD_W) - _MELDEZETTEL_COL_X[0]  # 180mm, beide Spalten
+    return [
+        {
+            'name': 'kopf_rahmen', 'type': 'rectangle', 'readOnly': True,
+            'position': {'x': x, 'y': y}, 'width': w, 'height': _MELDEZETTEL_CARD_H,
+            'color': '', 'borderWidth': 0.3, 'borderColor': '#999999',
+        },
+        {
+            'name': 'kopf_titel', 'type': 'text', 'content': 'MELDEZETTEL', 'readOnly': True,
+            'position': {'x': x + 3, 'y': y + 2}, 'width': 100, 'height': 5,
+            'fontSize': 10,
+        },
+        {
+            'name': 'kopf_untertitel',
+            'type': 'text', 'content': '{liga_name} · {wettkampftag_tag}. Wettkampftag · {wettkampftag_datum}',
+            'readOnly': True,
+            'position': {'x': x + 3, 'y': y + 7}, 'width': 100, 'height': 4,
+            'fontSize': 6.5, 'fontColor': '#666666',
+        },
+        {
+            'name': 'kopf_team_name', 'type': 'text', 'content': '{team_name}', 'readOnly': True,
+            'position': {'x': x + w - 78, 'y': y + 2}, 'width': 75, 'height': 5,
+            'fontSize': 10, 'alignment': 'right',
+        },
+        {
+            'name': 'kopf_team_sub', 'type': 'text', 'content': '{verein_name} · {ausrichter_name}', 'readOnly': True,
+            'position': {'x': x + w - 78, 'y': y + 7}, 'width': 75, 'height': 4,
+            'fontSize': 6.5, 'alignment': 'right', 'fontColor': '#666666',
+        },
+        {
+            'name': 'kopf_trennlinie', 'type': 'line', 'readOnly': True, 'color': '#444444',
+            'position': {'x': x + 3, 'y': y + 13}, 'width': w - 6, 'height': 0.4,
+        },
+        {
+            'name': 'schuetzen_col1', 'type': 'text', 'content': '{schuetzen_col1}', 'readOnly': True,
+            'position': {'x': x + 3, 'y': y + 15}, 'width': (w - 6) / 2 - 2.5, 'height': _MELDEZETTEL_CARD_H - 17,
+            'fontSize': 7.5, 'lineHeight': 1.9,
+        },
+        {
+            'name': 'schuetzen_col_trenner', 'type': 'line', 'readOnly': True, 'color': '#cccccc',
+            'position': {'x': x + w / 2, 'y': y + 15}, 'width': 0.3, 'height': _MELDEZETTEL_CARD_H - 17,
+        },
+        {
+            'name': 'schuetzen_col2', 'type': 'text', 'content': '{schuetzen_col2}', 'readOnly': True,
+            'position': {'x': x + w / 2 + 2.5, 'y': y + 15}, 'width': (w - 6) / 2 - 2.5, 'height': _MELDEZETTEL_CARD_H - 17,
+            'fontSize': 7.5, 'lineHeight': 1.9,
+        },
+    ]
+
+
+def _meldezettel_match_karte(n: int, x: float, y: float) -> list[dict]:
+    """Eine Match-Karte (85×54mm) an Position (x, y) für Match-Slot `n` (1-7). Rückennummern-
+    Boxen und Unterschriftszeile sind statisch (kein Merge-Daten-Bezug), nur Match-Nr./Scheibe/
+    Team-Name sind datengetrieben."""
+    p = f'match{n}_'
+    box_w, gap = 24, 3.5
+    boxes: list[dict] = []
+    for i in range(3):
+        bx = x + 2.5 + i * (box_w + gap)
+        boxes += [
+            {
+                'name': f'{p}box{i}_rahmen', 'type': 'rectangle', 'readOnly': True,
+                'position': {'x': bx, 'y': y + 22}, 'width': box_w, 'height': 17,
+                'color': '', 'borderWidth': 0.4, 'borderColor': '#555555',
+            },
+            {
+                'name': f'{p}box{i}_label', 'type': 'text', 'content': 'RNr.', 'readOnly': True,
+                'position': {'x': bx, 'y': y + 24}, 'width': box_w, 'height': 3.5,
+                'fontSize': 5, 'alignment': 'center', 'fontColor': '#aaaaaa',
+            },
+            {
+                'name': f'{p}box{i}_linie', 'type': 'line', 'readOnly': True, 'color': '#888888',
+                'position': {'x': bx + box_w / 2 - 7, 'y': y + 36}, 'width': 14, 'height': 0.4,
+            },
+        ]
+    return [
+        {
+            'name': f'{p}rahmen', 'type': 'rectangle', 'readOnly': True,
+            'position': {'x': x, 'y': y}, 'width': _MELDEZETTEL_CARD_W, 'height': _MELDEZETTEL_CARD_H,
+            'color': '', 'borderWidth': 0.3, 'borderColor': '#999999',
+        },
+        {
+            'name': f'{p}label_nr', 'type': 'text', 'content': f'Match {{{p}nr}}', 'readOnly': True,
+            'position': {'x': x + 2.5, 'y': y + 2}, 'width': 40, 'height': 4,
+            'fontSize': 7,
+        },
+        {
+            'name': f'{p}label_scheibe', 'type': 'text', 'content': f'Scheibe {{{p}scheibe}}', 'readOnly': True,
+            'position': {'x': x + 42.5, 'y': y + 2}, 'width': 40, 'height': 4,
+            'fontSize': 6.5, 'alignment': 'right',
+        },
+        {
+            'name': f'{p}wtag', 'type': 'text', 'content': '{wettkampftag_tag}. Wettkampftag · {wettkampftag_datum}',
+            'readOnly': True,
+            'position': {'x': x + 2.5, 'y': y + 6.5}, 'width': 80, 'height': 3.5,
+            'fontSize': 5.5, 'fontColor': '#888888',
+        },
+        {
+            'name': f'{p}team_name', 'type': 'text', 'content': '{team_name}', 'readOnly': True,
+            'position': {'x': x + 2.5, 'y': y + 10.5}, 'width': 80, 'height': 6,
+            'fontSize': 10,
+        },
+        {
+            'name': f'{p}team_linie', 'type': 'line', 'readOnly': True, 'color': '#444444',
+            'position': {'x': x + 2.5, 'y': y + 16.5}, 'width': 80, 'height': 0.4,
+        },
+        {
+            'name': f'{p}rnr_label', 'type': 'text', 'content': 'RÜCKENNUMMERN (3 ZU MELDEN)', 'readOnly': True,
+            'position': {'x': x + 2.5, 'y': y + 18}, 'width': 80, 'height': 3.5,
+            'fontSize': 5.5, 'fontColor': '#888888',
+        },
+        *boxes,
+        {
+            'name': f'{p}sig_linie_ober', 'type': 'line', 'readOnly': True, 'color': '#bbbbbb',
+            'position': {'x': x + 2.5, 'y': y + 41}, 'width': 80, 'height': 0.3,
+        },
+        {
+            'name': f'{p}sig_label', 'type': 'text', 'content': 'Unterschrift Mannschaftsführer', 'readOnly': True,
+            'position': {'x': x + 2.5, 'y': y + 42.5}, 'width': 80, 'height': 3.5,
+            'fontSize': 5.5, 'fontColor': '#777777',
+        },
+        {
+            'name': f'{p}sig_linie', 'type': 'line', 'readOnly': True, 'color': '#333333',
+            'position': {'x': x + 2.5, 'y': y + 49.5}, 'width': 80, 'height': 0.4,
+        },
+    ]
+
+
+def _meldezettel_lizenz_karte(x: float, y: float) -> list[dict]:
+    """Lizenzen-Rückgabe-Karte (85×54mm), fest auf dem letzten Kartenplatz (Issue #79: PDFme
+    kennt keinen Grid-Auto-Flow für unterschiedliche Karten-Typen, anders als die alte
+    CSS-Grid-Vorlage — bei weniger als 7 Runden bleibt daher eine Lücke vor dieser Karte)."""
+    return [
+        {
+            'name': 'lz_rahmen', 'type': 'rectangle', 'readOnly': True,
+            'position': {'x': x, 'y': y}, 'width': _MELDEZETTEL_CARD_W, 'height': _MELDEZETTEL_CARD_H,
+            'color': '', 'borderWidth': 0.3, 'borderColor': '#999999',
+        },
+        {
+            'name': 'lz_titel', 'type': 'text', 'content': 'LIZENZEN ZURÜCKGEGEBEN', 'readOnly': True,
+            'position': {'x': x + 2.5, 'y': y + 2}, 'width': 80, 'height': 4,
+            'fontSize': 8,
+        },
+        {
+            'name': 'lz_titel_linie', 'type': 'line', 'readOnly': True, 'color': '#444444',
+            'position': {'x': x + 2.5, 'y': y + 7}, 'width': 80, 'height': 0.4,
+        },
+        {
+            'name': 'lz_sub', 'type': 'text', 'content': '{team_name} · {wettkampftag_datum}', 'readOnly': True,
+            'position': {'x': x + 2.5, 'y': y + 8.5}, 'width': 80, 'height': 4,
+            'fontSize': 6, 'fontColor': '#555555',
+        },
+        {
+            'name': 'lz_statement',
+            'type': 'text', 'content': 'Alle {schuetzen_anzahl} Lizenzen wurden vollständig zurückgegeben.',
+            'readOnly': True,
+            'position': {'x': x + 2.5, 'y': y + 14}, 'width': 80, 'height': 10,
+            'fontSize': 7, 'lineHeight': 1.4, 'fontColor': '#333333',
+        },
+        {
+            'name': 'lz_sig_label', 'type': 'text', 'content': 'Unterschrift Empfänger', 'readOnly': True,
+            'position': {'x': x + 2.5, 'y': y + 40}, 'width': 80, 'height': 3.5,
+            'fontSize': 5.5, 'fontColor': '#888888',
+        },
+        {
+            'name': 'lz_sig_linie', 'type': 'line', 'readOnly': True, 'color': '#444444',
+            'position': {'x': x + 2.5, 'y': y + 45.5}, 'width': 80, 'height': 0.4,
+        },
+        {
+            'name': 'lz_footer', 'type': 'text', 'content': 'Ausrichter: _______________________', 'readOnly': True,
+            'position': {'x': x + 2.5, 'y': y + 48}, 'width': 80, 'height': 4,
+            'fontSize': 5.5, 'fontColor': '#777777',
+        },
+    ]
+
+
+def _meldezettel_template() -> dict:
+    """Vorlage für den Meldezettel: exaktes Visitenkarten-Bogen-Raster (2 Spalten × 5 Zeilen,
+    85×54mm je Karte, siehe `_MELDEZETTEL_CARD_W`/`_MELDEZETTEL_ROW_Y`). Zeile 1 ist eine
+    Kopf-Karte über beide Spalten (Schützen-Übersicht), die 8 restlichen Kartenplätze
+    (Zeile 2-5 × 2 Spalten) sind Match-Karten (Slot 1-7) + fest die Lizenzen-Rückgabe-Karte auf
+    dem letzten Platz. Orientiert an der bisherigen WeasyPrint-Vorlage (Issue #79), inhaltlich
+    möglichst deckungsgleich — die exakten Außen-Maße des Kartenrasters sind 1:1 übernommen,
+    da sie auf einen real existierenden, vorgestanzten Visitenkarten-Bogen passen müssen.
+    """
+    slot_positions = [
+        (row_y, col_x)
+        for row_y in _MELDEZETTEL_ROW_Y[1:]
+        for col_x in _MELDEZETTEL_COL_X
+    ]
+    match_slots = [
+        field
+        for i, (row_y, col_x) in enumerate(slot_positions[:_MELDEZETTEL_MAX_MATCHES])
+        for field in _meldezettel_match_karte(i + 1, col_x, row_y)
+    ]
+    lizenz_y, lizenz_x = slot_positions[_MELDEZETTEL_MAX_MATCHES]
+    lizenz_slot = _meldezettel_lizenz_karte(lizenz_x, lizenz_y)
+
+    return {
+        'basePdf': {'width': 210, 'height': 297, 'padding': [0, 0, 0, 0]},
+        'schemas': [_meldezettel_kopf_karte() + match_slots + lizenz_slot],
+    }
+
+
 DOKUMENTE: dict[str, Callable[[], dict]] = {
     'rueckennummern': _rueckennummern_template,
     'lizenzen': _lizenzen_template,
     'setzliste': _setzliste_template,
     'bogenkontrollliste': _bogenkontrollliste_template,
+    'meldezettel': _meldezettel_template,
 }
 
 

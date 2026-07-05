@@ -61,18 +61,17 @@
 
 	// ── druckdaten ────────────────────────────────────────────────────────────
 
-	type Dokument = 'meldezettel' | 'schusszettel';
+	type Dokument = 'schusszettel';
 	let downloadingDoc = $state<Dokument | null>(null);
 	let downloadProgress = $state(0);
 
 	const DOK_DURATION: Record<Dokument, number> = {
-		schusszettel: 5000,
-		meldezettel: 3500
+		schusszettel: 5000
 	};
 
-	// rueckennummern + lizenzen + setzliste + bogenkontrollliste laufen bereits über die neue
-	// PDFme-Engine (DruckModal statt Direkt-Download) — null = Modal geschlossen, sonst
-	// gewählter Dokumenttyp
+	// rueckennummern + lizenzen + setzliste + bogenkontrollliste + meldezettel laufen bereits
+	// über die neue PDFme-Engine (DruckModal statt Direkt-Download) — null = Modal geschlossen,
+	// sonst gewählter Dokumenttyp
 	let druckModalDokumentTyp = $state<DokumentTyp | null>(null);
 
 	async function downloadDruckdaten(dok: Dokument) {
@@ -663,17 +662,15 @@
 			</CardHeader>
 			<CardBody>
 				<div class="d-flex flex-wrap gap-2 mb-3">
-					{#each [{ dok: 'schusszettel', icon: 'file-earmark-ruled', label: $_('durchfuehrung.dok_schusszettel') }, { dok: 'meldezettel', icon: 'card-text', label: $_('durchfuehrung.dok_meldezettel') }] as { dok, icon, label } (dok)}
-						<Button
-							color="outline-primary"
-							size="sm"
-							onclick={() => downloadDruckdaten(dok as Dokument)}
-							disabled={downloadingDoc !== null}
-						>
-							<Icon name={icon} class="me-1" />
-							{label}
-						</Button>
-					{/each}
+					<Button
+						color="outline-primary"
+						size="sm"
+						onclick={() => downloadDruckdaten('schusszettel')}
+						disabled={downloadingDoc !== null}
+					>
+						<Icon name="file-earmark-ruled" class="me-1" />
+						{$_('durchfuehrung.dok_schusszettel')}
+					</Button>
 					<Button
 						color="outline-primary"
 						size="sm"
@@ -689,6 +686,14 @@
 					>
 						<Icon name="clipboard-check" class="me-1" />
 						{$_('durchfuehrung.dok_bogenkontrollliste')}
+					</Button>
+					<Button
+						color="outline-primary"
+						size="sm"
+						onclick={() => (druckModalDokumentTyp = 'meldezettel')}
+					>
+						<Icon name="card-text" class="me-1" />
+						{$_('durchfuehrung.dok_meldezettel')}
 					</Button>
 					<Button
 						color="outline-primary"

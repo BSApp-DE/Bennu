@@ -82,7 +82,35 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 			}
 		])
 	],
-	meldezettel: [],
+	meldezettel: [
+		{ name: 'liga_name', beschreibung: 'Name der Liga', kind: 'text' },
+		{ name: 'wettkampftag_tag', beschreibung: 'Laufende Nummer des Wettkampftags', kind: 'text' },
+		{ name: 'wettkampftag_datum', beschreibung: 'Datum des Wettkampftags', kind: 'text' },
+		{ name: 'wettkampftag_ort', beschreibung: 'Austragungsort des Wettkampftags', kind: 'text' },
+		{ name: 'ausrichter_name', beschreibung: 'Name des ausrichtenden Vereins', kind: 'text' },
+		{ name: 'team_name', beschreibung: 'Name der Mannschaft (Verein + Nummer)', kind: 'text' },
+		{ name: 'verein_name', beschreibung: 'Name des Vereins', kind: 'text' },
+		{
+			name: 'schuetzen_col1',
+			beschreibung: 'Schützen-Liste, linke Spalte (mehrzeiliger Text: Rückennummer + Name)',
+			kind: 'text'
+		},
+		{
+			name: 'schuetzen_col2',
+			beschreibung: 'Schützen-Liste, rechte Spalte (mehrzeiliger Text: Rückennummer + Name)',
+			kind: 'text'
+		},
+		{ name: 'schuetzen_anzahl', beschreibung: 'Anzahl gemeldeter Schützen', kind: 'text' },
+		...[1, 2, 3, 4, 5, 6, 7].flatMap((n): Placeholder[] => [
+			{
+				name: `match${n}_nr`,
+				beschreibung: `Runden-Nummer des ${n}. Matches dieser Mannschaft, leer wenn Slot ungenutzt`,
+				kind: 'text'
+			},
+			{ name: `match${n}_scheibe`, beschreibung: `Scheibennummer des ${n}. Matches`, kind: 'text' },
+			{ name: `match${n}_gegner_name`, beschreibung: `Gegner-Mannschaft des ${n}. Matches`, kind: 'text' }
+		])
+	],
 	ergebnisliste: [],
 	schusszettel: [],
 	urkunde: []

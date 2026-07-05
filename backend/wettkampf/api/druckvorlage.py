@@ -259,6 +259,90 @@ def _bogenkontrollliste_druckdaten(wtag: Wettkampftag) -> list[dict]:
     return result
 
 
+# Der Meldezettel wird auf einen exakten Visitenkarten-Bogen gedruckt (2 Spalten × 5 Zeilen,
+# 85×54mm, siehe `seed_druckvorlagen._meldezettel_template`). Zeile 1 ist die Kopf-Karte
+# (Schützen-Übersicht), die restlichen 8 Kartenplätze (Zeile 2-5 × 2 Spalten) sind entweder
+# eine Match-Karte oder — fest auf dem letzten Platz — die Lizenzen-Rückgabe-Karte. 7 entspricht
+# dem Maximum an Runden (Liga-Größe 8 im Satzsystem, siehe `_SPIELPLAN_8`), sodass Match-Karten
+# + Lizenzen-Karte nie mehr als 8 Plätze belegen.
+_MELDEZETTEL_MAX_MATCHES = 7
+
+
+def _meldezettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
+    """PDFme-Merge-Daten für den Meldezettel: ein Datensatz pro Mannschaft (ein Visitenkarten-
+    Bogen je Team). Übernimmt exakt die Gruppierungslogik aus dem alten
+    `print_views.build_meldezettel` (Begegnungs-Zuordnung je Mannschaft inkl. Gegner-Name).
+
+    Die Zweispalten-Aufteilung der Schützen-Liste (`schuetzen_col1`/`schuetzen_col2`) passiert
+    — anders als im Ticket vorgeschlagen — weiterhin serverseitig: PDFme-Vorlagen sind statisch
+    und können ein Array nicht selbst in zwei Hälften teilen, anders als die alte Django-
+    Template-Engine. Beide Spalten werden als mehrzeiliger Text (`\\n`-getrennt) statt als
+    `table`-Schema geliefert, da die Karte keine Tabellen-Optik (Kopfzeile/Gitternetz) braucht.
+
+    Match-Felder sind fest durchnummeriert (`match1_nr`..`match7_nr`) statt eines Arrays, da
+    jede Match-Karte ein eigenes, festes Feld auf der Vorlage ist (siehe
+    `_MELDEZETTEL_MAX_MATCHES`) — nicht genutzte Match-Slots (weniger als 7 Runden) bleiben leer.
+    """
+    ctx = print_views._load_wtag_context(wtag)
+    matches = print_views._load_matches(wtag)
+
+    match_by_mannschaft: dict[int, list] = defaultdict(list)
+    pairs: dict = defaultdict(list)
+    for m in matches:
+        pairs[(m.nr, m.begegnung)].append(m)
+    for (nr, _beg), pair in pairs.items():
+        if len(pair) != 2:
+            continue
+        home = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
+        away = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
+        home_name = f'{home.mannschaft.verein.name} {home.mannschaft.nummer}' if home.mannschaft else '—'
+        away_name = f'{away.mannschaft.verein.name} {away.mannschaft.nummer}' if away.mannschaft else '—'
+        for m, gegner_name in [(home, away_name), (away, home_name)]:
+            if m.mannschaft_id:
+                match_by_mannschaft[m.mannschaft_id].append({
+                    'nr': nr, 'scheibe': m.scheibennummer, 'gegner_name': gegner_name,
+                })
+
+    def _spalte_text(spalte: list[dict]) -> str:
+        return '\n'.join(
+            f"{s['rueckennummer'] if s['rueckennummer'] is not None else '–'}  {s['name']}"
+            for s in spalte
+        )
+
+    result = []
+    for mann in print_views._load_mannschaften(wtag):
+        schuetzen = [
+            {
+                'name': f'{mm.vereinsmitglied.vorname} {mm.vereinsmitglied.nachname}',
+                'rueckennummer': mm.rueckennummer,
+            }
+            for mm in mann.mitglieder.all()
+        ]
+        mid = (len(schuetzen) + 1) // 2
+        team_matches = sorted(match_by_mannschaft.get(mann.id, []), key=lambda x: x['nr'])
+
+        seite = {
+            'liga_name': ctx['liga_name'],
+            'wettkampftag_tag': ctx['wettkampftag_tag'],
+            'wettkampftag_datum': ctx['wettkampftag_datum'],
+            'wettkampftag_ort': ctx['wettkampftag_ort'],
+            'ausrichter_name': ctx['ausrichter_name'],
+            'team_name': f'{mann.verein.name} {mann.nummer}',
+            'verein_name': mann.verein.name,
+            'schuetzen_col1': _spalte_text(schuetzen[:mid]),
+            'schuetzen_col2': _spalte_text(schuetzen[mid:]),
+            'schuetzen_anzahl': len(schuetzen),
+        }
+        for i in range(_MELDEZETTEL_MAX_MATCHES):
+            m = team_matches[i] if i < len(team_matches) else None
+            prefix = f'match{i + 1}_'
+            seite[f'{prefix}nr'] = str(m['nr']) if m else ''
+            seite[f'{prefix}scheibe'] = str(m['scheibe']) if m else ''
+            seite[f'{prefix}gegner_name'] = m['gegner_name'] if m else ''
+        result.append(seite)
+    return result
+
+
 @api_controller('/druckvorlagen', auth=JWTAuth(), tags=['Druckvorlagen'])
 class DruckvorlageController:
 
@@ -365,5 +449,7 @@ class DruckdatenScaffoldController:
             return _setzliste_druckdaten(wtag)
         if dokument_typ == 'bogenkontrollliste':
             return _bogenkontrollliste_druckdaten(wtag)
-        # WP6-WP9 (#79-#82): je einen weiteren Zweig ergänzen.
+        if dokument_typ == 'meldezettel':
+            return _meldezettel_druckdaten(wtag)
+        # WP7-WP9 (#80-#82): je einen weiteren Zweig ergänzen.
         raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')

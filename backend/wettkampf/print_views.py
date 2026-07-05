@@ -94,56 +94,6 @@ def _load_matches(wtag: Wettkampftag):
 
 # ── Document builders ─────────────────────────────────────────────────────────
 
-def build_meldezettel(wtag: Wettkampftag) -> HttpResponse:
-    ctx = _load_wtag_context(wtag)
-    matches = _load_matches(wtag)
-
-    # Build match lookup: mannschaft_id → list of match info
-    match_by_mannschaft: dict[int, list] = defaultdict(list)
-    pairs: dict = defaultdict(list)
-    for m in matches:
-        pairs[(m.nr, m.begegnung)].append(m)
-
-    for (nr, beg), pair in pairs.items():
-        if len(pair) != 2:
-            continue
-        home = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
-        away = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
-        home_name = f'{home.mannschaft.verein.name} {home.mannschaft.nummer}' if home.mannschaft else '—'
-        away_name = f'{away.mannschaft.verein.name} {away.mannschaft.nummer}' if away.mannschaft else '—'
-        for m, gegner_name in [(home, away_name), (away, home_name)]:
-            if m.mannschaft_id:
-                match_by_mannschaft[m.mannschaft_id].append({
-                    'nr': nr,
-                    'begegnung': beg,
-                    'scheibe': m.scheibennummer,
-                    'gegner_name': gegner_name,
-                })
-
-    teams = []
-    for mann in _load_mannschaften(wtag):
-        schuetzen = [
-            {
-                'name': f'{mm.vereinsmitglied.vorname} {mm.vereinsmitglied.nachname}',
-                'rueckennummer': mm.rueckennummer,
-            }
-            for mm in mann.mitglieder.all()
-        ]
-        mid = (len(schuetzen) + 1) // 2
-        teams.append({
-            'name': f'{mann.verein.name} {mann.nummer}',
-            'verein_name': mann.verein.name,
-            'schuetzen': schuetzen,
-            'schuetzen_col1': schuetzen[:mid],
-            'schuetzen_col2': schuetzen[mid:],
-            'matches': sorted(match_by_mannschaft.get(mann.id, []), key=lambda x: x['nr']),
-        })
-
-    ctx['teams'] = teams
-    ctx['drei'] = [1, 2, 3]
-    return _render_pdf('wettkampf/print/meldezettel.html', ctx)
-
-
 def build_ergebnisliste(wtag: Wettkampftag) -> HttpResponse:
     from .api import _get_tabelle, _calc_satz_summe
 

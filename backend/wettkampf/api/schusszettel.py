@@ -131,7 +131,5 @@ class DruckdatenController:
             ).prefetch_related('veranstaltung__wettkampftage'),
             id=wettkampftag_id,
         )
-        if dokument == 'meldezettel':
-            return print_views.build_meldezettel(wtag)
         base_url = request.build_absolute_uri('/').rstrip('/')
         return print_views.build_schusszettel(wtag, base_url)
