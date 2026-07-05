@@ -1,9 +1,10 @@
 """Tests für DruckvorlageController (CRUD + duplizieren), Druckdaten-Scaffold (Issue #74, WP1),
-die Rückennummern- (Issue #75, WP2) und Lizenzen-Merge-Daten-Endpoints (Issue #76, WP3)."""
+die Rückennummern- (Issue #75, WP2), Lizenzen- (Issue #76, WP3) und Setzliste-Merge-Daten-
+Endpoints (Issue #77, WP4)."""
 import json
 
 from tests_base import BaseAPITestCase
-from wettkampf.models import DruckVorlage, Mannschaftsmitglied
+from wettkampf.models import DruckVorlage, Mannschaftsmitglied, Match
 from wettkampf.print_views import _lizenznummer as _expected_lizenznummer
 
 
@@ -177,12 +178,12 @@ class DruckdatenScaffoldTests(BaseAPITestCase):
         veranstaltung = self.make_veranstaltung(ligaleiter=self.staff)
         self.wtag = self.make_wettkampftag(veranstaltung=veranstaltung)
 
-    def test_scaffold_rejects_unmigrated_dokument_typ(self):
-        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/setzliste', user=self.staff)
+    def test_scaffold_rejects_unknown_dokument_typ(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/ungueltiger-typ', user=self.staff)
         self.assertEqual(r.status_code, 400)
 
     def test_scaffold_unauthenticated(self):
-        r = self.client.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/setzliste')
+        r = self.client.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/ungueltiger-typ')
         self.assertEqual(r.status_code, 401)
 
 
@@ -366,3 +367,62 @@ class LizenzenDruckdatenTests(BaseAPITestCase):
         self.verein_a.mitarbeiter.add(sportleiter)
         r = self.get(f'/api/mannschaften/{self.mann_a.id}/druckdaten/lizenzen', user=sportleiter)
         self.assertEqual(r.status_code, 200)
+
+
+class SetzlisteDruckdatenTests(BaseAPITestCase):
+    """Merge-Daten-Endpoint für die Setzliste, wettkampftag-scoped (Issue #77, WP4)."""
+
+    def setUp(self):
+        super().setUp()
+        self.staff = self.make_staff()
+        self.liga = self.make_liga(name='Testliga')
+        self.veranstaltung = self.make_veranstaltung(liga=self.liga, ligaleiter=self.staff, sportjahr=2025)
+        self.wtag = self.make_wettkampftag(veranstaltung=self.veranstaltung)
+
+        self.verein_a = self.make_verein(name='Aachener SV')
+        self.verein_b = self.make_verein(name='Bonner BSV')
+        self.mann_a = self.make_mannschaft(verein=self.verein_a, veranstaltung=self.veranstaltung, sportjahr=2025)
+        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025, nummer=2)
+
+        # Runde 1: Verein A auf Scheibe 1, Verein B auf Scheibe 2 — Runde 2: getauscht
+        Match.objects.create(wettkampftag=self.wtag, nr=1, begegnung=1, mannschaft=self.mann_a, scheibennummer=1)
+        Match.objects.create(wettkampftag=self.wtag, nr=1, begegnung=1, mannschaft=self.mann_b, scheibennummer=2)
+        Match.objects.create(wettkampftag=self.wtag, nr=2, begegnung=1, mannschaft=self.mann_b, scheibennummer=1)
+        Match.objects.create(wettkampftag=self.wtag, nr=2, begegnung=1, mannschaft=self.mann_a, scheibennummer=2)
+
+    def test_wettkampftag_setzliste_fields(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/setzliste', user=self.staff)
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(len(data), 1)
+        d0 = data[0]
+        for key in (
+            'liga_name', 'veranstaltung_name', 'wettkampftag_tag', 'wettkampftag_datum',
+            'wettkampftag_uhrzeit', 'wettkampftag_ort', 'print_date', 'tabelle',
+        ):
+            self.assertIn(key, d0)
+        self.assertEqual(d0['liga_name'], 'Testliga')
+
+    def test_wettkampftag_setzliste_tabelle_has_one_row_per_runde(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/setzliste', user=self.staff)
+        tabelle = json.loads(r.json()[0]['tabelle'])
+        self.assertEqual(len(tabelle), 2)
+        self.assertEqual(tabelle[0][0], '1')
+        self.assertEqual(tabelle[1][0], '2')
+        self.assertIn('Aachener SV', tabelle[0][1])
+        self.assertIn('Bonner BSV', tabelle[0][1])
+        # überzählige Bahnen-Spalten (max. 4 Paare) bleiben leer
+        self.assertEqual(tabelle[0][2:], ['', '', ''])
+
+    def test_wettkampftag_setzliste_unauthenticated(self):
+        r = self.client.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/setzliste')
+        self.assertEqual(r.status_code, 401)
+
+    def test_wettkampftag_setzliste_forbidden_without_permission(self):
+        user = self.make_user('noright')
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/setzliste', user=user)
+        self.assertEqual(r.status_code, 403)
+
+    def test_mannschaft_scoped_setzliste_not_supported(self):
+        r = self.get(f'/api/mannschaften/{self.mann_a.id}/druckdaten/setzliste', user=self.staff)
+        self.assertEqual(r.status_code, 400)

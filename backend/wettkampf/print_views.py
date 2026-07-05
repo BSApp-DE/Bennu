@@ -94,59 +94,6 @@ def _load_matches(wtag: Wettkampftag):
 
 # ── Document builders ─────────────────────────────────────────────────────────
 
-def build_setzliste(wtag: Wettkampftag) -> HttpResponse:
-    ctx = _load_wtag_context(wtag)
-    matches = _load_matches(wtag)
-
-    # Group by (nr, begegnung) → sorted rounds
-    grouped: dict = defaultdict(list)
-    for m in matches:
-        grouped[(m.nr, m.begegnung)].append(m)
-
-    # Determine court pair columns: (scheibe_odd, scheibe_even)
-    scheiben_set: set[tuple] = set()
-    for pair in grouped.values():
-        if len(pair) == 2:
-            home = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
-            away = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
-            scheiben_set.add((home.scheibennummer, away.scheibennummer))
-    scheiben_paare = sorted(scheiben_set)
-
-    # Build round rows
-    rounds_map: dict[int, dict] = {}
-    for (nr, beg), pair in grouped.items():
-        if len(pair) != 2:
-            continue
-        home = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
-        away = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
-        if nr not in rounds_map:
-            rounds_map[nr] = {'nr': nr, 'cells': {}}
-        rounds_map[nr]['cells'][(home.scheibennummer, away.scheibennummer)] = {
-            'scheibe_home': home.scheibennummer,
-            'scheibe_away': away.scheibennummer,
-            'home_name': (
-                f'{home.mannschaft.verein.name} {home.mannschaft.nummer}'
-                if home.mannschaft else '—'
-            ),
-            'away_name': (
-                f'{away.mannschaft.verein.name} {away.mannschaft.nummer}'
-                if away.mannschaft else '—'
-            ),
-        }
-
-    rounds = []
-    for nr in sorted(rounds_map.keys()):
-        r = rounds_map[nr]
-        rounds.append({
-            'nr': nr,
-            'matches': [r['cells'].get(sp) for sp in scheiben_paare],
-        })
-
-    ctx['scheiben_paare'] = scheiben_paare
-    ctx['rounds'] = rounds
-    return _render_pdf('wettkampf/print/setzliste.html', ctx)
-
-
 def build_bogenkontrollliste(wtag: Wettkampftag) -> HttpResponse:
     ctx = _load_wtag_context(wtag)
     matches = _load_matches(wtag)

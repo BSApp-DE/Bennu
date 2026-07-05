@@ -6,6 +6,7 @@ Idempotent: kann beliebig oft ausgeführt werden.
 Jedes WP (#75-#82) ergänzt einen Eintrag `dokument_typ -> Callable[[], dict]`, der das
 pdfme-Template-JSON für die jeweilige Standard-Vorlage konstruiert.
 """
+import json
 from typing import Callable
 
 from django.core.management.base import BaseCommand
@@ -263,9 +264,102 @@ def _lizenzen_template() -> dict:
     }
 
 
+def _setzliste_template() -> dict:
+    """Vorlage für die Setzliste: Kopfzeile mit Liga/Veranstaltung links, Wettkampftag-Meta
+    rechts, darunter eine Runden×Bahnen-Tabelle. Orientiert sich am bisherigen
+    WeasyPrint-Layout (siehe Issue #77), kein Pixel-perfektes Abbild.
+
+    A4 **Querformat** (297×210mm) — anders als Rückennummern/Lizenzen, da die
+    Bahnen-Spalten sonst zu schmal würden.
+
+    `tabelle` ist das einzige nicht-readOnly Feld (Feldname = Merge-Daten-Key, analog zu
+    Bild-Feldern): pdfme's `table`-Schema-Kopf (`head`) ist Teil der Vorlage, nicht der
+    Merge-Daten, kann sich also nicht dynamisch an die tatsächliche Bahnen-Paar-Zahl pro
+    Wettkampftag anpassen. Fest ausgelegt auf 4 Bahnen-Paare (Liga-Größe 8, das Maximum aus
+    `_SPIELPLAENE`) — bei kleineren Ligen (2-3 Paare) bleiben überzählige Spalten leer.
+    """
+    return {
+        'basePdf': {'width': 297, 'height': 210, 'padding': [0, 0, 0, 0]},
+        'schemas': [[
+            {
+                'name': 'titel', 'type': 'text', 'content': 'SETZLISTE', 'readOnly': True,
+                'position': {'x': 15, 'y': 12}, 'width': 150, 'height': 10,
+                'fontSize': 20,
+            },
+            {
+                'name': 'untertitel', 'type': 'text', 'content': '{liga_name} · {veranstaltung_name}',
+                'readOnly': True,
+                'position': {'x': 15, 'y': 23}, 'width': 150, 'height': 6,
+                'fontSize': 11, 'fontColor': '#555555',
+            },
+            {
+                'name': 'meta_wettkampftag', 'type': 'text', 'content': '{wettkampftag_tag}. Wettkampftag',
+                'readOnly': True,
+                'position': {'x': 187, 'y': 12}, 'width': 95, 'height': 6,
+                'fontSize': 11, 'alignment': 'right',
+            },
+            {
+                'name': 'meta_datum', 'type': 'text', 'content': '{wettkampftag_datum} · {wettkampftag_uhrzeit}',
+                'readOnly': True,
+                'position': {'x': 187, 'y': 18.5}, 'width': 95, 'height': 5,
+                'fontSize': 9, 'alignment': 'right', 'fontColor': '#444444',
+            },
+            {
+                'name': 'meta_ort', 'type': 'text', 'content': '{wettkampftag_ort}', 'readOnly': True,
+                'position': {'x': 187, 'y': 23.5}, 'width': 95, 'height': 5,
+                'fontSize': 9, 'alignment': 'right', 'fontColor': '#444444',
+            },
+            {
+                'name': 'kopf_trennlinie', 'type': 'line', 'readOnly': True, 'color': '#333333',
+                'position': {'x': 15, 'y': 30}, 'width': 267, 'height': 0.5,
+            },
+            {
+                # Höhe grob auf den ungünstigsten Fall (7 Runden bei Liga-Größe 8) geschätzt —
+                # siehe Kommentar zur dynamischen Höhenberechnung bei `rueckennummern`/`lizenzen`
+                # weiter oben: zu klein deklariert würde die Fußzeile unnötig auf eine zweite
+                # Seite verschieben.
+                'name': 'tabelle', 'type': 'table',
+                'position': {'x': 15, 'y': 34}, 'width': 267, 'height': 150,
+                'content': json.dumps([
+                    ['1', 'Scheibe 1: Verein A 1\nScheibe 2: Verein B 2\nM.Pkte: ____', '', '', ''],
+                    ['2', 'Scheibe 1: Verein B 2\nScheibe 2: Verein A 1\nM.Pkte: ____', '', '', ''],
+                ]),
+                'showHead': True,
+                'head': ['Runde', 'Scheibe 1+2', 'Scheibe 3+4', 'Scheibe 5+6', 'Scheibe 7+8'],
+                'headWidthPercentages': [8, 23, 23, 23, 23],
+                'columnStyles': {},
+                'tableStyles': {'borderColor': '#555555', 'borderWidth': 0.3},
+                'headStyles': {
+                    'alignment': 'left', 'verticalAlignment': 'middle',
+                    'fontSize': 9, 'lineHeight': 1, 'characterSpacing': 0.3,
+                    'fontColor': '#ffffff', 'backgroundColor': '#222222',
+                    'borderColor': '#555555',
+                    'borderWidth': {'top': 0.3, 'right': 0.3, 'bottom': 0.3, 'left': 0.3},
+                    'padding': {'top': 3, 'right': 2, 'bottom': 3, 'left': 2},
+                },
+                'bodyStyles': {
+                    'alignment': 'left', 'verticalAlignment': 'top',
+                    'fontSize': 8, 'lineHeight': 1.3, 'characterSpacing': 0,
+                    'fontColor': '#111111', 'backgroundColor': '',
+                    'borderColor': '#555555',
+                    'borderWidth': {'top': 0.3, 'right': 0.3, 'bottom': 0.3, 'left': 0.3},
+                    'padding': {'top': 2, 'right': 2, 'bottom': 2, 'left': 2},
+                    'alternateBackgroundColor': '',
+                },
+            },
+            {
+                'name': 'footer', 'type': 'text', 'content': 'Gedruckt: {print_date}', 'readOnly': True,
+                'position': {'x': 202, 'y': 200}, 'width': 80, 'height': 5,
+                'fontSize': 7, 'alignment': 'right', 'fontColor': '#888888',
+            },
+        ]],
+    }
+
+
 DOKUMENTE: dict[str, Callable[[], dict]] = {
     'rueckennummern': _rueckennummern_template,
     'lizenzen': _lizenzen_template,
+    'setzliste': _setzliste_template,
 }
 
 

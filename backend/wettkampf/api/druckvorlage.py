@@ -1,5 +1,6 @@
 """Druckvorlagen-Fundament: CRUD + PDFme-Merge-Daten-Scaffold (WP1, Issue #74)."""
 import json
+from collections import defaultdict
 from typing import Any
 
 from django.db.models import Q
@@ -98,6 +99,77 @@ def _lizenzen_druckdaten(liga, veranstaltung, mannschaften) -> list[dict]:
             }))
     rows.sort(key=lambda r: r[0])
     return [r[1] for r in rows]
+
+
+# Die Standard-Setzliste-Vorlage hat einen fest deklarierten 5-Spalten-Tabellenkopf
+# (Runde + 4 Bahnen-Paare) — pdfme's `table`-Schema-Kopf ist Teil der Vorlage, nicht der
+# Merge-Daten, kann also nicht dynamisch pro Wettkampftag variieren. 4 Paare entspricht dem
+# Maximum (Liga-Größe 8, siehe `_SPIELPLAENE`); bei kleineren Ligen (4/6 Teams, 2/3 Paare)
+# bleiben die überzähligen Spalten leer.
+_SETZLISTE_MAX_PAARE = 4
+
+
+def _setzliste_druckdaten(wtag: Wettkampftag) -> list[dict]:
+    """PDFme-Merge-Daten für die Setzliste: ein einziger Datensatz (eine Seite), da die
+    Setzliste — anders als Rückennummern/Lizenzen — kein Dokument pro Schütze ist, sondern
+    eine einzelne Runden×Bahnen-Matrix für den gesamten Wettkampftag.
+
+    Übernimmt exakt die Gruppierungs-/Bahnen-Paar-Logik aus dem alten
+    `print_views.build_setzliste`, formt das Ergebnis aber in ein flaches `tabelle`-2D-Array
+    (JSON-String, pdfme `table`-Schema-Format) statt der verschachtelten Django-Template-Struktur.
+    """
+    ctx = print_views._load_wtag_context(wtag)
+    matches = print_views._load_matches(wtag)
+
+    grouped: dict = defaultdict(list)
+    for m in matches:
+        grouped[(m.nr, m.begegnung)].append(m)
+
+    scheiben_set: set[tuple] = set()
+    for pair in grouped.values():
+        if len(pair) == 2:
+            home = next((x for x in pair if x.scheibennummer % 2 == 1), pair[0])
+            away = next((x for x in pair if x.scheibennummer % 2 == 0), pair[1])
+            scheiben_set.add((home.scheibennummer, away.scheibennummer))
+    scheiben_paare = sorted(scheiben_set)
+
+    rounds_map: dict[int, dict] = {}
+    for (nr, _beg), pair in grouped.items():
+        if len(pair) != 2:
+            continue
+        home = next((x for x in pair if x.scheibennummer % 2 == 1), pair[0])
+        away = next((x for x in pair if x.scheibennummer % 2 == 0), pair[1])
+        rounds_map.setdefault(nr, {})[(home.scheibennummer, away.scheibennummer)] = (home, away)
+
+    def _cell_text(home, away) -> str:
+        home_name = f'{home.mannschaft.verein.name} {home.mannschaft.nummer}' if home.mannschaft else '—'
+        away_name = f'{away.mannschaft.verein.name} {away.mannschaft.nummer}' if away.mannschaft else '—'
+        return (
+            f'Scheibe {home.scheibennummer}: {home_name}\n'
+            f'Scheibe {away.scheibennummer}: {away_name}\n'
+            'M.Pkte: ____'
+        )
+
+    tabelle = []
+    for nr in sorted(rounds_map.keys()):
+        row = [str(nr)]
+        for sp in scheiben_paare:
+            cell = rounds_map[nr].get(sp)
+            row.append(_cell_text(*cell) if cell else '')
+        while len(row) <= _SETZLISTE_MAX_PAARE:
+            row.append('')
+        tabelle.append(row)
+
+    return [{
+        'liga_name': ctx['liga_name'],
+        'veranstaltung_name': ctx['veranstaltung_name'],
+        'wettkampftag_tag': ctx['wettkampftag_tag'],
+        'wettkampftag_datum': ctx['wettkampftag_datum'],
+        'wettkampftag_uhrzeit': ctx['wettkampftag_uhrzeit'],
+        'wettkampftag_ort': ctx['wettkampftag_ort'],
+        'print_date': ctx['print_date'],
+        'tabelle': json.dumps(tabelle),
+    }]
 
 
 @api_controller('/druckvorlagen', auth=JWTAuth(), tags=['Druckvorlagen'])
@@ -202,5 +274,7 @@ class DruckdatenScaffoldController:
             return _lizenzen_druckdaten(
                 wtag.veranstaltung.liga, wtag.veranstaltung, print_views._load_mannschaften(wtag)
             )
-        # WP4-WP9 (#77-#82): je einen weiteren Zweig ergänzen.
+        if dokument_typ == 'setzliste':
+            return _setzliste_druckdaten(wtag)
+        # WP5-WP9 (#78-#82): je einen weiteren Zweig ergänzen.
         raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')

@@ -49,7 +49,19 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 			kind: 'table'
 		}
 	],
-	setzliste: [],
+	setzliste: [
+		{ name: 'liga_name', beschreibung: 'Name der Liga', kind: 'text' },
+		{ name: 'veranstaltung_name', beschreibung: 'Name der Veranstaltung', kind: 'text' },
+		{ name: 'wettkampftag_tag', beschreibung: 'Laufende Nummer des Wettkampftags', kind: 'text' },
+		{ name: 'wettkampftag_datum', beschreibung: 'Datum des Wettkampftags', kind: 'text' },
+		{ name: 'wettkampftag_uhrzeit', beschreibung: 'Beginnzeit des Wettkampftags', kind: 'text' },
+		{ name: 'wettkampftag_ort', beschreibung: 'Austragungsort des Wettkampftags', kind: 'text' },
+		{
+			name: 'tabelle',
+			beschreibung: 'Runden×Bahnen-Tabelle: eine Zeile pro Runde, Spalten je Bahnen-Paar',
+			kind: 'table'
+		}
+	],
 	bogenkontrollliste: [],
 	meldezettel: [],
 	ergebnisliste: [],

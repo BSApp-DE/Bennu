@@ -511,12 +511,12 @@ export const wettkampfApi = {
 	saveSchusszettel: (token: string, data: SchusszettelSaveData) =>
 		client.post<Begegnung>('/schusszettel', data, token),
 
-	// Druckdaten (nur noch nicht auf PDFme migrierte Dokumenttypen — rueckennummern und lizenzen
-	// laufen über generateAndDownload()/DruckModal aus $lib/pdf/print.ts)
+	// Druckdaten (nur noch nicht auf PDFme migrierte Dokumenttypen — rueckennummern, lizenzen und
+	// setzliste laufen über generateAndDownload()/DruckModal aus $lib/pdf/print.ts)
 	downloadDruckdaten: (
 		token: string,
 		wettkampftagId: number,
-		dokument: 'setzliste' | 'bogenkontrollliste' | 'meldezettel' | 'schusszettel'
+		dokument: 'bogenkontrollliste' | 'meldezettel' | 'schusszettel'
 	) =>
 		client.downloadBlob(
 			`/wettkampftage/${wettkampftagId}/print/${dokument}`,
