@@ -179,6 +179,17 @@ Admin kann TOTP eines Users zurücksetzen: `DELETE /api/users/{id}/totp` (Staff-
 
 **SvelteKit — `goto()` innerhalb derselben Route:** Wenn `goto()` nur einen URL-Parameter wechselt (z.B. `[match_id]`), wird die Komponente **nicht** neu gemountet — `onMount` läuft nicht, alle `$state`-Variablen behalten ihre Werte. Daher muss `loadData()` am Anfang **alle** relevanten State-Variablen explizit zurücksetzen (phase, selections, vals, etc.) bevor die neuen Daten geladen werden.
 
+**Svelte 5 — `$effect` mit async Funktionsaufruf und `untrack()`:** Ruft ein `$effect` eine `async function` auf (z.B. `load()`), werden **alle** reaktiven Lesezugriffe, die synchron vor dem ersten `await` in dieser Funktion passieren, als Abhängigkeit **dieses Effects** getrackt — auch wenn sie lexikalisch außerhalb des Effect-Bodys stehen (z.B. `auth.accessToken` am Anfang von `load()`). Ändert sich so ein ungewollt getrackter Wert später (z.B. `auth.accessToken` nach einem automatischen Token-Refresh), feuert der Effect erneut — bei einer Lade-Funktion, die selbst wieder API-Calls mit `auth.accessToken` macht, entsteht eine **Endlosschleife mit 100% CPU**, ohne offensichtlichen Fehler in der Konsole (gefunden in `DruckModal.svelte`, Issue #75). Immer `untrack(() => load())` verwenden, wenn ein Effect eine async Funktion mit Seiteneffekt-Lesezugriffen aufruft und nur auf explizit referenzierte Werte (`void dep1; void dep2;`) reagieren soll:
+```svelte
+$effect(() => {
+	if (open) {
+		void dokumentTyp; // bewusste Abhängigkeit
+		void scope;        // bewusste Abhängigkeit
+		untrack(() => load()); // load() liest auth.accessToken etc. — nicht tracken
+	}
+});
+```
+
 ## Docker
 
 The app runs as a single container: Django serves both the REST API and the SvelteKit SPA.
