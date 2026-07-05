@@ -1,6 +1,6 @@
 """Tests für DruckvorlageController (CRUD + duplizieren), Druckdaten-Scaffold (Issue #74, WP1),
-die Rückennummern- (Issue #75, WP2), Lizenzen- (Issue #76, WP3) und Setzliste-Merge-Daten-
-Endpoints (Issue #77, WP4)."""
+die Rückennummern- (Issue #75, WP2), Lizenzen- (Issue #76, WP3), Setzliste- (Issue #77, WP4)
+und Bogenkontrollliste-Merge-Daten-Endpoints (Issue #78, WP5)."""
 import json
 
 from tests_base import BaseAPITestCase
@@ -425,4 +425,83 @@ class SetzlisteDruckdatenTests(BaseAPITestCase):
 
     def test_mannschaft_scoped_setzliste_not_supported(self):
         r = self.get(f'/api/mannschaften/{self.mann_a.id}/druckdaten/setzliste', user=self.staff)
+        self.assertEqual(r.status_code, 400)
+
+
+class BogenkontrolllisteDruckdatenTests(BaseAPITestCase):
+    """Merge-Daten-Endpoint für die Bogenkontrollliste, wettkampftag-scoped (Issue #78, WP5)."""
+
+    def setUp(self):
+        super().setUp()
+        self.staff = self.make_staff()
+        self.liga = self.make_liga(name='Testliga')
+        self.veranstaltung = self.make_veranstaltung(liga=self.liga, ligaleiter=self.staff, sportjahr=2025)
+        self.wtag = self.make_wettkampftag(veranstaltung=self.veranstaltung)
+
+        self.verein_a = self.make_verein(name='Aachener SV')
+        self.verein_b = self.make_verein(name='Bonner BSV')
+        self.mann_a = self.make_mannschaft(verein=self.verein_a, veranstaltung=self.veranstaltung, sportjahr=2025)
+        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025, nummer=2)
+
+        vm_a1 = self.make_mitglied(verein=self.verein_a, vorname='Anna', nachname='Adler')
+        vm_a2 = self.make_mitglied(verein=self.verein_a, vorname='Bert', nachname='Berger')
+        Mannschaftsmitglied.objects.create(mannschaft=self.mann_a, vereinsmitglied=vm_a1, rueckennummer=1)
+        Mannschaftsmitglied.objects.create(mannschaft=self.mann_a, vereinsmitglied=vm_a2, rueckennummer=3)
+
+        Match.objects.create(wettkampftag=self.wtag, nr=1, begegnung=1, mannschaft=self.mann_a, scheibennummer=1)
+        Match.objects.create(wettkampftag=self.wtag, nr=1, begegnung=1, mannschaft=self.mann_b, scheibennummer=2)
+        Match.objects.create(wettkampftag=self.wtag, nr=2, begegnung=1, mannschaft=self.mann_b, scheibennummer=1)
+        Match.objects.create(wettkampftag=self.wtag, nr=2, begegnung=1, mannschaft=self.mann_a, scheibennummer=2)
+
+    def test_wettkampftag_bogenkontrollliste_one_record_per_team(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/bogenkontrollliste', user=self.staff)
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(len(data), 2)
+        namen = {d['team_name'] for d in data}
+        self.assertEqual(namen, {'Aachener SV 1', 'Bonner BSV 2'})
+
+    def test_wettkampftag_bogenkontrollliste_fields(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/bogenkontrollliste', user=self.staff)
+        data = r.json()
+        team_a = next(d for d in data if d['team_name'] == 'Aachener SV 1')
+        for key in (
+            'liga_name', 'veranstaltung_name', 'wettkampftag_tag', 'wettkampftag_datum',
+            'wettkampftag_ort', 'print_date', 'verein_name', 'naechste_freie_rueckennummer',
+            'match_numbers', 'tabelle',
+        ):
+            self.assertIn(key, team_a)
+        self.assertEqual(team_a['verein_name'], 'Aachener SV')
+        self.assertEqual(team_a['naechste_freie_rueckennummer'], 4)
+        self.assertEqual(team_a['match_numbers'], [1, 2])
+
+    def test_wettkampftag_bogenkontrollliste_tabelle_hat_mitglieder_plus_nachmeldezeile(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/bogenkontrollliste', user=self.staff)
+        data = r.json()
+        team_a = next(d for d in data if d['team_name'] == 'Aachener SV 1')
+        tabelle = json.loads(team_a['tabelle'])
+        self.assertEqual(len(tabelle), 3)
+        self.assertEqual([row[0] for row in tabelle], ['1', '3', '4'])
+        self.assertEqual([row[1] for row in tabelle], ['Anna Adler', 'Bert Berger', ''])
+        self.assertEqual(len(tabelle[0]), 12)
+
+    def test_wettkampftag_bogenkontrollliste_team_ohne_mitglieder_hat_nur_nachmeldezeile(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/bogenkontrollliste', user=self.staff)
+        data = r.json()
+        team_b = next(d for d in data if d['team_name'] == 'Bonner BSV 2')
+        self.assertEqual(team_b['naechste_freie_rueckennummer'], 1)
+        tabelle = json.loads(team_b['tabelle'])
+        self.assertEqual(tabelle, [['1', '', *([''] * 10)]])
+
+    def test_wettkampftag_bogenkontrollliste_unauthenticated(self):
+        r = self.client.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/bogenkontrollliste')
+        self.assertEqual(r.status_code, 401)
+
+    def test_wettkampftag_bogenkontrollliste_forbidden_without_permission(self):
+        user = self.make_user('noright')
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/bogenkontrollliste', user=user)
+        self.assertEqual(r.status_code, 403)
+
+    def test_mannschaft_scoped_bogenkontrollliste_not_supported(self):
+        r = self.get(f'/api/mannschaften/{self.mann_a.id}/druckdaten/bogenkontrollliste', user=self.staff)
         self.assertEqual(r.status_code, 400)

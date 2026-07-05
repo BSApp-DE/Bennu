@@ -61,18 +61,18 @@
 
 	// ── druckdaten ────────────────────────────────────────────────────────────
 
-	type Dokument = 'bogenkontrollliste' | 'meldezettel' | 'schusszettel';
+	type Dokument = 'meldezettel' | 'schusszettel';
 	let downloadingDoc = $state<Dokument | null>(null);
 	let downloadProgress = $state(0);
 
 	const DOK_DURATION: Record<Dokument, number> = {
 		schusszettel: 5000,
-		meldezettel: 3500,
-		bogenkontrollliste: 2500
+		meldezettel: 3500
 	};
 
-	// rueckennummern + lizenzen + setzliste laufen bereits über die neue PDFme-Engine
-	// (DruckModal statt Direkt-Download) — null = Modal geschlossen, sonst gewählter Dokumenttyp
+	// rueckennummern + lizenzen + setzliste + bogenkontrollliste laufen bereits über die neue
+	// PDFme-Engine (DruckModal statt Direkt-Download) — null = Modal geschlossen, sonst
+	// gewählter Dokumenttyp
 	let druckModalDokumentTyp = $state<DokumentTyp | null>(null);
 
 	async function downloadDruckdaten(dok: Dokument) {
@@ -663,7 +663,7 @@
 			</CardHeader>
 			<CardBody>
 				<div class="d-flex flex-wrap gap-2 mb-3">
-					{#each [{ dok: 'schusszettel', icon: 'file-earmark-ruled', label: $_('durchfuehrung.dok_schusszettel') }, { dok: 'bogenkontrollliste', icon: 'clipboard-check', label: $_('durchfuehrung.dok_bogenkontrollliste') }, { dok: 'meldezettel', icon: 'card-text', label: $_('durchfuehrung.dok_meldezettel') }] as { dok, icon, label } (dok)}
+					{#each [{ dok: 'schusszettel', icon: 'file-earmark-ruled', label: $_('durchfuehrung.dok_schusszettel') }, { dok: 'meldezettel', icon: 'card-text', label: $_('durchfuehrung.dok_meldezettel') }] as { dok, icon, label } (dok)}
 						<Button
 							color="outline-primary"
 							size="sm"
@@ -681,6 +681,14 @@
 					>
 						<Icon name="table" class="me-1" />
 						{$_('durchfuehrung.dok_setzliste')}
+					</Button>
+					<Button
+						color="outline-primary"
+						size="sm"
+						onclick={() => (druckModalDokumentTyp = 'bogenkontrollliste')}
+					>
+						<Icon name="clipboard-check" class="me-1" />
+						{$_('durchfuehrung.dok_bogenkontrollliste')}
 					</Button>
 					<Button
 						color="outline-primary"

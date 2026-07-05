@@ -62,7 +62,21 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 			kind: 'table'
 		}
 	],
-	bogenkontrollliste: [],
+	bogenkontrollliste: [
+		{ name: 'liga_name', beschreibung: 'Name der Liga', kind: 'text' },
+		{ name: 'veranstaltung_name', beschreibung: 'Name der Veranstaltung', kind: 'text' },
+		{ name: 'wettkampftag_tag', beschreibung: 'Laufende Nummer des Wettkampftags', kind: 'text' },
+		{ name: 'wettkampftag_datum', beschreibung: 'Datum des Wettkampftags', kind: 'text' },
+		{ name: 'wettkampftag_ort', beschreibung: 'Austragungsort des Wettkampftags', kind: 'text' },
+		{ name: 'team_name', beschreibung: 'Name der Mannschaft (Verein + Nummer)', kind: 'text' },
+		{ name: 'verein_name', beschreibung: 'Name des Vereins', kind: 'text' },
+		{
+			name: 'tabelle',
+			beschreibung:
+				'Mitglieder-Tabelle: eine Zeile pro Schütze (+ eine Nachmeldezeile), Spalten für RNR./Name/Anw./Bogen-OK/M1-M7/Bemerkungen',
+			kind: 'table'
+		}
+	],
 	meldezettel: [],
 	ergebnisliste: [],
 	schusszettel: [],

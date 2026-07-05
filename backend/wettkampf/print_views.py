@@ -94,34 +94,6 @@ def _load_matches(wtag: Wettkampftag):
 
 # ── Document builders ─────────────────────────────────────────────────────────
 
-def build_bogenkontrollliste(wtag: Wettkampftag) -> HttpResponse:
-    ctx = _load_wtag_context(wtag)
-    matches = _load_matches(wtag)
-    match_numbers = sorted({m.nr for m in matches})
-
-    teams = []
-    for mann in _load_mannschaften(wtag):
-        mitglieder = [
-            {
-                'name': f'{mm.vereinsmitglied.vorname} {mm.vereinsmitglied.nachname}',
-                'rueckennummer': mm.rueckennummer,
-            }
-            for mm in mann.mitglieder.all()
-        ]
-        rnr_values = [m['rueckennummer'] for m in mitglieder if m['rueckennummer'] is not None]
-        next_rnr = max(rnr_values) + 1 if rnr_values else 1
-        teams.append({
-            'name': f'{mann.verein.name} {mann.nummer}',
-            'verein_name': mann.verein.name,
-            'mitglieder': mitglieder,
-            'freie_rnr': [next_rnr],
-        })
-
-    ctx['teams'] = teams
-    ctx['match_numbers'] = match_numbers
-    return _render_pdf('wettkampf/print/bogenkontrollliste.html', ctx)
-
-
 def build_meldezettel(wtag: Wettkampftag) -> HttpResponse:
     ctx = _load_wtag_context(wtag)
     matches = _load_matches(wtag)

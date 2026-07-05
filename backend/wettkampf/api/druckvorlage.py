@@ -172,6 +172,67 @@ def _setzliste_druckdaten(wtag: Wettkampftag) -> list[dict]:
     }]
 
 
+# Die Standard-Bogenkontrollliste-Vorlage hat einen fest deklarierten Tabellenkopf mit 7
+# Match-Spalten (M1-M7) — pdfme's `table`-Schema-Kopf ist Teil der Vorlage, nicht der
+# Merge-Daten. 7 entspricht dem Maximum (Liga-Größe 8 im Satzsystem hat 7 Runden, siehe
+# `_SPIELPLAN_8`); bei kürzeren Wettkampftagen (z.B. 4er-KO mit 4 Runden) bleiben die
+# überzähligen Spalten leer.
+_BOGENKONTROLLE_MAX_MATCHES = 7
+
+
+def _bogenkontrollliste_druckdaten(wtag: Wettkampftag) -> list[dict]:
+    """PDFme-Merge-Daten für die Bogenkontrollliste: ein Datensatz pro Mannschaft (eine Seite
+    je Team), da — anders als bei Rückennummern/Lizenzen — Anwesenheit/Bogen-OK/Match-Spalten
+    für das ganze Team auf einen Blick abgehakt werden, nicht pro Schütze einzeln.
+
+    Übernimmt exakt die Mitglieder-/Rückennummer-Logik aus dem alten
+    `print_views.build_bogenkontrollliste`, formt das Ergebnis aber in ein flaches
+    `tabelle`-2D-Array (JSON-String, pdfme `table`-Schema-Format).
+
+    Die Anw./Bogen-OK/Match-Zellen bleiben bewusst inhaltsleer — die Zellrahmen der Tabelle
+    bilden die Ankreuz-Box rein optisch ab, statt von der Glyphen-Abdeckung eines Unicode-
+    Checkbox-Zeichens (☐) durch die pdfme-Default-Schriftart abzuhängen.
+    """
+    ctx = print_views._load_wtag_context(wtag)
+    matches = print_views._load_matches(wtag)
+    match_numbers = sorted({m.nr for m in matches})
+
+    _LEER_SPALTEN = [''] * (2 + _BOGENKONTROLLE_MAX_MATCHES + 1)  # Anw., Bogen-OK, M1-M7, Bemerkungen
+
+    result = []
+    for mann in print_views._load_mannschaften(wtag):
+        mitglieder = [
+            {
+                'name': f'{mm.vereinsmitglied.vorname} {mm.vereinsmitglied.nachname}',
+                'rueckennummer': mm.rueckennummer,
+            }
+            for mm in mann.mitglieder.all()
+        ]
+        rnr_values = [m['rueckennummer'] for m in mitglieder if m['rueckennummer'] is not None]
+        next_rnr = max(rnr_values) + 1 if rnr_values else 1
+
+        tabelle = [
+            [str(m['rueckennummer']) if m['rueckennummer'] is not None else '', m['name'], *_LEER_SPALTEN]
+            for m in mitglieder
+        ]
+        tabelle.append([str(next_rnr), '', *_LEER_SPALTEN])
+
+        result.append({
+            'liga_name': ctx['liga_name'],
+            'veranstaltung_name': ctx['veranstaltung_name'],
+            'wettkampftag_tag': ctx['wettkampftag_tag'],
+            'wettkampftag_datum': ctx['wettkampftag_datum'],
+            'wettkampftag_ort': ctx['wettkampftag_ort'],
+            'print_date': ctx['print_date'],
+            'team_name': f'{mann.verein.name} {mann.nummer}',
+            'verein_name': mann.verein.name,
+            'naechste_freie_rueckennummer': next_rnr,
+            'match_numbers': match_numbers,
+            'tabelle': json.dumps(tabelle),
+        })
+    return result
+
+
 @api_controller('/druckvorlagen', auth=JWTAuth(), tags=['Druckvorlagen'])
 class DruckvorlageController:
 
@@ -276,5 +337,7 @@ class DruckdatenScaffoldController:
             )
         if dokument_typ == 'setzliste':
             return _setzliste_druckdaten(wtag)
-        # WP5-WP9 (#78-#82): je einen weiteren Zweig ergänzen.
+        if dokument_typ == 'bogenkontrollliste':
+            return _bogenkontrollliste_druckdaten(wtag)
+        # WP6-WP9 (#79-#82): je einen weiteren Zweig ergänzen.
         raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')

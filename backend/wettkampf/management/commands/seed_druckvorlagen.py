@@ -356,10 +356,117 @@ def _setzliste_template() -> dict:
     }
 
 
+def _bogenkontrollliste_template() -> dict:
+    """Vorlage für die Bogenkontrollliste: Kopfzeile mit Liga/Veranstaltung links,
+    Wettkampftag-Meta rechts, darunter eine dunkle Team-Titelzeile + eine Mitglieder-Tabelle
+    mit Anwesenheit/Bogen-OK/Match-Ankreuzspalten. Ein Datensatz = eine Seite (ein Team),
+    orientiert am bisherigen WeasyPrint-Layout (siehe Issue #78), kein Pixel-perfektes Abbild.
+
+    Tabellenkopf ist fix auf 7 Match-Spalten (M1-M7) ausgelegt (siehe
+    `druckvorlage._BOGENKONTROLLE_MAX_MATCHES` — Liga-Größe 8 hat max. 7 Runden im
+    Satzsystem); bei kürzeren Wettkampftagen bleiben überzählige Spalten leer.
+
+    Anw./Bogen-OK/Match-Zellen bleiben inhaltsleer — die Zellrahmen der Tabelle bilden die
+    Ankreuz-Box rein optisch ab, ohne von der Glyphen-Abdeckung eines Unicode-Checkbox-
+    Zeichens (☐) durch die pdfme-Default-Schriftart abzuhängen.
+    """
+    return {
+        'basePdf': {'width': 210, 'height': 297, 'padding': [0, 0, 0, 0]},
+        'schemas': [[
+            {
+                'name': 'titel', 'type': 'text', 'content': 'BOGENKONTROLLLISTE', 'readOnly': True,
+                'position': {'x': 15, 'y': 12}, 'width': 120, 'height': 10,
+                'fontSize': 18,
+            },
+            {
+                'name': 'untertitel', 'type': 'text', 'content': '{liga_name} · {veranstaltung_name}',
+                'readOnly': True,
+                'position': {'x': 15, 'y': 23}, 'width': 120, 'height': 6,
+                'fontSize': 10, 'fontColor': '#555555',
+            },
+            {
+                'name': 'meta_wettkampftag', 'type': 'text', 'content': '{wettkampftag_tag}. Wettkampftag',
+                'readOnly': True,
+                'position': {'x': 110, 'y': 12}, 'width': 85, 'height': 6,
+                'fontSize': 11, 'alignment': 'right',
+            },
+            {
+                'name': 'meta_datum', 'type': 'text', 'content': '{wettkampftag_datum}', 'readOnly': True,
+                'position': {'x': 110, 'y': 18.5}, 'width': 85, 'height': 5,
+                'fontSize': 9, 'alignment': 'right', 'fontColor': '#444444',
+            },
+            {
+                'name': 'meta_ort', 'type': 'text', 'content': '{wettkampftag_ort}', 'readOnly': True,
+                'position': {'x': 110, 'y': 23.5}, 'width': 85, 'height': 5,
+                'fontSize': 9, 'alignment': 'right', 'fontColor': '#444444',
+            },
+            {
+                'name': 'kopf_trennlinie', 'type': 'line', 'readOnly': True, 'color': '#333333',
+                'position': {'x': 15, 'y': 30}, 'width': 180, 'height': 0.5,
+            },
+            {
+                'name': 'team_header_bg', 'type': 'rectangle', 'readOnly': True,
+                'position': {'x': 15, 'y': 35}, 'width': 180, 'height': 9,
+                'color': '#222222', 'borderWidth': 0, 'borderColor': '',
+            },
+            {
+                'name': 'team_name', 'type': 'text', 'content': '{team_name}', 'readOnly': True,
+                'position': {'x': 18, 'y': 36.5}, 'width': 110, 'height': 6,
+                'fontSize': 12, 'fontColor': '#ffffff',
+            },
+            {
+                'name': 'team_verein', 'type': 'text', 'content': '{verein_name}', 'readOnly': True,
+                'position': {'x': 130, 'y': 37}, 'width': 62, 'height': 5,
+                'fontSize': 9, 'alignment': 'right', 'fontColor': '#dddddd',
+            },
+            {
+                # Höhe großzügig auf typische Team-Kadergrößen ausgelegt — pdfme's dynamischer
+                # Seitenumbruch würde bei größeren Kadern die Tabelle einfach weiter wachsen
+                # lassen (kein Element danach, das verschoben werden müsste).
+                'name': 'tabelle', 'type': 'table',
+                'position': {'x': 15, 'y': 47}, 'width': 180, 'height': 120,
+                'content': json.dumps([
+                    ['1', 'Anna Adler', '', '', '', '', '', '', '', '', '', ''],
+                    ['2', 'Bert Berger', '', '', '', '', '', '', '', '', '', ''],
+                ]),
+                'showHead': True,
+                'head': [
+                    'RNR.', 'Name', 'Anw.', 'Bogen-OK',
+                    'M 1', 'M 2', 'M 3', 'M 4', 'M 5', 'M 6', 'M 7', 'Bemerkungen',
+                ],
+                'headWidthPercentages': [5, 22, 7, 8, 6, 6, 6, 6, 6, 6, 6, 16],
+                'columnStyles': {
+                    'alignment': {0: 'center', 2: 'center', 3: 'center', 4: 'center', 5: 'center',
+                                  6: 'center', 7: 'center', 8: 'center', 9: 'center', 10: 'center'},
+                },
+                'tableStyles': {'borderColor': '#555555', 'borderWidth': 0.3},
+                'headStyles': {
+                    'alignment': 'left', 'verticalAlignment': 'middle',
+                    'fontSize': 8, 'lineHeight': 1, 'characterSpacing': 0,
+                    'fontColor': '#333333', 'backgroundColor': '#eeeeee',
+                    'borderColor': '#555555',
+                    'borderWidth': {'top': 0.3, 'right': 0.3, 'bottom': 0.3, 'left': 0.3},
+                    'padding': {'top': 2, 'right': 1, 'bottom': 2, 'left': 1},
+                },
+                'bodyStyles': {
+                    'alignment': 'left', 'verticalAlignment': 'middle',
+                    'fontSize': 8, 'lineHeight': 1, 'characterSpacing': 0,
+                    'fontColor': '#111111', 'backgroundColor': '',
+                    'borderColor': '#555555',
+                    'borderWidth': {'top': 0.3, 'right': 0.3, 'bottom': 0.3, 'left': 0.3},
+                    'padding': {'top': 2, 'right': 1, 'bottom': 2, 'left': 1},
+                    'alternateBackgroundColor': '',
+                },
+            },
+        ]],
+    }
+
+
 DOKUMENTE: dict[str, Callable[[], dict]] = {
     'rueckennummern': _rueckennummern_template,
     'lizenzen': _lizenzen_template,
     'setzliste': _setzliste_template,
+    'bogenkontrollliste': _bogenkontrollliste_template,
 }
 
 
