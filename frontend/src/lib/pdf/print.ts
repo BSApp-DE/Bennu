@@ -17,8 +17,7 @@ export async function fetchDruckdaten(
 	return client.get<Record<string, unknown>[]>(druckdatenUrl(dokumentTyp, scope), token);
 }
 
-/** Rendert ein pdfme-Template + Merge-Daten clientseitig zu PDF-Bytes (kein Download). */
-export async function generatePdfBytes(
+async function generatePdfBytesDirekt(
 	template: Record<string, unknown>,
 	inputs: Record<string, unknown>[]
 ): Promise<Uint8Array> {
@@ -36,6 +35,42 @@ export async function generatePdfBytes(
 	};
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	return generate({ template: template as any, inputs, plugins });
+}
+
+/**
+ * Rendert ein pdfme-Template + Merge-Daten zu PDF-Bytes (kein Download) — läuft in einem Web
+ * Worker statt auf dem Main-Thread. pdfme's generate() ist eine lang laufende, rein synchrone
+ * CPU-Operation ohne interne await-Yield-Punkte; bei Dokumenten mit vielen Seiten (z.B.
+ * Schusszettel: eine Seite pro Begegnung, bis zu 28 bei einer 8er-Liga) blockiert das den
+ * Main-Thread lange genug, dass der Browser "Seite reagiert nicht" anzeigt. generate() braucht
+ * kein DOM, läuft daher unverändert im Worker (siehe `generate.worker.ts`).
+ *
+ * Fällt auf einen direkten Aufruf zurück, wenn `Worker` nicht verfügbar ist (Testumgebungen wie
+ * happy-dom, SSR) — funktional identisch, nur ohne die Main-Thread-Entlastung.
+ */
+export async function generatePdfBytes(
+	template: Record<string, unknown>,
+	inputs: Record<string, unknown>[]
+): Promise<Uint8Array> {
+	if (typeof Worker === 'undefined') {
+		return generatePdfBytesDirekt(template, inputs);
+	}
+	const worker = new Worker(new URL('./generate.worker.ts', import.meta.url), { type: 'module' });
+	try {
+		return await new Promise<Uint8Array>((resolve, reject) => {
+			worker.onmessage = (e: MessageEvent<{ ok: boolean; bytes?: Uint8Array; error?: string }>) => {
+				if (e.data.ok && e.data.bytes) {
+					resolve(e.data.bytes);
+				} else {
+					reject(new Error(e.data.error ?? 'PDF-Generierung fehlgeschlagen'));
+				}
+			};
+			worker.onerror = (e) => reject(new Error(e.message));
+			worker.postMessage({ template, inputs });
+		});
+	} finally {
+		worker.terminate();
+	}
 }
 
 export function downloadPdfBytes(bytes: Uint8Array, filename: string): void {
