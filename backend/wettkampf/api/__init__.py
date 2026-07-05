@@ -5,6 +5,7 @@ from .mannschaft import MannschaftController, MannschaftsmitgliedController
 from .spielplan import TabelleController, SpielplanController
 from .schusszettel import SchusszettelController, DruckdatenController
 from .vorteil import VorteilController
+from .druckvorlage import DruckvorlageController, DruckdatenScaffoldController
 
 # Re-exports for external consumers (public_api.py, extern_api.py, print_views.py, tests, seed scripts)
 from .scoring import (

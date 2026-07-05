@@ -72,6 +72,8 @@ npm run test:coverage    # Tests mit Coverage-Report
 
 API docs (Swagger UI): `http://localhost:8000/api/docs`
 
+**`npm install` mit `@pdfme/*`-Paketen:** `@pdfme/ui` zieht intern React + Ant Design (antd, @dnd-kit, form-render, react-dom) als reguläre Dependencies — der Designer rendert isoliert in seinem eigenen Container-Div, kein Leak in Svelte-Code. Ein Konflikt zwischen zwei antd-Major-Versionen (@dnd-kit will React 19, andere @pdfme/ui-interne Pakete wollen React 16) lässt npms Standard-Resolver in stundenlangem Backtracking hängen (beobachtet: >30 Min ohne Konvergenz). Immer `npm install --legacy-peer-deps` verwenden, wenn `package-lock.json` neu aufgelöst werden muss (z.B. nach Löschen von `node_modules`/Lockfile) — mit Lockfile dauert ein normaler `npm install`/`npm ci` nur Sekunden, da nichts neu aufgelöst wird.
+
 ## Frontend Testing
 
 **Stack:** Vitest + @testing-library/svelte (v5, Svelte 5-kompatibel) + happy-dom
@@ -221,6 +223,18 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 - Rollendefinition: `backend/accounts/management/commands/seed_roles.py`
 - **Wenn neue Modelle/Permissions hinzukommen → immer die betroffenen Rollen in `seed_roles.py` aktualisieren.**
 - Rollen: Sportleiter, Ligaleiter, Ausrichter, Admin — Details in `FACHLICHKEIT.md`
+
+### Grundprinzip: Zugriffskontrolle immer über Permissions, nie über Gruppen-Namen
+
+RBAC bedeutet hier explizit **Permission-based**, nicht **Group-based** Access Control — Endpoints und Frontend-UI fragen immer eine Permission ab, nie einen Gruppennamen. Das entkoppelt UI-/Endpoint-Logik von der konkreten Rollenzuordnung und erlaubt gruppenunabhängige Sichtbarkeit.
+
+**Bei neuen Modellen/Features mit Rollen-Bezug:**
+1. Django-Standard-Permissions (`view_`/`add_`/`change_`/`delete_<model>`) nutzen, die für jedes Model automatisch entstehen — oder bei Bedarf eine zusätzliche Custom-Permission in `Meta.permissions` definieren (nur wenn kein Standard-CRUD-Verb passt, z.B. `run_wettkampftag`).
+2. Endpoints prüfen diese Permission direkt (`_can(user, 'app.codename')`), **nicht** `is_ligaleiter()`/`is_ausrichter()`/`is_sportleiter()` — diese Helper sind ausschließlich für **Backend-internes Region-/Vereins-Scoping** reserviert (BFS über Regionen, Verein-Zuordnung ermitteln), nicht für die Zugriffsentscheidung "darf dieser User das überhaupt?".
+3. Die neue(n) Permission(s) in `seed_roles.py` den passenden Gruppen zuweisen (`ROLES`-Dict erweitern) — das ist der einzige Ort, an dem die Rolle→Permission-Zuordnung gepflegt wird.
+4. Frontend prüft ausschließlich `auth.hasPermission('app.codename')`, nie `auth.hasGroup(...)`.
+
+Beispiel (Issue #74, `DruckVorlage`): Statt `is_ligaleiter(user)` im Controller abzufragen, werden `wettkampf.view_druckvorlage`/`add_`/`change_`/`delete_druckvorlage` genutzt und in `seed_roles.py` an `Ligaleiter` (alle vier) sowie `Ausrichter` (nur `view_`) vergeben.
 
 ### Custom Semantic Permissions (Rollendiskriminatoren)
 

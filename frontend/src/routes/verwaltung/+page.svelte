@@ -4,9 +4,7 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { Container, Card, CardBody, Icon } from '@sveltestrap/sveltestrap';
 
-	const canSeeRegionen = $derived(
-		!!(auth.user?.is_staff || auth.hasGroup('Ligaleiter'))
-	);
+	const canSeeRegionen = $derived(!!(auth.user?.is_staff || auth.hasGroup('Ligaleiter')));
 	const canSeeVereine = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('vereinsverwaltung.view_verein'))
 	);
@@ -26,11 +24,21 @@
 	const canSeeVeranstaltungen = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga'))
 	);
+	const canSeeDruckvorlagen = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.view_druckvorlage'))
+	);
 
 	const isAdmin = $derived(!!auth.user?.is_staff);
 
 	const canAccessAny = $derived(
-		canSeeRegionen || canSeeVereine || canSeeMitglieder || canSeeBenutzer || canSeeLigen || canSeeVeranstaltungen || isAdmin
+		canSeeRegionen ||
+			canSeeVereine ||
+			canSeeMitglieder ||
+			canSeeBenutzer ||
+			canSeeLigen ||
+			canSeeVeranstaltungen ||
+			canSeeDruckvorlagen ||
+			isAdmin
 	);
 
 	$effect(() => {
@@ -99,6 +107,13 @@
 							icon: 'calendar-event',
 							href: '/verwaltung/veranstaltungen',
 							visible: canSeeVeranstaltungen
+						},
+						{
+							title: $_('verwaltung.druckvorlagen_title'),
+							desc: $_('verwaltung.druckvorlagen_desc'),
+							icon: 'file-earmark-pdf',
+							href: '/verwaltung/druckvorlagen',
+							visible: canSeeDruckvorlagen
 						}
 					]
 				},
@@ -154,7 +169,9 @@
 		<div class={i > 0 ? 'mt-5' : ''}>
 			<!-- Gruppenüberschrift mit farbiger linker Linie -->
 			<div class="d-flex align-items-center gap-3 mb-3">
-				<span class="group-label border-start border-3 border-{group.color} ps-2 fw-semibold text-{group.color} text-uppercase small">
+				<span
+					class="group-label border-start border-3 border-{group.color} ps-2 fw-semibold text-{group.color} text-uppercase small"
+				>
 					{group.label}
 				</span>
 				<hr class="flex-grow-1 my-0 opacity-25" />
@@ -166,7 +183,9 @@
 						<a href={tile.href} class="text-decoration-none">
 							<Card class="h-100 shadow-sm border-0 verwaltung-card">
 								<CardBody class="d-flex align-items-start gap-3 p-4">
-									<div class="verwaltung-icon rounded-3 p-3 bg-{group.color} bg-opacity-10 text-{group.color} flex-shrink-0">
+									<div
+										class="verwaltung-icon rounded-3 p-3 bg-{group.color} bg-opacity-10 text-{group.color} flex-shrink-0"
+									>
 										<Icon name={tile.icon} style="font-size:1.5rem" />
 									</div>
 									<div>
@@ -185,7 +204,9 @@
 
 <style>
 	:global(.verwaltung-card) {
-		transition: box-shadow 0.15s ease, transform 0.15s ease;
+		transition:
+			box-shadow 0.15s ease,
+			transform 0.15s ease;
 	}
 	:global(.verwaltung-card:hover) {
 		box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1) !important;
