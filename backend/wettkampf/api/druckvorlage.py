@@ -179,15 +179,26 @@ def _setzliste_druckdaten(wtag: Wettkampftag) -> list[dict]:
 # überzähligen Spalten leer.
 _BOGENKONTROLLE_MAX_MATCHES = 7
 
+# Bis zu 4 Mannschaften werden pro Seite gestapelt (siehe Standard-Vorlage: pdfme rückt einen
+# Team-Block automatisch nach oben nach, wenn der Team-Block davor weniger Mitglieder hat als
+# die deklarierte Kadergröße — siehe `_bogenkontrollliste_template`). 4 passt auf eine A4-Seite
+# und deckt eine 8er-Liga in genau 2 statt 8 Seiten ab, eine 4er-Liga sogar ohne Leerraum.
+_BOGENKONTROLLE_TEAMS_PRO_SEITE = 4
+
 
 def _bogenkontrollliste_druckdaten(wtag: Wettkampftag) -> list[dict]:
-    """PDFme-Merge-Daten für die Bogenkontrollliste: ein Datensatz pro Mannschaft (eine Seite
-    je Team), da — anders als bei Rückennummern/Lizenzen — Anwesenheit/Bogen-OK/Match-Spalten
-    für das ganze Team auf einen Blick abgehakt werden, nicht pro Schütze einzeln.
+    """PDFme-Merge-Daten für die Bogenkontrollliste: ein Datensatz pro Seite mit bis zu
+    `_BOGENKONTROLLE_TEAMS_PRO_SEITE` gestapelten Mannschafts-Blöcken (`team1_*`..`team4_*`),
+    da eine Bogenkontrollliste mit einer Seite pro Mannschaft unnötig viel Papier verbraucht
+    (Anwesenheit/Bogen-OK/Match-Spalten werden ohnehin nur einmal pro Team auf einen Blick
+    abgehakt, nicht pro Schütze einzeln).
 
     Übernimmt exakt die Mitglieder-/Rückennummer-Logik aus dem alten
     `print_views.build_bogenkontrollliste`, formt das Ergebnis aber in ein flaches
-    `tabelle`-2D-Array (JSON-String, pdfme `table`-Schema-Format).
+    `tabelle`-2D-Array (JSON-String, pdfme `table`-Schema-Format) je Team-Slot. Nicht
+    vollständig gefüllte Slots (letzte Seite bei einer Liga-Größe, die kein Vielfaches von 4
+    ist) bekommen leere Werte — die Team-Kopfzeile bleibt dabei sichtbar (statisches
+    Rechteck+Text, nicht daten-getrieben), die Tabelle schrumpft auf ihre reine Kopfzeile.
 
     Die Anw./Bogen-OK/Match-Zellen bleiben bewusst inhaltsleer — die Zellrahmen der Tabelle
     bilden die Ankreuz-Box rein optisch ab, statt von der Glyphen-Abdeckung eines Unicode-
@@ -199,8 +210,7 @@ def _bogenkontrollliste_druckdaten(wtag: Wettkampftag) -> list[dict]:
 
     _LEER_SPALTEN = [''] * (2 + _BOGENKONTROLLE_MAX_MATCHES + 1)  # Anw., Bogen-OK, M1-M7, Bemerkungen
 
-    result = []
-    for mann in print_views._load_mannschaften(wtag):
+    def _team_daten(mann) -> dict:
         mitglieder = [
             {
                 'name': f'{mm.vereinsmitglied.vorname} {mm.vereinsmitglied.nachname}',
@@ -217,19 +227,35 @@ def _bogenkontrollliste_druckdaten(wtag: Wettkampftag) -> list[dict]:
         ]
         tabelle.append([str(next_rnr), '', *_LEER_SPALTEN])
 
-        result.append({
+        return {
+            'name': f'{mann.verein.name} {mann.nummer}',
+            'verein_name': mann.verein.name,
+            'naechste_freie_rueckennummer': next_rnr,
+            'tabelle': json.dumps(tabelle),
+        }
+
+    teams = [_team_daten(mann) for mann in print_views._load_mannschaften(wtag)]
+
+    result = []
+    for i in range(0, len(teams), _BOGENKONTROLLE_TEAMS_PRO_SEITE):
+        gruppe = teams[i:i + _BOGENKONTROLLE_TEAMS_PRO_SEITE]
+        seite = {
             'liga_name': ctx['liga_name'],
             'veranstaltung_name': ctx['veranstaltung_name'],
             'wettkampftag_tag': ctx['wettkampftag_tag'],
             'wettkampftag_datum': ctx['wettkampftag_datum'],
             'wettkampftag_ort': ctx['wettkampftag_ort'],
             'print_date': ctx['print_date'],
-            'team_name': f'{mann.verein.name} {mann.nummer}',
-            'verein_name': mann.verein.name,
-            'naechste_freie_rueckennummer': next_rnr,
             'match_numbers': match_numbers,
-            'tabelle': json.dumps(tabelle),
-        })
+        }
+        for slot in range(_BOGENKONTROLLE_TEAMS_PRO_SEITE):
+            team = gruppe[slot] if slot < len(gruppe) else None
+            prefix = f'team{slot + 1}_'
+            seite[f'{prefix}name'] = team['name'] if team else ''
+            seite[f'{prefix}verein_name'] = team['verein_name'] if team else ''
+            seite[f'{prefix}naechste_freie_rueckennummer'] = team['naechste_freie_rueckennummer'] if team else None
+            seite[f'{prefix}tabelle'] = team['tabelle'] if team else json.dumps([])
+        result.append(seite)
     return result
 
 

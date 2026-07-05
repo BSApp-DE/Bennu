@@ -68,14 +68,19 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 		{ name: 'wettkampftag_tag', beschreibung: 'Laufende Nummer des Wettkampftags', kind: 'text' },
 		{ name: 'wettkampftag_datum', beschreibung: 'Datum des Wettkampftags', kind: 'text' },
 		{ name: 'wettkampftag_ort', beschreibung: 'Austragungsort des Wettkampftags', kind: 'text' },
-		{ name: 'team_name', beschreibung: 'Name der Mannschaft (Verein + Nummer)', kind: 'text' },
-		{ name: 'verein_name', beschreibung: 'Name des Vereins', kind: 'text' },
-		{
-			name: 'tabelle',
-			beschreibung:
-				'Mitglieder-Tabelle: eine Zeile pro Schütze (+ eine Nachmeldezeile), Spalten für RNR./Name/Anw./Bogen-OK/M1-M7/Bemerkungen',
-			kind: 'table'
-		}
+		...[1, 2, 3, 4].flatMap((n): Placeholder[] => [
+			{
+				name: `team${n}_name`,
+				beschreibung: `Name der ${n}. Mannschaft auf dieser Seite (Verein + Nummer), leer wenn Slot ungenutzt`,
+				kind: 'text'
+			},
+			{ name: `team${n}_verein_name`, beschreibung: `Vereinsname der ${n}. Mannschaft`, kind: 'text' },
+			{
+				name: `team${n}_tabelle`,
+				beschreibung: `Mitglieder-Tabelle der ${n}. Mannschaft: eine Zeile pro Schütze (+ Nachmeldezeile), Spalten für RNR./Name/Anw./Bogen-OK/M1-M7/Bemerkungen`,
+				kind: 'table'
+			}
+		])
 	],
 	meldezettel: [],
 	ergebnisliste: [],
