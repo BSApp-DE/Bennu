@@ -571,7 +571,6 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
         for wert in _satz_summen(m):
             summe_row += [str(wert) if wert != '' else '', '']
         rows.append(summe_row)
-        rows.append([''] * 11)  # Leerzeile wie im alten Layout (siehe Referenzbild Issue #81)
         return json.dumps(rows)
 
     def _ringabzug_tabelle(m) -> str:

@@ -886,13 +886,19 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
     x, w = _SCHUSSZETTEL_BOX_X, _SCHUSSZETTEL_BOX_W
     box_top = y + 5.5
 
+    # Zwei getrennte Stil-Sets: die Schützen-/Ringabzug-Tabelle ist ein echtes Ausfüll-Formular
+    # (per Hand mit Stift) und braucht daher großzügige Zeilenhöhe — die kommt bei PDFme aus dem
+    # Zell-Padding, nicht aus der deklarierten Tabellen-`height` (die bestimmt nur, wo
+    # nachfolgende Elemente positioniert werden). Die Mini-Ergebnistabelle rechts oben zeigt nur
+    # feste Werte (kein Ausfüllen), bleibt daher kompakt, damit sie nicht in die Schützen-/
+    # Ringabzug-Tabelle darunter hineinwächst (siehe Kommentar dort).
     tabelle_head_styles = {
         'alignment': 'center', 'verticalAlignment': 'middle',
         'fontSize': 6, 'lineHeight': 1, 'characterSpacing': 0,
         'fontColor': '#333333', 'backgroundColor': '#f0f0f0',
         'borderColor': '#000000',
         'borderWidth': {'top': 0.3, 'right': 0.3, 'bottom': 0.3, 'left': 0.3},
-        'padding': {'top': 1, 'right': 0.5, 'bottom': 1, 'left': 0.5},
+        'padding': {'top': 2, 'right': 0.5, 'bottom': 2, 'left': 0.5},
     }
     tabelle_body_styles = {
         'alignment': 'center', 'verticalAlignment': 'middle',
@@ -900,7 +906,9 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
         'fontColor': '#000000', 'backgroundColor': '',
         'borderColor': '#999999',
         'borderWidth': {'top': 0.2, 'right': 0.2, 'bottom': 0.2, 'left': 0.2},
-        'padding': {'top': 1, 'right': 0.5, 'bottom': 1, 'left': 0.5},
+        # Großzügiges Padding (statt der Tabellenhöhe) sorgt für ausreichend Platz, um
+        # Pfeilwerte von Hand einzutragen — analog zur alten CSS-Vorlage (`height:10mm`/Zeile).
+        'padding': {'top': 3, 'right': 0.5, 'bottom': 3, 'left': 0.5},
         'alternateBackgroundColor': '',
     }
 
@@ -951,25 +959,44 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
         },
         {
             'name': f'{p}score_summary_tabelle', 'type': 'table',
-            'position': {'x': x + 105, 'y': box_top + 6}, 'width': 83, 'height': 17,
+            'position': {'x': x + 105, 'y': box_top + 6}, 'width': 83, 'height': 12,
             'content': json.dumps([['SV Adler Testheim 1', '', '', '', '', '', '6', '2']]),
             'showHead': True,
             'head': ['', '1. Satz', '2. Satz', '3. Satz', '4. Satz', '5. Satz', 'Summe', 'Match'],
-            # Name-Spalte bewusst breit + kleine Schrift (siehe bodyStyles unten), damit lange
-            # Vereinsnamen nicht umbrechen — ein Zeilenumbruch würde die Tabelle über ihre
-            # deklarierte Höhe hinaus wachsen lassen und mit der Schützen-/Ringabzug-Tabelle
-            # darunter kollidieren (kein Nachrück-Effekt zwischen nebeneinander liegenden
-            # Tabellen, nur zwischen direkt gestapelten wie in `_bogenkontrollliste_team_slot`).
+            # Name-Spalte bewusst breit + kleine Schrift, damit lange Vereinsnamen nicht
+            # umbrechen. Padding bewusst knapp (anders als bei der Schützen-/Ringabzug-Tabelle
+            # weiter unten) — diese Tabelle zeigt nur feste Werte, kein Ausfüllen von Hand, und
+            # ein Umbruch/zu großes Padding würde sie über ihre deklarierte Höhe hinaus wachsen
+            # lassen und mit der Schützen-/Ringabzug-Tabelle darunter kollidieren (kein
+            # Nachrück-Effekt zwischen nebeneinander liegenden Tabellen, nur zwischen direkt
+            # gestapelten wie in `_bogenkontrollliste_team_slot`).
             'headWidthPercentages': [38, 5, 5, 5, 5, 5, 18.5, 18.5],
             'columnStyles': {'alignment': {0: 'left'}},
             'tableStyles': {'borderColor': '#000000', 'borderWidth': 0.3},
-            'headStyles': {**tabelle_head_styles, 'fontSize': 5.5},
-            'bodyStyles': {**tabelle_body_styles, 'fontSize': 6, 'alignment': 'center'},
+            'headStyles': {
+                **tabelle_head_styles, 'fontSize': 5.5,
+                'padding': {'top': 0.7, 'right': 0.5, 'bottom': 0.7, 'left': 0.5},
+            },
+            'bodyStyles': {
+                **tabelle_body_styles, 'fontSize': 6, 'alignment': 'center',
+                'padding': {'top': 0.7, 'right': 0.5, 'bottom': 0.7, 'left': 0.5},
+            },
         },
+        # ── Satz-Gruppen-Trennlinien (dick, schwarz) über der Schützen-Tabelle — PDFme kann
+        # Zellrahmen nicht pro Spalte unterschiedlich stylen, daher werden die Trennungen
+        # zwischen den 5 Satz-Gruppen (anders als zwischen Pfeil 1/Pfeil 2 derselben Gruppe)
+        # als zusätzliche Linien-Elemente über die Tabelle gezeichnet.
+        *[
+            {
+                'name': f'{p}satz_trenner_{i}', 'type': 'line', 'readOnly': True, 'color': '#000000',
+                'position': {'x': x + 155 * pct / 100, 'y': box_top + 36}, 'width': 0.6, 'height': 45,
+            }
+            for i, pct in enumerate([20, 36, 52, 68, 84])
+        ],
         # ── Schützen-Tabelle + Ringabzug ─────────────────────────────────────────
         {
             'name': f'{p}schuetzen_tabelle', 'type': 'table',
-            'position': {'x': x, 'y': box_top + 32}, 'width': 155, 'height': 42,
+            'position': {'x': x, 'y': box_top + 36}, 'width': 155, 'height': 45,
             'content': json.dumps([
                 ['#1 Peter Hartmann', '9', '9', '10', '9', '9', '9', '', '', '', ''],
             ]),
@@ -983,7 +1010,7 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
         },
         {
             'name': f'{p}ringabzug_tabelle', 'type': 'table',
-            'position': {'x': x + 155, 'y': box_top + 32}, 'width': 35, 'height': 42,
+            'position': {'x': x + 155, 'y': box_top + 36}, 'width': 35, 'height': 54,
             'content': json.dumps([['1. Satz', '']]),
             'showHead': True,
             'head': ['Satz', 'Abzug'],
