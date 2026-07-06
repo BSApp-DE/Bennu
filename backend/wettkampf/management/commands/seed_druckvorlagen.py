@@ -1107,6 +1107,45 @@ def _schusszettel_template() -> dict:
     }
 
 
+def _urkunde_template() -> dict:
+    """Minimale Start-Vorlage für den Urkundendruck (Issue #82, WP9).
+
+    Anders als alle anderen Dokumente hat die Urkunde **keinen** WeasyPrint-Vorgänger — jeder
+    Verein druckt auf sein eigenes, unterschiedliches Briefpapier, daher gibt es bewusst keine
+    fertige Gestaltung, keinen Rahmen/Logo und **keine Unterschriften** (Vorgabe aus Issue #82:
+    "Die Unterschriften dürfen im Standard Template natürlich nicht auftauchen", da echte
+    Unterschriften vereinsspezifisch sind und auf vorgedrucktem Briefpapier bereits vorhanden
+    sind). Die obere Seitenhälfte bleibt frei, damit Vereine ihr eigenes Briefpapier als
+    `basePdf` hinterlegen oder Logo/Rahmen im Designer ergänzen können. Der Text-Aufbau (Zeile
+    für Zeile abwechselnd Fließtext/große Werte) orientiert sich an einer vom User bereitgestellten
+    Beispiel-Urkunde (Issue #82, Kommentar), nur ohne Unterschriften/Logo.
+    """
+    label_style = {'fontSize': 12, 'alignment': 'center', 'lineHeight': 1}
+    value_style = {'fontSize': 22, 'alignment': 'center', 'lineHeight': 1}
+
+    def _line(name: str, content: str, y: float, style: dict) -> dict:
+        return {
+            'name': name, 'type': 'text', 'content': content, 'readOnly': True,
+            'position': {'x': 20, 'y': y}, 'width': 170, 'height': 10, **style,
+        }
+
+    schema = [
+        _line('urkunde_label_mannschaft', 'die Mannschaft', 110, label_style),
+        _line('mannschaft_name', '{mannschaft_name}', 120, value_style),
+        _line('urkunde_label_saison', 'erreichte in der Saison', 142, label_style),
+        _line('saison', '{saison}', 152, value_style),
+        _line('urkunde_label_liga', 'in der', 174, label_style),
+        _line('liga_name', '{liga_name}', 184, value_style),
+        _line('urkunde_label_platz', 'den', 206, label_style),
+        _line('platzierung_label', '{platzierung}. Platz', 216, value_style),
+    ]
+
+    return {
+        'basePdf': {'width': 210, 'height': 297, 'padding': [0, 0, 0, 0]},
+        'schemas': [schema],
+    }
+
+
 DOKUMENTE: dict[str, Callable[[], dict]] = {
     'rueckennummern': _rueckennummern_template,
     'lizenzen': _lizenzen_template,
@@ -1115,6 +1154,7 @@ DOKUMENTE: dict[str, Callable[[], dict]] = {
     'meldezettel': _meldezettel_template,
     'ergebnisliste': _ergebnisliste_template,
     'schusszettel': _schusszettel_template,
+    'urkunde': _urkunde_template,
 }
 
 

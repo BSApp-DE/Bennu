@@ -656,3 +656,67 @@ class SchusszettelDruckdatenTests(BaseAPITestCase):
     def test_mannschaft_scoped_schusszettel_not_supported(self):
         r = self.get(f'/api/mannschaften/{self.mann_a.id}/druckdaten/schusszettel', user=self.staff)
         self.assertEqual(r.status_code, 400)
+
+
+class UrkundeDruckdatenTests(BaseAPITestCase):
+    """Merge-Daten-Endpoint für den Urkundendruck, wettkampftag-scoped (Issue #82, WP9)."""
+
+    def setUp(self):
+        super().setUp()
+        self.staff = self.make_staff()
+        self.veranstaltung = self.make_veranstaltung(ligaleiter=self.staff, sportjahr=2025)
+        self.wtag = self.make_wettkampftag(veranstaltung=self.veranstaltung)
+        self.verein_a = self.make_verein(name='Aachener SV')
+        self.verein_b = self.make_verein(name='Bonner BSV')
+        self.mann_a = self.make_mannschaft(verein=self.verein_a, veranstaltung=self.veranstaltung, sportjahr=2025)
+        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025, nummer=2)
+        m1 = Match.objects.create(
+            wettkampftag=self.wtag, nr=1, begegnung=1, mannschaft=self.mann_a, scheibennummer=1,
+            matchpunkte=2, satzpunkte=6,
+        )
+        m2 = Match.objects.create(
+            wettkampftag=self.wtag, nr=1, begegnung=1, mannschaft=self.mann_b, scheibennummer=2,
+            matchpunkte=0, satzpunkte=2,
+        )
+
+    def test_urkunde_ein_datensatz_pro_mannschaft(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/urkunde', user=self.staff)
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(len(data), 2)
+        self.assertEqual({row['mannschaft_name'] for row in data}, {'Aachener SV 1', 'Bonner BSV 2'})
+
+    def test_urkunde_platzierung_und_felder(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/urkunde', user=self.staff)
+        data = {row['mannschaft_name']: row for row in r.json()}
+        erster = data['Aachener SV 1']
+        self.assertEqual(erster['platzierung'], 1)
+        self.assertEqual(erster['matchpunkte'], 2)
+        self.assertEqual(erster['satzpunkte_netto'], 4)
+        self.assertEqual(erster['verein_name'], 'Aachener SV')
+        self.assertEqual(erster['saison'], '2025/2026')
+        self.assertEqual(data['Bonner BSV 2']['platzierung'], 2)
+        for key in (
+            'liga_name', 'sportjahr', 'wettkampftag_datum', 'wettkampftag_ort',
+            'ausrichter_name', 'liga_logo_b64',
+        ):
+            self.assertIn(key, erster)
+
+    def test_urkunde_unauthenticated(self):
+        r = self.client.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/urkunde')
+        self.assertEqual(r.status_code, 401)
+
+    def test_urkunde_forbidden_ohne_druckvorlage_permission(self):
+        # Simuliert eine Sportleiter-artige Berechtigung: view_wettkampftag (besteht die generische
+        # Prüfung), aber kein view_druckvorlage (WP9 verlangt eine engere Einschränkung als die
+        # übrigen Dokumente — Sportleiter dürfen keine Urkunden auswählen/drucken).
+        user = self.make_user('sportleiter_artig')
+        self.grant(user, 'view_wettkampftag')
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/urkunde', user=user)
+        self.assertEqual(r.status_code, 403)
+
+    def test_urkunde_erlaubt_mit_druckvorlage_permission(self):
+        user = self.make_user('ausrichter_artig')
+        self.grant(user, 'view_wettkampftag', 'view_druckvorlage')
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/urkunde', user=user)
+        self.assertEqual(r.status_code, 200)

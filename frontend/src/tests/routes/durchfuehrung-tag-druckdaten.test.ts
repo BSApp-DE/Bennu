@@ -10,7 +10,7 @@ const mockAuth = vi.hoisted(() => ({
 	initialized: true,
 	accessToken: 'token',
 	user: { is_staff: true, username: 'staff', email: 'a@b.de', groups: [], permissions: [] },
-	hasPermission: vi.fn(() => true),
+	hasPermission: vi.fn((_perm: string) => true),
 	hasGroup: vi.fn(() => false)
 }));
 
@@ -133,7 +133,11 @@ describe('Durchführung Wettkampftag-Detail — Druckdaten-Buttons', () => {
 		await user.click(screen.getByRole('button', { name: /Lizenzen/ }));
 
 		await waitFor(() => expect(druckvorlagenApi.list).toHaveBeenCalledWith('token', 'lizenzen'));
-		expect(fetchDruckdaten).toHaveBeenCalledWith('lizenzen', { type: 'wettkampftag', id: 1 }, 'token');
+		expect(fetchDruckdaten).toHaveBeenCalledWith(
+			'lizenzen',
+			{ type: 'wettkampftag', id: 1 },
+			'token'
+		);
 	});
 
 	it('opens the PDF-Vorschau for Rückennummern (wettkampftag-scoped)', async () => {
@@ -151,5 +155,31 @@ describe('Durchführung Wettkampftag-Detail — Druckdaten-Buttons', () => {
 			{ type: 'wettkampftag', id: 1 },
 			'token'
 		);
+	});
+
+	it('opens the PDF-Vorschau for Urkunden (wettkampftag-scoped)', async () => {
+		const user = userEvent.setup();
+		render(DurchfuehrungTagPage);
+		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+
+		await user.click(screen.getByRole('button', { name: /Urkunden/ }));
+
+		await waitFor(() => expect(druckvorlagenApi.list).toHaveBeenCalledWith('token', 'urkunde'));
+		expect(fetchDruckdaten).toHaveBeenCalledWith(
+			'urkunde',
+			{ type: 'wettkampftag', id: 1 },
+			'token'
+		);
+	});
+
+	it('hides the Urkunden-Button for users without view_druckvorlage permission (Sportleiter)', async () => {
+		mockAuth.user.is_staff = false;
+		mockAuth.hasPermission.mockImplementation(
+			(perm: string) => perm !== 'wettkampf.view_druckvorlage'
+		);
+		render(DurchfuehrungTagPage);
+		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+
+		expect(screen.queryByRole('button', { name: /Urkunden/ })).not.toBeInTheDocument();
 	});
 });

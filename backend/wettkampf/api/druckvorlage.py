@@ -657,6 +657,37 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
     return result
 
 
+def _urkunde_druckdaten(wtag: Wettkampftag) -> list[dict]:
+    """PDFme-Merge-Daten für den Urkundendruck (Issue #82, WP9): ein Dict pro Mannschaft der
+    GESAMTEN Veranstaltung (nicht nur der an diesem Wettkampftag antretenden Teams — alle
+    Mannschaften bekommen eine Urkunde, keine Beschränkung auf Top-N). Platzierung/Matchpunkte/
+    Satzpunkte kommen unverändert aus der bestehenden Tabellen-Berechnung `_get_tabelle`
+    (`scoring.py`), keine eigene Rangfolge-Logik.
+    """
+    from .scoring import _get_tabelle
+
+    ctx = print_views._load_wtag_context(wtag)
+    tabelle = _get_tabelle(wtag.veranstaltung)
+    saison = f"{ctx['sportjahr']}/{ctx['sportjahr'] + 1}"
+    return [
+        {
+            'mannschaft_name': row['mannschaft_name'],
+            'verein_name': row['verein_name'],
+            'liga_name': ctx['liga_name'],
+            'saison': saison,
+            'sportjahr': ctx['sportjahr'],
+            'wettkampftag_datum': ctx['wettkampftag_datum'],
+            'wettkampftag_ort': ctx['wettkampftag_ort'],
+            'ausrichter_name': ctx['ausrichter_name'],
+            'platzierung': row['position'],
+            'matchpunkte': row['matchpunkte'],
+            'satzpunkte_netto': row['satzpunkte_netto'],
+            'liga_logo_b64': ctx['liga_logo_b64'] or _BLANK_PIXEL_PNG,
+        }
+        for row in tabelle
+    ]
+
+
 @api_controller('/druckvorlagen', auth=JWTAuth(), tags=['Druckvorlagen'])
 class DruckvorlageController:
 
@@ -767,5 +798,12 @@ class DruckdatenScaffoldController:
             return _meldezettel_druckdaten(wtag)
         if dokument_typ == 'schusszettel':
             return _schusszettel_druckdaten(wtag)
-        # WP9 (#82): weiteren Zweig ergänzen.
+        if dokument_typ == 'urkunde':
+            # Engerer Zugriff als die übrigen Dokumente: Sportleiter haben zwar
+            # `view_wettkampftag` (s.o.), aber Urkunden-Auswahl/-Druck ist Ligaleiter, Admin und
+            # Ausrichter vorbehalten (Issue #82) — `view_druckvorlage` bildet genau diese drei
+            # Rollen ab (siehe `seed_roles.py`), ohne eine Gruppen-Namen-Prüfung zu benötigen.
+            if not _can(request.user, 'wettkampf.view_druckvorlage'):
+                raise HttpError(403, 'Forbidden')
+            return _urkunde_druckdaten(wtag)
         raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')

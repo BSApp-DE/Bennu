@@ -74,7 +74,11 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 				beschreibung: `Name der ${n}. Mannschaft auf dieser Seite (Verein + Nummer), leer wenn Slot ungenutzt`,
 				kind: 'text'
 			},
-			{ name: `team${n}_verein_name`, beschreibung: `Vereinsname der ${n}. Mannschaft`, kind: 'text' },
+			{
+				name: `team${n}_verein_name`,
+				beschreibung: `Vereinsname der ${n}. Mannschaft`,
+				kind: 'text'
+			},
 			{
 				name: `team${n}_tabelle`,
 				beschreibung: `Mitglieder-Tabelle der ${n}. Mannschaft: eine Zeile pro Schütze (+ Nachmeldezeile), Spalten für RNR./Name/Anw./Bogen-OK/M1-M7/Bemerkungen`,
@@ -108,7 +112,11 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 				kind: 'text'
 			},
 			{ name: `match${n}_scheibe`, beschreibung: `Scheibennummer des ${n}. Matches`, kind: 'text' },
-			{ name: `match${n}_gegner_name`, beschreibung: `Gegner-Mannschaft des ${n}. Matches`, kind: 'text' }
+			{
+				name: `match${n}_gegner_name`,
+				beschreibung: `Gegner-Mannschaft des ${n}. Matches`,
+				kind: 'text'
+			}
 		])
 	],
 	ergebnisliste: [
@@ -137,7 +145,11 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 	schusszettel: [
 		{ name: 'wettkampftag_tag', beschreibung: 'Laufende Nummer des Wettkampftags', kind: 'text' },
 		...['erste_', 'zweite_'].flatMap((p): Placeholder[] => [
-			{ name: `${p}team_name`, beschreibung: 'Eigener Team-Name dieser Zettel-Hälfte', kind: 'text' },
+			{
+				name: `${p}team_name`,
+				beschreibung: 'Eigener Team-Name dieser Zettel-Hälfte',
+				kind: 'text'
+			},
 			{ name: `${p}heim_name`, beschreibung: 'Name der Heim-Mannschaft', kind: 'text' },
 			{ name: `${p}gast_name`, beschreibung: 'Name der Gast-Mannschaft', kind: 'text' },
 			{ name: `${p}nr`, beschreibung: 'Match-Nummer', kind: 'text' },
@@ -149,7 +161,8 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 			},
 			{
 				name: `${p}schuetzen_tabelle`,
-				beschreibung: 'Schützen-Tabelle: 3 Schützen-Zeilen + Summe-Zeile, Spalten je Satz × Pfeil1/Pfeil2',
+				beschreibung:
+					'Schützen-Tabelle: 3 Schützen-Zeilen + Summe-Zeile, Spalten je Satz × Pfeil1/Pfeil2',
 				kind: 'table'
 			},
 			{
@@ -162,8 +175,37 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 				beschreibung: 'Mini-Ergebnisraster: Heim-/Gast-Zeile mit Satzpunkte/Matchpunkte',
 				kind: 'table'
 			},
-			{ name: `${p}qr_base64`, beschreibung: 'QR-Code zur externen App (leer wenn nicht konfiguriert)', kind: 'image' }
+			{
+				name: `${p}qr_base64`,
+				beschreibung: 'QR-Code zur externen App (leer wenn nicht konfiguriert)',
+				kind: 'image'
+			}
 		])
 	],
-	urkunde: []
+	urkunde: [
+		{
+			name: 'mannschaft_name',
+			beschreibung: 'Name der Mannschaft (Verein + Nummer)',
+			kind: 'text'
+		},
+		{ name: 'verein_name', beschreibung: 'Name des Vereins', kind: 'text' },
+		{ name: 'liga_name', beschreibung: 'Name der Liga', kind: 'text' },
+		{ name: 'saison', beschreibung: 'Saison im Format "2025/2026"', kind: 'text' },
+		{ name: 'sportjahr', beschreibung: 'Sportjahr, z.B. 2025', kind: 'text' },
+		{ name: 'wettkampftag_datum', beschreibung: 'Datum des Wettkampftags', kind: 'text' },
+		{ name: 'wettkampftag_ort', beschreibung: 'Austragungsort des Wettkampftags', kind: 'text' },
+		{ name: 'ausrichter_name', beschreibung: 'Name des ausrichtenden Vereins', kind: 'text' },
+		{
+			name: 'platzierung',
+			beschreibung: 'Platzierung der Mannschaft in der Tabelle',
+			kind: 'text'
+		},
+		{ name: 'matchpunkte', beschreibung: 'Matchpunkte der Mannschaft', kind: 'text' },
+		{
+			name: 'satzpunkte_netto',
+			beschreibung: 'Satzpunkte-Differenz (positiv minus negativ)',
+			kind: 'text'
+		},
+		{ name: 'liga_logo_b64', beschreibung: 'Liga-Logo', kind: 'image' }
+	]
 };

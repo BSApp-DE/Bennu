@@ -61,4 +61,5 @@ _KO_SPIELPLAENE: dict[int, list[tuple[int, int, int, int, int, int, int, int, in
 # PDFme-Dokumenttypen, die bereits auf die neue Vorlagen-Engine migriert sind (WP2-WP9, #75-#82).
 _PDFME_DOKUMENTE: tuple[str, ...] = (
     'rueckennummern', 'lizenzen', 'setzliste', 'bogenkontrollliste', 'meldezettel', 'schusszettel',
+    'urkunde',
 )

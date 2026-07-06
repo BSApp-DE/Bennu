@@ -127,6 +127,12 @@
 		)
 	);
 
+	// Urkunden drucken: Ligaleiter/Admin/Ausrichter (view_druckvorlage), nicht Sportleiter
+	// (Issue #82) — spiegelt exakt das Backend-Gate in `druckvorlage.py`.
+	const canPrintUrkunden = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.view_druckvorlage'))
+	);
+
 	// Nachmeldung: Ligaleiter/Staff immer; Ausrichter nur ±1 Tag um den Wettkampftag
 	const canNachmelden = $derived(() => {
 		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag')) return true;
@@ -676,6 +682,16 @@
 						<Icon name="tag" class="me-1" />
 						{$_('durchfuehrung.dok_rueckennummern')}
 					</Button>
+					{#if canPrintUrkunden}
+						<Button
+							color="outline-primary"
+							size="sm"
+							onclick={() => (druckModalDokumentTyp = 'urkunde')}
+						>
+							<Icon name="award" class="me-1" />
+							{$_('durchfuehrung.dok_urkunde')}
+						</Button>
+					{/if}
 				</div>
 			</CardBody>
 		</Card>
