@@ -153,6 +153,24 @@ Basis für alle Tests. Stellt bereit:
 
 **Django Admin vs. Frontend:** Django Admin (`/admin/`) ist nur für reine Admin-Stammdaten gedacht, die ausschließlich von der Rolle „Admin" gepflegt werden und kein eigenes Frontend brauchen (z. B. `Region`). Alle anderen Modelle — also alles was normale Benutzer, Vereinsverantwortliche oder andere Rollen verwalten — müssen vollständig über das SvelteKit-Frontend verwaltbar sein. Kein „ich mach das schnell im Admin" als Ersatz für fehlendes Frontend.
 
+### Druckvorlagen (PDFme)
+
+Alle PDF-Dokumente (Rückennummern, Lizenzen, Setzliste, Bogenkontrollliste, Meldezettel, Ergebnisliste, Schusszettel, Urkunde) laufen über eine gemeinsame, clientseitige PDF-Engine (`@pdfme/generator`) statt serverseitigem Rendering (WeasyPrint wurde in Epic #70, Issue #74-#83, vollständig abgelöst und aus den Dependencies entfernt). Das Muster für einen **neuen** Dokumenttyp:
+
+1. **Model:** neuen Wert in `DruckVorlage.DokumentTyp` (`wettkampf/models.py`) ergänzen + Migration.
+2. **Migrations-Flag:** neuen Typ zu `_PDFME_DOKUMENTE` in `wettkampf/api/_constants.py` hinzufügen (gated beide generischen Scaffold-Endpoints).
+3. **Merge-Daten-Funktion:** `_<typ>_druckdaten(wtag)` in `wettkampf/api/druckvorlage.py` — liefert eine flache Liste von Dicts (ein Dict pro PDF-Seite), keine verschachtelten Strukturen. Shared-Helper (`_load_wtag_context`, `_load_mannschaften`, `_load_matches`, `_logo_base64`, `_lizenznummer`) liegen in `wettkampf/print_views.py`. Dispatch-Zweig in `DruckdatenScaffoldController.get_druckdaten` (wettkampftag-scoped) und optional `MannschaftController.get_mannschaft_druckdaten` (mannschaft-scoped, nur falls für den Typ sinnvoll) ergänzen.
+4. **Zugriffskontrolle:** Standard-Gate ist `wettkampf.view_wettkampftag` (deckt auch Sportleiter ab). Braucht ein Dokumenttyp eine engere Einschränkung (z.B. nur Ligaleiter/Admin/Ausrichter, kein Sportleiter — siehe Urkunde, Issue #82), zusätzlich `wettkampf.view_druckvorlage` im jeweiligen Dispatch-Zweig prüfen, statt einer neuen Custom-Permission oder Gruppen-Namen-Prüfung.
+5. **Seed-Vorlage:** Eintrag in `DOKUMENTE` (`management/commands/seed_druckvorlagen.py`) mit einer `_<typ>_template()`-Funktion, die das PDFme-`schemas`-Array baut.
+6. **Frontend:** Typ zum `DokumentTyp`-Union (`src/lib/api/druckvorlagen.ts`) hinzufügen, Platzhalter-Katalog-Eintrag in `src/lib/pdf/placeholders.ts`, Druck-Button + `DruckModal` in der passenden Seite verdrahten.
+
+**Wichtige PDFme-Eigenheiten** (empirisch ermittelt, siehe Issue #77-#82 für Details):
+- Die tatsächliche Zeilenhöhe einer `table`-Schema kommt vom Zell-`padding` (`headStyles`/`bodyStyles`), **nicht** von der deklarierten `height` — letztere ist nur ein Layout-Hinweis für die Positionierung nachfolgender Elemente.
+- Dynamische Tabellen rücken automatisch nachfolgende, **direkt darunter gestapelte** Elemente nach, wenn die tatsächliche Zeilenzahl von der deklarierten Höhe abweicht. Dieser Nachrück-Effekt gilt **nicht** zwischen nebeneinander liegenden (unabhängigen) Tabellen — wächst eine davon unerwartet (z.B. durch Zeilenumbruch bei zu schmaler Spalte), kann sie eine Nachbar-Tabelle überlappen, ohne dass PDFme das verhindert.
+- `columnStyles` unterstützt nur `alignment` pro Spalte — keine per-Spalte Schriftgröße oder Rahmenbreite. Für z.B. dickere Trennlinien zwischen Spaltengruppen zusätzliche `line`-Elemente über die Tabelle legen.
+- `table`-Köpfe unterstützen keine Rowspan/Colspan (nur eine Kopfzeile).
+- `generate()` ist ein langer, rein synchroner Aufruf ohne interne await-Punkte — bei vielseitigen Dokumenten (z.B. Schusszettel, bis zu 28 Seiten) blockiert das den Main-Thread spürbar. Läuft daher in einem Web Worker (`src/lib/pdf/generate.worker.ts`), mit Fallback auf direkten Aufruf, wenn `Worker` nicht verfügbar ist (Tests/SSR).
+
 ### Frontend layout
 - `src/lib/api/client.ts` — low-level `HTTPClient`; throws `APIError` on non-2xx; setzt `credentials: 'include'` global (für HttpOnly-Cookie)
 - `src/lib/api/auth.ts` — typed wrappers: `login`, `cookieRefresh`, `cookieLogout`, `me`, `register`
@@ -208,7 +226,7 @@ docker compose up --build
 
 **Build flow:** Node (stage 1) builds the SvelteKit static files → Python image (stage 2) runs Django. The frontend `build/` directory is copied to `/app/frontend_build/` and served by whitenoise from the root URL. Django's catch-all view (`urls.py`) serves `index.html` for SPA routes. Django admin static files are served at `/static/` (collected on startup).
 
-**Gunicorn-Timeout (`entrypoint.sh`):** `--timeout 120` ist bewusst hochgesetzt (Default 30s reicht nicht). WeasyPrint-PDF-Generierung (`wettkampf/print_views.py`) ist CPU-bound und kann bei vielen Seiten (z.B. Schusszettel mit 20+ Begegnungen) >30s dauern. Bei Timeout schickt der Gunicorn-Arbiter erst `SIGABRT` (erzeugt einen irreführenden Stacktrace mitten im WeasyPrint-Layout-Code) und dann `SIGKILL` — geloggt als *"Perhaps out of memory?"*, obwohl der RAM stabil bleibt. Symptom zur Unterscheidung von echtem OOM: ein CPU-Kern bei 100%, RAM unverändert.
+**Gunicorn-Timeout (`entrypoint.sh`):** `--timeout 30` (Gunicorn-Default). Bis Epic #70 (Issue #74-#83) lief PDF-Generierung serverseitig über WeasyPrint und war CPU-bound genug, um bei vielen Seiten den Default-Timeout zu reißen — daher stand hier früher `--timeout 120`. Seit der Migration auf PDFme (siehe „Druckvorlagen (PDFme)" weiter unten) läuft die PDF-Erzeugung vollständig clientseitig im Browser; der Server liefert nur noch Merge-Daten-JSON, wodurch der erhöhte Timeout nicht mehr gebraucht wird.
 
 **`ALLOW_REGISTRATION`** (default `False`) is read by Django at runtime and exposed via `GET /api/config` so the frontend can show/hide the Register link without a rebuild.
 
