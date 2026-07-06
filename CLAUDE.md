@@ -72,7 +72,7 @@ npm run test:coverage    # Tests mit Coverage-Report
 
 API docs (Swagger UI): `http://localhost:8000/api/docs`
 
-**`npm install` mit `@pdfme/*`-Paketen:** `@pdfme/ui` zieht intern React + Ant Design (antd, @dnd-kit, form-render, react-dom) als reguläre Dependencies — der Designer rendert isoliert in seinem eigenen Container-Div, kein Leak in Svelte-Code. Ein Konflikt zwischen zwei antd-Major-Versionen (@dnd-kit will React 19, andere @pdfme/ui-interne Pakete wollen React 16) lässt npms Standard-Resolver in stundenlangem Backtracking hängen (beobachtet: >30 Min ohne Konvergenz). Immer `npm install --legacy-peer-deps` verwenden, wenn `package-lock.json` neu aufgelöst werden muss (z.B. nach Löschen von `node_modules`/Lockfile) — mit Lockfile dauert ein normaler `npm install`/`npm ci` nur Sekunden, da nichts neu aufgelöst wird.
+**`npm install` mit `@pdfme/*`-Paketen:** `@pdfme/ui` zieht intern React + Ant Design (antd, @dnd-kit, form-render, react-dom) als reguläre Dependencies — der Designer rendert isoliert in seinem eigenen Container-Div, kein Leak in Svelte-Code. Ein Konflikt zwischen zwei antd-Major-Versionen (@dnd-kit will React 19, andere @pdfme/ui-interne Pakete wollen React 16) lässt npms Standard-Resolver in stundenlangem Backtracking hängen (beobachtet: >30 Min ohne Konvergenz; im Forgejo-CI-Runner ohne Cache-Treffer führte das faktisch zu einem hängenden `npm ci`-Schritt, Issue-Kontext Epic #70). Deshalb steht `legacy-peer-deps=true` in `frontend/.npmrc` — gilt automatisch für jeden `npm install`/`npm ci`-Aufruf (lokal, CI, Docker-Build), ohne dass der Flag manuell mitgegeben werden muss. Mit passendem Lockfile dauert ein `npm ci` dann nur Sekunden, da nichts neu aufgelöst wird.
 
 ## Frontend Testing
 
