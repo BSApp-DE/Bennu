@@ -946,46 +946,45 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
         },
         {
             'name': f'{p}mh_heim', 'type': 'text', 'content': f'{{{p}heim_name}}', 'readOnly': True,
-            'position': {'x': x + 33, 'y': box_top + 6}, 'width': 72, 'height': 5, 'fontSize': 9.5,
+            'position': {'x': x + 33, 'y': box_top + 6}, 'width': 60, 'height': 5, 'fontSize': 9.5,
         },
         {
             'name': f'{p}mh_gegen', 'type': 'text', 'content': 'gegen', 'readOnly': True,
-            'position': {'x': x + 33, 'y': box_top + 12.5}, 'width': 72, 'height': 4,
+            'position': {'x': x + 33, 'y': box_top + 12.5}, 'width': 60, 'height': 4,
             'fontSize': 8, 'fontColor': '#333333',
         },
         {
             'name': f'{p}mh_gast', 'type': 'text', 'content': f'{{{p}gast_name}}', 'readOnly': True,
-            'position': {'x': x + 33, 'y': box_top + 17.5}, 'width': 72, 'height': 5, 'fontSize': 9.5,
+            'position': {'x': x + 33, 'y': box_top + 17.5}, 'width': 60, 'height': 5, 'fontSize': 9.5,
         },
         {
+            # Pro Mannschaft/Satz wird von Hand eine 0 (verloren), 1 (unentschieden) oder 2
+            # (gewonnen) eingetragen — also ein echtes Ausfüllfeld, kein reiner Werte-Anzeiger.
+            # Gleiches großzügiges Padding wie bei der Schützen-/Ringabzug-Tabelle; die 5
+            # Satz-Spalten sind bewusst breiter als eine einzelne Ziffer bräuchte, damit sie
+            # sich nicht winzig neben den Pfeilwerte-Spalten ausnehmen.
             'name': f'{p}score_summary_tabelle', 'type': 'table',
-            'position': {'x': x + 105, 'y': box_top + 6}, 'width': 83, 'height': 12,
+            'position': {'x': x + 95, 'y': box_top + 6}, 'width': 93, 'height': 26,
             'content': json.dumps([['SV Adler Testheim 1', '', '', '', '', '', '6', '2']]),
             'showHead': True,
             'head': ['', '1. Satz', '2. Satz', '3. Satz', '4. Satz', '5. Satz', 'Summe', 'Match'],
             # Name-Spalte bewusst breit + kleine Schrift, damit lange Vereinsnamen nicht
-            # umbrechen. Padding bewusst knapp (anders als bei der Schützen-/Ringabzug-Tabelle
-            # weiter unten) — diese Tabelle zeigt nur feste Werte, kein Ausfüllen von Hand, und
-            # ein Umbruch/zu großes Padding würde sie über ihre deklarierte Höhe hinaus wachsen
-            # lassen und mit der Schützen-/Ringabzug-Tabelle darunter kollidieren (kein
-            # Nachrück-Effekt zwischen nebeneinander liegenden Tabellen, nur zwischen direkt
-            # gestapelten wie in `_bogenkontrollliste_team_slot`).
-            'headWidthPercentages': [38, 5, 5, 5, 5, 5, 18.5, 18.5],
+            # umbrechen (ein Umbruch würde die Tabelle über ihre deklarierte Höhe hinaus
+            # wachsen lassen und mit der Schützen-/Ringabzug-Tabelle darunter kollidieren —
+            # kein Nachrück-Effekt zwischen nebeneinander liegenden Tabellen, nur zwischen
+            # direkt gestapelten wie in `_bogenkontrollliste_team_slot`).
+            'headWidthPercentages': [28, 9, 9, 9, 9, 9, 13.5, 13.5],
             'columnStyles': {'alignment': {0: 'left'}},
             'tableStyles': {'borderColor': '#000000', 'borderWidth': 0.3},
-            'headStyles': {
-                **tabelle_head_styles, 'fontSize': 5.5,
-                'padding': {'top': 0.7, 'right': 0.5, 'bottom': 0.7, 'left': 0.5},
-            },
-            'bodyStyles': {
-                **tabelle_body_styles, 'fontSize': 6, 'alignment': 'center',
-                'padding': {'top': 0.7, 'right': 0.5, 'bottom': 0.7, 'left': 0.5},
-            },
+            'headStyles': {**tabelle_head_styles, 'fontSize': 5.5},
+            'bodyStyles': {**tabelle_body_styles, 'fontSize': 6.5, 'alignment': 'center'},
         },
         # ── Satz-Gruppen-Trennlinien (dick, schwarz) über der Schützen-Tabelle — PDFme kann
         # Zellrahmen nicht pro Spalte unterschiedlich stylen, daher werden die Trennungen
         # zwischen den 5 Satz-Gruppen (anders als zwischen Pfeil 1/Pfeil 2 derselben Gruppe)
-        # als zusätzliche Linien-Elemente über die Tabelle gezeichnet.
+        # als zusätzliche Linien-Elemente über die Tabelle gezeichnet. Bewusst länger als die
+        # Tabelle selbst (reicht bis unter die Summe-Zeile) — auf Wunsch unverändert gelassen,
+        # auch als die Summe-Zeile aus der Tabelle heraus- und darunter platziert wurde.
         *[
             {
                 'name': f'{p}satz_trenner_{i}', 'type': 'line', 'readOnly': True, 'color': '#000000',
@@ -994,9 +993,12 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
             for i, pct in enumerate([20, 36, 52, 68, 84])
         ],
         # ── Schützen-Tabelle + Ringabzug ─────────────────────────────────────────
+        # Nur noch die 3 Schützen-Zeilen (keine Summe-Zeile mehr darin, siehe unten) — beide
+        # Tabellen beginnen an derselben Position (y) und haben dieselbe Höhe, damit sie als
+        # gleich große, nebeneinander stehende Boxen wirken.
         {
             'name': f'{p}schuetzen_tabelle', 'type': 'table',
-            'position': {'x': x, 'y': box_top + 36}, 'width': 155, 'height': 45,
+            'position': {'x': x, 'y': box_top + 36}, 'width': 155, 'height': 32,
             'content': json.dumps([
                 ['#1 Peter Hartmann', '9', '9', '10', '9', '9', '9', '', '', '', ''],
             ]),
@@ -1009,8 +1011,28 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
             'bodyStyles': {**tabelle_body_styles, 'alignment': 'center'},
         },
         {
+            'name': f'{p}summe_label', 'type': 'text', 'content': 'Summe', 'readOnly': True,
+            'position': {'x': x + 1, 'y': box_top + 70}, 'width': 29, 'height': 5,
+            'fontSize': 7.5,
+        },
+        # Ein Summe-Wert je Satz-Gruppe, ausgerichtet an deren Spaltenbreite (siehe
+        # Satz-Trennlinien oben) statt einer Tabellenzeile.
+        *[
+            {
+                'name': f'{p}summe_satz{i}', 'type': 'text', 'content': f'{{{p}summe_satz{i}}}', 'readOnly': True,
+                'position': {'x': x + 155 * pct / 100, 'y': box_top + 70},
+                'width': 155 * 16 / 100, 'height': 5, 'fontSize': 7.5, 'alignment': 'center',
+            }
+            for i, pct in enumerate([20, 36, 52, 68, 84], start=1)
+        ],
+        {
+            # Gleiche Start-Position wie die Schützen-Tabelle (siehe oben) und identisches
+            # Zeilen-Padding (gleiche Feldgröße je Zeile) — dadurch aber insgesamt höher, da sie
+            # immer 5 Zeilen hat (eine je Satz) statt der 3 Schützen-Zeilen. Bewusst kein
+            # Versuch, die Gesamthöhe anzugleichen: die Feldgröße pro Zeile muss übereinstimmen,
+            # nicht die Gesamthöhe der Tabelle.
             'name': f'{p}ringabzug_tabelle', 'type': 'table',
-            'position': {'x': x + 155, 'y': box_top + 36}, 'width': 35, 'height': 54,
+            'position': {'x': x + 155, 'y': box_top + 36}, 'width': 35, 'height': 50,
             'content': json.dumps([['1. Satz', '']]),
             'showHead': True,
             'head': ['Satz', 'Abzug'],
@@ -1048,12 +1070,16 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
             'fontSize': 7, 'fontColor': '#444444',
         },
         {
+            # 50% größer als ursprünglich (18mm→27mm), dehnt sich dafür nach oben-links aus
+            # (statt zusätzlich nach rechts/unten über den Box-Rand hinauszuwachsen) — bleibt
+            # dadurch am selben Platz neben den Unterschriften, nur mit 2mm Sicherheitsabstand
+            # zur Gast-Unterschriftzeile (endet bei x+160) statt sie zu überlappen.
             'name': f'{p}qr_base64', 'type': 'image',
-            'position': {'x': x + 165, 'y': box_top + 100}, 'width': 18, 'height': 18,
+            'position': {'x': x + 161, 'y': box_top + 91}, 'width': 27, 'height': 27,
         },
         {
             'name': f'{p}qr_label', 'type': 'text', 'content': 'Digital', 'readOnly': True,
-            'position': {'x': x + 165, 'y': box_top + 119}, 'width': 18, 'height': 3,
+            'position': {'x': x + 161, 'y': box_top + 119}, 'width': 27, 'height': 3,
             'fontSize': 5, 'alignment': 'center', 'fontColor': '#aaaaaa',
         },
     ]
@@ -1062,25 +1088,18 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
 def _schusszettel_template() -> dict:
     """Vorlage für den Schusszettel (Issue #81, WP8): zwei Zettel-Hälften pro A4-Seite (Heim +
     Gast derselben Begegnung), mit dem #69-Abstands-Fix — Zettel 1 am Seitenanfang, Zettel 2 am
-    Seitenende, der gesamte Freiraum symmetrisch um die Schnittkante verteilt (siehe
-    `_SCHUSSZETTEL_GAP`-Kommentar). Inhalt pro Hälfte siehe `_schusszettel_haelfte`.
+    Seitenende, der gesamte Freiraum symmetrisch um die Lücke zwischen beiden verteilt (siehe
+    `_SCHUSSZETTEL_GAP`-Kommentar). Kein Schnittkante-Hinweis/-Linie (auf Wunsch entfernt, Issue
+    #81) — nur der Freiraum selbst markiert die Trennung. Inhalt pro Hälfte siehe
+    `_schusszettel_haelfte`.
     """
     halbe1_y = _SCHUSSZETTEL_PAGE_MARGIN
     halbe2_y = halbe1_y + _SCHUSSZETTEL_HALF_HEIGHT + _SCHUSSZETTEL_GAP
-    schnittkante_y = halbe1_y + _SCHUSSZETTEL_HALF_HEIGHT + _SCHUSSZETTEL_GAP / 2
 
-    schema = _schusszettel_haelfte('erste_', halbe1_y) + [
-        {
-            'name': 'schnittkante_linie', 'type': 'line', 'readOnly': True, 'color': '#aaaaaa',
-            'position': {'x': _SCHUSSZETTEL_BOX_X, 'y': schnittkante_y}, 'width': _SCHUSSZETTEL_BOX_W, 'height': 0.3,
-        },
-        {
-            'name': 'schnittkante_label', 'type': 'text', 'content': '✂ — — — — — SCHNITTKANTE — — — — —',
-            'readOnly': True,
-            'position': {'x': _SCHUSSZETTEL_BOX_X, 'y': schnittkante_y - 3}, 'width': _SCHUSSZETTEL_BOX_W, 'height': 4,
-            'fontSize': 6, 'alignment': 'center', 'fontColor': '#bbbbbb',
-        },
-    ] + _schusszettel_haelfte('zweite_', halbe2_y)
+    schema = (
+        _schusszettel_haelfte('erste_', halbe1_y)
+        + _schusszettel_haelfte('zweite_', halbe2_y)
+    )
 
     return {
         'basePdf': {'width': 210, 'height': 297, 'padding': [0, 0, 0, 0]},

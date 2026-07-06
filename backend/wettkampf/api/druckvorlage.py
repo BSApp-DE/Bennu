@@ -566,11 +566,6 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
             for satz in _SCHUSSZETTEL_SAETZE:
                 row += [str(s['saetze'][satz]['pfeil1']), str(s['saetze'][satz]['pfeil2'])]
             rows.append(row)
-
-        summe_row = ['Summe']
-        for wert in _satz_summen(m):
-            summe_row += [str(wert) if wert != '' else '', '']
-        rows.append(summe_row)
         return json.dumps(rows)
 
     def _ringabzug_tabelle(m) -> str:
@@ -589,7 +584,7 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
         ])
 
     def _make_haelfte(m, team_name, heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp, qr) -> dict:
-        return {
+        haelfte = {
             'team_name': team_name,
             'heim_name': heim_name,
             'gast_name': gast_name,
@@ -603,14 +598,22 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
             ),
             'qr_base64': qr or _BLANK_PIXEL_PNG,
         }
+        # Summe steht als eigene Zeile UNTER der Schützen-Tabelle statt als Tabellenzeile darin
+        # (User-Feedback, Issue #81) — je Satz-Gruppe ein eigenes Merge-Feld.
+        for i, wert in enumerate(_satz_summen(m), start=1):
+            haelfte[f'summe_satz{i}'] = str(wert) if wert != '' else ''
+        return haelfte
 
     def _leere_haelfte() -> dict:
-        return {
+        haelfte = {
             'team_name': '', 'heim_name': '', 'gast_name': '',
             'nr': '', 'scheibennummer': '', 'stechen_hinweis': '',
             'schuetzen_tabelle': json.dumps([]), 'ringabzug_tabelle': json.dumps([]),
             'score_summary_tabelle': json.dumps([]), 'qr_base64': _BLANK_PIXEL_PNG,
         }
+        for i in range(1, 6):
+            haelfte[f'summe_satz{i}'] = ''
+        return haelfte
 
     sorted_pairs = [
         (nr, beg, pairs_dict[(nr, beg)])
