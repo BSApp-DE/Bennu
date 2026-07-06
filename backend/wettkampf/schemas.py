@@ -1,6 +1,6 @@
 import nh3
 from ninja import Schema
-from typing import Optional
+from typing import Any, Optional
 from datetime import date, datetime
 from pydantic import field_validator
 
@@ -418,3 +418,58 @@ class EinsatzMitgliedSchema(Schema):
     nachname: str
     mannschaften_aktuell: list[str]
     veranstaltungen: list[EinsatzVeranstaltungSchema]
+
+
+# ── Druckvorlagen (PDFme) ─────────────────────────────────────────────────────
+
+
+class DruckVorlageSchema(Schema):
+    id: int
+    name: str
+    dokument_typ: str
+    sichtbarkeit: str
+    owner_id: Optional[int] = None
+    template_json: dict[str, Any]
+    ist_standard: bool
+    erstellt_am: datetime
+    aktualisiert_am: datetime
+
+
+class CreateDruckVorlageSchema(Schema):
+    name: str
+    dokument_typ: str
+    sichtbarkeit: str = 'privat'
+    template_json: dict[str, Any]
+
+    @field_validator('dokument_typ')
+    @classmethod
+    def dokument_typ_valid(cls, v: str) -> str:
+        from .models import DruckVorlage
+
+        if v not in DruckVorlage.DokumentTyp.values:
+            raise ValueError(f'Ungültiger dokument_typ. Gültig: {", ".join(DruckVorlage.DokumentTyp.values)}')
+        return v
+
+    @field_validator('sichtbarkeit')
+    @classmethod
+    def sichtbarkeit_valid(cls, v: str) -> str:
+        from .models import DruckVorlage
+
+        if v not in DruckVorlage.Sichtbarkeit.values:
+            raise ValueError(f'Ungültige Sichtbarkeit. Gültig: {", ".join(DruckVorlage.Sichtbarkeit.values)}')
+        return v
+
+
+class UpdateDruckVorlageSchema(Schema):
+    name: Optional[str] = None
+    sichtbarkeit: Optional[str] = None
+    template_json: Optional[dict[str, Any]] = None
+
+    @field_validator('sichtbarkeit')
+    @classmethod
+    def sichtbarkeit_valid(cls, v: Optional[str]) -> Optional[str]:
+        from .models import DruckVorlage
+
+        if v is not None and v not in DruckVorlage.Sichtbarkeit.values:
+            raise ValueError(f'Ungültige Sichtbarkeit. Gültig: {", ".join(DruckVorlage.Sichtbarkeit.values)}')
+        return v

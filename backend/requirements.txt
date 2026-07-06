@@ -28,9 +28,6 @@ nh3
 pillow
 cairosvg
 
-# PDF-Generierung
-weasyprint
-
 # QR-Codes
 qrcode[pil]
 

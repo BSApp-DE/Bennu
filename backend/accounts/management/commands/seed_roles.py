@@ -101,6 +101,11 @@ ROLES: dict[str, list[str] | str] = {
         'wettkampf.add_passe',
         'wettkampf.change_passe',
         'wettkampf.delete_passe',
+        # Druckvorlagen vollständig verwalten (Erstellen, Bearbeiten, Löschen)
+        'wettkampf.view_druckvorlage',
+        'wettkampf.add_druckvorlage',
+        'wettkampf.change_druckvorlage',
+        'wettkampf.delete_druckvorlage',
     ],
 
     # ── Ausrichter ────────────────────────────────────────────────────────────
@@ -128,6 +133,8 @@ ROLES: dict[str, list[str] | str] = {
         'wettkampf.view_passe',
         'wettkampf.add_passe',
         'wettkampf.change_passe',
+        # Druckvorlagen nur lesen (auswählen/drucken), nicht verwalten
+        'wettkampf.view_druckvorlage',
     ],
 
     # ── Admin ─────────────────────────────────────────────────────────────────

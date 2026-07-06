@@ -10,7 +10,8 @@ from wettkampf.api import (
     DisziplinController, LigaController, VeranstaltungController, WettkampftagController,
     MannschaftController, MannschaftsmitgliedController,
     TabelleController, SpielplanController, SchusszettelController,
-    DruckdatenController, VorteilController,
+    VorteilController,
+    DruckvorlageController, DruckdatenScaffoldController,
 )
 from wettkampf.public_api import PublicController
 from wettkampf.extern_api import ExternController
@@ -39,8 +40,9 @@ api.register_controllers(MannschaftsmitgliedController)
 api.register_controllers(TabelleController)
 api.register_controllers(SpielplanController)
 api.register_controllers(SchusszettelController)
-api.register_controllers(DruckdatenController)
 api.register_controllers(VorteilController)
+api.register_controllers(DruckvorlageController)
+api.register_controllers(DruckdatenScaffoldController)
 api.register_controllers(EinstellungenController)
 api.register_controllers(PublicController)
 api.register_controllers(ExternController)

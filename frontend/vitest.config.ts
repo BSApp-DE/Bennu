@@ -16,6 +16,13 @@ export default defineConfig({
 	test: {
 		include: ['src/**/*.{test,spec}.{js,ts}'],
 		environment: 'happy-dom',
+		// <iframe>-Elemente (z.B. DruckModal-PDF-Vorschau) sonst versucht happy-dom, den src
+		// tatsächlich zu laden/parsen — mit gemocktem blob:-URL führt das zu Endlosrekursion/OOM.
+		environmentOptions: {
+			happyDOM: {
+				settings: { disableIframePageLoading: true }
+			}
+		},
 		setupFiles: ['src/tests/setup.ts'],
 		globals: true,
 		coverage: {

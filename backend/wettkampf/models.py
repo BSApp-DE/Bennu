@@ -326,3 +326,46 @@ class AltdatenMapping(models.Model):
 
     def __str__(self):
         return f'{self.tabelle}:{self.alt_id} → {self.neu_typ}:{self.neu_id}'
+
+
+class DruckVorlage(models.Model):
+    """PDFme-Vorlage für ein Druckdokument (Rückennummern, Urkunden, ...).
+
+    ist_standard markiert seedbare System-Vorlagen: nicht direkt editierbar/löschbar,
+    stattdessen per /duplizieren als privater Ausgangspunkt kopierbar. owner ist bei
+    solchen System-Vorlagen None (kein echter Benutzer-Account nötig für Seed-Daten).
+    """
+
+    class DokumentTyp(models.TextChoices):
+        RUECKENNUMMERN = 'rueckennummern', 'Rückennummern'
+        LIZENZEN = 'lizenzen', 'Lizenzen'
+        SETZLISTE = 'setzliste', 'Setzliste'
+        BOGENKONTROLLLISTE = 'bogenkontrollliste', 'Bogenkontrollliste'
+        MELDEZETTEL = 'meldezettel', 'Meldezettel'
+        ERGEBNISLISTE = 'ergebnisliste', 'Ergebnisliste'
+        SCHUSSZETTEL = 'schusszettel', 'Schusszettel'
+        URKUNDE = 'urkunde', 'Urkunde'
+
+    class Sichtbarkeit(models.TextChoices):
+        PRIVAT = 'privat', 'Privat'
+        OEFFENTLICH = 'oeffentlich', 'Öffentlich'
+
+    name = models.CharField(max_length=100)
+    dokument_typ = models.CharField(max_length=30, choices=DokumentTyp.choices)
+    sichtbarkeit = models.CharField(
+        max_length=12, choices=Sichtbarkeit.choices, default=Sichtbarkeit.PRIVAT
+    )
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='druckvorlagen',
+        null=True, blank=True,
+    )
+    template_json = models.JSONField()
+    ist_standard = models.BooleanField(default=False)
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+    aktualisiert_am = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['dokument_typ', 'name']
+
+    def __str__(self):
+        return f'{self.name} ({self.get_dokument_typ_display()})'

@@ -12,6 +12,7 @@
 		type TabellenEintrag,
 		type Begegnung
 	} from '$lib/api/wettkampf';
+	import type { DokumentTyp } from '$lib/api/druckvorlagen';
 	import {
 		Container,
 		Button,
@@ -27,6 +28,7 @@
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import LigaTabelle from '$lib/components/LigaTabelle.svelte';
 	import NachmeldungModal from '$lib/components/NachmeldungModal.svelte';
+	import DruckModal from '$lib/components/DruckModal.svelte';
 
 	const wettkampftagId = $derived(Number($page.params.tag_id));
 
@@ -59,49 +61,9 @@
 
 	// ── druckdaten ────────────────────────────────────────────────────────────
 
-	type Dokument =
-		| 'rueckennummern'
-		| 'lizenzen'
-		| 'setzliste'
-		| 'bogenkontrollliste'
-		| 'meldezettel'
-		| 'schusszettel';
-	let downloadingDoc = $state<Dokument | null>(null);
-	let downloadProgress = $state(0);
-
-	const DOK_DURATION: Record<Dokument, number> = {
-		schusszettel: 5000,
-		lizenzen: 4000,
-		rueckennummern: 3000,
-		meldezettel: 3500,
-		bogenkontrollliste: 2500,
-		setzliste: 2000
-	};
-
-	async function downloadDruckdaten(dok: Dokument) {
-		downloadingDoc = dok;
-		downloadProgress = 0;
-
-		const duration = DOK_DURATION[dok];
-		const start = Date.now();
-		const timer = setInterval(() => {
-			const ratio = Math.min((Date.now() - start) / duration, 1);
-			downloadProgress = Math.round(85 * (1 - Math.pow(1 - ratio, 2)));
-		}, 80);
-
-		try {
-			await wettkampfApi.downloadDruckdaten(auth.accessToken!, wettkampftagId, dok);
-			clearInterval(timer);
-			downloadProgress = 100;
-			await new Promise<void>((r) => setTimeout(r, 400));
-		} catch (e) {
-			clearInterval(timer);
-			toastFromError(e);
-		} finally {
-			downloadProgress = 0;
-			downloadingDoc = null;
-		}
-	}
+	// Alle Dokumenttypen laufen über die PDFme-Engine (DruckModal statt Direkt-Download) —
+	// null = Modal geschlossen, sonst gewählter Dokumenttyp
+	let druckModalDokumentTyp = $state<DokumentTyp | null>(null);
 
 	// ── app token ────────────────────────────────────────────────────────────
 
@@ -163,6 +125,12 @@
 			auth.hasPermission('wettkampf.change_match') ||
 			auth.hasPermission('wettkampf.add_passe')
 		)
+	);
+
+	// Urkunden drucken: Ligaleiter/Admin/Ausrichter (view_druckvorlage), nicht Sportleiter
+	// (Issue #82) — spiegelt exakt das Backend-Gate in `druckvorlage.py`.
+	const canPrintUrkunden = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.view_druckvorlage'))
 	);
 
 	// Nachmeldung: Ligaleiter/Staff immer; Ausrichter nur ±1 Tag um den Wettkampftag
@@ -666,37 +634,65 @@
 			</CardHeader>
 			<CardBody>
 				<div class="d-flex flex-wrap gap-2 mb-3">
-					{#each [{ dok: 'setzliste', icon: 'table', label: $_('durchfuehrung.dok_setzliste') }, { dok: 'schusszettel', icon: 'file-earmark-ruled', label: $_('durchfuehrung.dok_schusszettel') }, { dok: 'bogenkontrollliste', icon: 'clipboard-check', label: $_('durchfuehrung.dok_bogenkontrollliste') }, { dok: 'meldezettel', icon: 'card-text', label: $_('durchfuehrung.dok_meldezettel') }, { dok: 'rueckennummern', icon: 'tag', label: $_('durchfuehrung.dok_rueckennummern') }, { dok: 'lizenzen', icon: 'patch-check', label: $_('durchfuehrung.dok_lizenzen') }] as { dok, icon, label } (dok)}
+					<Button
+						color="outline-primary"
+						size="sm"
+						onclick={() => (druckModalDokumentTyp = 'schusszettel')}
+					>
+						<Icon name="file-earmark-ruled" class="me-1" />
+						{$_('durchfuehrung.dok_schusszettel')}
+					</Button>
+					<Button
+						color="outline-primary"
+						size="sm"
+						onclick={() => (druckModalDokumentTyp = 'setzliste')}
+					>
+						<Icon name="table" class="me-1" />
+						{$_('durchfuehrung.dok_setzliste')}
+					</Button>
+					<Button
+						color="outline-primary"
+						size="sm"
+						onclick={() => (druckModalDokumentTyp = 'bogenkontrollliste')}
+					>
+						<Icon name="clipboard-check" class="me-1" />
+						{$_('durchfuehrung.dok_bogenkontrollliste')}
+					</Button>
+					<Button
+						color="outline-primary"
+						size="sm"
+						onclick={() => (druckModalDokumentTyp = 'meldezettel')}
+					>
+						<Icon name="card-text" class="me-1" />
+						{$_('durchfuehrung.dok_meldezettel')}
+					</Button>
+					<Button
+						color="outline-primary"
+						size="sm"
+						onclick={() => (druckModalDokumentTyp = 'lizenzen')}
+					>
+						<Icon name="patch-check" class="me-1" />
+						{$_('durchfuehrung.dok_lizenzen')}
+					</Button>
+					<Button
+						color="outline-primary"
+						size="sm"
+						onclick={() => (druckModalDokumentTyp = 'rueckennummern')}
+					>
+						<Icon name="tag" class="me-1" />
+						{$_('durchfuehrung.dok_rueckennummern')}
+					</Button>
+					{#if canPrintUrkunden}
 						<Button
 							color="outline-primary"
 							size="sm"
-							onclick={() => downloadDruckdaten(dok as Dokument)}
-							disabled={downloadingDoc !== null}
+							onclick={() => (druckModalDokumentTyp = 'urkunde')}
 						>
-							<Icon name={icon} class="me-1" />
-							{label}
+							<Icon name="award" class="me-1" />
+							{$_('durchfuehrung.dok_urkunde')}
 						</Button>
-					{/each}
+					{/if}
 				</div>
-
-				{#if downloadingDoc !== null}
-					<div>
-						<div class="d-flex justify-content-between align-items-baseline mb-1">
-							<small class="text-muted fw-semibold">
-								<Icon name="file-earmark-pdf" class="me-1" />
-								{$_('durchfuehrung.dok_' + downloadingDoc)}
-								{$_('durchfuehrung.generating')}
-							</small>
-							<small class="text-muted">{downloadProgress}%</small>
-						</div>
-						<div class="progress" style="height: 5px;">
-							<div
-								class="progress-bar progress-bar-striped progress-bar-animated"
-								style="width: {downloadProgress}%; transition: width 0.1s linear;"
-							></div>
-						</div>
-					</div>
-				{/if}
 			</CardBody>
 		</Card>
 		<!-- ── Nachmeldung ────────────────────────────────────────────────────── -->
@@ -822,5 +818,15 @@
 		veranstaltungId={veranstaltung.id}
 		onClose={() => (nachmeldungOpen = false)}
 		onSuccess={() => (nachmeldungOpen = false)}
+	/>
+{/if}
+
+{#if druckModalDokumentTyp}
+	<DruckModal
+		open={true}
+		dokumentTyp={druckModalDokumentTyp}
+		scope={{ type: 'wettkampftag', id: wettkampftagId }}
+		filename="{druckModalDokumentTyp}.pdf"
+		onClose={() => (druckModalDokumentTyp = null)}
 	/>
 {/if}

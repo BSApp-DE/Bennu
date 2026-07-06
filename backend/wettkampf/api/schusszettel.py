@@ -6,10 +6,8 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.utils import ausrichter_verein_ids, is_ausrichter
-from ..models import Mannschaftsmitglied, Match, Passe, Wettkampftag
-from .. import print_views
+from ..models import Mannschaftsmitglied, Match, Passe
 from ..schemas import BegegnungSchema, SchusszettelSaveSchema
-from ._constants import _DOKUMENTE
 from ._helpers import _can
 from .scoring import (
     _calc_satzpunkte_only, _calc_und_speichere_punkte, _is_ko_match,
@@ -114,32 +112,3 @@ class SchusszettelController:
             'match_home': _match_out_with_passen(home),
             'match_away': _match_out_with_passen(away),
         }
-
-
-@api_controller('/wettkampftage/{wettkampftag_id}/print', auth=JWTAuth(), tags=['Druckdaten'])
-class DruckdatenController:
-
-    @route.get('/{dokument}')
-    def print_dokument(self, request, wettkampftag_id: int, dokument: str):
-        if dokument not in _DOKUMENTE:
-            raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_DOKUMENTE)}')
-        if not _can(request.user, 'wettkampf.view_wettkampftag'):
-            raise HttpError(403, 'Forbidden')
-        wtag = get_object_or_404(
-            Wettkampftag.objects.select_related(
-                'veranstaltung__liga', 'veranstaltung__ligaleiter', 'ausrichter'
-            ).prefetch_related('veranstaltung__wettkampftage'),
-            id=wettkampftag_id,
-        )
-        if dokument == 'rueckennummern':
-            return print_views.build_rueckennummern(wtag)
-        if dokument == 'lizenzen':
-            return print_views.build_lizenzen(wtag)
-        if dokument == 'setzliste':
-            return print_views.build_setzliste(wtag)
-        if dokument == 'bogenkontrollliste':
-            return print_views.build_bogenkontrollliste(wtag)
-        if dokument == 'meldezettel':
-            return print_views.build_meldezettel(wtag)
-        base_url = request.build_absolute_uri('/').rstrip('/')
-        return print_views.build_schusszettel(wtag, base_url)

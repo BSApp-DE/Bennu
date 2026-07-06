@@ -247,19 +247,30 @@ Die Externe App ist eine eigenständige Anwendung (z.B. Smartphone-App) zur digi
 
 ## Druckdaten (PDFs)
 
-### Dokumente pro Wettkampftag
-`GET /api/wettkampftage/{id}/print/{dokument}` — erzeugt PDF via WeasyPrint. Dokumente: `rueckennummern`, `lizenzen`, `setzliste`, `bogenkontrollliste`, `meldezettel`, `schusszettel`.
+Seit Epic #70 (Issue #74-#83) läuft die PDF-Erzeugung vollständig clientseitig über **PDFme** statt serverseitig über WeasyPrint (WeasyPrint wurde komplett entfernt). Das Backend liefert nur noch Merge-Daten (JSON), das Frontend rendert das PDF im Browser (in einem Web Worker, um den Main-Thread nicht zu blockieren) aus einer Vorlage (`DruckVorlage`) + diesen Daten.
 
-### Mannschaft-spezifische PDFs
-`GET /api/mannschaften/{id}/print/{lizenzen|rueckennummern}` — PDF nur für diese Mannschaft (kein Wettkampftag-Kontext nötig). Gedacht für Sportleiter, die ihre Mannschafts-Unterlagen drucken wollen. Buttons erscheinen in der Verein-Detailseite (`/verwaltung/vereine/[id]`) für Mannschaften mit Veranstaltungszuordnung.
+### DruckVorlage-Modell
+- `dokument_typ` — einer von `rueckennummern`, `lizenzen`, `setzliste`, `bogenkontrollliste`, `meldezettel`, `ergebnisliste`, `schusszettel`, `urkunde`
+- `sichtbarkeit` — `privat` (nur Ersteller) oder `oeffentlich` (alle Ligaleiter + Admins)
+- `ist_standard` — vom System geseedete Vorlagen (nicht editierbar/löschbar, per „Duplizieren" als privater Ausgangspunkt kopierbar)
+- Verwaltung (Erstellen/Bearbeiten/Löschen der Vorlagen selbst): nur Ligaleiter + Admin, über die „Druckvorlagen"-Kachel im Vorlagen-Editor (PDFme-Designer)
+
+### Merge-Daten-Endpoints
+- `GET /api/wettkampftage/{id}/druckdaten/{dokument_typ}` — wettkampftag-weite Dokumente (alle Typen außer `ergebnisliste`, die ist öffentlich, siehe unten)
+- `GET /api/mannschaften/{id}/druckdaten/{dokument_typ}` — mannschafts-scoped, aktuell nur `rueckennummern` und `lizenzen` (kein Wettkampftag-Kontext nötig). Gedacht für Sportleiter, die ihre Mannschafts-Unterlagen drucken wollen. Buttons erscheinen in der Verein-Detailseite (`/verwaltung/vereine/[id]`) für Mannschaften mit Veranstaltungszuordnung.
+- `GET /api/public/ergebnisliste/{wettkampftag_id}` — einziges öffentliches (unauthentifiziertes) Druckdokument, da die Ergebnisliste für Zuschauer ohne Login gedacht ist
+
+Zugriff auf die wettkampftag-weiten Endpoints standardmäßig über `wettkampf.view_wettkampftag` (Ligaleiter, Ausrichter, Admin, **auch Sportleiter**). Die Urkunde (`urkunde`) hat eine engere Einschränkung über `wettkampf.view_druckvorlage` — Sportleiter dürfen keine Urkunden auswählen/drucken (Issue #82).
 
 ### Rückennummer-Karte
 - Zeigt: Liga-Name, Saison (Format `2025/2026`), Liga-Logo, Schützen-Name, Rückennummer
 - **Kein Ausrichter-Feld** — die Rückennummer gilt für alle Wettkampftage der Veranstaltung, jeder Tag hat einen anderen Ausrichter
-- Template: `wettkampf/templates/wettkampf/print/rueckennummern.html`
 
 ### Lizenznummer-Format
 `{H1H2H3}{liga_id:02d}-{H4H5H6}{veranstaltung_id:03d}-{H7H8H9}{rueckennummer:02d}` — SHA256-Hash von `LN:{liga_id}:{veranstaltung_id}:{mannschaft_id}:{rueckennummer}`. Reproduzierbar, nicht geheim.
+
+### Urkunde
+Anders als alle anderen Dokumente hat die Urkunde **keinen** WeasyPrint-Vorgänger — jeder Verein druckt auf sein eigenes Briefpapier, daher ist die Standard-Vorlage bewusst minimal (nur Text-Platzhalter für Mannschaft/Saison/Liga/Platzierung, kein Logo/Rahmen/Unterschriften). Alle Mannschaften der Veranstaltung bekommen automatisch eine Urkunde (keine manuelle Auswahl, keine Beschränkung auf Top-N); Platzierung/Matchpunkte/Satzpunkte kommen aus der bestehenden Tabellen-Berechnung (`_get_tabelle`).
 
 ## Schussreihenfolge in der Schützenauswahl
 

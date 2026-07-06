@@ -349,8 +349,15 @@ export const publicApi = {
 			`/public/statistik/pfeilwerte?veranstaltung_id=${veranstaltungId}&mannschaft_id=${mannschaftId}&wettkampftag_id=${wettkampftagId}`
 		),
 
-	downloadErgebnisliste: (wettkampftagId: number, tagNr: number) =>
-		apiClient.downloadBlob(`/public/ergebnisliste/${wettkampftagId}`, `ergebnisliste_tag${tagNr}.pdf`),
+	// Ergebnisliste läuft über die neue PDFme-Engine (Issue #80, WP7) — kein Auth-Token nötig,
+	// da öffentlich zugänglich. Siehe $lib/pdf/publicPrint.ts für die eigentliche Generierung.
+	getErgebnislisteVorlage: () =>
+		apiClient.get<Record<string, unknown>>('/public/druckvorlagen/ergebnisliste/standard'),
+
+	getErgebnislisteDruckdaten: (wettkampftagId: number) =>
+		apiClient.get<Record<string, unknown>[]>(
+			`/public/wettkampftage/${wettkampftagId}/druckdaten/ergebnisliste`
+		),
 
 	listRegionen: () => apiClient.get<PublicRegion[]>('/public/regionen'),
 

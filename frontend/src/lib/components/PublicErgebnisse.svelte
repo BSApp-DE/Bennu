@@ -8,6 +8,7 @@
 		type PublicVeranstaltung,
 		type PublicWettkampftag
 	} from '$lib/api/public';
+	import { downloadErgebnislistePdf } from '$lib/pdf/publicPrint';
 	import { Spinner, Button, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
@@ -101,7 +102,7 @@
 		if (!selectedTagId || !selectedTag) return;
 		downloadingPdf = true;
 		try {
-			await publicApi.downloadErgebnisliste(selectedTagId, selectedTag.tag);
+			await downloadErgebnislistePdf(selectedTagId, selectedTag.tag);
 		} catch (e) {
 			toastFromError(e);
 		} finally {

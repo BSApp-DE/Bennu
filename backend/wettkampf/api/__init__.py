@@ -3,8 +3,9 @@ from .veranstaltung import VeranstaltungController, _validate_spielplan_template
 from .wettkampftag import WettkampftagController
 from .mannschaft import MannschaftController, MannschaftsmitgliedController
 from .spielplan import TabelleController, SpielplanController
-from .schusszettel import SchusszettelController, DruckdatenController
+from .schusszettel import SchusszettelController
 from .vorteil import VorteilController
+from .druckvorlage import DruckvorlageController, DruckdatenScaffoldController
 
 # Re-exports for external consumers (public_api.py, extern_api.py, print_views.py, tests, seed scripts)
 from .scoring import (

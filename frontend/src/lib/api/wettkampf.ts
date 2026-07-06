@@ -509,30 +509,5 @@ export const wettkampfApi = {
 	getSchusszettel: (token: string, matchId: number) =>
 		client.get<Begegnung>(`/schusszettel/${matchId}`, token),
 	saveSchusszettel: (token: string, data: SchusszettelSaveData) =>
-		client.post<Begegnung>('/schusszettel', data, token),
-
-	// Druckdaten
-	downloadDruckdaten: (
-		token: string,
-		wettkampftagId: number,
-		dokument:
-			| 'rueckennummern'
-			| 'lizenzen'
-			| 'setzliste'
-			| 'bogenkontrollliste'
-			| 'meldezettel'
-			| 'schusszettel'
-	) =>
-		client.downloadBlob(
-			`/wettkampftage/${wettkampftagId}/print/${dokument}`,
-			`${dokument}.pdf`,
-			token
-		),
-
-	downloadMannschaftDruckdaten: (
-		token: string,
-		mannschaftId: number,
-		dokument: 'lizenzen' | 'rueckennummern'
-	) =>
-		client.downloadBlob(`/mannschaften/${mannschaftId}/print/${dokument}`, `${dokument}.pdf`, token)
+		client.post<Begegnung>('/schusszettel', data, token)
 };

@@ -14,12 +14,13 @@ from vereinsverwaltung.utils import (
     ligaleiter_region_ids, sportleiter_verein_ids,
 )
 from ..models import Liga, Mannschaft, Mannschaftsmitglied, Veranstaltung, Wettkampftag
-from .. import print_views
 from ..schemas import (
     AssignMannschaftSchema, CreateMannschaftSchema, CreateMannschaftsmitgliedSchema,
     MannschaftSchema, MannschaftsmitgliedSchema, UpdateMannschaftSchema, UpdateMannschaftsmitgliedSchema,
 )
+from ._constants import _PDFME_DOKUMENTE
 from ._helpers import _can
+from .druckvorlage import _lizenzen_druckdaten, _rueckennummern_druckdaten
 
 
 def _get_liga_levels() -> dict[int, int]:
@@ -245,18 +246,30 @@ class MannschaftController:
             ).get(id=m.id)
         )
 
-    @route.get('/{mannschaft_id}/print/{dokument}')
-    def print_mannschaft_dokument(self, request, mannschaft_id: int, dokument: str):
-        if dokument not in ('lizenzen', 'rueckennummern'):
-            raise HttpError(400, 'Gültige Dokumente: lizenzen, rueckennummern')
+    @route.get('/{mannschaft_id}/druckdaten/{dokument_typ}', response=list[dict])
+    def get_mannschaft_druckdaten(self, request, mannschaft_id: int, dokument_typ: str):
+        """Generischer PDFme-Merge-Daten-Endpoint, mannschafts-scoped (Gegenstück zu
+        DruckdatenScaffoldController für Wettkampftag-weite Dokumente)."""
+        if dokument_typ not in _PDFME_DOKUMENTE:
+            raise HttpError(400, f'Dokumenttyp noch nicht migriert. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')
         if not _can(request.user, 'wettkampf.change_mannschaft'):
             raise HttpError(403, 'Forbidden')
-        mann = get_object_or_404(Mannschaft, id=mannschaft_id)
+        mann = get_object_or_404(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
+            .prefetch_related('mitglieder__vereinsmitglied', 'veranstaltung__wettkampftage'),
+            id=mannschaft_id,
+        )
         if is_sportleiter(request.user) and mann.verein_id not in sportleiter_verein_ids(request.user):
             raise HttpError(403, 'Forbidden')
-        if dokument == 'rueckennummern':
-            return print_views.build_rueckennummern_fuer_mannschaft(mann)
-        return print_views.build_lizenzen_fuer_mannschaft(mann)
+        if dokument_typ == 'rueckennummern':
+            liga = mann.veranstaltung.liga if mann.veranstaltung else None
+            return _rueckennummern_druckdaten(liga, mann.sportjahr, [mann])
+        if dokument_typ == 'lizenzen':
+            if not mann.veranstaltung:
+                raise HttpError(409, 'Mannschaft ist keiner Veranstaltung zugeordnet')
+            return _lizenzen_druckdaten(mann.veranstaltung.liga, mann.veranstaltung, [mann])
+        # WP3-WP9 (#76-#82): je einen weiteren Zweig ergänzen (sofern für Mannschaften relevant).
+        raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')
 
     @route.delete('/{mannschaft_id}', response={204: None})
     def delete_mannschaft(self, request, mannschaft_id: int):

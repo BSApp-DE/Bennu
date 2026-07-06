@@ -72,6 +72,8 @@ npm run test:coverage    # Tests mit Coverage-Report
 
 API docs (Swagger UI): `http://localhost:8000/api/docs`
 
+**`npm install` mit `@pdfme/*`-Paketen:** `@pdfme/ui` zieht intern React + Ant Design (antd, @dnd-kit, form-render, react-dom) als reguläre Dependencies — der Designer rendert isoliert in seinem eigenen Container-Div, kein Leak in Svelte-Code. Ein Konflikt zwischen zwei antd-Major-Versionen (@dnd-kit will React 19, andere @pdfme/ui-interne Pakete wollen React 16) lässt npms Standard-Resolver in stundenlangem Backtracking hängen (beobachtet: >30 Min ohne Konvergenz; im Forgejo-CI-Runner ohne Cache-Treffer führte das faktisch zu einem hängenden `npm ci`-Schritt, Issue-Kontext Epic #70). Deshalb steht `legacy-peer-deps=true` in `frontend/.npmrc` — gilt automatisch für jeden `npm install`/`npm ci`-Aufruf (lokal, CI, Docker-Build), ohne dass der Flag manuell mitgegeben werden muss. Mit passendem Lockfile dauert ein `npm ci` dann nur Sekunden, da nichts neu aufgelöst wird.
+
 ## Frontend Testing
 
 **Stack:** Vitest + @testing-library/svelte (v5, Svelte 5-kompatibel) + happy-dom
@@ -151,6 +153,24 @@ Basis für alle Tests. Stellt bereit:
 
 **Django Admin vs. Frontend:** Django Admin (`/admin/`) ist nur für reine Admin-Stammdaten gedacht, die ausschließlich von der Rolle „Admin" gepflegt werden und kein eigenes Frontend brauchen (z. B. `Region`). Alle anderen Modelle — also alles was normale Benutzer, Vereinsverantwortliche oder andere Rollen verwalten — müssen vollständig über das SvelteKit-Frontend verwaltbar sein. Kein „ich mach das schnell im Admin" als Ersatz für fehlendes Frontend.
 
+### Druckvorlagen (PDFme)
+
+Alle PDF-Dokumente (Rückennummern, Lizenzen, Setzliste, Bogenkontrollliste, Meldezettel, Ergebnisliste, Schusszettel, Urkunde) laufen über eine gemeinsame, clientseitige PDF-Engine (`@pdfme/generator`) statt serverseitigem Rendering (WeasyPrint wurde in Epic #70, Issue #74-#83, vollständig abgelöst und aus den Dependencies entfernt). Das Muster für einen **neuen** Dokumenttyp:
+
+1. **Model:** neuen Wert in `DruckVorlage.DokumentTyp` (`wettkampf/models.py`) ergänzen + Migration.
+2. **Migrations-Flag:** neuen Typ zu `_PDFME_DOKUMENTE` in `wettkampf/api/_constants.py` hinzufügen (gated beide generischen Scaffold-Endpoints).
+3. **Merge-Daten-Funktion:** `_<typ>_druckdaten(wtag)` in `wettkampf/api/druckvorlage.py` — liefert eine flache Liste von Dicts (ein Dict pro PDF-Seite), keine verschachtelten Strukturen. Shared-Helper (`_load_wtag_context`, `_load_mannschaften`, `_load_matches`, `_logo_base64`, `_lizenznummer`) liegen in `wettkampf/print_views.py`. Dispatch-Zweig in `DruckdatenScaffoldController.get_druckdaten` (wettkampftag-scoped) und optional `MannschaftController.get_mannschaft_druckdaten` (mannschaft-scoped, nur falls für den Typ sinnvoll) ergänzen.
+4. **Zugriffskontrolle:** Standard-Gate ist `wettkampf.view_wettkampftag` (deckt auch Sportleiter ab). Braucht ein Dokumenttyp eine engere Einschränkung (z.B. nur Ligaleiter/Admin/Ausrichter, kein Sportleiter — siehe Urkunde, Issue #82), zusätzlich `wettkampf.view_druckvorlage` im jeweiligen Dispatch-Zweig prüfen, statt einer neuen Custom-Permission oder Gruppen-Namen-Prüfung.
+5. **Seed-Vorlage:** Eintrag in `DOKUMENTE` (`management/commands/seed_druckvorlagen.py`) mit einer `_<typ>_template()`-Funktion, die das PDFme-`schemas`-Array baut.
+6. **Frontend:** Typ zum `DokumentTyp`-Union (`src/lib/api/druckvorlagen.ts`) hinzufügen, Platzhalter-Katalog-Eintrag in `src/lib/pdf/placeholders.ts`, Druck-Button + `DruckModal` in der passenden Seite verdrahten.
+
+**Wichtige PDFme-Eigenheiten** (empirisch ermittelt, siehe Issue #77-#82 für Details):
+- Die tatsächliche Zeilenhöhe einer `table`-Schema kommt vom Zell-`padding` (`headStyles`/`bodyStyles`), **nicht** von der deklarierten `height` — letztere ist nur ein Layout-Hinweis für die Positionierung nachfolgender Elemente.
+- Dynamische Tabellen rücken automatisch nachfolgende, **direkt darunter gestapelte** Elemente nach, wenn die tatsächliche Zeilenzahl von der deklarierten Höhe abweicht. Dieser Nachrück-Effekt gilt **nicht** zwischen nebeneinander liegenden (unabhängigen) Tabellen — wächst eine davon unerwartet (z.B. durch Zeilenumbruch bei zu schmaler Spalte), kann sie eine Nachbar-Tabelle überlappen, ohne dass PDFme das verhindert.
+- `columnStyles` unterstützt nur `alignment` pro Spalte — keine per-Spalte Schriftgröße oder Rahmenbreite. Für z.B. dickere Trennlinien zwischen Spaltengruppen zusätzliche `line`-Elemente über die Tabelle legen.
+- `table`-Köpfe unterstützen keine Rowspan/Colspan (nur eine Kopfzeile).
+- `generate()` ist ein langer, rein synchroner Aufruf ohne interne await-Punkte — bei vielseitigen Dokumenten (z.B. Schusszettel, bis zu 28 Seiten) blockiert das den Main-Thread spürbar. Läuft daher in einem Web Worker (`src/lib/pdf/generate.worker.ts`), mit Fallback auf direkten Aufruf, wenn `Worker` nicht verfügbar ist (Tests/SSR).
+
 ### Frontend layout
 - `src/lib/api/client.ts` — low-level `HTTPClient`; throws `APIError` on non-2xx; setzt `credentials: 'include'` global (für HttpOnly-Cookie)
 - `src/lib/api/auth.ts` — typed wrappers: `login`, `cookieRefresh`, `cookieLogout`, `me`, `register`
@@ -177,6 +197,17 @@ Admin kann TOTP eines Users zurücksetzen: `DELETE /api/users/{id}/totp` (Staff-
 
 **SvelteKit — `goto()` innerhalb derselben Route:** Wenn `goto()` nur einen URL-Parameter wechselt (z.B. `[match_id]`), wird die Komponente **nicht** neu gemountet — `onMount` läuft nicht, alle `$state`-Variablen behalten ihre Werte. Daher muss `loadData()` am Anfang **alle** relevanten State-Variablen explizit zurücksetzen (phase, selections, vals, etc.) bevor die neuen Daten geladen werden.
 
+**Svelte 5 — `$effect` mit async Funktionsaufruf und `untrack()`:** Ruft ein `$effect` eine `async function` auf (z.B. `load()`), werden **alle** reaktiven Lesezugriffe, die synchron vor dem ersten `await` in dieser Funktion passieren, als Abhängigkeit **dieses Effects** getrackt — auch wenn sie lexikalisch außerhalb des Effect-Bodys stehen (z.B. `auth.accessToken` am Anfang von `load()`). Ändert sich so ein ungewollt getrackter Wert später (z.B. `auth.accessToken` nach einem automatischen Token-Refresh), feuert der Effect erneut — bei einer Lade-Funktion, die selbst wieder API-Calls mit `auth.accessToken` macht, entsteht eine **Endlosschleife mit 100% CPU**, ohne offensichtlichen Fehler in der Konsole (gefunden in `DruckModal.svelte`, Issue #75). Immer `untrack(() => load())` verwenden, wenn ein Effect eine async Funktion mit Seiteneffekt-Lesezugriffen aufruft und nur auf explizit referenzierte Werte (`void dep1; void dep2;`) reagieren soll:
+```svelte
+$effect(() => {
+	if (open) {
+		void dokumentTyp; // bewusste Abhängigkeit
+		void scope;        // bewusste Abhängigkeit
+		untrack(() => load()); // load() liest auth.accessToken etc. — nicht tracken
+	}
+});
+```
+
 ## Docker
 
 The app runs as a single container: Django serves both the REST API and the SvelteKit SPA.
@@ -195,7 +226,7 @@ docker compose up --build
 
 **Build flow:** Node (stage 1) builds the SvelteKit static files → Python image (stage 2) runs Django. The frontend `build/` directory is copied to `/app/frontend_build/` and served by whitenoise from the root URL. Django's catch-all view (`urls.py`) serves `index.html` for SPA routes. Django admin static files are served at `/static/` (collected on startup).
 
-**Gunicorn-Timeout (`entrypoint.sh`):** `--timeout 120` ist bewusst hochgesetzt (Default 30s reicht nicht). WeasyPrint-PDF-Generierung (`wettkampf/print_views.py`) ist CPU-bound und kann bei vielen Seiten (z.B. Schusszettel mit 20+ Begegnungen) >30s dauern. Bei Timeout schickt der Gunicorn-Arbiter erst `SIGABRT` (erzeugt einen irreführenden Stacktrace mitten im WeasyPrint-Layout-Code) und dann `SIGKILL` — geloggt als *"Perhaps out of memory?"*, obwohl der RAM stabil bleibt. Symptom zur Unterscheidung von echtem OOM: ein CPU-Kern bei 100%, RAM unverändert.
+**Gunicorn-Timeout (`entrypoint.sh`):** `--timeout 30` (Gunicorn-Default). Bis Epic #70 (Issue #74-#83) lief PDF-Generierung serverseitig über WeasyPrint und war CPU-bound genug, um bei vielen Seiten den Default-Timeout zu reißen — daher stand hier früher `--timeout 120`. Seit der Migration auf PDFme (siehe „Druckvorlagen (PDFme)" weiter unten) läuft die PDF-Erzeugung vollständig clientseitig im Browser; der Server liefert nur noch Merge-Daten-JSON, wodurch der erhöhte Timeout nicht mehr gebraucht wird.
 
 **`ALLOW_REGISTRATION`** (default `False`) is read by Django at runtime and exposed via `GET /api/config` so the frontend can show/hide the Register link without a rebuild.
 
@@ -221,6 +252,18 @@ Django's eingebautes Groups-&-Permissions-System wird genutzt. Gruppen und Recht
 - Rollendefinition: `backend/accounts/management/commands/seed_roles.py`
 - **Wenn neue Modelle/Permissions hinzukommen → immer die betroffenen Rollen in `seed_roles.py` aktualisieren.**
 - Rollen: Sportleiter, Ligaleiter, Ausrichter, Admin — Details in `FACHLICHKEIT.md`
+
+### Grundprinzip: Zugriffskontrolle immer über Permissions, nie über Gruppen-Namen
+
+RBAC bedeutet hier explizit **Permission-based**, nicht **Group-based** Access Control — Endpoints und Frontend-UI fragen immer eine Permission ab, nie einen Gruppennamen. Das entkoppelt UI-/Endpoint-Logik von der konkreten Rollenzuordnung und erlaubt gruppenunabhängige Sichtbarkeit.
+
+**Bei neuen Modellen/Features mit Rollen-Bezug:**
+1. Django-Standard-Permissions (`view_`/`add_`/`change_`/`delete_<model>`) nutzen, die für jedes Model automatisch entstehen — oder bei Bedarf eine zusätzliche Custom-Permission in `Meta.permissions` definieren (nur wenn kein Standard-CRUD-Verb passt, z.B. `run_wettkampftag`).
+2. Endpoints prüfen diese Permission direkt (`_can(user, 'app.codename')`), **nicht** `is_ligaleiter()`/`is_ausrichter()`/`is_sportleiter()` — diese Helper sind ausschließlich für **Backend-internes Region-/Vereins-Scoping** reserviert (BFS über Regionen, Verein-Zuordnung ermitteln), nicht für die Zugriffsentscheidung "darf dieser User das überhaupt?".
+3. Die neue(n) Permission(s) in `seed_roles.py` den passenden Gruppen zuweisen (`ROLES`-Dict erweitern) — das ist der einzige Ort, an dem die Rolle→Permission-Zuordnung gepflegt wird.
+4. Frontend prüft ausschließlich `auth.hasPermission('app.codename')`, nie `auth.hasGroup(...)`.
+
+Beispiel (Issue #74, `DruckVorlage`): Statt `is_ligaleiter(user)` im Controller abzufragen, werden `wettkampf.view_druckvorlage`/`add_`/`change_`/`delete_druckvorlage` genutzt und in `seed_roles.py` an `Ligaleiter` (alle vier) sowie `Ausrichter` (nur `view_`) vergeben.
 
 ### Custom Semantic Permissions (Rollendiskriminatoren)
 
