@@ -1,6 +1,6 @@
 import datetime
 import nh3
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 _ALLOWED_HTML_TAGS = {'p', 'br', 'strong', 'em', 'h2', 'h3', 'ul', 'ol', 'li'}
 
@@ -13,6 +13,20 @@ class RegionSchema(BaseModel):
     region_typ: str
     region_uebergeordnet: int | None = None
     logo_url: str | None = None
+
+
+class RegionCreateSchema(BaseModel):
+    region_name: str = Field(max_length=200)
+    region_kuerzel: str = Field(max_length=10)
+    region_typ: str = Field(max_length=50)
+    region_uebergeordnet: int | None = None
+
+
+class RegionUpdateSchema(BaseModel):
+    region_name: str | None = Field(default=None, max_length=200)
+    region_kuerzel: str | None = Field(default=None, max_length=10)
+    region_typ: str | None = Field(default=None, max_length=50)
+    region_uebergeordnet: int | None = None
 
 
 class VereinSchema(BaseModel):

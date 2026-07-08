@@ -30,6 +30,193 @@ class RegionTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 401)
 
 
+class RegionCreateTests(BaseAPITestCase):
+
+    def test_create_region_staff(self):
+        staff = self.make_staff()
+        r = self.post_json(
+            REGIONEN_URL,
+            {'region_name': 'Bayern', 'region_kuerzel': 'BY', 'region_typ': 'Landesverband'},
+            user=staff,
+        )
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(data['region_name'], 'Bayern')
+        self.assertIsNone(data['region_uebergeordnet'])
+        self.assertTrue(Region.objects.filter(region_name='Bayern').exists())
+
+    def test_create_region_with_parent(self):
+        staff = self.make_staff()
+        parent = self.make_region('Deutschland')
+        r = self.post_json(
+            REGIONEN_URL,
+            {
+                'region_name': 'Bayern', 'region_kuerzel': 'BY', 'region_typ': 'Landesverband',
+                'region_uebergeordnet': parent.id,
+            },
+            user=staff,
+        )
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['region_uebergeordnet'], parent.id)
+
+    def test_create_region_unknown_parent(self):
+        staff = self.make_staff()
+        r = self.post_json(
+            REGIONEN_URL,
+            {'region_name': 'Bayern', 'region_kuerzel': 'BY', 'region_typ': 'Landesverband', 'region_uebergeordnet': 9999},
+            user=staff,
+        )
+        self.assertEqual(r.status_code, 404)
+
+    def test_create_region_forbidden_regular_user(self):
+        user = self.make_user('reguser')
+        r = self.post_json(
+            REGIONEN_URL,
+            {'region_name': 'Bayern', 'region_kuerzel': 'BY', 'region_typ': 'Landesverband'},
+            user=user,
+        )
+        self.assertEqual(r.status_code, 403)
+
+    def test_create_region_forbidden_ligaleiter(self):
+        ligaleiter = self.grant(self.make_user('liga'), 'change_liga')
+        r = self.post_json(
+            REGIONEN_URL,
+            {'region_name': 'Bayern', 'region_kuerzel': 'BY', 'region_typ': 'Landesverband'},
+            user=ligaleiter,
+        )
+        self.assertEqual(r.status_code, 403)
+
+    def test_create_region_unauthenticated(self):
+        r = self.post_json(
+            REGIONEN_URL,
+            {'region_name': 'Bayern', 'region_kuerzel': 'BY', 'region_typ': 'Landesverband'},
+        )
+        self.assertEqual(r.status_code, 401)
+
+
+class RegionUpdateTests(BaseAPITestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.region = self.make_region('Bayern')
+
+    def test_update_region_staff(self):
+        staff = self.make_staff()
+        r = self.patch_json(f'{REGIONEN_URL}/{self.region.id}', {'region_name': 'Freistaat Bayern'}, user=staff)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['region_name'], 'Freistaat Bayern')
+        self.region.refresh_from_db()
+        self.assertEqual(self.region.region_name, 'Freistaat Bayern')
+
+    def test_update_region_set_parent(self):
+        staff = self.make_staff()
+        parent = self.make_region('Deutschland')
+        r = self.patch_json(
+            f'{REGIONEN_URL}/{self.region.id}', {'region_uebergeordnet': parent.id}, user=staff,
+        )
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['region_uebergeordnet'], parent.id)
+
+    def test_update_region_clear_parent(self):
+        staff = self.make_staff()
+        parent = self.make_region('Deutschland')
+        self.region.region_uebergeordnet = parent
+        self.region.save()
+        r = self.patch_json(
+            f'{REGIONEN_URL}/{self.region.id}', {'region_uebergeordnet': None}, user=staff,
+        )
+        self.assertEqual(r.status_code, 200)
+        self.assertIsNone(r.json()['region_uebergeordnet'])
+
+    def test_update_region_self_reference_rejected(self):
+        staff = self.make_staff()
+        r = self.patch_json(
+            f'{REGIONEN_URL}/{self.region.id}', {'region_uebergeordnet': self.region.id}, user=staff,
+        )
+        self.assertEqual(r.status_code, 400)
+
+    def test_update_region_descendant_as_parent_rejected(self):
+        staff = self.make_staff()
+        kind = self.make_region('Unterfranken')
+        kind.region_uebergeordnet = self.region
+        kind.save()
+        r = self.patch_json(
+            f'{REGIONEN_URL}/{self.region.id}', {'region_uebergeordnet': kind.id}, user=staff,
+        )
+        self.assertEqual(r.status_code, 400)
+
+    def test_update_region_unknown_parent(self):
+        staff = self.make_staff()
+        r = self.patch_json(
+            f'{REGIONEN_URL}/{self.region.id}', {'region_uebergeordnet': 9999}, user=staff,
+        )
+        self.assertEqual(r.status_code, 404)
+
+    def test_update_region_not_found(self):
+        staff = self.make_staff()
+        r = self.patch_json(f'{REGIONEN_URL}/9999', {'region_name': 'X'}, user=staff)
+        self.assertEqual(r.status_code, 404)
+
+    def test_update_region_forbidden_regular_user(self):
+        user = self.make_user('reguser')
+        r = self.patch_json(f'{REGIONEN_URL}/{self.region.id}', {'region_name': 'X'}, user=user)
+        self.assertEqual(r.status_code, 403)
+
+    def test_update_region_unauthenticated(self):
+        r = self.patch_json(f'{REGIONEN_URL}/{self.region.id}', {'region_name': 'X'})
+        self.assertEqual(r.status_code, 401)
+
+
+class RegionDeleteTests(BaseAPITestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.region = self.make_region('Bayern')
+
+    def test_delete_region_staff(self):
+        staff = self.make_staff()
+        r = self.delete(f'{REGIONEN_URL}/{self.region.id}', user=staff)
+        self.assertEqual(r.status_code, 204)
+        self.assertFalse(Region.objects.filter(pk=self.region.id).exists())
+
+    def test_delete_region_blocked_by_liga(self):
+        staff = self.make_staff()
+        self.make_liga(region=self.region)
+        r = self.delete(f'{REGIONEN_URL}/{self.region.id}', user=staff)
+        self.assertEqual(r.status_code, 409)
+        self.assertTrue(Region.objects.filter(pk=self.region.id).exists())
+
+    def test_delete_region_blocked_by_verein(self):
+        staff = self.make_staff()
+        self.make_verein('TV Test', region=self.region)
+        r = self.delete(f'{REGIONEN_URL}/{self.region.id}', user=staff)
+        self.assertEqual(r.status_code, 409)
+        self.assertTrue(Region.objects.filter(pk=self.region.id).exists())
+
+    def test_delete_region_blocked_by_subregion(self):
+        staff = self.make_staff()
+        kind = self.make_region('Unterfranken')
+        kind.region_uebergeordnet = self.region
+        kind.save()
+        r = self.delete(f'{REGIONEN_URL}/{self.region.id}', user=staff)
+        self.assertEqual(r.status_code, 409)
+        self.assertTrue(Region.objects.filter(pk=self.region.id).exists())
+
+    def test_delete_region_not_found(self):
+        staff = self.make_staff()
+        r = self.delete(f'{REGIONEN_URL}/9999', user=staff)
+        self.assertEqual(r.status_code, 404)
+
+    def test_delete_region_forbidden_regular_user(self):
+        user = self.make_user('reguser')
+        r = self.delete(f'{REGIONEN_URL}/{self.region.id}', user=user)
+        self.assertEqual(r.status_code, 403)
+
+    def test_delete_region_unauthenticated(self):
+        r = self.delete(f'{REGIONEN_URL}/{self.region.id}')
+        self.assertEqual(r.status_code, 401)
+
+
 class VereinListTests(BaseAPITestCase):
 
     def test_list_vereine_staff(self):
