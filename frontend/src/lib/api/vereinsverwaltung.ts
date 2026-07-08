@@ -10,6 +10,20 @@ export interface Region {
 	logo_url: string | null;
 }
 
+export interface RegionCreateData {
+	region_name: string;
+	region_kuerzel: string;
+	region_typ: string;
+	region_uebergeordnet?: number | null;
+}
+
+export interface RegionUpdateData {
+	region_name?: string;
+	region_kuerzel?: string;
+	region_typ?: string;
+	region_uebergeordnet?: number | null;
+}
+
 export interface Verein {
 	id: number;
 	name: string;
@@ -101,6 +115,14 @@ export interface UpdateVereinsmitgliedData {
 export const vereineApi = {
 	listRegionen: (token: string) => apiClient.get<Region[]>('/regionen', token),
 
+	createRegion: (token: string, data: RegionCreateData) =>
+		apiClient.post<Region>('/regionen', data, token),
+
+	updateRegion: (token: string, id: number, data: RegionUpdateData) =>
+		apiClient.patch<Region>(`/regionen/${id}`, data, token),
+
+	deleteRegion: (token: string, id: number) => apiClient.delete<void>(`/regionen/${id}`, token),
+
 	listVereine: (token: string) => apiClient.get<Verein[]>('/vereine', token),
 
 	getVerein: (token: string, id: number) => apiClient.get<Verein>(`/vereine/${id}`, token),
@@ -170,11 +192,14 @@ export const vereineApi = {
 	einladen: (token: string, vereinId: number, email: string, rolle: string) =>
 		apiClient.post<EinladungResult>(`/vereine/${vereinId}/einladen`, { email, rolle }, token),
 
-	getEinladung: (token: string) =>
-		apiClient.get<EinladungInfo>(`/auth/einladung/${token}`),
+	getEinladung: (token: string) => apiClient.get<EinladungInfo>(`/auth/einladung/${token}`),
 
 	registerViaEinladung: (
 		token: string,
 		data: { username: string; password: string; password_confirm: string }
-	) => apiClient.post<{ id: number; username: string; email: string }>(`/auth/einladung/${token}/registrieren`, data)
+	) =>
+		apiClient.post<{ id: number; username: string; email: string }>(
+			`/auth/einladung/${token}/registrieren`,
+			data
+		)
 };
