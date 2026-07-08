@@ -23,3 +23,8 @@ class HomepageConfigOut(Schema):
 
 class HomepageConfigIn(Schema):
     widgets: list[dict[str, Any]]
+
+
+class WidgetTitelbildSchema(Schema):
+    widget_id: str
+    titelbild_url: str

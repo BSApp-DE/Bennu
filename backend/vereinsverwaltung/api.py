@@ -16,7 +16,9 @@ from .schemas import (
     EinladungInfoSchema,
     EinladungResultSchema,
     EinladungSchema,
+    RegionCreateSchema,
     RegionSchema,
+    RegionUpdateSchema,
     UpdateVereinSchema,
     UpdateVereinsmitgliedSchema,
     VereinBenutzerSchema,
@@ -46,6 +48,19 @@ def _compute_volles_kuerzel_map(regions: list) -> dict:
         return result
 
     return {r.id: get_kuerzel(r.id) for r in regions}
+
+
+def _region_descendant_ids(region: Region) -> set:
+    """Alle Nachfahren-IDs einer Region (iterativ über subregionen), für Zyklus-Checks."""
+    ids: set = set()
+    stack = list(region.subregionen.all())
+    while stack:
+        r = stack.pop()
+        if r.id in ids:
+            continue
+        ids.add(r.id)
+        stack.extend(r.subregionen.all())
+    return ids
 
 
 def _region_to_dict(r: Region, volles_kuerzel: str | None = None) -> dict:
@@ -126,6 +141,77 @@ class RegionController:
             region_ids = set(Verein.objects.filter(id__in=verein_ids).values_list('region_id', flat=True))
             qs = qs.filter(id__in=region_ids)
         return [_region_to_dict(r, kuerzel_map.get(r.id)) for r in qs]
+
+    @route.post('', response=RegionSchema, auth=JWTAuth())
+    def create_region(self, request, data: RegionCreateSchema):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.add_region')):
+            raise HttpError(403, 'Forbidden')
+        parent = None
+        if data.region_uebergeordnet is not None:
+            try:
+                parent = Region.objects.get(pk=data.region_uebergeordnet)
+            except Region.DoesNotExist:
+                raise HttpError(404, 'Region not found')
+        region = Region.objects.create(
+            region_name=data.region_name,
+            region_kuerzel=data.region_kuerzel,
+            region_typ=data.region_typ,
+            region_uebergeordnet=parent,
+        )
+        return _region_to_dict(region)
+
+    @route.patch('/{region_id}', response=RegionSchema, auth=JWTAuth())
+    def update_region(self, request, region_id: int, data: RegionUpdateSchema):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.change_region')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            region = Region.objects.get(pk=region_id)
+        except Region.DoesNotExist:
+            raise HttpError(404, 'Region not found')
+
+        payload = data.model_dump(exclude_unset=True)
+
+        if 'region_uebergeordnet' in payload:
+            new_parent_id = payload.pop('region_uebergeordnet')
+            if new_parent_id is None:
+                region.region_uebergeordnet = None
+            else:
+                if new_parent_id == region_id:
+                    raise HttpError(400, 'Eine Region kann nicht ihre eigene übergeordnete Region sein')
+                try:
+                    parent = Region.objects.get(pk=new_parent_id)
+                except Region.DoesNotExist:
+                    raise HttpError(404, 'Region not found')
+                if new_parent_id in _region_descendant_ids(region):
+                    raise HttpError(400, 'Die übergeordnete Region darf keine eigene Unterregion sein')
+                region.region_uebergeordnet = parent
+
+        for field, value in payload.items():
+            setattr(region, field, value)
+        region.save()
+        return _region_to_dict(region)
+
+    @route.delete('/{region_id}', response={204: None}, auth=JWTAuth())
+    def delete_region(self, request, region_id: int):
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.delete_region')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            region = Region.objects.get(pk=region_id)
+        except Region.DoesNotExist:
+            raise HttpError(404, 'Region not found')
+
+        from wettkampf.models import Liga
+        if Liga.objects.filter(region_id=region_id).exists():
+            raise HttpError(409, 'Region kann nicht gelöscht werden: es sind noch Ligen zugeordnet.')
+        if Verein.objects.filter(region_id=region_id).exists():
+            raise HttpError(409, 'Region kann nicht gelöscht werden: es sind noch Vereine zugeordnet.')
+        if Region.objects.filter(region_uebergeordnet_id=region_id).exists():
+            raise HttpError(409, 'Region kann nicht gelöscht werden: es existieren noch Unterregionen.')
+
+        if region.logo:
+            region.logo.delete(save=False)
+        region.delete()
+        return 204, None
 
     @route.patch('/{region_id}/logo', response=RegionSchema, auth=JWTAuth())
     def upload_region_logo(self, request, region_id: int, logo: UploadedFile = File(...)):

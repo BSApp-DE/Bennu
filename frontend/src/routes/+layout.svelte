@@ -4,8 +4,7 @@
 	import '../app.css';
 	import { _, locale } from 'svelte-i18n';
 	import { setLocale, languages } from '$lib/i18n';
-	import favicon from '$lib/assets/favicon.svg';
-	import logo from '$lib/assets/BL-Logo-Right-Color.svg';
+	import logo from '$lib/assets/liga-logo.png';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { appConfig } from '$lib/stores/config.svelte';
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
@@ -32,15 +31,15 @@
 	const showVerwaltungLink = $derived(
 		// Ausrichter (non-staff mit run_wettkampftag) braucht keine Verwaltung
 		(auth.user?.is_staff || !auth.hasPermission('wettkampf.run_wettkampftag')) &&
-		!!(
-			auth.user?.is_staff ||
-			auth.hasPermission('auth.view_user') ||
-			auth.hasPermission('auth.view_group') ||
-			auth.hasPermission('vereinsverwaltung.view_verein') ||
-			auth.hasPermission('vereinsverwaltung.view_vereinsmitglied') ||
-			auth.hasPermission('wettkampf.view_liga') ||
-			auth.hasPermission('wettkampf.view_veranstaltung')
-		)
+			!!(
+				auth.user?.is_staff ||
+				auth.hasPermission('auth.view_user') ||
+				auth.hasPermission('auth.view_group') ||
+				auth.hasPermission('vereinsverwaltung.view_verein') ||
+				auth.hasPermission('vereinsverwaltung.view_vereinsmitglied') ||
+				auth.hasPermission('wettkampf.view_liga') ||
+				auth.hasPermission('wettkampf.view_veranstaltung')
+			)
 	);
 
 	const showDurchfuehrungLink = $derived(
@@ -69,7 +68,7 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" href={logo} type="image/png" />
 </svelte:head>
 
 <Navbar color="white" light expand="md" class="border-bottom px-3 px-md-4">
@@ -179,12 +178,22 @@
 	<footer class="border-top mt-auto py-3 bg-light">
 		<div class="container d-flex gap-3 justify-content-center flex-wrap">
 			{#if appConfig.impressumUrl}
-				<a href={appConfig.impressumUrl} class="text-muted small" target="_blank" rel="noopener noreferrer">
+				<a
+					href={appConfig.impressumUrl}
+					class="text-muted small"
+					target="_blank"
+					rel="noopener noreferrer"
+				>
 					{$_('footer.impressum')}
 				</a>
 			{/if}
 			{#if appConfig.datenschutzUrl}
-				<a href={appConfig.datenschutzUrl} class="text-muted small" target="_blank" rel="noopener noreferrer">
+				<a
+					href={appConfig.datenschutzUrl}
+					class="text-muted small"
+					target="_blank"
+					rel="noopener noreferrer"
+				>
 					{$_('footer.datenschutz')}
 				</a>
 			{/if}

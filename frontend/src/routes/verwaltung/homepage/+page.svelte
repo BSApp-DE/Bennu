@@ -25,7 +25,14 @@
 		title: string;
 		content: string;
 		count: number;
+		titelbild_url: string | null;
 	}
+
+	// Titelbild-Upload/-Löschen läuft sofort gegen die API (nicht erst bei "Speichern"),
+	// analog zum Logo-Upload bei Region/Verein.
+	let titelbildUploading = $state<Record<string, boolean>>({});
+	let titelbildDeleting = $state<Record<string, boolean>>({});
+	let titelbildInputs = $state<Record<string, HTMLInputElement | null>>({});
 
 	$effect(() => {
 		if (auth.initialized && !auth.user?.is_staff) goto('/verwaltung');
@@ -43,7 +50,8 @@
 			type: (w.type as WidgetType) ?? 'text_block',
 			title: String(w.title ?? ''),
 			content: String(w.content ?? ''),
-			count: Number(w.count ?? 5) || 5
+			count: Number(w.count ?? 5) || 5,
+			titelbild_url: (w.titelbild_url as string | null | undefined) ?? null
 		};
 	}
 
@@ -75,6 +83,41 @@
 	function deleteWidget(id: string) {
 		widgets = widgets.filter((w) => w.id !== id);
 		if (editingId === id) editingId = null;
+	}
+
+	async function onTitelbildSelected(e: Event, widgetId: string) {
+		const file = (e.target as HTMLInputElement).files?.[0];
+		if (!file) return;
+		if (file.size > 2 * 1024 * 1024) {
+			toasts.error($_('homepage.titelbild_error_size'));
+			(e.target as HTMLInputElement).value = '';
+			return;
+		}
+		titelbildUploading = { ...titelbildUploading, [widgetId]: true };
+		try {
+			const result = await homepageApi.uploadWidgetTitelbild(auth.accessToken!, widgetId, file);
+			widgets = widgets.map((w) =>
+				w.id === widgetId ? { ...w, titelbild_url: result.titelbild_url } : w
+			);
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			titelbildUploading = { ...titelbildUploading, [widgetId]: false };
+			const input = titelbildInputs[widgetId];
+			if (input) input.value = '';
+		}
+	}
+
+	async function removeTitelbild(widgetId: string) {
+		titelbildDeleting = { ...titelbildDeleting, [widgetId]: true };
+		try {
+			await homepageApi.deleteWidgetTitelbild(auth.accessToken!, widgetId);
+			widgets = widgets.map((w) => (w.id === widgetId ? { ...w, titelbild_url: null } : w));
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			titelbildDeleting = { ...titelbildDeleting, [widgetId]: false };
+		}
 	}
 
 	function addWidget() {
@@ -219,6 +262,56 @@
 											placeholder={$_('homepage.text_block_title_placeholder')}
 										/>
 									</div>
+									<div class="mb-3">
+										<div class="form-label small fw-semibold">
+											{$_('homepage.titelbild_label')}
+										</div>
+										<div class="d-flex align-items-center gap-3">
+											{#if widget.titelbild_url}
+												<img src={widget.titelbild_url} alt="" class="titelbild-preview" />
+											{:else}
+												<div class="titelbild-preview-placeholder text-secondary">
+													<Icon name="image" style="font-size: 1.5rem;" />
+												</div>
+											{/if}
+											<div class="d-flex gap-2 flex-wrap">
+												<label
+													class="btn btn-success btn-sm mb-0"
+													class:disabled={titelbildUploading[widget.id]}
+												>
+													{#if titelbildUploading[widget.id]}
+														<Spinner size="sm" class="me-1" />
+													{:else}
+														<Icon name="upload" class="me-1" />
+													{/if}
+													{$_('homepage.titelbild_upload')}
+													<input
+														type="file"
+														accept="image/jpeg,image/png,image/webp,image/svg+xml,image/gif"
+														class="d-none"
+														bind:this={titelbildInputs[widget.id]}
+														onchange={(e) => onTitelbildSelected(e, widget.id)}
+													/>
+												</label>
+												{#if widget.titelbild_url}
+													<Button
+														color="danger"
+														size="sm"
+														disabled={titelbildDeleting[widget.id]}
+														onclick={() => removeTitelbild(widget.id)}
+													>
+														{#if titelbildDeleting[widget.id]}
+															<Spinner size="sm" class="me-1" />
+														{:else}
+															<Icon name="trash" class="me-1" />
+														{/if}
+														{$_('homepage.titelbild_delete')}
+													</Button>
+												{/if}
+											</div>
+										</div>
+										<div class="text-muted small mt-1">{$_('homepage.titelbild_hint')}</div>
+									</div>
 									<div class="mb-2">
 										<div class="form-label small fw-semibold">
 											{$_('homepage.text_block_content_label')}
@@ -270,3 +363,23 @@
 		</Card>
 	{/if}
 </Container>
+
+<style>
+	.titelbild-preview {
+		width: 64px;
+		height: 64px;
+		object-fit: cover;
+		border-radius: 0.375rem;
+		flex-shrink: 0;
+	}
+	.titelbild-preview-placeholder {
+		width: 64px;
+		height: 64px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		border: 1px dashed var(--bs-border-color);
+		border-radius: 0.375rem;
+	}
+</style>

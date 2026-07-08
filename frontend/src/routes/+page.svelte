@@ -4,7 +4,15 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { homepageApi, type HomepageConfig } from '$lib/api/homepage';
 	import { toastFromError } from '$lib/stores/toast.svelte';
-	import { Container, Spinner, Card, CardBody, CardHeader, Icon, Button } from '@sveltestrap/sveltestrap';
+	import {
+		Container,
+		Spinner,
+		Card,
+		CardBody,
+		CardHeader,
+		Icon,
+		Button
+	} from '@sveltestrap/sveltestrap';
 	import WidgetNaechsteWettkampftage from '$lib/components/homepage/WidgetNaechsteWettkampftage.svelte';
 	import WidgetTextBlock from '$lib/components/homepage/WidgetTextBlock.svelte';
 
@@ -45,14 +53,15 @@
 </svelte:head>
 
 <Container xl class="py-4">
-
 	<!-- Schnellzugriff für eingeloggte User -->
 	{#if auth.isAuthenticated}
 		<Card class="mb-4 border-0 shadow-sm bg-primary-subtle">
 			<CardBody class="d-flex align-items-center justify-content-between flex-wrap gap-3">
 				<div>
 					<h2 class="h5 mb-1 text-primary">
-						<Icon name="person-circle" class="me-2" />{$_('home.welcome_user', { values: { username: auth.user?.username } })}
+						<Icon name="person-circle" class="me-2" />{$_('home.welcome_user', {
+							values: { username: auth.user?.username }
+						})}
 					</h2>
 					<p class="text-muted small mb-0">{$_('homepage.schnellzugriff_hint')}</p>
 				</div>
@@ -91,7 +100,11 @@
 				{:else if widget.type === 'text_block'}
 					<Card class="border-0 shadow-sm">
 						<CardBody>
-							<WidgetTextBlock title={widget.title} content={widget.content} />
+							<WidgetTextBlock
+								title={widget.title}
+								content={widget.content}
+								titelbildUrl={widget.titelbild_url}
+							/>
 						</CardBody>
 					</Card>
 				{/if}
@@ -102,12 +115,12 @@
 		<div class="text-center py-5">
 			<Icon name="trophy" style="font-size:3rem" class="text-primary mb-3 d-block mx-auto" />
 			<h1 class="h3 mb-2">{$_('home.welcome')}</h1>
-			<p class="text-muted mb-4">{$_('home.login_hint_1')}
+			<p class="text-muted mb-4">
+				{$_('home.login_hint_1')}
 				<a href="/login" class="fw-semibold">{$_('nav.login')}</a>
 				{$_('home.login_hint_2')}
 			</p>
 			<Button color="primary" href="/ligen">{$_('nav.ligen')}</Button>
 		</div>
 	{/if}
-
 </Container>
