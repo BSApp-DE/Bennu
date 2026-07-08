@@ -8,8 +8,14 @@ export interface HomepageWidget {
 	// text_block
 	title?: string;
 	content?: string;
+	titelbild_url?: string | null;
 	// naechste_wettkampftage
 	count?: number;
+}
+
+export interface WidgetTitelbild {
+	widget_id: string;
+	titelbild_url: string;
 }
 
 export interface HomepageConfig {
@@ -37,5 +43,18 @@ export const homepageApi = {
 		apiClient.patch('/homepage/config', config, token),
 
 	getNaechsteWettkampftage: (count = 5): Promise<NaechsterWettkampftag[]> =>
-		apiClient.get(`/homepage/naechste-wettkampftage?count=${count}`)
+		apiClient.get(`/homepage/naechste-wettkampftage?count=${count}`),
+
+	uploadWidgetTitelbild: (
+		token: string,
+		widgetId: string,
+		file: File
+	): Promise<WidgetTitelbild> => {
+		const fd = new FormData();
+		fd.append('titelbild', file);
+		return apiClient.uploadFile(`/homepage/config/widgets/${widgetId}/titelbild`, fd, token);
+	},
+
+	deleteWidgetTitelbild: (token: string, widgetId: string): Promise<void> =>
+		apiClient.delete(`/homepage/config/widgets/${widgetId}/titelbild`, token)
 };
