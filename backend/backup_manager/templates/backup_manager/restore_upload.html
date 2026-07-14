@@ -1,0 +1,14 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<h1>Backup hochladen &amp; wiederherstellen</h1>
+<p style="color: #cc3333; font-weight: bold;">
+  Achtung: Dies überschreibt bestehende Datenbank- und Media-Daten mit dem Inhalt
+  der hochgeladenen Datei.
+</p>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <input type="submit" value="Wiederherstellen" class="default">
+</form>
+{% endblock %}

@@ -230,6 +230,17 @@ docker compose up --build
 
 **`ALLOW_REGISTRATION`** (default `False`) is read by Django at runtime and exposed via `GET /api/config` so the frontend can show/hide the Register link without a rebuild.
 
+### Backup/Restore & Huey-Worker (Issue #92)
+
+`docker-compose.yml` betreibt **dasselbe Image** in zwei Rollen: `app` (Gunicorn, via `entrypoint.sh`) und `worker` (`entrypoint: python manage.py run_huey`, überspringt `entrypoint.sh` bewusst — Migrationen/Seeding laufen nur im `app`-Service). Dazu kommt ein `redis`-Service als Huey-Broker. Grund für Huey statt Cron: kein fragiler In-Container-Daemon neben Gunicorn, sondern ein regulärer, per Docker-Restart-Policy selbstheilender Prozess — und dieselbe Infrastruktur trägt künftige asynchrone Jobs (z.B. ratenlimitierter Mail-Versand), da der `worker` dasselbe Django-Projekt (Templates, ORM, Settings) lädt wie `app`, nur mit anderem Einstiegspunkt.
+
+- **App `backup_manager`** (`backend/backup_manager/`): Model `BackupRecord`, `registry.py` (erweiterbare Backup-Quellen, siehe `example_integration.py`), `storage.py` (`STORAGE_BACKEND=local` oder `s3`), `services.py` (`create_backup`/`restore_backup`/`rotate_backups`), Admin-UI (Erstellen/Download/Restore-aus-Storage/Upload-Restore), Commands `backup_create`/`backup_list`/`backup_restore`/`backup_rotate`.
+- **DB-Dump-Methode:** Default `dumpdata`/`loaddata` (DB-agnostisch, läuft identisch gegen SQLite in Dev und Postgres in Prod, daher lokal voll testbar) statt `pg_dump` — umschaltbar über `BACKUP_DB_DUMP_METHOD=pg_dump`, braucht dann `postgresql-client` im Image (aktuell nicht enthalten).
+- **Geplanter Task:** `backend/backup_manager/tasks.py`, `@db_periodic_task`, Zeitplan aus `BACKUP_CRON` (Standard-Cron-Syntax, z.B. `"0 3 * * *"`) wird in Hueys `crontab(minute=, hour=, ...)` übersetzt. Wird von `run_huey` automatisch entdeckt (`autodiscover_modules("tasks")`), keine manuelle Registrierung nötig.
+- **Geteiltes Volume `backup_data`:** Muss auf `app` **und** `worker` am selben Pfad (`BACKUP_DIR`) gemountet sein — der Worker schreibt geplante Backups, die Admin-Oberfläche (läuft im `app`-Container) muss dieselben Dateien für Download/Restore lesen können. Entfällt bei `BACKUP_STORAGE_BACKEND=s3` (beide Container sprechen dann HTTP mit demselben Bucket).
+- **Huey verbindet lazy:** `RedisHuey(...)`-Konstruktion löst keine Netzwerk-I/O aus — ein nicht erreichbarer Redis bricht `manage.py test`/`check`/`migrate` etc. nicht ab, erst der tatsächliche Consumer (`run_huey`) oder ein Enqueue braucht die Verbindung. Deshalb ist `huey.contrib.djhuey` gefahrlos in `INSTALLED_APPS`, auch lokal ohne laufenden Redis.
+- **Neue ENV-Variablen:** siehe `.env.example` (`BACKUP_*`, `REDIS_URL`).
+
 ## Environment
 
 Copy `.env.example` to `.env` in the repo root. Key variables:
@@ -238,6 +249,7 @@ Copy `.env.example` to `.env` in the repo root. Key variables:
 - `ALLOW_REGISTRATION` — set to `False` to disable public sign-up
 - `CORS_ALLOWED_ORIGINS` — add frontend origin in production
 - `CACHE_BACKEND` / `CACHE_LOCATION` — optional; Default: `LocMemCache`. In Prod mit mehreren Gunicorn-Workern Redis/Memcached empfohlen (Rate-Limiter zählt sonst pro Prozess)
+- `REDIS_URL` / `BACKUP_*` — Huey-Broker + Backup/Restore-Konfiguration, siehe „Backup/Restore & Huey-Worker" weiter oben
 
 In Docker the frontend API URL is hardcoded to `/api` (same origin); the Vite dev server proxies `/api` → `http://localhost:8000` locally so no env var is needed in dev either.
 
