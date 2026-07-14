@@ -49,6 +49,9 @@ ROLES: dict[str, list[str] | str] = {
         'wettkampf.add_mannschaftsmitglied',
         'wettkampf.change_mannschaftsmitglied',
         'wettkampf.delete_mannschaftsmitglied',
+        # Druckvorlagen nur lesen (auswählen/drucken, z.B. Lizenzen, Rückennummern),
+        # nicht verwalten (Issue #94)
+        'wettkampf.view_druckvorlage',
     ],
 
     # ── Ligaleiter ────────────────────────────────────────────────────────────
