@@ -98,6 +98,13 @@ def restore_backup(filename: str = None, uploaded_file=None):
 
         extract_dir = tmp_path / "content"
         with zipfile.ZipFile(archive_path, "r") as zf:
+            max_bytes = get_setting("MAX_RESTORE_UNCOMPRESSED_MB", 10240) * 1024 * 1024
+            total_uncompressed = sum(zi.file_size for zi in zf.infolist())
+            if total_uncompressed > max_bytes:
+                raise ValueError(
+                    f"Archiv zu groß nach Entpacken ({total_uncompressed} Bytes, "
+                    f"Limit {max_bytes} Bytes) — abgelehnt (Zip-Bomben-Schutz)."
+                )
             zf.extractall(extract_dir)
 
         manifest_path = extract_dir / "manifest.json"

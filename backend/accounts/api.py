@@ -15,6 +15,8 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 from ninja_jwt.tokens import RefreshToken, TokenError
 
+from backend.request_utils import get_client_ip as _get_client_ip
+
 from .models import UserTOTP
 from .schemas import ChangePasswordSchema, EinladungRegisterSchema, RegisterSchema, UpdateProfileSchema, UserSchema
 
@@ -30,13 +32,6 @@ _MFA_RESEND_LIMIT = 3
 
 _REGISTER_RATE_LIMIT = 5
 _REGISTER_RATE_WINDOW = 3600  # 1 Stunde
-
-
-def _get_client_ip(request) -> str:
-    forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
-    if forwarded:
-        return forwarded.split(',')[0].strip()
-    return request.META.get('REMOTE_ADDR', '0.0.0.0')
 
 
 def _check_login_rate_limit(request) -> None:
@@ -335,12 +330,19 @@ class AuthController:
         except (TokenError, User.DoesNotExist):
             response.delete_cookie(_REFRESH_COOKIE, path=_COOKIE_PATH)
             raise HttpError(401, 'Refresh-Token ungültig oder abgelaufen')
+        old_refresh.blacklist()
         new_refresh = RefreshToken.for_user(user)
         response.set_cookie(_REFRESH_COOKIE, str(new_refresh), **_cookie_kwargs(request))
         return {'access': str(new_refresh.access_token)}
 
     @route.post('/token-logout', response={204: None}, auth=None)
     def token_logout(self, request, response: HttpResponse):
+        token_str = request.COOKIES.get(_REFRESH_COOKIE)
+        if token_str:
+            try:
+                RefreshToken(token_str).blacklist()
+            except TokenError:
+                pass
         response.delete_cookie(_REFRESH_COOKIE, path=_COOKIE_PATH)
         return 204, None
 

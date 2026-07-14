@@ -165,7 +165,15 @@
       "WebFetch(domain:archmonger.github.io)",
       "WebFetch(domain:raw.githubusercontent.com)",
       "WebFetch(domain:pypi.org)",
-      "mcp__codeberg-issues__set_issue_labels"
+      "mcp__codeberg-issues__set_issue_labels",
+      "Bash(SECRET_KEY=test python manage.py migrate token_blacklist)",
+      "Bash(SECRET_KEY=test python manage.py test accounts.tests.test_refresh_token_blacklist accounts.tests.test_auth)",
+      "Bash(SECRET_KEY=test python manage.py test accounts.tests.test_request_utils)",
+      "Bash(SECRET_KEY=test python manage.py test accounts wettkampf)",
+      "Bash(SECRET_KEY=test python manage.py test vereinsverwaltung.tests.test_logo_content_spoofed wettkampf.tests.test_liga_logo_content_spoofed homepage.tests.test_titelbild_content_spoofed)",
+      "Bash(SECRET_KEY=test python manage.py test vereinsverwaltung wettkampf homepage)",
+      "Bash(SECRET_KEY=test python manage.py test backup_manager)",
+      "Bash(SECRET_KEY=test python *)"
     ]
   }
 }

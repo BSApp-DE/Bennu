@@ -35,15 +35,10 @@ from ninja import Schema
 from ninja.security import HttpBearer
 from ninja_extra import api_controller, route
 
+from backend.request_utils import get_client_ip as _get_client_ip
+
 _RATE_LIMIT_ATTEMPTS = 100   # max. Fehlversuche
 _RATE_LIMIT_WINDOW   = 900   # 15 Minuten in Sekunden
-
-
-def _get_client_ip(request) -> str:
-    forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
-    if forwarded:
-        return forwarded.split(',')[0].strip()
-    return request.META.get('REMOTE_ADDR', '0.0.0.0')
 
 
 def _check_rate_limit(request):

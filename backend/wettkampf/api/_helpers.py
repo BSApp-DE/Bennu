@@ -4,6 +4,7 @@ import io
 import cairosvg
 import nh3
 from django.core.files.uploadedfile import InMemoryUploadedFile
+from ninja.errors import HttpError
 
 _ALLOWED_HTML_TAGS = {'p', 'br', 'strong', 'em', 'h2', 'h3', 'ul', 'ol', 'li'}
 _SVG_MAX_DIMENSION = 1000
@@ -11,6 +12,23 @@ _SVG_MAX_DIMENSION = 1000
 
 def _sanitize_html(raw: str) -> str:
     return nh3.clean(raw, tags=_ALLOWED_HTML_TAGS)
+
+
+def _verify_raster_image(upload: 'UploadedFile') -> None:
+    """Verifiziert, dass ein Upload tatsächlich ein dekodierbares Rasterbild ist.
+
+    Der client-gesendete content_type ist frei wählbar und darf nicht als alleiniger
+    Nachweis gelten (Issue #107) — erst ein erfolgreiches Pillow-Decoding bestätigt,
+    dass die Datei kein z.B. als Bild getarntes HTML/JS ist. Nur für Nicht-SVG-Uploads
+    zuständig: SVGs werden über _svg_to_png bereits durch Re-Encoding sanitisiert.
+    """
+    from PIL import Image
+    try:
+        img = Image.open(upload.file)
+        img.verify()
+        upload.file.seek(0)
+    except Exception:
+        raise HttpError(400, 'Datei ist kein gültiges Bild.')
 
 
 def _svg_to_png(upload: 'UploadedFile') -> 'InMemoryUploadedFile':

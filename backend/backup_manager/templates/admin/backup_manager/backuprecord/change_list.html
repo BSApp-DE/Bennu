@@ -2,7 +2,10 @@
 
 {% block object-tools-items %}
   <li>
-    <a href="{{ backup_create_url }}" class="addlink">Backup jetzt erstellen</a>
+    <form method="post" action="{{ backup_create_url }}" style="display:inline;">
+      {% csrf_token %}
+      <button type="submit" class="addlink" style="background:none;border:none;padding-left:16px;cursor:pointer;">Backup jetzt erstellen</button>
+    </form>
   </li>
   <li>
     <a href="{{ backup_restore_upload_url }}">Backup hochladen &amp; wiederherstellen</a>

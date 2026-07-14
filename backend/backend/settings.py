@@ -25,6 +25,11 @@ CSRF_TRUSTED_ORIGINS = [o for o in os.getenv('CSRF_TRUSTED_ORIGINS', '').split('
 # Damit Django hinter einem Reverse-Proxy (z. B. Nginx Proxy Manager) HTTPS erkennt
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
+# Anzahl bekannter Reverse-Proxys vor Django — bestimmt, welcher X-Forwarded-For-
+# Eintrag (von rechts gezählt) für IP-basiertes Rate-Limiting vertrauenswürdig ist.
+# Siehe backend/request_utils.py::get_client_ip (Issue #108).
+TRUSTED_PROXY_HOPS = int(os.getenv('TRUSTED_PROXY_HOPS', '1'))
+
 # HTTPS-Sicherheits-Header — SSL-Redirect per Env-Var (nicht hardcoded, da hinter Reverse-Proxy)
 SECURE_SSL_REDIRECT = os.getenv('SECURE_SSL_REDIRECT', 'False') == 'True'
 SESSION_COOKIE_SECURE = not DEBUG
@@ -44,6 +49,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'ninja_extra',
     'ninja_jwt',
+    'ninja_jwt.token_blacklist',
     'huey.contrib.djhuey',
     'accounts',
     'user_management',
@@ -219,6 +225,8 @@ BACKUP_MANAGER = {
     'INCLUDE_MEDIA': os.getenv('BACKUP_INCLUDE_MEDIA', 'True') == 'True',
     'RETENTION_COUNT': int(os.getenv('BACKUP_RETENTION_COUNT', '14')),
     'RETENTION_DAYS': int(os.getenv('BACKUP_RETENTION_DAYS')) if os.getenv('BACKUP_RETENTION_DAYS') else None,
+    'MAX_RESTORE_UNCOMPRESSED_MB': int(os.getenv('BACKUP_MAX_RESTORE_UNCOMPRESSED_MB', '10240')),
+    'MAX_RESTORE_UPLOAD_MB': int(os.getenv('BACKUP_MAX_RESTORE_UPLOAD_MB', '2048')),
     'S3_BUCKET': os.getenv('BACKUP_S3_BUCKET') or None,
     'S3_PREFIX': os.getenv('BACKUP_S3_PREFIX', 'backups/'),
     'S3_ACCESS_KEY': os.getenv('BACKUP_S3_ACCESS_KEY') or None,

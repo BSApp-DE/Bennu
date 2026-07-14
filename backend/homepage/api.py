@@ -8,6 +8,7 @@ from ninja_jwt.authentication import JWTAuth
 from ninja.errors import HttpError
 
 from wettkampf.api import _svg_to_png
+from wettkampf.api._helpers import _verify_raster_image
 
 from .models import HomepageConfig, HomepageWidgetBild
 from .schemas import (
@@ -85,6 +86,8 @@ class HomepageController:
             raise HttpError(400, 'Titelbild darf maximal 2 MB groß sein')
         if titelbild.content_type == 'image/svg+xml':
             titelbild = _svg_to_png(titelbild)
+        else:
+            _verify_raster_image(titelbild)
         obj, _created = HomepageWidgetBild.objects.get_or_create(widget_id=widget_id)
         if obj.bild:
             obj.bild.delete(save=False)

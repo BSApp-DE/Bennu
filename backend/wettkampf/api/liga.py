@@ -12,7 +12,7 @@ from ..models import Disziplin, Liga, LigaDatei, Veranstaltung
 from ..schemas import (
     CreateLigaSchema, DisziplinSchema, LigaSchema, LigaDateiSchema, UpdateLigaSchema,
 )
-from ._helpers import _can, _sanitize_html, _svg_to_png
+from ._helpers import _can, _sanitize_html, _svg_to_png, _verify_raster_image
 
 
 def _datei_out(d: LigaDatei) -> dict:
@@ -177,6 +177,8 @@ class LigaController:
             raise HttpError(400, 'Logo darf maximal 2 MB groß sein')
         if logo.content_type == 'image/svg+xml':
             logo = _svg_to_png(logo)
+        else:
+            _verify_raster_image(logo)
         if l.logo:
             l.logo.delete(save=False)
         l.logo = logo
