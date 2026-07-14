@@ -31,5 +31,8 @@ cairosvg
 # QR-Codes
 qrcode[pil]
 
+# Backup/Restore (Huey-Worker + Redis-Broker)
+huey[backends]
+
 # Tests
 coverage

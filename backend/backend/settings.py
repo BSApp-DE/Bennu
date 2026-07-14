@@ -44,12 +44,14 @@ INSTALLED_APPS = [
     'corsheaders',
     'ninja_extra',
     'ninja_jwt',
+    'huey.contrib.djhuey',
     'accounts',
     'user_management',
     'vereinsverwaltung',
     'wettkampf',
     'einstellungen',
     'homepage',
+    'backup_manager',
 ]
 
 MIDDLEWARE = [
@@ -195,4 +197,32 @@ NINJA_JWT = {
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'ROTATE_REFRESH_TOKENS': True,
     'UPDATE_LAST_LOGIN': True,
+}
+
+# Huey (Task-Queue für geplante/asynchrone Jobs, z.B. automatische Backups).
+# RedisHuey verbindet lazy — ein nicht erreichbarer Redis bricht weder
+# 'manage.py test' noch 'manage.py check' o.ä. ab, erst der tatsächliche
+# Consumer ('manage.py run_huey') oder ein Task-Enqueue braucht die Verbindung.
+HUEY = {
+    'huey_class': 'huey.RedisHuey',
+    'name': 'liga',
+    'connection': {'url': os.getenv('REDIS_URL', 'redis://localhost:6379/0')},
+    'consumer': {'workers': 1, 'worker_type': 'thread'},
+}
+
+# Backup/Restore (siehe backup_manager-App). STORAGE_BACKEND="s3" braucht
+# zusätzlich 'pip install boto3' sowie die BACKUP_S3_*-Variablen.
+BACKUP_MANAGER = {
+    'STORAGE_BACKEND': os.getenv('BACKUP_STORAGE_BACKEND', 'local'),
+    'LOCAL_DIR': os.getenv('BACKUP_DIR', str(BASE_DIR / 'backups')),
+    'DB_DUMP_METHOD': os.getenv('BACKUP_DB_DUMP_METHOD', 'dumpdata'),
+    'INCLUDE_MEDIA': os.getenv('BACKUP_INCLUDE_MEDIA', 'True') == 'True',
+    'RETENTION_COUNT': int(os.getenv('BACKUP_RETENTION_COUNT', '14')),
+    'RETENTION_DAYS': int(os.getenv('BACKUP_RETENTION_DAYS')) if os.getenv('BACKUP_RETENTION_DAYS') else None,
+    'S3_BUCKET': os.getenv('BACKUP_S3_BUCKET') or None,
+    'S3_PREFIX': os.getenv('BACKUP_S3_PREFIX', 'backups/'),
+    'S3_ACCESS_KEY': os.getenv('BACKUP_S3_ACCESS_KEY') or None,
+    'S3_SECRET_KEY': os.getenv('BACKUP_S3_SECRET_KEY') or None,
+    'S3_ENDPOINT_URL': os.getenv('BACKUP_S3_ENDPOINT_URL') or None,
+    'S3_REGION': os.getenv('BACKUP_S3_REGION') or None,
 }

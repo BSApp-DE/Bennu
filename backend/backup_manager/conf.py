@@ -1,0 +1,46 @@
+"""
+Zentrale Settings-Verwaltung für backup_manager.
+
+Alle Optionen werden aus dem BACKUP_MANAGER-Dict in settings.py gelesen
+(dort wiederum vollständig aus ENV-Variablen befüllt, siehe settings.py).
+Nicht gesetzte Keys fallen auf DEFAULTS zurück.
+"""
+from django.conf import settings
+
+DEFAULTS = {
+    # "local" oder "s3"
+    "STORAGE_BACKEND": "local",
+    # Nur relevant für STORAGE_BACKEND="local". Relativer Pfad wird unter
+    # MEDIA_ROOT gehängt, absoluter Pfad wird direkt verwendet.
+    "LOCAL_DIR": "backups",
+    # "dumpdata" (DB-agnostisch, über Django ORM) oder "pg_dump" (nur Postgres,
+    # aber schneller/kompakter bei großen DBs, inkl. binärem Custom-Format)
+    "DB_DUMP_METHOD": "dumpdata",
+    "INCLUDE_MEDIA": True,
+    "DUMPDATA_EXCLUDE": [
+        "contenttypes",
+        "auth.permission",
+        "admin.logentry",
+        "sessions.session",
+    ],
+    # Rotation: beide Regeln gelten kombiniert - ein Backup gilt als "alt",
+    # sobald EINE der beiden Regeln zutrifft.
+    "RETENTION_COUNT": 10,      # z.B. die letzten 10 Backups behalten
+    "RETENTION_DAYS": None,     # z.B. 30 -> alles älter als 30 Tage löschen
+    # S3 / S3-kompatibel (MinIO, Wasabi, ...)
+    "S3_BUCKET": None,
+    "S3_PREFIX": "backups/",
+    "S3_ACCESS_KEY": None,
+    "S3_SECRET_KEY": None,
+    "S3_ENDPOINT_URL": None,   # z.B. für MinIO/andere S3-kompatible Anbieter
+    "S3_REGION": None,
+}
+
+
+def get_setting(key, default=None):
+    conf = getattr(settings, "BACKUP_MANAGER", {})
+    if key in conf:
+        return conf[key]
+    if key in DEFAULTS:
+        return DEFAULTS[key]
+    return default

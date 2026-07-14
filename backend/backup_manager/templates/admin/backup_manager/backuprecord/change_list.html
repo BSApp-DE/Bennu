@@ -1,0 +1,11 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools-items %}
+  <li>
+    <a href="{{ backup_create_url }}" class="addlink">Backup jetzt erstellen</a>
+  </li>
+  <li>
+    <a href="{{ backup_restore_upload_url }}">Backup hochladen &amp; wiederherstellen</a>
+  </li>
+  {{ block.super }}
+{% endblock %}
