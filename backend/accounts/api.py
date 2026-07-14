@@ -61,6 +61,10 @@ def _record_mfa_verify_failure(mfa_token: str) -> None:
         cache.set(key, 1, timeout=_MFA_TTL)
 
 
+def _reset_mfa_verify_failures(mfa_token: str) -> None:
+    cache.delete(f'mfa_verify_fail:{mfa_token}')
+
+
 def _check_mfa_resend_limit(mfa_token: str) -> None:
     if cache.get(f'mfa_resend:{mfa_token}', 0) >= _MFA_RESEND_LIMIT:
         raise HttpError(429, 'Zu viele Resend-Anfragen. Bitte später erneut versuchen.')
