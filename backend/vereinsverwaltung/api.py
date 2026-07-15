@@ -6,6 +6,7 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from wettkampf.api import _svg_to_png
+from wettkampf.api._helpers import _verify_raster_image
 
 from .models import Region, Verein, VereinsEinladung, Vereinsmitglied
 from .utils import is_ausrichter, ausrichter_verein_ids, is_ligaleiter, is_sportleiter, ligaleiter_region_ids, sportleiter_verein_ids
@@ -227,6 +228,8 @@ class RegionController:
             raise HttpError(400, 'Logo darf maximal 2 MB groß sein')
         if logo.content_type == 'image/svg+xml':
             logo = _svg_to_png(logo)
+        else:
+            _verify_raster_image(logo)
         if region.logo:
             region.logo.delete(save=False)
         region.logo = logo
@@ -369,6 +372,8 @@ class VereinController:
             raise HttpError(400, 'Logo darf maximal 2 MB groß sein')
         if logo.content_type == 'image/svg+xml':
             logo = _svg_to_png(logo)
+        else:
+            _verify_raster_image(logo)
         if verein.logo:
             verein.logo.delete(save=False)
         verein.logo = logo

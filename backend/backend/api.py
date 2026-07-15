@@ -1,6 +1,5 @@
 from django.conf import settings
 from ninja_extra import NinjaExtraAPI
-from ninja_jwt.controller import NinjaJWTDefaultController
 
 from accounts.api import AuthController
 from einstellungen.api import EinstellungenController
@@ -23,7 +22,6 @@ api = NinjaExtraAPI(
     description='BSApp-Liga API',
 )
 
-api.register_controllers(NinjaJWTDefaultController)
 api.register_controllers(AuthController)
 api.register_controllers(UserController)
 api.register_controllers(GroupController)

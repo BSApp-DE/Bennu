@@ -3,13 +3,22 @@ from pathlib import Path
 
 from django import forms
 from django.contrib import admin, messages
-from django.http import FileResponse
+from django.core.exceptions import PermissionDenied
+from django.http import FileResponse, HttpResponseNotAllowed
 from django.shortcuts import redirect, render
 from django.urls import path, reverse
 
+from .conf import get_setting
 from .models import BackupRecord
 from .services import create_backup, restore_backup
 from .storage import get_storage_backend
+
+
+def _require_backup_permission(request):
+    # admin_view() prüft bereits is_staff + MFA — zusätzlich Model-Permission,
+    # damit nicht jeder Staff-User per Restore die komplette DB ersetzen kann (Issue #97).
+    if not request.user.has_perm("backup_manager.change_backuprecord"):
+        raise PermissionDenied
 
 
 class RestoreUploadForm(forms.Form):
@@ -18,6 +27,15 @@ class RestoreUploadForm(forms.Form):
         label="Ich bestätige, dass bestehende Daten überschrieben werden",
         required=True,
     )
+
+    def clean_backup_file(self):
+        f = self.cleaned_data["backup_file"]
+        max_bytes = get_setting("MAX_RESTORE_UPLOAD_MB", 2048) * 1024 * 1024
+        if f.size > max_bytes:
+            raise forms.ValidationError(
+                f"Datei zu groß (max. {get_setting('MAX_RESTORE_UPLOAD_MB', 2048)} MB)."
+            )
+        return f
 
 
 @admin.register(BackupRecord)
@@ -60,14 +78,18 @@ class BackupRecordAdmin(admin.ModelAdmin):
         return urls + super().get_urls()
 
     def create_backup_view(self, request):
+        _require_backup_permission(request)
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
         try:
-            record = create_backup(note=request.GET.get("note", ""))
+            record = create_backup(note=request.POST.get("note", ""))
             messages.success(request, f"Backup '{record.filename}' wurde erstellt.")
         except Exception as exc:
             messages.error(request, f"Backup fehlgeschlagen: {exc}")
         return redirect("admin:backup_manager_backuprecord_changelist")
 
     def restore_upload_view(self, request):
+        _require_backup_permission(request)
         if request.method == "POST":
             form = RestoreUploadForm(request.POST, request.FILES)
             if form.is_valid():
