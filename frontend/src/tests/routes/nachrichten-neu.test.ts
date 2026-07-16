@@ -34,7 +34,13 @@ vi.mock('$lib/api/wettkampf', () => ({
 import { nachrichtenApi } from '$lib/api/nachrichten';
 import { wettkampfApi } from '$lib/api/wettkampf';
 
-const mockOptionen: EmpfaengerOption[] = [{ id: 2, username: 'ligaleiter' }];
+// Bewusst mit mind. 2 Optionen pro Select: happy-dom unterstützt :checked für <option>
+// nicht, wodurch eine Auswahl der jeweils ERSTEN Option auch bei kaputter
+// Select-Bindung "zufällig" korrekt erscheinen würde (siehe Issue #104-Review-Hinweis).
+const mockOptionen: EmpfaengerOption[] = [
+	{ id: 2, username: 'ligaleiter' },
+	{ id: 3, username: 'ausrichter' }
+];
 const mockVeranstaltungen: Veranstaltung[] = [
 	{
 		id: 10,
@@ -46,6 +52,19 @@ const mockVeranstaltungen: Veranstaltung[] = [
 		ligaleiter_email: 'll@test.de',
 		meldedeadline: '2026-06-01',
 		groesse: 8,
+		phase: 1,
+		has_custom_spielplan: false
+	},
+	{
+		id: 11,
+		name: 'Landesliga 2026',
+		sportjahr: 2026,
+		liga_id: 6,
+		liga_name: 'Landesliga',
+		ligaleiter_id: 1,
+		ligaleiter_email: 'll@test.de',
+		meldedeadline: '2026-06-01',
+		groesse: 6,
 		phase: 1,
 		has_custom_spielplan: false
 	}
@@ -65,6 +84,7 @@ describe('Neue Nachricht / Broadcast', () => {
 		render(NachrichtNeuPage);
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 		expect(screen.getByRole('option', { name: 'ligaleiter' })).toBeInTheDocument();
+		expect(screen.getByRole('option', { name: 'ausrichter' })).toBeInTheDocument();
 		expect(screen.getByRole('option', { name: /admins/i })).toBeInTheDocument();
 	});
 
@@ -92,7 +112,8 @@ describe('Neue Nachricht / Broadcast', () => {
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
 		await user.click(screen.getByText(/broadcast an veranstaltung/i));
-		await user.selectOptions(screen.getByLabelText(/veranstaltung/i), '10');
+		// Bewusst die zweite (nicht die erste/vorausgewählte) Option wählen
+		await user.selectOptions(screen.getByLabelText(/veranstaltung/i), '11');
 		await user.type(screen.getByLabelText(/betreff/i), 'Sitzung');
 
 		const editor = document.querySelector('.ProseMirror') as HTMLElement;
@@ -103,7 +124,7 @@ describe('Neue Nachricht / Broadcast', () => {
 
 		await waitFor(() =>
 			expect(nachrichtenApi.broadcast).toHaveBeenCalledWith('token', {
-				veranstaltung_id: 10,
+				veranstaltung_id: 11,
 				betreff: 'Sitzung',
 				text: '<p>Einladung</p>'
 			})
@@ -119,7 +140,8 @@ describe('Neue Nachricht / Broadcast', () => {
 		render(NachrichtNeuPage);
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
-		await user.selectOptions(screen.getByLabelText(/empfänger/i), '2');
+		// Bewusst die zweite Option wählen
+		await user.selectOptions(screen.getByLabelText(/empfänger/i), '3');
 		await user.type(screen.getByLabelText(/betreff/i), 'Frage');
 
 		const editor = document.querySelector('.ProseMirror') as HTMLElement;

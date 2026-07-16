@@ -14,7 +14,6 @@
 		Form,
 		FormGroup,
 		Label,
-		Input,
 		Button,
 		Spinner,
 		Icon,
@@ -71,6 +70,19 @@
 		} finally {
 			loading = false;
 		}
+	}
+
+	// value+onchange statt bind:value: happy-dom unterstützt :checked für <option> nicht,
+	// wodurch Sveltes bind:value-Select-Mechanismus im Test immer auf die erste Option
+	// zurückfällt (siehe PublicFinalBaum.svelte für dasselbe bestehende Muster).
+	function onEmpfaengerChange(e: Event) {
+		const raw = (e.currentTarget as HTMLSelectElement).value;
+		empfaengerId = raw === '' ? '' : raw === 'admins' ? 'admins' : Number(raw);
+	}
+
+	function onVeranstaltungChange(e: Event) {
+		const raw = (e.currentTarget as HTMLSelectElement).value;
+		veranstaltungId = raw === '' ? '' : Number(raw);
 	}
 
 	const canSend = $derived(
@@ -150,23 +162,35 @@
 					{#if modus === 'einzel'}
 						<FormGroup>
 							<Label for="empfaenger">{$_('nachrichten.empfaenger')}</Label>
-							<Input id="empfaenger" type="select" bind:value={empfaengerId} required>
+							<select
+								id="empfaenger"
+								class="form-select"
+								value={empfaengerId}
+								onchange={onEmpfaengerChange}
+								required
+							>
 								<option value="" disabled>{$_('nachrichten.empfaenger_waehlen')}</option>
 								{#each empfaengerOptionen as o (o.id)}
 									<option value={o.id}>{o.username}</option>
 								{/each}
 								<option value="admins">{$_('nachrichten.an_admins')}</option>
-							</Input>
+							</select>
 						</FormGroup>
 					{:else}
 						<FormGroup>
 							<Label for="veranstaltung">{$_('nachrichten.veranstaltung')}</Label>
-							<Input id="veranstaltung" type="select" bind:value={veranstaltungId} required>
+							<select
+								id="veranstaltung"
+								class="form-select"
+								value={veranstaltungId}
+								onchange={onVeranstaltungChange}
+								required
+							>
 								<option value="" disabled>{$_('nachrichten.veranstaltung_waehlen')}</option>
 								{#each veranstaltungen as v (v.id)}
 									<option value={v.id}>{v.name} ({v.liga_name})</option>
 								{/each}
-							</Input>
+							</select>
 						</FormGroup>
 					{/if}
 
