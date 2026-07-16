@@ -22,7 +22,8 @@
 		DropdownToggle,
 		DropdownMenu,
 		DropdownItem,
-		Icon
+		Icon,
+		Tooltip
 	} from '@sveltestrap/sveltestrap';
 	import ToastContainer from '$lib/components/ToastContainer.svelte';
 
@@ -127,18 +128,14 @@
 						<NavLink href="/durchfuehrung" onclick={closeNav}>{$_('nav.durchfuehrung')}</NavLink>
 					</NavItem>
 				{/if}
-				<NavItem>
-					<NavLink href="/nachrichten" onclick={closeNav} class="position-relative">
-						<Icon name="envelope" class="me-1" />{$_('nav.nachrichten')}
-						{#if ungelesenAnzahl > 0}
-							<span
-								class="badge rounded-pill bg-danger position-absolute top-0 start-100 translate-middle"
-							>
-								{ungelesenAnzahl}
-							</span>
-						{/if}
-					</NavLink>
-				</NavItem>
+				{#if ungelesenAnzahl > 0}
+					<NavItem>
+						<NavLink id="nachrichten-neu-link" href="/nachrichten" onclick={closeNav}>
+							<Icon name="envelope-fill" class="text-primary" style="font-size:1.25rem" />
+						</NavLink>
+						<Tooltip target="nachrichten-neu-link" delay={500}>{$_('nav.nachrichten')}</Tooltip>
+					</NavItem>
+				{/if}
 				<NavItem>
 					<Dropdown>
 						<DropdownToggle color="outline-secondary" size="sm" caret>
@@ -147,6 +144,12 @@
 						<DropdownMenu end>
 							<DropdownItem href="/profile" onclick={closeNav}>
 								<Icon name="person-gear" class="me-2" />{$_('nav.profile')}
+							</DropdownItem>
+							<DropdownItem href="/nachrichten" onclick={closeNav}>
+								<Icon name="envelope" class="me-2" />{$_('nav.nachrichten')}
+								{#if ungelesenAnzahl > 0}
+									<span class="badge rounded-pill bg-danger ms-2">{ungelesenAnzahl}</span>
+								{/if}
 							</DropdownItem>
 							{#if showVerwaltungLink}
 								<DropdownItem href="/verwaltung" onclick={closeNav}>
