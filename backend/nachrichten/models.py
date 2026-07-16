@@ -37,7 +37,9 @@ class Benachrichtigungseinstellung(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='benachrichtigungseinstellung',
     )
-    intervall = models.CharField(max_length=20, choices=Intervall.choices, default=Intervall.SOFORT)
+    # Täglich statt Sofort als Default, um den Mailserver bei aktiven Threads nicht zu
+    # überlasten (User-Feedback) — Sofort bleibt weiterhin wählbar.
+    intervall = models.CharField(max_length=20, choices=Intervall.choices, default=Intervall.TAEGLICH)
     letzte_benachrichtigung_am = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):

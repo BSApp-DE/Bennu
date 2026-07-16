@@ -25,8 +25,9 @@ def _nachricht_link() -> str:
 
 
 def _send_immediate_notification(nachricht_id: int) -> None:
-    """Sendet eine Sofort-Benachrichtigung, falls der Empfänger `intervall=SOFORT` eingestellt
-    hat (Default). Die Mail enthält bewusst keinen Nachrichtentext, nur Hinweis + Link."""
+    """Sendet eine Sofort-Benachrichtigung, falls der Empfänger explizit `intervall=SOFORT`
+    eingestellt hat (Default ist TAEGLICH, um den Mailserver nicht zu überlasten). Die Mail
+    enthält bewusst keinen Nachrichtentext, nur Hinweis + Link."""
     try:
         n = Nachricht.objects.select_related('empfaenger').get(id=nachricht_id)
     except Nachricht.DoesNotExist:
@@ -35,7 +36,7 @@ def _send_immediate_notification(nachricht_id: int) -> None:
         return
 
     einstellung = Benachrichtigungseinstellung.objects.filter(user=n.empfaenger).first()
-    intervall = einstellung.intervall if einstellung else Benachrichtigungseinstellung.Intervall.SOFORT
+    intervall = einstellung.intervall if einstellung else Benachrichtigungseinstellung.Intervall.TAEGLICH
     if intervall != Benachrichtigungseinstellung.Intervall.SOFORT:
         return
 

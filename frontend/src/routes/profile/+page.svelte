@@ -35,7 +35,7 @@
 	let pwSaving = $state(false);
 
 	// ── Benachrichtigungen ───────────────────────────────────────────────────
-	let intervall = $state<BenachrichtigungsIntervall>(auth.user?.benachrichtigungsintervall ?? 'SOFORT');
+	let intervall = $state<BenachrichtigungsIntervall>(auth.user?.benachrichtigungsintervall ?? 'TAEGLICH');
 	let intervallSaving = $state(false);
 
 	function onIntervallChange(e: Event) {

@@ -22,7 +22,10 @@ class SendImmediateNotificationTests(BaseAPITestCase):
         self.sender = self.make_user('sender', email='sender@test.de')
         self.empfaenger = self.make_user('empfaenger', email='empfaenger@test.de')
 
-    def test_sendet_mail_ohne_klartext_bei_sofort_default(self):
+    def test_sendet_mail_ohne_klartext_bei_explizitem_sofort(self):
+        Benachrichtigungseinstellung.objects.create(
+            user=self.empfaenger, intervall=Benachrichtigungseinstellung.Intervall.SOFORT,
+        )
         n = Nachricht.objects.create(
             sender=self.sender, empfaenger=self.empfaenger, betreff='Geheim', text='Vertraulicher Inhalt',
         )
@@ -32,6 +35,13 @@ class SendImmediateNotificationTests(BaseAPITestCase):
         self.assertEqual(gesendete_mail.to, ['empfaenger@test.de'])
         self.assertNotIn('Vertraulicher Inhalt', gesendete_mail.body)
         self.assertNotIn('Geheim', gesendete_mail.body)
+
+    def test_keine_sofort_mail_ohne_explizite_einstellung(self):
+        # Kein Benachrichtigungseinstellung-Datensatz -> Fallback TAEGLICH, keine Sofort-Mail
+        # (Default seit User-Feedback: Mailserver soll nicht bei jeder Nachricht belastet werden)
+        n = Nachricht.objects.create(sender=self.sender, empfaenger=self.empfaenger, betreff='A', text='x')
+        _send_immediate_notification(n.id)
+        self.assertEqual(len(mail.outbox), 0)
 
     def test_keine_mail_bei_anderem_intervall(self):
         Benachrichtigungseinstellung.objects.create(
@@ -97,11 +107,11 @@ class DigestTaskTests(BaseAPITestCase):
 
 class ProfilBenachrichtigungsintervallTests(BaseAPITestCase):
 
-    def test_default_ist_sofort(self):
+    def test_default_ist_taeglich(self):
         user = self.make_user('profuser', email='p@test.de')
         r = self.get(ME_URL, user=user)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['benachrichtigungsintervall'], 'SOFORT')
+        self.assertEqual(r.json()['benachrichtigungsintervall'], 'TAEGLICH')
 
     def test_intervall_aendern(self):
         user = self.make_user('profuser2', email='p2@test.de')
@@ -123,5 +133,5 @@ class ProfilBenachrichtigungsintervallTests(BaseAPITestCase):
         self.assertTrue(Benachrichtigungseinstellung.objects.filter(user=user).exists())
         self.assertEqual(
             Benachrichtigungseinstellung.objects.get(user=user).intervall,
-            Benachrichtigungseinstellung.Intervall.SOFORT,
+            Benachrichtigungseinstellung.Intervall.TAEGLICH,
         )
