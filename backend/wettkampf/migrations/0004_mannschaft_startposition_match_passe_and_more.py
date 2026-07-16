@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('wettkampf', '0003_remove_disziplin_from_wettkampftag'),
     ]
@@ -30,8 +29,10 @@ class Migration(migrations.Migration):
                 ('strafpunkte_satz3', models.IntegerField(default=0)),
                 ('strafpunkte_satz4', models.IntegerField(default=0)),
                 ('strafpunkte_satz5', models.IntegerField(default=0)),
-                ('mannschaft', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='matches', to='wettkampf.mannschaft')),
-                ('wettkampftag', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='matches', to='wettkampf.wettkampftag')),
+                ('mannschaft', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
+                                                 related_name='matches', to='wettkampf.mannschaft')),
+                ('wettkampftag', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='matches',
+                                                   to='wettkampf.wettkampftag')),
             ],
             options={
                 'ordering': ['nr', 'scheibennummer'],
@@ -44,8 +45,11 @@ class Migration(migrations.Migration):
                 ('lfd_nr', models.PositiveSmallIntegerField()),
                 ('ringzahl_pfeil1', models.IntegerField(blank=True, null=True)),
                 ('ringzahl_pfeil2', models.IntegerField(blank=True, null=True)),
-                ('mannschaftsmitglied', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='passen', to='wettkampf.mannschaftsmitglied')),
-                ('match', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='passen', to='wettkampf.match')),
+                ('mannschaftsmitglied',
+                 models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='passen',
+                                   to='wettkampf.mannschaftsmitglied')),
+                ('match', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='passen',
+                                            to='wettkampf.match')),
             ],
             options={
                 'ordering': ['lfd_nr'],
@@ -53,7 +57,8 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='match',
-            constraint=models.UniqueConstraint(fields=('wettkampftag', 'nr', 'scheibennummer'), name='unique_match_scheibe'),
+            constraint=models.UniqueConstraint(fields=('wettkampftag', 'nr', 'scheibennummer'),
+                                               name='unique_match_scheibe'),
         ),
         migrations.AddConstraint(
             model_name='passe',

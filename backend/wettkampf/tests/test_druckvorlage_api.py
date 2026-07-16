@@ -8,7 +8,6 @@ from tests_base import BaseAPITestCase
 from wettkampf.models import DruckVorlage, Mannschaftsmitglied, Match, VeranstaltungDruckVorlage
 from wettkampf.print_views import _lizenznummer as _expected_lizenznummer
 
-
 DRUCKVORLAGEN_URL = '/api/druckvorlagen'
 
 
@@ -69,7 +68,8 @@ class DruckvorlageCRUDTests(BaseAPITestCase):
 
     def test_ausrichter_can_list_public_only(self):
         self._create(name='Privat-Ligaleiter', owner=self.ligaleiter)
-        public = self._create(name='Öffentlich', owner=self.ligaleiter, sichtbarkeit=DruckVorlage.Sichtbarkeit.OEFFENTLICH)
+        public = self._create(name='Öffentlich', owner=self.ligaleiter,
+                              sichtbarkeit=DruckVorlage.Sichtbarkeit.OEFFENTLICH)
 
         r = self.get(DRUCKVORLAGEN_URL, user=self.ausrichter)
         self.assertEqual(r.status_code, 200)
@@ -201,7 +201,8 @@ class RueckennummernDruckdatenTests(BaseAPITestCase):
         self.verein_a = self.make_verein(name='Aachener SV')
         self.verein_b = self.make_verein(name='Bonner BSV')
         self.mann_a = self.make_mannschaft(verein=self.verein_a, veranstaltung=self.veranstaltung, sportjahr=2025)
-        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025, nummer=2)
+        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025,
+                                           nummer=2)
 
         vm_a1 = self.make_mitglied(verein=self.verein_a, vorname='Anna', nachname='Adler')
         vm_a2 = self.make_mitglied(verein=self.verein_a, vorname='Bert', nachname='Berger')
@@ -304,8 +305,8 @@ class LizenzenDruckdatenTests(BaseAPITestCase):
         self.assertEqual(len(data), 3)
         d0 = data[0]
         for key in (
-            'vorname', 'nachname', 'verein_name', 'mannschaft_name', 'rueckennummer',
-            'lizenznummer', 'liga_name', 'liga_logo_b64', 'sportjahr', 'wettkampftage',
+                'vorname', 'nachname', 'verein_name', 'mannschaft_name', 'rueckennummer',
+                'lizenznummer', 'liga_name', 'liga_logo_b64', 'sportjahr', 'wettkampftage',
         ):
             self.assertIn(key, d0)
         self.assertEqual(d0['liga_name'], 'Testliga')
@@ -383,7 +384,8 @@ class SetzlisteDruckdatenTests(BaseAPITestCase):
         self.verein_a = self.make_verein(name='Aachener SV')
         self.verein_b = self.make_verein(name='Bonner BSV')
         self.mann_a = self.make_mannschaft(verein=self.verein_a, veranstaltung=self.veranstaltung, sportjahr=2025)
-        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025, nummer=2)
+        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025,
+                                           nummer=2)
 
         # Runde 1: Verein A auf Scheibe 1, Verein B auf Scheibe 2 — Runde 2: getauscht
         Match.objects.create(wettkampftag=self.wtag, nr=1, begegnung=1, mannschaft=self.mann_a, scheibennummer=1)
@@ -398,8 +400,8 @@ class SetzlisteDruckdatenTests(BaseAPITestCase):
         self.assertEqual(len(data), 1)
         d0 = data[0]
         for key in (
-            'liga_name', 'veranstaltung_name', 'wettkampftag_tag', 'wettkampftag_datum',
-            'wettkampftag_uhrzeit', 'wettkampftag_ort', 'print_date', 'tabelle',
+                'liga_name', 'veranstaltung_name', 'wettkampftag_tag', 'wettkampftag_datum',
+                'wettkampftag_uhrzeit', 'wettkampftag_ort', 'print_date', 'tabelle',
         ):
             self.assertIn(key, d0)
         self.assertEqual(d0['liga_name'], 'Testliga')
@@ -442,7 +444,8 @@ class BogenkontrolllisteDruckdatenTests(BaseAPITestCase):
         self.verein_a = self.make_verein(name='Aachener SV')
         self.verein_b = self.make_verein(name='Bonner BSV')
         self.mann_a = self.make_mannschaft(verein=self.verein_a, veranstaltung=self.veranstaltung, sportjahr=2025)
-        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025, nummer=2)
+        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025,
+                                           nummer=2)
 
         vm_a1 = self.make_mitglied(verein=self.verein_a, vorname='Anna', nachname='Adler')
         vm_a2 = self.make_mitglied(verein=self.verein_a, vorname='Bert', nachname='Berger')
@@ -467,9 +470,9 @@ class BogenkontrolllisteDruckdatenTests(BaseAPITestCase):
         r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/bogenkontrollliste', user=self.staff)
         seite = r.json()[0]
         for key in (
-            'liga_name', 'veranstaltung_name', 'wettkampftag_tag', 'wettkampftag_datum',
-            'wettkampftag_ort', 'print_date', 'match_numbers',
-            'team1_name', 'team1_verein_name', 'team1_naechste_freie_rueckennummer', 'team1_tabelle',
+                'liga_name', 'veranstaltung_name', 'wettkampftag_tag', 'wettkampftag_datum',
+                'wettkampftag_ort', 'print_date', 'match_numbers',
+                'team1_name', 'team1_verein_name', 'team1_naechste_freie_rueckennummer', 'team1_tabelle',
         ):
             self.assertIn(key, seite)
         self.assertEqual(seite['team1_verein_name'], 'Aachener SV')
@@ -542,7 +545,8 @@ class MeldezettelDruckdatenTests(BaseAPITestCase):
         self.verein_a = self.make_verein(name='Aachener SV')
         self.verein_b = self.make_verein(name='Bonner BSV')
         self.mann_a = self.make_mannschaft(verein=self.verein_a, veranstaltung=self.veranstaltung, sportjahr=2025)
-        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025, nummer=2)
+        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025,
+                                           nummer=2)
 
         vm_a1 = self.make_mitglied(verein=self.verein_a, vorname='Anna', nachname='Adler')
         vm_a2 = self.make_mitglied(verein=self.verein_a, vorname='Bert', nachname='Berger')
@@ -570,9 +574,9 @@ class MeldezettelDruckdatenTests(BaseAPITestCase):
         data = r.json()
         team_a = next(d for d in data if d['team_name'] == 'Aachener SV 1')
         for key in (
-            'liga_name', 'wettkampftag_tag', 'wettkampftag_datum', 'wettkampftag_ort',
-            'ausrichter_name', 'verein_name', 'schuetzen_col1', 'schuetzen_col2',
-            'schuetzen_anzahl', 'match1_nr', 'match1_scheibe', 'match1_gegner_name',
+                'liga_name', 'wettkampftag_tag', 'wettkampftag_datum', 'wettkampftag_ort',
+                'ausrichter_name', 'verein_name', 'schuetzen_col1', 'schuetzen_col2',
+                'schuetzen_anzahl', 'match1_nr', 'match1_scheibe', 'match1_gegner_name',
         ):
             self.assertIn(key, team_a)
         self.assertEqual(team_a['verein_name'], 'Aachener SV')
@@ -627,7 +631,8 @@ class SchusszettelDruckdatenTests(BaseAPITestCase):
         self.verein_a = self.make_verein(name='Aachener SV')
         self.verein_b = self.make_verein(name='Bonner BSV')
         self.mann_a = self.make_mannschaft(verein=self.verein_a, veranstaltung=self.veranstaltung, sportjahr=2025)
-        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025, nummer=2)
+        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025,
+                                           nummer=2)
         Match.objects.create(wettkampftag=self.wtag, nr=1, begegnung=1, mannschaft=self.mann_a, scheibennummer=1)
         Match.objects.create(wettkampftag=self.wtag, nr=1, begegnung=1, mannschaft=self.mann_b, scheibennummer=2)
 
@@ -636,11 +641,11 @@ class SchusszettelDruckdatenTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 200)
         seite = r.json()[0]
         for key in (
-            'wettkampftag_tag', 'erste_team_name', 'erste_heim_name', 'erste_gast_name',
-            'erste_nr', 'erste_scheibennummer', 'erste_stechen_hinweis',
-            'erste_schuetzen_tabelle', 'erste_ringabzug_tabelle', 'erste_score_summary_tabelle',
-            'erste_summe_satz1', 'erste_summe_satz5',
-            'erste_qr_base64', 'zweite_heim_name',
+                'wettkampftag_tag', 'erste_team_name', 'erste_heim_name', 'erste_gast_name',
+                'erste_nr', 'erste_scheibennummer', 'erste_stechen_hinweis',
+                'erste_schuetzen_tabelle', 'erste_ringabzug_tabelle', 'erste_score_summary_tabelle',
+                'erste_summe_satz1', 'erste_summe_satz5',
+                'erste_qr_base64', 'zweite_heim_name',
         ):
             self.assertIn(key, seite)
 
@@ -669,7 +674,8 @@ class UrkundeDruckdatenTests(BaseAPITestCase):
         self.verein_a = self.make_verein(name='Aachener SV')
         self.verein_b = self.make_verein(name='Bonner BSV')
         self.mann_a = self.make_mannschaft(verein=self.verein_a, veranstaltung=self.veranstaltung, sportjahr=2025)
-        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025, nummer=2)
+        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025,
+                                           nummer=2)
         m1 = Match.objects.create(
             wettkampftag=self.wtag, nr=1, begegnung=1, mannschaft=self.mann_a, scheibennummer=1,
             matchpunkte=2, satzpunkte=6,
@@ -697,8 +703,8 @@ class UrkundeDruckdatenTests(BaseAPITestCase):
         self.assertEqual(erster['saison'], '2025/2026')
         self.assertEqual(data['Bonner BSV 2']['platzierung'], 2)
         for key in (
-            'liga_name', 'sportjahr', 'wettkampftag_datum', 'wettkampftag_ort',
-            'ausrichter_name', 'liga_logo_b64',
+                'liga_name', 'sportjahr', 'wettkampftag_datum', 'wettkampftag_ort',
+                'ausrichter_name', 'liga_logo_b64',
         ):
             self.assertIn(key, erster)
 

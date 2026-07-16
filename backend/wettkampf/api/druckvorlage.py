@@ -14,7 +14,6 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.utils import is_sportleiter, sportleiter_verein_ids
-
 from ._constants import _PDFME_DOKUMENTE
 from ._helpers import _can
 from .. import print_views
@@ -460,9 +459,9 @@ def _ergebnisliste_druckdaten(wtag: Wettkampftag) -> list[dict]:
     tabelle_base = _get_tabelle(va, before_tag=wtag.tag + 1)
     all_pairs: dict = defaultdict(list)
     for m in print_views.Match.objects.filter(
-        wettkampftag__veranstaltung=va,
-        matchpunkte__isnull=False,
-        wettkampftag__tag__lte=wtag.tag,
+            wettkampftag__veranstaltung=va,
+            matchpunkte__isnull=False,
+            wettkampftag__tag__lte=wtag.tag,
     ).select_related('mannschaft'):
         all_pairs[(m.wettkampftag_id, m.nr, m.begegnung)].append(m)
 
@@ -559,8 +558,8 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
         for satz in _SCHUSSZETTEL_SAETZE:
             satz_passen = [p for p in passen if p.lfd_nr == satz]
             if satz_passen and all(
-                p.ringzahl_pfeil1 is not None and p.ringzahl_pfeil2 is not None
-                for p in satz_passen
+                    p.ringzahl_pfeil1 is not None and p.ringzahl_pfeil2 is not None
+                    for p in satz_passen
             ):
                 totals.append(sum((p.ringzahl_pfeil1 or 0) + (p.ringzahl_pfeil2 or 0) for p in satz_passen))
             else:
@@ -610,6 +609,7 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
     def _score_summary_tabelle(heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp) -> str:
         def _cell(v):
             return str(v) if v is not None else ''
+
         return json.dumps([
             [heim_name, '', '', '', '', '', _cell(heim_sp), _cell(heim_mp)],
             [gast_name, '', '', '', '', '', _cell(gast_sp), _cell(gast_mp)],
@@ -725,8 +725,8 @@ class DruckvorlageController:
 
     @route.get('', response=list[DruckVorlageSchema])
     def list_druckvorlagen(
-        self, request, dokument_typ: str | None = None,
-        scope_type: str | None = None, scope_id: int | None = None,
+            self, request, dokument_typ: str | None = None,
+            scope_type: str | None = None, scope_id: int | None = None,
     ):
         if not _can(request.user, 'wettkampf.view_druckvorlage'):
             raise HttpError(403, 'Forbidden')

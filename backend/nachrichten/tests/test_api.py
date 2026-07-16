@@ -1,6 +1,6 @@
 """Tests für NachrichtController (Issue #99)."""
-from tests_base import BaseAPITestCase
 from nachrichten.models import Nachricht
+from tests_base import BaseAPITestCase
 
 NACHRICHTEN_URL = '/api/nachrichten'
 

@@ -1,8 +1,8 @@
 import datetime
 
+from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
-from ninja.errors import HttpError
 
 from .models import AppSetting
 from .schemas import (

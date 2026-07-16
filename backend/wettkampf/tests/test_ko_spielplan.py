@@ -1,7 +1,6 @@
 """Tests für KO-Spielplan-Generierung und Bracket-Logik."""
 from tests_base import BaseAPITestCase
 from wettkampf.models import Liga, Match
-from datetime import date
 
 
 class KOSpielplanTests(BaseAPITestCase):
@@ -13,7 +12,8 @@ class KOSpielplanTests(BaseAPITestCase):
         self.region = self.make_region('TestRegion')
         self.disziplin = self.make_disziplin('Testdisziplin')
         self.liga = self.make_liga('Test Liga', region=self.region, disziplin=self.disziplin, modus=Liga.Modus.KOSYSTEM)
-        self.veranstaltung = self.make_veranstaltung('Test Veranstaltung', liga=self.liga, ligaleiter=self.staff, groesse=4, phase=2)
+        self.veranstaltung = self.make_veranstaltung('Test Veranstaltung', liga=self.liga, ligaleiter=self.staff,
+                                                     groesse=4, phase=2)
         self.wettkampftag = self.make_wettkampftag(self.veranstaltung, tag=1)
 
     def test_ko_spielplan_4_teams(self):
@@ -91,8 +91,8 @@ class KOSpielplanTests(BaseAPITestCase):
         self.veranstaltung.save()
 
         for i in range(8):
-            v = self.make_verein(f'Verein {i+1}', region=self.region)
-            self.make_mannschaft(v, self.veranstaltung, startposition=i+1)
+            v = self.make_verein(f'Verein {i + 1}', region=self.region)
+            self.make_mannschaft(v, self.veranstaltung, startposition=i + 1)
 
         from wettkampf.api import _KO_SPIELPLAENE
         template = _KO_SPIELPLAENE[8]
@@ -176,6 +176,7 @@ class KOSpielplanTests(BaseAPITestCase):
             existing_count = self.veranstaltung.wettkampftage.count()
             self.assertGreaterEqual(existing_count, 1)
 
+
 class KOSpielplanAPITests(BaseAPITestCase):
     """API-Integrationstests für KO-Spielplan-Generierung über POST /wettkampftage/{id}/spielplan."""
 
@@ -193,7 +194,7 @@ class KOSpielplanAPITests(BaseAPITestCase):
     def _setup_teams_with_positions(self, groesse: int):
         """Erstellt groesse Mannschaften mit lückenlosen startposition-Werten 1..groesse."""
         for i in range(groesse):
-            v = self.make_verein(f'Verein {i+1}', region=self.region)
+            v = self.make_verein(f'Verein {i + 1}', region=self.region)
             self.make_mannschaft(v, self.veranstaltung, startposition=i + 1)
 
     def test_ko_spielplan_api_4_teams(self):
@@ -268,8 +269,10 @@ class KOSpielplanAPITests(BaseAPITestCase):
         finale_matches = Match.objects.filter(wettkampftag=self.wettkampftag, nr=2, begegnung=1)
         self.assertEqual(finale_matches.count(), 2)
         for m in finale_matches:
-            self.assertIsNotNone(m.bracket_parent_home_id, f'bracket_parent_home sollte gesetzt sein (scheibe={m.scheibennummer})')
-            self.assertIsNotNone(m.bracket_parent_away_id, f'bracket_parent_away sollte gesetzt sein (scheibe={m.scheibennummer})')
+            self.assertIsNotNone(m.bracket_parent_home_id,
+                                 f'bracket_parent_home sollte gesetzt sein (scheibe={m.scheibennummer})')
+            self.assertIsNotNone(m.bracket_parent_away_id,
+                                 f'bracket_parent_away sollte gesetzt sein (scheibe={m.scheibennummer})')
             self.assertEqual(m.bracket_parent_home.nr, 1)
             self.assertEqual(m.bracket_parent_away.nr, 1)
 
@@ -380,8 +383,10 @@ class KOSpielplanAPITests(BaseAPITestCase):
 
         expected = {1: (1, 8), 2: (2, 7), 3: (3, 6), 4: (4, 5)}
         for beg, (home_pos, away_pos) in expected.items():
-            home_m = Match.objects.get(wettkampftag=self.wettkampftag, nr=1, begegnung=beg, scheibennummer=(beg - 1) * 2 + 1)
-            away_m = Match.objects.get(wettkampftag=self.wettkampftag, nr=1, begegnung=beg, scheibennummer=(beg - 1) * 2 + 2)
+            home_m = Match.objects.get(wettkampftag=self.wettkampftag, nr=1, begegnung=beg,
+                                       scheibennummer=(beg - 1) * 2 + 1)
+            away_m = Match.objects.get(wettkampftag=self.wettkampftag, nr=1, begegnung=beg,
+                                       scheibennummer=(beg - 1) * 2 + 2)
             self.assertEqual(home_m.mannschaft.startposition, home_pos)
             self.assertEqual(away_m.mannschaft.startposition, away_pos)
 
@@ -426,7 +431,7 @@ class KOSpielplanEdgeCaseTests(BaseAPITestCase):
     def _setup_teams_with_positions(self, groesse: int):
         """Erstellt groesse Mannschaften mit lückenlosen startposition-Werten 1..groesse."""
         for i in range(groesse):
-            v = self.make_verein(f'Verein {i+1}', region=self.region)
+            v = self.make_verein(f'Verein {i + 1}', region=self.region)
             self.make_mannschaft(v, self.veranstaltung, startposition=i + 1)
 
     def test_ko_spielplan_wrong_phase(self):

@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('vereinsverwaltung', '0002_vereinsmitglied'),
         ('wettkampf', '0005_wettkampftag_ausrichter_to_user'),
@@ -15,6 +14,7 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='wettkampftag',
             name='ausrichter',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ausgerichtete_wettkampftage', to='vereinsverwaltung.verein'),
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
+                                    related_name='ausgerichtete_wettkampftage', to='vereinsverwaltung.verein'),
         ),
     ]

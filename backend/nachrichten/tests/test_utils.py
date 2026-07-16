@@ -1,6 +1,6 @@
 """Tests für die Nachrichten-Berechtigungsmatrix (Issue #98)."""
-from tests_base import BaseAPITestCase
 from nachrichten.utils import kann_nachricht_senden_an, ligaleiter_optionen_fuer, sportleiter_der_veranstaltung
+from tests_base import BaseAPITestCase
 
 
 class KannNachrichtSendenAnTests(BaseAPITestCase):

@@ -5,7 +5,7 @@ from django.contrib.auth.models import Group
 
 from tests_base import BaseAPITestCase
 from vereinsverwaltung.models import Vereinsmitglied
-from wettkampf.models import Liga, Mannschaft, Mannschaftsmitglied, Match, Passe, Veranstaltung
+from wettkampf.models import Mannschaft, Mannschaftsmitglied, Match, Passe
 
 
 class EinsatzuebersichtSetup(BaseAPITestCase):
@@ -93,7 +93,8 @@ class EinsatzuebersichtPermissionTests(EinsatzuebersichtSetup):
 class EinsatzuebersichtDataTests(EinsatzuebersichtSetup):
 
     def test_einsatz_wird_korrekt_ermittelt(self):
-        Passe.objects.create(match=self.match1, mannschaftsmitglied=self.mm, lfd_nr=1, ringzahl_pfeil1=9, ringzahl_pfeil2=9)
+        Passe.objects.create(match=self.match1, mannschaftsmitglied=self.mm, lfd_nr=1, ringzahl_pfeil1=9,
+                             ringzahl_pfeil2=9)
 
         r = self.get(self._url(self.va.id), user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)

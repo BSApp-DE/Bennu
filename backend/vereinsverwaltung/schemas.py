@@ -1,4 +1,5 @@
 import datetime
+
 import nh3
 from pydantic import BaseModel, Field, field_validator
 
@@ -140,7 +141,7 @@ class VereinBenutzerSchema(BaseModel):
 
 
 class DeleteMitgliedResultSchema(BaseModel):
-    status: str   # 'geloescht' | 'anonymisiert'
+    status: str  # 'geloescht' | 'anonymisiert'
     message: str
 
 

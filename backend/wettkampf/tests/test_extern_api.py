@@ -141,13 +141,13 @@ class ExternMatchVorteilHeimTests(BaseAPITestCase):
             {'mannschaftsmitglied_id': mm_away.id, 'lfd_nr': 1, 'ringzahl_pfeil1': 10, 'ringzahl_pfeil2': 10},
             {'mannschaftsmitglied_id': mm_away.id, 'lfd_nr': 2, 'ringzahl_pfeil1': 10, 'ringzahl_pfeil2': 10},
             {'mannschaftsmitglied_id': mm_away.id, 'lfd_nr': 3, 'ringzahl_pfeil1': 10, 'ringzahl_pfeil2': 10},
-            {'mannschaftsmitglied_id': mm_away.id, 'lfd_nr': 4, 'ringzahl_pfeil1': 5,  'ringzahl_pfeil2': 5},
+            {'mannschaftsmitglied_id': mm_away.id, 'lfd_nr': 4, 'ringzahl_pfeil1': 5, 'ringzahl_pfeil2': 5},
             {'mannschaftsmitglied_id': mm_away.id, 'lfd_nr': 5, 'ringzahl_pfeil1': 10, 'ringzahl_pfeil2': 10},
         ]
         # Heim submittet nur Sätze 1–4 (noch kein Satz 5)
         passen_heim = [
-            {'mannschaftsmitglied_id': mm_home.id, 'lfd_nr': 1, 'ringzahl_pfeil1': 5,  'ringzahl_pfeil2': 5},
-            {'mannschaftsmitglied_id': mm_home.id, 'lfd_nr': 2, 'ringzahl_pfeil1': 5,  'ringzahl_pfeil2': 5},
+            {'mannschaftsmitglied_id': mm_home.id, 'lfd_nr': 1, 'ringzahl_pfeil1': 5, 'ringzahl_pfeil2': 5},
+            {'mannschaftsmitglied_id': mm_home.id, 'lfd_nr': 2, 'ringzahl_pfeil1': 5, 'ringzahl_pfeil2': 5},
             {'mannschaftsmitglied_id': mm_home.id, 'lfd_nr': 3, 'ringzahl_pfeil1': 10, 'ringzahl_pfeil2': 10},
             {'mannschaftsmitglied_id': mm_home.id, 'lfd_nr': 4, 'ringzahl_pfeil1': 10, 'ringzahl_pfeil2': 10},
         ]

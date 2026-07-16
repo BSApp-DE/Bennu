@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -23,9 +22,12 @@ class Migration(migrations.Migration):
                 ('broadcast_gruppe', models.UUIDField(blank=True, db_index=True, null=True)),
                 ('gelesen_am', models.DateTimeField(blank=True, null=True)),
                 ('erstellt_am', models.DateTimeField(auto_now_add=True)),
-                ('empfaenger', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='empfangene_nachrichten', to=settings.AUTH_USER_MODEL)),
-                ('parent', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='antworten', to='nachrichten.nachricht')),
-                ('sender', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='gesendete_nachrichten', to=settings.AUTH_USER_MODEL)),
+                ('empfaenger', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL,
+                                                 related_name='empfangene_nachrichten', to=settings.AUTH_USER_MODEL)),
+                ('parent', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE,
+                                             related_name='antworten', to='nachrichten.nachricht')),
+                ('sender', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL,
+                                             related_name='gesendete_nachrichten', to=settings.AUTH_USER_MODEL)),
             ],
             options={
                 'ordering': ['-erstellt_am'],

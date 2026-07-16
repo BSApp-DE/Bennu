@@ -148,7 +148,7 @@ def _parse_sql_dump(filepath):
         if pos < len(content):
             # Find matching closing paren
             for block_start, block_end in _find_paren_blocks(content, pos):
-                col_block = content[block_start + 1 : block_end]
+                col_block = content[block_start + 1: block_end]
                 cols = _RE_COLUMN.findall(col_block)
                 if cols:
                     columns[table_name] = cols
@@ -192,8 +192,9 @@ def _extract_inserts(content, columns, tables):
         # Get column names
         if has_cols:
             # Column list is in the regex match (before VALUES)
-            full_insert = content[match.start() : match.end() + 2000]
-            col_match = re.match(r"INSERT\s+INTO\s+\x60?\w+\x60?\s*\(\s*((?:\x60?\w+\x60?\s*,?\s*)*)\)\s*VALUES", full_insert, re.IGNORECASE)
+            full_insert = content[match.start(): match.end() + 2000]
+            col_match = re.match(r"INSERT\s+INTO\s+\x60?\w+\x60?\s*\(\s*((?:\x60?\w+\x60?\s*,?\s*)*)\)\s*VALUES",
+                                 full_insert, re.IGNORECASE)
             if col_match:
                 col_names = [c.strip().strip("\x60") for c in col_match.group(1).split(",")]
             else:
@@ -552,51 +553,62 @@ class Command(BaseCommand):
         """Execute all 11 import steps in order."""
 
         # Step 1: Region "WSV"
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 1/11: Region WSV ───────────────────────────────────────────"))
+        self.stdout.write(
+            self.style.HTTP_INFO("\n── Schritt 1/11: Region WSV ───────────────────────────────────────────"))
         wsv_region = self._step_region_wsv()
 
         # Step 2: Disziplinen
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 2/11: Disziplinen ──────────────────────────────────────────"))
+        self.stdout.write(
+            self.style.HTTP_INFO("\n── Schritt 2/11: Disziplinen ──────────────────────────────────────────"))
         disziplin_recurve, disziplin_compound = self._step_disziplinen()
 
         # Step 3: Vereine
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 3/11: Vereine ──────────────────────────────────────────────"))
+        self.stdout.write(
+            self.style.HTTP_INFO("\n── Schritt 3/11: Vereine ──────────────────────────────────────────────"))
         verein_mapping = self._step_vereine(mannschaft_rows, wsv_region)
 
         # Step 4: Ligen
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 4/11: Ligen ────────────────────────────────────────────────"))
+        self.stdout.write(
+            self.style.HTTP_INFO("\n── Schritt 4/11: Ligen ────────────────────────────────────────────────"))
         liga_mapping = self._step_ligen(liga_rows, wsv_region, disziplin_recurve, disziplin_compound)
 
         # Step 5: Veranstaltungen
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 5/11: Veranstaltungen ──────────────────────────────────────"))
+        self.stdout.write(
+            self.style.HTTP_INFO("\n── Schritt 5/11: Veranstaltungen ──────────────────────────────────────"))
         veranstaltung_mapping = self._step_veranstaltungen(
             liga_mapping, saison_rows, mannschaft_rows
         )
 
         # Step 6: Wettkampftage
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 6/11: Wettkampftage ────────────────────────────────────────"))
+        self.stdout.write(
+            self.style.HTTP_INFO("\n── Schritt 6/11: Wettkampftage ────────────────────────────────────────"))
         wtag_mapping = self._step_wettkampftage(veranstaltung_mapping)
 
         # Step 7: Mannschaften
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 7/11: Mannschaften ─────────────────────────────────────────"))
+        self.stdout.write(
+            self.style.HTTP_INFO("\n── Schritt 7/11: Mannschaften ─────────────────────────────────────────"))
         mannschaft_mapping = self._step_mannschaften(
             mannschaft_rows, verein_mapping, veranstaltung_mapping, saison_rows
         )
 
         # Step 8: Vereinsmitglieder
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 8/11: Vereinsmitglieder ────────────────────────────────────"))
+        self.stdout.write(
+            self.style.HTTP_INFO("\n── Schritt 8/11: Vereinsmitglieder ────────────────────────────────────"))
         mitglied_mapping = self._step_vereinsmitglieder(schuetze_rows, verein_mapping, mannschaft_mapping)
 
         # Step 9: Mannschaftsmitglieder
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 9/11: Mannschaftsmitglieder ─────────────────────────────────"))
+        self.stdout.write(
+            self.style.HTTP_INFO("\n── Schritt 9/11: Mannschaftsmitglieder ─────────────────────────────────"))
         self._step_mannschaftsmitglieder(schuetze_rows, mitglied_mapping, mannschaft_mapping)
 
         # Step 10: Matches (from wettkampfdaten pairs)
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 10/11: Matches ─────────────────────────────────────────────"))
+        self.stdout.write(
+            self.style.HTTP_INFO("\n── Schritt 10/11: Matches ─────────────────────────────────────────────"))
         created_matches = self._step_matches(tables, wtag_mapping, mannschaft_mapping)
 
         # Step 11: Passen (distribute set totals)
-        self.stdout.write(self.style.HTTP_INFO("\n── Schritt 11/11: Passen ──────────────────────────────────────────────"))
+        self.stdout.write(
+            self.style.HTTP_INFO("\n── Schritt 11/11: Passen ──────────────────────────────────────────────"))
         self._step_passen(created_matches)
 
     # -----------------------------------------------------------------------
@@ -660,7 +672,7 @@ class Command(BaseCommand):
                 skipped += 1
                 self._log_skipped("Verein", club_name)
                 # Store mapping for idempotency (use hash of name as alt_id)
-                alt_id = abs(hash(club_name)) % (10**9)
+                alt_id = abs(hash(club_name)) % (10 ** 9)
                 self._store_mapping("verein", alt_id, verein.pk, "vereinsverwaltung.verein")
                 continue
 
@@ -679,7 +691,7 @@ class Command(BaseCommand):
             self._log_created("Verein", f"{club_name} (id={identifier})")
 
             # Store mapping (use hash of name as alt_id)
-            alt_id = abs(hash(club_name)) % (10**9)
+            alt_id = abs(hash(club_name)) % (10 ** 9)
             self._store_mapping("verein", alt_id, verein.pk, "vereinsverwaltung.verein")
 
         self.stats["Vereine"] = {"created": created, "skipped": skipped}
@@ -809,9 +821,9 @@ class Command(BaseCommand):
 
             # Check existing mapping
             if AltdatenMapping.objects.filter(
-                import_quelle=self.import_quelle,
-                tabelle="veranstaltung",
-                alt_id=composite_alt_id,
+                    import_quelle=self.import_quelle,
+                    tabelle="veranstaltung",
+                    alt_id=composite_alt_id,
             ).exists():
                 mapping = AltdatenMapping.objects.get(
                     import_quelle=self.import_quelle,
@@ -857,9 +869,9 @@ class Command(BaseCommand):
 
             # Check existing mapping
             if AltdatenMapping.objects.filter(
-                import_quelle=self.import_quelle,
-                tabelle="wettkampftag",
-                alt_id=composite_alt_id,
+                    import_quelle=self.import_quelle,
+                    tabelle="wettkampftag",
+                    alt_id=composite_alt_id,
             ).exists():
                 mapping = AltdatenMapping.objects.get(
                     import_quelle=self.import_quelle,
@@ -921,9 +933,9 @@ class Command(BaseCommand):
 
             # Check existing mapping
             if AltdatenMapping.objects.filter(
-                import_quelle=self.import_quelle,
-                tabelle="mannschaft",
-                alt_id=alt_id,
+                    import_quelle=self.import_quelle,
+                    tabelle="mannschaft",
+                    alt_id=alt_id,
             ).exists():
                 mapping = AltdatenMapping.objects.get(
                     import_quelle=self.import_quelle,
@@ -1018,9 +1030,9 @@ class Command(BaseCommand):
 
             # Check existing mapping
             if AltdatenMapping.objects.filter(
-                import_quelle=self.import_quelle,
-                tabelle="schuetze",
-                alt_id=alt_id,
+                    import_quelle=self.import_quelle,
+                    tabelle="schuetze",
+                    alt_id=alt_id,
             ).exists():
                 mapping = AltdatenMapping.objects.get(
                     import_quelle=self.import_quelle,
@@ -1243,9 +1255,9 @@ class Command(BaseCommand):
                     # Check idempotency via AltdatenMapping
                     alt_id = row.get("id")
                     if AltdatenMapping.objects.filter(
-                        import_quelle=self.import_quelle,
-                        tabelle=tabelle_name,
-                        alt_id=alt_id,
+                            import_quelle=self.import_quelle,
+                            tabelle=tabelle_name,
+                            alt_id=alt_id,
                     ).exists():
                         mapping = AltdatenMapping.objects.get(
                             import_quelle=self.import_quelle,

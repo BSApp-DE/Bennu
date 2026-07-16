@@ -1,5 +1,6 @@
-from django.http import HttpResponseRedirect
 from urllib.parse import urlencode
+
+from django.http import HttpResponseRedirect
 
 
 class AdminMFAMiddleware:
@@ -15,10 +16,10 @@ class AdminMFAMiddleware:
 
     def __call__(self, request):
         if (
-            request.path.startswith('/django-admin/')
-            and request.path not in self._EXEMPT
-            and request.user.is_authenticated
-            and not request.session.get('admin_mfa_verified')
+                request.path.startswith('/django-admin/')
+                and request.path not in self._EXEMPT
+                and request.user.is_authenticated
+                and not request.session.get('admin_mfa_verified')
         ):
             params = urlencode({'next': request.get_full_path()})
             return HttpResponseRedirect(f'/django-admin/mfa-verify/?{params}')

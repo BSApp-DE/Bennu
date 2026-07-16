@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('vereinsverwaltung', '0004_add_region_logo'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),

@@ -1,4 +1,5 @@
 from django.core.management.base import BaseCommand
+
 from wettkampf.models import Disziplin
 
 DISZIPLINEN = [
@@ -20,4 +21,5 @@ class Command(BaseCommand):
             _, was_created = Disziplin.objects.get_or_create(name=name)
             if was_created:
                 created += 1
-        self.stdout.write(self.style.SUCCESS(f'{created} Disziplinen angelegt, {len(DISZIPLINEN) - created} bereits vorhanden.'))
+        self.stdout.write(
+            self.style.SUCCESS(f'{created} Disziplinen angelegt, {len(DISZIPLINEN) - created} bereits vorhanden.'))

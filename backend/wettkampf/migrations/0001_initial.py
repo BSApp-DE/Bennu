@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -31,10 +30,16 @@ class Migration(migrations.Migration):
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('name', models.CharField(max_length=200)),
                 ('beschreibung', models.TextField(blank=True, default='', max_length=500)),
-                ('disziplin', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='ligen', to='wettkampf.disziplin')),
-                ('region', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='ligen', to='vereinsverwaltung.region')),
-                ('uebergeordnete_liga', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='unterligen', to='wettkampf.liga')),
-                ('verantwortlicher', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='verwaltete_ligen', to=settings.AUTH_USER_MODEL)),
+                ('disziplin', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='ligen',
+                                                to='wettkampf.disziplin')),
+                ('region', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='ligen',
+                                             to='vereinsverwaltung.region')),
+                ('uebergeordnete_liga',
+                 models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
+                                   related_name='unterligen', to='wettkampf.liga')),
+                ('verantwortlicher',
+                 models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
+                                   related_name='verwaltete_ligen', to=settings.AUTH_USER_MODEL)),
             ],
             options={
                 'ordering': ['name'],
@@ -48,9 +53,13 @@ class Migration(migrations.Migration):
                 ('sportjahr', models.PositiveIntegerField()),
                 ('meldedeadline', models.DateField()),
                 ('groesse', models.IntegerField(choices=[(4, '4'), (6, '6'), (8, '8')])),
-                ('phase', models.IntegerField(choices=[(1, 'Geplant'), (2, 'Laufend'), (3, 'Abgeschlossen')], default=1)),
-                ('liga', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='veranstaltungen', to='wettkampf.liga')),
-                ('ligaleiter', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='geleitete_veranstaltungen', to=settings.AUTH_USER_MODEL)),
+                ('phase',
+                 models.IntegerField(choices=[(1, 'Geplant'), (2, 'Laufend'), (3, 'Abgeschlossen')], default=1)),
+                ('liga', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='veranstaltungen',
+                                           to='wettkampf.liga')),
+                ('ligaleiter', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT,
+                                                 related_name='geleitete_veranstaltungen',
+                                                 to=settings.AUTH_USER_MODEL)),
             ],
             options={
                 'ordering': ['-sportjahr', 'name'],
@@ -67,9 +76,14 @@ class Migration(migrations.Migration):
                 ('ortsname', models.CharField(blank=True, default='', max_length=200)),
                 ('ortsinfo', models.CharField(blank=True, default='', max_length=200)),
                 ('beginn', models.CharField(blank=True, default='', max_length=10)),
-                ('ausrichter', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ausgerichtete_wettkampftage', to='vereinsverwaltung.verein')),
-                ('disziplin', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='wettkampftage', to='wettkampf.disziplin')),
-                ('veranstaltung', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='wettkampftage', to='wettkampf.veranstaltung')),
+                ('ausrichter', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
+                                                 related_name='ausgerichtete_wettkampftage',
+                                                 to='vereinsverwaltung.verein')),
+                ('disziplin', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
+                                                related_name='wettkampftage', to='wettkampf.disziplin')),
+                ('veranstaltung',
+                 models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='wettkampftage',
+                                   to='wettkampf.veranstaltung')),
             ],
             options={
                 'ordering': ['tag'],

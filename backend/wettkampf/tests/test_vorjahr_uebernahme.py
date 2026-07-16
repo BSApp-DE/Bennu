@@ -1,8 +1,7 @@
 """Tests für GET /veranstaltungen/{id}/vorjahres-mannschaften (Issue #22, #64)."""
-import datetime
 
 from tests_base import BaseAPITestCase
-from wettkampf.models import Liga, Mannschaft, Veranstaltung
+from wettkampf.models import Liga, Mannschaft
 
 
 class VorjahresMannschaftenTests(BaseAPITestCase):
@@ -141,7 +140,6 @@ class VorjahresMannschaftenTests(BaseAPITestCase):
 
     def test_ligaleiter_sieht_nur_eigene_region(self):
         """Ligaleiter bekommt nur Mannschaften aus seiner Region."""
-        from django.contrib.auth.models import Group
         ligaleiter = self.make_user('ll')
         self.grant(ligaleiter, 'change_veranstaltung', 'view_veranstaltung', 'change_liga')
         # Ligaleiter verwaltet die Gauliga

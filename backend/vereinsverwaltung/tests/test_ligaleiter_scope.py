@@ -2,7 +2,7 @@
 import datetime
 
 from tests_base import BaseAPITestCase
-from vereinsverwaltung.models import Verein, Vereinsmitglied
+from vereinsverwaltung.models import Vereinsmitglied
 from wettkampf.models import Liga, Mannschaft, Mannschaftsmitglied
 
 VEREINE_URL = '/api/vereine'
@@ -68,7 +68,8 @@ class LigaleiterCreateMitgliedTests(LigaleiterScopeBase):
         self.assertEqual(r.status_code, 200)
 
     def test_create_mitglied_outside_region_forbidden(self):
-        r = self.post_json(MITGLIEDER_URL, self._mitglied_data(self.fremder_verein.id, 'LLTEST02'), user=self.ligaleiter)
+        r = self.post_json(MITGLIEDER_URL, self._mitglied_data(self.fremder_verein.id, 'LLTEST02'),
+                           user=self.ligaleiter)
         self.assertEqual(r.status_code, 403)
 
 

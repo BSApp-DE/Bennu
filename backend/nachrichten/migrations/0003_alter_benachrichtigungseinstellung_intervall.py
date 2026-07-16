@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('nachrichten', '0002_benachrichtigungseinstellung'),
     ]
@@ -13,6 +12,7 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='benachrichtigungseinstellung',
             name='intervall',
-            field=models.CharField(choices=[('SOFORT', 'Sofort'), ('STUENDLICH', 'Stündlich'), ('TAEGLICH', 'Täglich'), ('WOECHENTLICH', 'Wöchentlich')], default='TAEGLICH', max_length=20),
+            field=models.CharField(choices=[('SOFORT', 'Sofort'), ('STUENDLICH', 'Stündlich'), ('TAEGLICH', 'Täglich'),
+                                            ('WOECHENTLICH', 'Wöchentlich')], default='TAEGLICH', max_length=20),
         ),
     ]

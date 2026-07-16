@@ -8,7 +8,7 @@ from ninja_extra import api_controller, route
 
 from einstellungen.models import AppSetting
 from .api import _get_tabelle, _calc_satz_summe
-from .models import Liga, LigaDatei, Veranstaltung, Wettkampftag, Match, Passe, Mannschaft
+from .models import Liga, Veranstaltung, Wettkampftag, Match, Passe, Mannschaft
 from .schemas import TabellenEintragSchema
 
 
@@ -371,7 +371,7 @@ class PublicController:
     def get_liga(self, request, liga_id: int):
         l = get_object_or_404(
             Liga.objects.select_related('disziplin', 'region', 'uebergeordnete_liga')
-                .prefetch_related('dateien'),
+            .prefetch_related('dateien'),
             id=liga_id,
         )
 
@@ -498,12 +498,12 @@ class PublicController:
                 return m.matchpunkte > opp.matchpunkte
 
             stechen = (
-                heim.satzpunkte is not None
-                and heim.satzpunkte == 5
-                and gast.satzpunkte is not None
-                and gast.satzpunkte == 5
-                and heim.matchpunkte is None
-                and heim.vorteil_heim is None
+                    heim.satzpunkte is not None
+                    and heim.satzpunkte == 5
+                    and gast.satzpunkte is not None
+                    and gast.satzpunkte == 5
+                    and heim.matchpunkte is None
+                    and heim.vorteil_heim is None
             )
 
             runden_map[nr].append({
@@ -756,8 +756,8 @@ class PublicController:
 
         result = []
         for (vm_id, match_nr), data in sorted(
-            key_data.items(),
-            key=lambda x: (x[1]['rueckennummer'] or 999, x[0][0], x[0][1]),
+                key_data.items(),
+                key=lambda x: (x[1]['rueckennummer'] or 999, x[0][0], x[0][1]),
         ):
             saetze_dict = data['saetze']
             saetze = []
@@ -831,8 +831,8 @@ class PublicController:
 
             schuetzen = []
             for vm_id, data in sorted(
-                by_mm.items(),
-                key=lambda x: (x[1]['rueckennummer'] or 999, x[0]),
+                    by_mm.items(),
+                    key=lambda x: (x[1]['rueckennummer'] or 999, x[0]),
             ):
                 passen_list = []
                 total, count = 0, 0
@@ -1132,7 +1132,7 @@ class PublicController:
 
         passen_by_match: dict = defaultdict(list)
         for p in Passe.objects.filter(match__wettkampftag=wt).only(
-            'match_id', 'lfd_nr', 'ringzahl_pfeil1', 'ringzahl_pfeil2'
+                'match_id', 'lfd_nr', 'ringzahl_pfeil1', 'ringzahl_pfeil2'
         ):
             passen_by_match[p.match_id].append(p)
 

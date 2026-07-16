@@ -2,8 +2,8 @@
 import datetime
 
 from tests_base import BaseAPITestCase
-from wettkampf.models import Veranstaltung, Wettkampftag, Mannschaft, Mannschaftsmitglied, Match, Passe
 from vereinsverwaltung.models import Vereinsmitglied
+from wettkampf.models import Veranstaltung, Mannschaft, Mannschaftsmitglied, Match, Passe
 
 URL = '/api/public/statistik/schnitte/alle'
 
@@ -57,9 +57,9 @@ class StatistikAlleTests(StatistikAlleSetup):
     def test_gibt_alle_schuetzen_aller_vereine_zurueck(self):
         # vm1: Schnitt 9.0 (9+9), vm2: Schnitt 8.0 (8+8)
         Passe.objects.create(match=self.match1, mannschaftsmitglied=self.mm1,
-                              ringzahl_pfeil1=9, ringzahl_pfeil2=9, lfd_nr=1)
+                             ringzahl_pfeil1=9, ringzahl_pfeil2=9, lfd_nr=1)
         Passe.objects.create(match=self.match2, mannschaftsmitglied=self.mm2,
-                              ringzahl_pfeil1=8, ringzahl_pfeil2=8, lfd_nr=1)
+                             ringzahl_pfeil1=8, ringzahl_pfeil2=8, lfd_nr=1)
 
         r = self.get(f'{URL}?veranstaltung_id={self.va.id}')
         self.assertEqual(r.status_code, 200)
@@ -73,7 +73,7 @@ class StatistikAlleTests(StatistikAlleSetup):
 
     def test_verein_name_im_response(self):
         Passe.objects.create(match=self.match1, mannschaftsmitglied=self.mm1,
-                              ringzahl_pfeil1=10, ringzahl_pfeil2=10, lfd_nr=1)
+                             ringzahl_pfeil1=10, ringzahl_pfeil2=10, lfd_nr=1)
         r = self.get(f'{URL}?veranstaltung_id={self.va.id}')
         self.assertEqual(r.status_code, 200)
         row = r.json()[0]
@@ -84,9 +84,9 @@ class StatistikAlleTests(StatistikAlleSetup):
     def test_absteigende_sortierung_nach_saison_schnitt(self):
         # vm2 bekommt höheren Schnitt
         Passe.objects.create(match=self.match1, mannschaftsmitglied=self.mm1,
-                              ringzahl_pfeil1=7, ringzahl_pfeil2=7, lfd_nr=1)
+                             ringzahl_pfeil1=7, ringzahl_pfeil2=7, lfd_nr=1)
         Passe.objects.create(match=self.match2, mannschaftsmitglied=self.mm2,
-                              ringzahl_pfeil1=10, ringzahl_pfeil2=10, lfd_nr=1)
+                             ringzahl_pfeil1=10, ringzahl_pfeil2=10, lfd_nr=1)
 
         r = self.get(f'{URL}?veranstaltung_id={self.va.id}')
         data = r.json()
@@ -112,6 +112,6 @@ class StatistikAlleTests(StatistikAlleSetup):
         self.va.phase = Veranstaltung.Phase.ABGESCHLOSSEN
         self.va.save()
         Passe.objects.create(match=self.match1, mannschaftsmitglied=self.mm1,
-                              ringzahl_pfeil1=9, ringzahl_pfeil2=9, lfd_nr=1)
+                             ringzahl_pfeil1=9, ringzahl_pfeil2=9, lfd_nr=1)
         r = self.get(f'{URL}?veranstaltung_id={self.va.id}')
         self.assertEqual(r.status_code, 200)

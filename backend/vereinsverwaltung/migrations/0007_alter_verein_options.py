@@ -4,7 +4,6 @@ from django.db import migrations
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('vereinsverwaltung', '0006_add_vereinseinladung'),
     ]
@@ -12,6 +11,7 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AlterModelOptions(
             name='verein',
-            options={'ordering': ['name'], 'permissions': [('manage_own_verein', 'Kann eigenen Verein verwalten (Sportleiter)')]},
+            options={'ordering': ['name'],
+                     'permissions': [('manage_own_verein', 'Kann eigenen Verein verwalten (Sportleiter)')]},
         ),
     ]

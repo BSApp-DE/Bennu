@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('wettkampf', '0010_wettkampftagtoken_app_link'),
     ]
@@ -13,6 +12,8 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='veranstaltung',
             name='custom_spielplan',
-            field=models.JSONField(blank=True, default=None, help_text='Abweichendes Spielplan-Template als [[nr, beg, home_pos, away_pos], ...]', null=True),
+            field=models.JSONField(blank=True, default=None,
+                                   help_text='Abweichendes Spielplan-Template als [[nr, beg, home_pos, away_pos], ...]',
+                                   null=True),
         ),
     ]

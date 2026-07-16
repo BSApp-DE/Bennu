@@ -3,7 +3,7 @@ from django.core import mail
 from django.test import override_settings
 
 from tests_base import BaseAPITestCase
-from vereinsverwaltung.models import Verein, VereinsEinladung
+from vereinsverwaltung.models import VereinsEinladung
 
 EINLADEN_URL = '/api/vereine/{}/einladen'
 EINLADUNG_URL = '/api/auth/einladung/{}'

@@ -3,8 +3,7 @@ import datetime
 
 from tests_base import BaseAPITestCase
 from wettkampf.models import (
-    Liga, Veranstaltung, Wettkampftag, Mannschaft, Match,
-)
+    Liga, Veranstaltung, Mannschaft, )
 
 LIGEN_URL = '/api/ligen'
 VERANSTALTUNGEN_URL = '/api/veranstaltungen'

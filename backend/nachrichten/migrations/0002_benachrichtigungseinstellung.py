@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('nachrichten', '0001_initial'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
@@ -17,9 +16,13 @@ class Migration(migrations.Migration):
             name='Benachrichtigungseinstellung',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('intervall', models.CharField(choices=[('SOFORT', 'Sofort'), ('STUENDLICH', 'Stündlich'), ('TAEGLICH', 'Täglich'), ('WOECHENTLICH', 'Wöchentlich')], default='SOFORT', max_length=20)),
+                ('intervall', models.CharField(
+                    choices=[('SOFORT', 'Sofort'), ('STUENDLICH', 'Stündlich'), ('TAEGLICH', 'Täglich'),
+                             ('WOECHENTLICH', 'Wöchentlich')], default='SOFORT', max_length=20)),
                 ('letzte_benachrichtigung_am', models.DateTimeField(blank=True, null=True)),
-                ('user', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='benachrichtigungseinstellung', to=settings.AUTH_USER_MODEL)),
+                ('user', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE,
+                                              related_name='benachrichtigungseinstellung',
+                                              to=settings.AUTH_USER_MODEL)),
             ],
         ),
     ]

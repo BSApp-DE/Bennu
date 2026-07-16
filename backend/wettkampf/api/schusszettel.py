@@ -1,4 +1,4 @@
-from datetime import date as _date, timedelta
+from datetime import date as _date
 
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
@@ -6,13 +6,12 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.utils import ausrichter_verein_ids, is_ausrichter
-from ..models import Mannschaftsmitglied, Match, Passe
-from ..schemas import BegegnungSchema, SchusszettelSaveSchema
 from ._helpers import _can
 from .scoring import (
     _calc_satzpunkte_only, _calc_und_speichere_punkte, _is_ko_match,
-    _match_out_with_passen, _matches_to_begegnungen,
-)
+    _match_out_with_passen, )
+from ..models import Mannschaftsmitglied, Match, Passe
+from ..schemas import BegegnungSchema, SchusszettelSaveSchema
 
 
 @api_controller('/schusszettel', auth=JWTAuth(), tags=['Durchführung'])
@@ -46,10 +45,12 @@ class SchusszettelController:
             raise HttpError(403, 'Forbidden')
 
         match_home = get_object_or_404(
-            Match.objects.select_related('wettkampftag__veranstaltung__liga', 'mannschaft__verein'), id=data.match_home.id
+            Match.objects.select_related('wettkampftag__veranstaltung__liga', 'mannschaft__verein'),
+            id=data.match_home.id
         )
         match_away = get_object_or_404(
-            Match.objects.select_related('wettkampftag__veranstaltung__liga', 'mannschaft__verein'), id=data.match_away.id
+            Match.objects.select_related('wettkampftag__veranstaltung__liga', 'mannschaft__verein'),
+            id=data.match_away.id
         )
 
         if match_home.wettkampftag_id != match_away.wettkampftag_id or match_home.begegnung != match_away.begegnung:

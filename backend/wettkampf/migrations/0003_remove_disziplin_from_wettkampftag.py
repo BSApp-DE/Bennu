@@ -4,7 +4,6 @@ from django.db import migrations
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('wettkampf', '0002_mannschaft_mannschaftsmitglied_and_more'),
     ]

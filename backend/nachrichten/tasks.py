@@ -15,7 +15,6 @@ from huey import crontab
 from huey.contrib.djhuey import db_periodic_task, task
 
 from backend.mail_utils import send_mail_rate_limited
-
 from .models import Benachrichtigungseinstellung, Nachricht
 
 User = get_user_model()

@@ -1,10 +1,9 @@
 """Integration-Tests für Wettkampf-API-Endpunkte."""
-import datetime
 
 from tests_base import BaseAPITestCase
 from wettkampf.models import (
     Disziplin, DruckVorlage, Liga, Veranstaltung, VeranstaltungDruckVorlage, Wettkampftag, Mannschaft,
-    Mannschaftsmitglied, Match,
+    Match,
 )
 
 DISZIPLINEN_URL = '/api/disziplinen'

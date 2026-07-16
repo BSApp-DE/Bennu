@@ -1,5 +1,6 @@
-from ninja import Schema
 from typing import Optional
+
+from ninja import Schema
 
 
 class AppSettingsSchema(Schema):
@@ -14,9 +15,9 @@ class UpdateAppSettingsSchema(Schema):
 class AppSettingItemSchema(Schema):
     """Einzelne Einstellung für die Admin-Übersicht."""
     key: str
-    value: Optional[str]   # None bei Secrets — Wert wird nie zurückgegeben
+    value: Optional[str]  # None bei Secrets — Wert wird nie zurückgegeben
     is_secret: bool
-    is_set: bool           # True wenn ein Wert vorhanden ist (relevant bei Secrets)
+    is_set: bool  # True wenn ein Wert vorhanden ist (relevant bei Secrets)
 
 
 class BulkUpdateItemSchema(Schema):

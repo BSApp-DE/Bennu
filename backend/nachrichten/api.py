@@ -9,7 +9,6 @@ from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.utils import is_ausrichter, is_ligaleiter, is_sportleiter, ligaleiter_region_ids
 from wettkampf.models import Veranstaltung
-
 from .models import Nachricht
 from .schemas import (
     BroadcastCreateSchema, BroadcastResponseSchema, EmpfaengerOptionSchema, NachrichtCreateSchema,

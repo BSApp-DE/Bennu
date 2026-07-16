@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('wettkampf', '0015_mannschaft_nummer_fixiert'),
     ]
@@ -23,7 +22,8 @@ class Migration(migrations.Migration):
             options={
                 'verbose_name': 'Altdaten-Mapping',
                 'verbose_name_plural': 'Altdaten-Mappings',
-                'indexes': [models.Index(fields=['import_quelle', 'tabelle'], name='wettkampf_a_import__f3950c_idx'), models.Index(fields=['neu_typ', 'neu_id'], name='wettkampf_a_neu_typ_7b6427_idx')],
+                'indexes': [models.Index(fields=['import_quelle', 'tabelle'], name='wettkampf_a_import__f3950c_idx'),
+                            models.Index(fields=['neu_typ', 'neu_id'], name='wettkampf_a_neu_typ_7b6427_idx')],
                 'unique_together': {('import_quelle', 'tabelle', 'alt_id')},
             },
         ),

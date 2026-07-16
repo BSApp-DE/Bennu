@@ -17,9 +17,11 @@ def _titelbild_url(widget_id):
 
 def _minimal_png():
     """Minimales, gültiges 1x1 PNG als Bytes."""
+
     def _chunk(name, data):
         c = struct.pack('>I', len(data)) + name + data
         return c + struct.pack('>I', zlib.crc32(name + data) & 0xFFFFFFFF)
+
     png = b'\x89PNG\r\n\x1a\n'
     png += _chunk(b'IHDR', struct.pack('>IIBBBBB', 1, 1, 8, 2, 0, 0, 0))
     png += _chunk(b'IDAT', zlib.compress(b'\x00\xff\xff\xff'))

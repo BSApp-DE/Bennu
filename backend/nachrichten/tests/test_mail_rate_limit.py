@@ -29,7 +29,7 @@ class MailRateLimitTests(TestCase):
 
     def test_limit_erreicht_unterdrueckt_weitere_mails_im_selben_fenster(self):
         with patch('backend.mail_utils._MAIL_RATE_LIMIT', 1), \
-             patch('backend.mail_utils._MAIL_RATE_LIMIT_WINDOW_SECONDS', 60):
+                patch('backend.mail_utils._MAIL_RATE_LIMIT_WINDOW_SECONDS', 60):
             send_mail_task('A', 'Text A', ['a@test.de'])
             send_mail_task('B', 'Text B', ['b@test.de'])
         # Nur die erste Mail im Fenster wird sofort gesendet — die zweite wird von Huey

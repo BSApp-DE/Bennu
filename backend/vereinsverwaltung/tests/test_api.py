@@ -1,5 +1,4 @@
 """Tests für RegionController, VereinController, VereinsmigliedController."""
-import datetime
 
 from tests_base import BaseAPITestCase
 from vereinsverwaltung.models import Region, Verein, Vereinsmitglied
@@ -90,7 +89,8 @@ class RegionCreateTests(BaseAPITestCase):
         staff = self.make_staff()
         r = self.post_json(
             REGIONEN_URL,
-            {'region_name': 'Bayern', 'region_kuerzel': 'BY', 'region_typ': 'Landesverband', 'region_uebergeordnet': 9999},
+            {'region_name': 'Bayern', 'region_kuerzel': 'BY', 'region_typ': 'Landesverband',
+             'region_uebergeordnet': 9999},
             user=staff,
         )
         self.assertEqual(r.status_code, 404)

@@ -9,10 +9,10 @@ da der SPA-Catch-All in urls.py nicht matchende /api/-Pfade sonst an spa_index
 durchreicht (200/503 je nach Frontend-Build-Status) statt einen echten 404 zu
 liefern — das würde den Test vom lokalen Build-Zustand abhängig machen.
 """
+from django.test import SimpleTestCase
 from django.urls import URLResolver
 from django.urls.exceptions import Resolver404
 from django.urls.resolvers import RegexPattern
-from django.test import SimpleTestCase
 
 from backend.api import api
 

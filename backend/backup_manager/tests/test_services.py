@@ -92,7 +92,7 @@ class BackupServiceTestCase(TestCase):
         )
 
         with override_settings(
-            BACKUP_MANAGER={**self.backup_manager_settings, 'RETENTION_DAYS': 30, 'RETENTION_COUNT': None}
+                BACKUP_MANAGER={**self.backup_manager_settings, 'RETENTION_DAYS': 30, 'RETENTION_COUNT': None}
         ):
             rotate_backups()
 
@@ -103,7 +103,7 @@ class BackupServiceTestCase(TestCase):
         record = create_backup(note='frisch')
 
         with override_settings(
-            BACKUP_MANAGER={**self.backup_manager_settings, 'RETENTION_DAYS': 30, 'RETENTION_COUNT': None}
+                BACKUP_MANAGER={**self.backup_manager_settings, 'RETENTION_DAYS': 30, 'RETENTION_COUNT': None}
         ):
             rotate_backups()
 
@@ -152,8 +152,8 @@ class LocalStorageBackendTestCase(TestCase):
         self.addCleanup(shutil.rmtree, tmp_media, ignore_errors=True)
 
         with override_settings(
-            BACKUP_MANAGER={'STORAGE_BACKEND': 'local', 'LOCAL_DIR': 'relative-backups'},
-            MEDIA_ROOT=tmp_media,
+                BACKUP_MANAGER={'STORAGE_BACKEND': 'local', 'LOCAL_DIR': 'relative-backups'},
+                MEDIA_ROOT=tmp_media,
         ):
             backend = LocalStorageBackend()
             self.assertEqual(backend.base_dir, Path(tmp_media) / 'relative-backups')

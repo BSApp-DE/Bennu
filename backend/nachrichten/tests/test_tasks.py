@@ -5,9 +5,9 @@ from django.core import mail
 from django.test import override_settings
 from django.utils import timezone
 
-from tests_base import BaseAPITestCase
 from nachrichten.models import Benachrichtigungseinstellung, Nachricht
 from nachrichten.tasks import _send_digest_fuer_intervall, _send_immediate_notification
+from tests_base import BaseAPITestCase
 
 NACHRICHTEN_URL = '/api/nachrichten'
 PROFILE_URL = '/api/auth/profile'

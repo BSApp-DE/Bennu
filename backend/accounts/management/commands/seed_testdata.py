@@ -89,22 +89,22 @@ NACHNAMEN = [
 # Spielplan-Templates: (nr, begegnung, home_position, away_position)
 # Position ist 1-basiert (1 = bestplatzierte Mannschaft nach Startaufstellung/Tabelle)
 _SPIELPLAN_8 = [
-    (1,1,5,4),(1,2,2,7),(1,3,1,8),(1,4,3,6),
-    (2,1,3,5),(2,2,8,4),(2,3,7,1),(2,4,6,2),
-    (3,1,4,7),(3,2,1,6),(3,3,2,5),(3,4,8,3),
-    (4,1,8,2),(4,2,7,3),(4,3,6,4),(4,4,1,5),
-    (5,1,7,6),(5,2,5,8),(5,3,3,2),(5,4,4,1),
-    (6,1,1,3),(6,2,4,2),(6,3,8,6),(6,4,5,7),
-    (7,1,2,1),(7,2,6,5),(7,3,4,3),(7,4,7,8),
+    (1, 1, 5, 4), (1, 2, 2, 7), (1, 3, 1, 8), (1, 4, 3, 6),
+    (2, 1, 3, 5), (2, 2, 8, 4), (2, 3, 7, 1), (2, 4, 6, 2),
+    (3, 1, 4, 7), (3, 2, 1, 6), (3, 3, 2, 5), (3, 4, 8, 3),
+    (4, 1, 8, 2), (4, 2, 7, 3), (4, 3, 6, 4), (4, 4, 1, 5),
+    (5, 1, 7, 6), (5, 2, 5, 8), (5, 3, 3, 2), (5, 4, 4, 1),
+    (6, 1, 1, 3), (6, 2, 4, 2), (6, 3, 8, 6), (6, 4, 5, 7),
+    (7, 1, 2, 1), (7, 2, 6, 5), (7, 3, 4, 3), (7, 4, 7, 8),
 ]
 
 _SPIELPLAN_4 = [
-    (1,1,1,4),(1,2,2,3),
-    (2,1,1,3),(2,2,2,4),
-    (3,1,1,2),(3,2,3,4),
-    (4,1,4,1),(4,2,3,2),
-    (5,1,3,1),(5,2,4,2),
-    (6,1,2,1),(6,2,4,3),
+    (1, 1, 1, 4), (1, 2, 2, 3),
+    (2, 1, 1, 3), (2, 2, 2, 4),
+    (3, 1, 1, 2), (3, 2, 3, 4),
+    (4, 1, 4, 1), (4, 2, 3, 2),
+    (5, 1, 3, 1), (5, 2, 4, 2),
+    (6, 1, 2, 1), (6, 2, 4, 3),
 ]
 
 
@@ -149,11 +149,11 @@ def _actual_saetze_count(match: Match, passen_by_match: dict) -> int:
 
 
 def _generate_saetze(
-    rng,
-    match_home: Match,
-    match_away: Match,
-    schuetzen_home: list,
-    schuetzen_away: list,
+        rng,
+        match_home: Match,
+        match_away: Match,
+        schuetzen_home: list,
+        schuetzen_away: list,
 ) -> list:
     """
     Erzeugt Passe-Objekte für eine Begegnung.
@@ -192,11 +192,11 @@ def _generate_saetze(
 
 
 def _fixed_saetze(
-    match_home: Match,
-    match_away: Match,
-    schuetzen_home: list,
-    schuetzen_away: list,
-    satz_winners: list[str],
+        match_home: Match,
+        match_away: Match,
+        schuetzen_home: list,
+        schuetzen_away: list,
+        satz_winners: list[str],
 ) -> list:
     """
     Wie `_generate_saetze`, aber vollständig deterministisch: `satz_winners`
@@ -376,7 +376,7 @@ class Command(BaseCommand):
         # ── 5. Vereine & Vereinsmitglieder ────────────────────────────────────
         vereine = []
         for i, vereinsname in enumerate(VEREIN_NAMEN):
-            identifier = f"TEST{i+1:03d}"
+            identifier = f"TEST{i + 1:03d}"
             verein, created = Verein.objects.get_or_create(
                 identifier=identifier,
                 defaults={"name": vereinsname, "region": region},
@@ -385,7 +385,7 @@ class Command(BaseCommand):
 
             mitglieder = []
             for j in range(5):
-                mitgliedsnummer = f"TEST{i+1:03d}-{j+1:02d}"
+                mitgliedsnummer = f"TEST{i + 1:03d}-{j + 1:02d}"
                 vorname = VORNAMEN[(i * 5 + j) % len(VORNAMEN)]
                 nachname = NACHNAMEN[(i * 7 + j * 3) % len(NACHNAMEN)]
                 geburtsdatum = date(
@@ -419,29 +419,29 @@ class Command(BaseCommand):
                 'phase': Veranstaltung.Phase.ABGESCHLOSSEN,
                 'wettkampftage': [
                     {'tag': 1, 'datum': date(2023, 9, 17), 'rounds_done': 7},
-                    {'tag': 2, 'datum': date(2023, 11,  5), 'rounds_done': 7},
-                    {'tag': 3, 'datum': date(2024,  1, 21), 'rounds_done': 7},
-                    {'tag': 4, 'datum': date(2024,  3, 10), 'rounds_done': 7},
+                    {'tag': 2, 'datum': date(2023, 11, 5), 'rounds_done': 7},
+                    {'tag': 3, 'datum': date(2024, 1, 21), 'rounds_done': 7},
+                    {'tag': 4, 'datum': date(2024, 3, 10), 'rounds_done': 7},
                 ],
             },
             {
                 'sportjahr': 2024,
                 'phase': Veranstaltung.Phase.ABGESCHLOSSEN,
                 'wettkampftage': [
-                    {'tag': 1, 'datum': date(2024,  9, 22), 'rounds_done': 7},
+                    {'tag': 1, 'datum': date(2024, 9, 22), 'rounds_done': 7},
                     {'tag': 2, 'datum': date(2024, 11, 10), 'rounds_done': 7},
-                    {'tag': 3, 'datum': date(2025,  1, 19), 'rounds_done': 7},
-                    {'tag': 4, 'datum': date(2025,  3, 16), 'rounds_done': 7},
+                    {'tag': 3, 'datum': date(2025, 1, 19), 'rounds_done': 7},
+                    {'tag': 4, 'datum': date(2025, 3, 16), 'rounds_done': 7},
                 ],
             },
             {
                 'sportjahr': 2025,
                 'phase': Veranstaltung.Phase.LAUFEND,
                 'wettkampftage': [
-                    {'tag': 1, 'datum': date(2025, 10,  5), 'rounds_done': 7},
-                    {'tag': 2, 'datum': date(2026,  1, 18), 'rounds_done': 7},
-                    {'tag': 3, 'datum': date(2026,  3, 22), 'rounds_done': 3},  # halb durch
-                    {'tag': 4, 'datum': date(2026,  8, 31), 'rounds_done': 0},  # Zukunft
+                    {'tag': 1, 'datum': date(2025, 10, 5), 'rounds_done': 7},
+                    {'tag': 2, 'datum': date(2026, 1, 18), 'rounds_done': 7},
+                    {'tag': 3, 'datum': date(2026, 3, 22), 'rounds_done': 3},  # halb durch
+                    {'tag': 4, 'datum': date(2026, 8, 31), 'rounds_done': 0},  # Zukunft
                 ],
             },
         ]
@@ -477,7 +477,7 @@ class Command(BaseCommand):
         self.stdout.write("\nSaisons:")
         for s in seasons:
             phase_label = {1: 'Geplant', 2: 'Laufend', 3: 'Abgeschlossen'}[s['phase']]
-            self.stdout.write(f"  {s['sportjahr']}/{s['sportjahr']+1} — {phase_label}")
+            self.stdout.write(f"  {s['sportjahr']}/{s['sportjahr'] + 1} — {phase_label}")
         self.stdout.write("\nLiga-Hierarchie:")
         self.stdout.write("  Testliga Recurve → Unterliga A Recurve → Unterliga B Recurve")
         self.stdout.write("  Unterliga A + B: je 2024 (Abgeschlossen) + 2025 (Geplant, leer)")
@@ -485,7 +485,7 @@ class Command(BaseCommand):
     def _seed_season(self, rng, liga, ligaleiter, vereine, season):
         sportjahr = season['sportjahr']
         phase = season['phase']
-        self.stdout.write(f"\n── Saison {sportjahr}/{sportjahr+1} ─────────────────────────────────")
+        self.stdout.write(f"\n── Saison {sportjahr}/{sportjahr + 1} ─────────────────────────────────")
 
         # Veranstaltung
         va, created = Veranstaltung.objects.get_or_create(
@@ -545,7 +545,7 @@ class Command(BaseCommand):
                     vereinsmitglied=vm,
                     defaults={"rueckennummer": j + 1},
                 )
-                self._log(created, "    Mitglied", f"{vm.vorname} {vm.nachname} (#{j+1})")
+                self._log(created, "    Mitglied", f"{vm.vorname} {vm.nachname} (#{j + 1})")
             mannschaften.append(mannschaft)
 
         # Spielpläne + Ergebnisse für jeden Wettkampftag
@@ -700,7 +700,7 @@ class Command(BaseCommand):
         # 4 Vereine + je 5 Mitglieder
         vereine = []
         for i, vereinsname in enumerate(vereinsnamen):
-            identifier = f'{prefix}{i+1:03d}'
+            identifier = f'{prefix}{i + 1:03d}'
             verein, created = Verein.objects.get_or_create(
                 identifier=identifier,
                 defaults={'name': vereinsname, 'region': region},
@@ -709,7 +709,7 @@ class Command(BaseCommand):
 
             mitglieder = []
             for j in range(5):
-                nr = f'{prefix}{i+1:03d}-{j+1:02d}'
+                nr = f'{prefix}{i + 1:03d}-{j + 1:02d}'
                 vorname = VORNAMEN[(i * 5 + j + 20) % len(VORNAMEN)]
                 nachname = NACHNAMEN[(i * 7 + j * 3 + 15) % len(NACHNAMEN)]
                 geburtsdatum = date(1975 + rng.randint(0, 35), rng.randint(1, 12), rng.randint(1, 28))
@@ -883,13 +883,13 @@ class Command(BaseCommand):
         vereine = []
         for i, name in enumerate(team_namen):
             verein, created = Verein.objects.get_or_create(
-                identifier=f'VORTEIL{i+1:02d}',
+                identifier=f'VORTEIL{i + 1:02d}',
                 defaults={'name': name, 'region': region},
             )
             self._log(created, 'Verein', verein.name)
             mitglieder = []
             for j in range(3):
-                mitgliedsnummer = f'VORTEIL{i+1:02d}-{j+1:02d}'
+                mitgliedsnummer = f'VORTEIL{i + 1:02d}-{j + 1:02d}'
                 vm, created = Vereinsmitglied.objects.get_or_create(
                     mitgliedsnummer=mitgliedsnummer,
                     defaults={

@@ -13,14 +13,14 @@ from vereinsverwaltung.utils import (
     ausrichter_verein_ids, is_ausrichter, is_ligaleiter, is_sportleiter,
     ligaleiter_region_ids, sportleiter_verein_ids,
 )
+from ._constants import _PDFME_DOKUMENTE
+from ._helpers import _can
+from .druckvorlage import _lizenzen_druckdaten, _rueckennummern_druckdaten
 from ..models import Liga, Mannschaft, Mannschaftsmitglied, Veranstaltung, Wettkampftag
 from ..schemas import (
     AssignMannschaftSchema, CreateMannschaftSchema, CreateMannschaftsmitgliedSchema,
     MannschaftSchema, MannschaftsmitgliedSchema, UpdateMannschaftSchema, UpdateMannschaftsmitgliedSchema,
 )
-from ._constants import _PDFME_DOKUMENTE
-from ._helpers import _can
-from .druckvorlage import _lizenzen_druckdaten, _rueckennummern_druckdaten
 
 
 def _get_liga_levels() -> dict[int, int]:
@@ -147,11 +147,11 @@ class MannschaftController:
 
     @route.get('', response=list[MannschaftSchema])
     def list_mannschaften(
-        self, request,
-        verein_id: int | None = None,
-        sportjahr: int | None = None,
-        veranstaltung_id: int | None = None,
-        pool: bool = False,
+            self, request,
+            verein_id: int | None = None,
+            sportjahr: int | None = None,
+            veranstaltung_id: int | None = None,
+            pool: bool = False,
     ):
         if not _can(request.user, 'wettkampf.view_mannschaft'):
             raise HttpError(403, 'Forbidden')
@@ -390,12 +390,14 @@ class MannschaftController:
 
     @route.post('/{mannschaft_id}/mitglieder', response=MannschaftsmitgliedSchema)
     def add_mitglied(self, request, mannschaft_id: int, data: CreateMannschaftsmitgliedSchema):
-        if not (_can(request.user, 'wettkampf.change_mannschaft') or _can(request.user, 'wettkampf.add_mannschaftsmitglied')):
+        if not (_can(request.user, 'wettkampf.change_mannschaft') or _can(request.user,
+                                                                          'wettkampf.add_mannschaftsmitglied')):
             raise HttpError(403, 'Forbidden')
         m = get_object_or_404(Mannschaft.objects.select_related('verein', 'veranstaltung'), id=mannschaft_id)
         if m.veranstaltung and m.veranstaltung.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
             raise HttpError(409, 'Nachmeldung nach Abschluss der Veranstaltung nicht möglich')
-        if is_ausrichter(request.user) and not request.user.has_perm('wettkampf.change_wettkampftag') and m.veranstaltung:
+        if is_ausrichter(request.user) and not request.user.has_perm(
+                'wettkampf.change_wettkampftag') and m.veranstaltung:
             today = _date.today()
             aktiv = Wettkampftag.objects.filter(
                 veranstaltung=m.veranstaltung,

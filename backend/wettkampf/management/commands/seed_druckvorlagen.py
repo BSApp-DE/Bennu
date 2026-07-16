@@ -552,7 +552,8 @@ def _meldezettel_kopf_karte() -> list[dict]:
         },
         {
             'name': 'schuetzen_col2', 'type': 'text', 'content': '{schuetzen_col2}', 'readOnly': True,
-            'position': {'x': x + w / 2 + 2.5, 'y': y + 15}, 'width': (w - 6) / 2 - 2.5, 'height': _MELDEZETTEL_CARD_H - 17,
+            'position': {'x': x + w / 2 + 2.5, 'y': y + 15}, 'width': (w - 6) / 2 - 2.5,
+            'height': _MELDEZETTEL_CARD_H - 17,
             'fontSize': 7.5, 'lineHeight': 1.9,
         },
     ]
@@ -1003,7 +1004,8 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
                 ['#1 Peter Hartmann', '9', '9', '10', '9', '9', '9', '', '', '', ''],
             ]),
             'showHead': True,
-            'head': ['Schütze', '1.S P1', '1.S P2', '2.S P1', '2.S P2', '3.S P1', '3.S P2', '4.S P1', '4.S P2', '5.S P1', '5.S P2'],
+            'head': ['Schütze', '1.S P1', '1.S P2', '2.S P1', '2.S P2', '3.S P1', '3.S P2', '4.S P1', '4.S P2',
+                     '5.S P1', '5.S P2'],
             'headWidthPercentages': [20, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
             'columnStyles': {'alignment': {0: 'left'}},
             'tableStyles': {'borderColor': '#000000', 'borderWidth': 0.3},
@@ -1097,8 +1099,8 @@ def _schusszettel_template() -> dict:
     halbe2_y = halbe1_y + _SCHUSSZETTEL_HALF_HEIGHT + _SCHUSSZETTEL_GAP
 
     schema = (
-        _schusszettel_haelfte('erste_', halbe1_y)
-        + _schusszettel_haelfte('zweite_', halbe2_y)
+            _schusszettel_haelfte('erste_', halbe1_y)
+            + _schusszettel_haelfte('zweite_', halbe2_y)
     )
 
     return {
@@ -1176,5 +1178,6 @@ class Command(BaseCommand):
             if was_created:
                 created += 1
         self.stdout.write(
-            self.style.SUCCESS(f'{created} Standard-Druckvorlagen angelegt, {len(DOKUMENTE) - created} bereits vorhanden.')
+            self.style.SUCCESS(
+                f'{created} Standard-Druckvorlagen angelegt, {len(DOKUMENTE) - created} bereits vorhanden.')
         )

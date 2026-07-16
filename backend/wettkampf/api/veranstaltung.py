@@ -7,15 +7,15 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids
+from ._constants import _PDFME_DOKUMENTE, _SPIELPLAENE
+from ._helpers import _can
+from .druckvorlage import _visible_queryset
 from ..models import Liga, Mannschaft, Mannschaftsmitglied, Passe, Veranstaltung, VeranstaltungDruckVorlage
 from ..schemas import (
     CreateVeranstaltungSchema, EinsatzMitgliedSchema, EinsatzVeranstaltungSchema, MannschaftSchema,
     SpielplanTemplateIn, SpielplanTemplateOut, SpielplanTemplateRow, UpdateVeranstaltungSchema,
     VeranstaltungSchema, VorjahresLigaSection, VorjahresMannschaftenResponse, VorjahresMannschaftInfo,
 )
-from ._constants import _PDFME_DOKUMENTE, _SPIELPLAENE
-from ._helpers import _can
-from .druckvorlage import _visible_queryset
 
 
 def _is_valid_custom_spielplan(v: Veranstaltung) -> bool:
@@ -94,7 +94,7 @@ class VeranstaltungController:
 
     @route.get('', response=list[VeranstaltungSchema])
     def list_veranstaltungen(
-        self, request, sportjahr: int | None = None, include_abgeschlossen: bool = False,
+            self, request, sportjahr: int | None = None, include_abgeschlossen: bool = False,
     ):
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
             raise HttpError(403, 'Forbidden')
@@ -392,7 +392,7 @@ class VeranstaltungController:
 
         tags_by_mm: dict[int, set[int]] = defaultdict(set)
         for mm_id, tag in Passe.objects.filter(
-            mannschaftsmitglied_id__in=[mm.id for mm in mitgliedschaften]
+                mannschaftsmitglied_id__in=[mm.id for mm in mitgliedschaften]
         ).values_list('mannschaftsmitglied_id', 'match__wettkampftag__tag').distinct():
             tags_by_mm[mm_id].add(tag)
 

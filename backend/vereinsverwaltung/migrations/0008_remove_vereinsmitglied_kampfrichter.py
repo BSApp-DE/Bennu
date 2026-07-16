@@ -4,7 +4,6 @@ from django.db import migrations
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('vereinsverwaltung', '0007_alter_verein_options'),
     ]

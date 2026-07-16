@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('wettkampf', '0004_mannschaft_startposition_match_passe_and_more'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
@@ -21,6 +20,7 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='wettkampftag',
             name='ausrichter',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='ausgerichtete_wettkampftage', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
+                                    related_name='ausgerichtete_wettkampftage', to=settings.AUTH_USER_MODEL),
         ),
     ]

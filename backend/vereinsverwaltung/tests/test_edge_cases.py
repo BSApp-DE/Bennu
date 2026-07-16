@@ -1,9 +1,7 @@
 """Edge-Case-Tests für vereinsverwaltung: fehlende Pfade abdecken."""
 import datetime
-import io
 
 from tests_base import BaseAPITestCase
-from vereinsverwaltung.models import Region, Verein, Vereinsmitglied
 
 REGIONEN_URL = '/api/regionen'
 VEREINE_URL = '/api/vereine'

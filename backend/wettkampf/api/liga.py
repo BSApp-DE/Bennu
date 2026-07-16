@@ -1,18 +1,18 @@
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
+from ninja import File, Form
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
-from ninja import File, Form
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.models import Region
 from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids
+from ._helpers import _can, _sanitize_html, _svg_to_png, _verify_raster_image
 from ..models import Disziplin, Liga, LigaDatei, Veranstaltung
 from ..schemas import (
     CreateLigaSchema, DisziplinSchema, LigaSchema, LigaDateiSchema, UpdateLigaSchema,
 )
-from ._helpers import _can, _sanitize_html, _svg_to_png, _verify_raster_image
 
 
 def _datei_out(d: LigaDatei) -> dict:
@@ -76,7 +76,7 @@ class LigaController:
             raise HttpError(403, 'Forbidden')
         l = get_object_or_404(
             Liga.objects.select_related('region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher')
-                .prefetch_related('dateien'),
+            .prefetch_related('dateien'),
             id=liga_id,
         )
         return _liga_out(l)

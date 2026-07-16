@@ -1,7 +1,8 @@
+from datetime import date, datetime
+from typing import Any, Optional
+
 import nh3
 from ninja import Schema
-from typing import Any, Optional
-from datetime import date, datetime
 from pydantic import field_validator
 
 _ALLOWED_HTML_TAGS = {'p', 'br', 'strong', 'em', 'h2', 'h3', 'ul', 'ol', 'li'}
