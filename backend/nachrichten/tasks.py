@@ -10,10 +10,11 @@ kommt aus dem 'app'-Service (siehe Issue #92 zur App/Worker-Aufteilung).
 """
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.mail import send_mail
 from django.utils import timezone
 from huey import crontab
 from huey.contrib.djhuey import db_periodic_task, task
+
+from backend.mail_utils import send_mail_rate_limited
 
 from .models import Benachrichtigungseinstellung, Nachricht
 
@@ -40,16 +41,14 @@ def _send_immediate_notification(nachricht_id: int) -> None:
     if intervall != Benachrichtigungseinstellung.Intervall.SOFORT:
         return
 
-    send_mail(
+    send_mail_rate_limited(
         subject='Neue Nachricht in BSApp-Liga',
         message=(
             f'Hallo {n.empfaenger.username},\n\n'
             f'du hast eine neue Nachricht erhalten. Bitte logge dich ein, um sie zu lesen:\n\n'
             f'{_nachricht_link()}'
         ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[n.empfaenger.email],
-        fail_silently=False,
     )
 
 
@@ -72,16 +71,14 @@ def _send_digest_fuer_intervall(intervall: str) -> int:
             einstellung.letzte_benachrichtigung_am = timezone.now()
             einstellung.save(update_fields=['letzte_benachrichtigung_am'])
             continue
-        send_mail(
+        send_mail_rate_limited(
             subject='Neue Nachrichten in BSApp-Liga',
             message=(
                 f'Hallo {user.username},\n\n'
                 f'du hast {anzahl} neue Nachricht(en) erhalten. Bitte logge dich ein, um sie zu lesen:\n\n'
                 f'{_nachricht_link()}'
             ),
-            from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[user.email],
-            fail_silently=False,
         )
         einstellung.letzte_benachrichtigung_am = timezone.now()
         einstellung.save(update_fields=['letzte_benachrichtigung_am'])
