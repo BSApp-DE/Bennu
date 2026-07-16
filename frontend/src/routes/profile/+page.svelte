@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
-	import { authApi } from '$lib/api/auth';
+	import { authApi, type BenachrichtigungsIntervall } from '$lib/api/auth';
 	import { profileApi } from '$lib/api/profile';
 	import { APIError } from '$lib/api/client';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
@@ -15,6 +15,8 @@
 		CardBody,
 		CardHeader,
 		Form,
+		FormGroup,
+		Label,
 		Button,
 		Spinner,
 		Badge,
@@ -31,6 +33,29 @@
 	let newPassword = $state('');
 	let confirmPassword = $state('');
 	let pwSaving = $state(false);
+
+	// ── Benachrichtigungen ───────────────────────────────────────────────────
+	let intervall = $state<BenachrichtigungsIntervall>(auth.user?.benachrichtigungsintervall ?? 'SOFORT');
+	let intervallSaving = $state(false);
+
+	function onIntervallChange(e: Event) {
+		intervall = (e.currentTarget as HTMLSelectElement).value as BenachrichtigungsIntervall;
+	}
+
+	async function saveIntervall() {
+		intervallSaving = true;
+		try {
+			const updated = await profileApi.update(auth.accessToken!, {
+				benachrichtigungsintervall: intervall
+			});
+			auth.user = updated;
+			toasts.success($_('nachrichten.intervall_gespeichert'));
+		} catch (err) {
+			toastFromError(err);
+		} finally {
+			intervallSaving = false;
+		}
+	}
 
 	// ── TOTP ─────────────────────────────────────────────────────────────────
 	let totpActive = $state(false);
@@ -316,6 +341,42 @@
 							<Icon name="shield-plus" class="me-1" />{$_('profile.totp_setup_btn')}
 						</Button>
 					{/if}
+				</CardBody>
+			</Card>
+		</Col>
+	</Row>
+
+	<!-- ── Benachrichtigungen ─────────────────────────────────────────── -->
+	<Row>
+		<Col lg={6} class="mb-4">
+			<Card class="shadow-sm">
+				<CardHeader class="bg-transparent fw-semibold d-flex align-items-center gap-2">
+					<Icon name="bell" />
+					{$_('nachrichten.benachrichtigung_titel')}
+				</CardHeader>
+				<CardBody>
+					<p class="small text-muted mb-3">{$_('nachrichten.benachrichtigung_hint')}</p>
+					<FormGroup>
+						<Label for="benachrichtigungsintervall">{$_('nachrichten.benachrichtigung_titel')}</Label>
+						<select
+							id="benachrichtigungsintervall"
+							class="form-select"
+							value={intervall}
+							onchange={onIntervallChange}
+						>
+							<option value="SOFORT">{$_('nachrichten.intervall_sofort')}</option>
+							<option value="STUENDLICH">{$_('nachrichten.intervall_stuendlich')}</option>
+							<option value="TAEGLICH">{$_('nachrichten.intervall_taeglich')}</option>
+							<option value="WOECHENTLICH">{$_('nachrichten.intervall_woechentlich')}</option>
+						</select>
+					</FormGroup>
+					<Button color="success" onclick={saveIntervall} disabled={intervallSaving}>
+						{#if intervallSaving}
+							<Spinner size="sm" class="me-2" />{$_('profile.saving')}
+						{:else}
+							{$_('profile.save')}
+						{/if}
+					</Button>
 				</CardBody>
 			</Card>
 		</Col>

@@ -1,5 +1,7 @@
 import { apiClient } from './client';
 
+export type BenachrichtigungsIntervall = 'SOFORT' | 'STUENDLICH' | 'TAEGLICH' | 'WOECHENTLICH';
+
 export interface User {
 	id: number;
 	username: string;
@@ -7,6 +9,9 @@ export interface User {
 	is_staff: boolean;
 	groups: string[];
 	permissions: string[];
+	// Optional, da bestehende Test-Fixtures (schreibgeschützt) dieses Feld nicht kennen —
+	// Backend liefert es real immer (Default 'SOFORT').
+	benachrichtigungsintervall?: BenachrichtigungsIntervall;
 }
 
 export interface LoginResult {
