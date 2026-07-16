@@ -25,3 +25,20 @@ class Nachricht(models.Model):
 
     def __str__(self):
         return f'{self.betreff} ({self.sender} -> {self.empfaenger})'
+
+
+class Benachrichtigungseinstellung(models.Model):
+    class Intervall(models.TextChoices):
+        SOFORT = 'SOFORT', 'Sofort'
+        STUENDLICH = 'STUENDLICH', 'Stündlich'
+        TAEGLICH = 'TAEGLICH', 'Täglich'
+        WOECHENTLICH = 'WOECHENTLICH', 'Wöchentlich'
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='benachrichtigungseinstellung',
+    )
+    intervall = models.CharField(max_length=20, choices=Intervall.choices, default=Intervall.SOFORT)
+    letzte_benachrichtigung_am = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f'{self.user} ({self.intervall})'
