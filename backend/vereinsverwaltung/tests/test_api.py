@@ -29,6 +29,33 @@ class RegionTests(BaseAPITestCase):
         r = self.get(REGIONEN_URL)
         self.assertEqual(r.status_code, 401)
 
+    def test_list_regionen_nur_unterste(self):
+        staff = self.make_staff()
+        dachverband = self.make_region('Dachverband')
+        landesverband = Region.objects.create(
+            region_name='Landesverband', region_kuerzel='LV', region_typ='Landesverband',
+            region_uebergeordnet=dachverband,
+        )
+        Region.objects.create(
+            region_name='Kreisverband', region_kuerzel='KV', region_typ='Kreisverband',
+            region_uebergeordnet=landesverband,
+        )
+        r = self.get(REGIONEN_URL, user=staff, nur_unterste='true')
+        self.assertEqual(r.status_code, 200)
+        names = {x['region_name'] for x in r.json()}
+        self.assertEqual(names, {'Kreisverband'})
+
+    def test_list_regionen_ohne_nur_unterste_liefert_alle(self):
+        staff = self.make_staff()
+        dachverband = self.make_region('Dachverband')
+        Region.objects.create(
+            region_name='Landesverband', region_kuerzel='LV', region_typ='Landesverband',
+            region_uebergeordnet=dachverband,
+        )
+        r = self.get(REGIONEN_URL, user=staff)
+        names = {x['region_name'] for x in r.json()}
+        self.assertEqual(names, {'Dachverband', 'Landesverband'})
+
 
 class RegionCreateTests(BaseAPITestCase):
 
