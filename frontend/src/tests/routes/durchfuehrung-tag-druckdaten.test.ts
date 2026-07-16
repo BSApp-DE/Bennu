@@ -132,7 +132,12 @@ describe('Durchführung Wettkampftag-Detail — Druckdaten-Buttons', () => {
 
 		await user.click(screen.getByRole('button', { name: /Lizenzen/ }));
 
-		await waitFor(() => expect(druckvorlagenApi.list).toHaveBeenCalledWith('token', 'lizenzen'));
+		await waitFor(() =>
+			expect(druckvorlagenApi.list).toHaveBeenCalledWith('token', 'lizenzen', {
+				type: 'wettkampftag',
+				id: 1
+			})
+		);
 		expect(fetchDruckdaten).toHaveBeenCalledWith(
 			'lizenzen',
 			{ type: 'wettkampftag', id: 1 },
@@ -148,7 +153,10 @@ describe('Durchführung Wettkampftag-Detail — Druckdaten-Buttons', () => {
 		await user.click(screen.getByRole('button', { name: /Rückennummern/ }));
 
 		await waitFor(() =>
-			expect(druckvorlagenApi.list).toHaveBeenCalledWith('token', 'rueckennummern')
+			expect(druckvorlagenApi.list).toHaveBeenCalledWith('token', 'rueckennummern', {
+				type: 'wettkampftag',
+				id: 1
+			})
 		);
 		expect(fetchDruckdaten).toHaveBeenCalledWith(
 			'rueckennummern',
@@ -164,7 +172,12 @@ describe('Durchführung Wettkampftag-Detail — Druckdaten-Buttons', () => {
 
 		await user.click(screen.getByRole('button', { name: /Urkunden/ }));
 
-		await waitFor(() => expect(druckvorlagenApi.list).toHaveBeenCalledWith('token', 'urkunde'));
+		await waitFor(() =>
+			expect(druckvorlagenApi.list).toHaveBeenCalledWith('token', 'urkunde', {
+				type: 'wettkampftag',
+				id: 1
+			})
+		);
 		expect(fetchDruckdaten).toHaveBeenCalledWith(
 			'urkunde',
 			{ type: 'wettkampftag', id: 1 },

@@ -77,6 +77,12 @@ class UpdateLigaSchema(Schema):
 # ── Veranstaltung ────────────────────────────────────────────────────────────
 
 
+class StandardVorlageSchema(Schema):
+    dokument_typ: str
+    vorlage_id: int
+    vorlage_name: str
+
+
 class VeranstaltungSchema(Schema):
     id: int
     name: str
@@ -90,6 +96,7 @@ class VeranstaltungSchema(Schema):
     groesse: int
     phase: int
     has_custom_spielplan: bool
+    standard_vorlagen: list[StandardVorlageSchema] = []
 
 
 class SpielplanTemplateRow(Schema):
@@ -132,6 +139,9 @@ class UpdateVeranstaltungSchema(Schema):
     meldedeadline: Optional[date] = None
     groesse: Optional[int] = None
     phase: Optional[int] = None
+    # dokument_typ -> vorlage_id (oder None, um einen bestehenden Override wieder zu entfernen).
+    # Nur übergebene Keys werden verändert — fehlende dokument_typ-Keys bleiben unangetastet.
+    standard_vorlagen: Optional[dict[str, Optional[int]]] = None
 
     @field_validator('groesse', mode='before')
     @classmethod

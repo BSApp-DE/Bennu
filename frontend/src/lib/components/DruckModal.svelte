@@ -56,7 +56,7 @@
 		revokeBlobUrl();
 		try {
 			const [vorlagenListe, druckdaten] = await Promise.all([
-				druckvorlagenApi.list(auth.accessToken!, dokumentTyp),
+				druckvorlagenApi.list(auth.accessToken!, dokumentTyp, scope),
 				fetchDruckdaten(dokumentTyp, scope, auth.accessToken!)
 			]);
 			vorlagen = vorlagenListe;
