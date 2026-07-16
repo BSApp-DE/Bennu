@@ -14,3 +14,4 @@ from .vorteil import VorteilController
 from .wettkampftag import WettkampftagController
 
 # Schema re-export used by tests
+from ..schemas import SpielplanTemplateRow
