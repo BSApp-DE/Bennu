@@ -16,6 +16,7 @@
 	} from '$lib/api/wettkampf';
 	import { adminApi, type AdminUser } from '$lib/api/admin';
 	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
+	import { druckvorlagenApi, type DruckVorlage, type DokumentTyp } from '$lib/api/druckvorlagen';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import {
 		Container,
@@ -41,6 +42,18 @@
 
 	const PHASE_COLORS: Record<number, string> = { 1: 'secondary', 2: 'primary', 3: 'success' };
 	const GROESSE_OPTIONS = [4, 6, 8];
+	// Alle PDFme-Dokumenttypen (Backend: _PDFME_DOKUMENTE) — für jeden kann der Ligaleiter hier
+	// eine veranstaltungsbezogene Standardvorlage setzen, die für Sportleiter/Ausrichter greift
+	// (Issue #95), statt der globalen ist_standard-Vorlage.
+	const STANDARD_VORLAGE_TYPEN: DokumentTyp[] = [
+		'rueckennummern',
+		'lizenzen',
+		'setzliste',
+		'bogenkontrollliste',
+		'meldezettel',
+		'schusszettel',
+		'urkunde'
+	];
 
 	const isNew = $derived($page.params.id === 'neu');
 	const veranstaltungId = $derived(isNew ? null : Number($page.params.id));
@@ -127,6 +140,41 @@
 	let einsatzDaten = $state<EinsatzMitglied[] | null>(null);
 	let loadingEinsatz = $state(false);
 
+	// ── Standardvorlagen (Issue #95) ──────────────────────────────────────────
+
+	let druckvorlagenByTyp = $state<Record<string, DruckVorlage[]>>({});
+	let standardVorlageSelection = $state<Record<string, number | null>>({});
+	let savingStandardVorlagen = $state(false);
+
+	async function loadStandardVorlagen(va: Veranstaltung) {
+		const lists = await Promise.all(
+			STANDARD_VORLAGE_TYPEN.map((typ) => druckvorlagenApi.list(auth.accessToken!, typ))
+		);
+		druckvorlagenByTyp = Object.fromEntries(STANDARD_VORLAGE_TYPEN.map((typ, i) => [typ, lists[i]]));
+		standardVorlageSelection = Object.fromEntries(
+			STANDARD_VORLAGE_TYPEN.map((typ) => [
+				typ,
+				(va.standard_vorlagen ?? []).find((sv) => sv.dokument_typ === typ)?.vorlage_id ?? null
+			])
+		);
+	}
+
+	async function saveStandardVorlagen() {
+		if (!veranstaltungId) return;
+		savingStandardVorlagen = true;
+		try {
+			const updated = await wettkampfApi.updateVeranstaltung(auth.accessToken!, veranstaltungId, {
+				standard_vorlagen: standardVorlageSelection
+			});
+			veranstaltung = updated;
+			toasts.success($_('veranstaltungen.standardvorlagen_saved'));
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			savingStandardVorlagen = false;
+		}
+	}
+
 	// ── Spielplan-Template ────────────────────────────────────────────────────
 
 	let templateRows = $state<SpielplanTemplateRow[]>([]);
@@ -196,10 +244,11 @@
 				phase = va.phase;
 				wettkampftage = tage;
 				newTag.tag = tage.length + 1;
-				// Spielplan-Template und Mannschaften parallel laden
+				// Spielplan-Template, Mannschaften und Standardvorlagen parallel laden
 				const [tmpl] = await Promise.all([
 					wettkampfApi.getSpielplanTemplate(auth.accessToken!, veranstaltungId).catch(() => null),
-					loadMannschaften(va.sportjahr)
+					loadMannschaften(va.sportjahr),
+					loadStandardVorlagen(va)
 				]);
 				if (tmpl) {
 					templateRows = tmpl.rows;
@@ -749,6 +798,50 @@
 					<span class="text-muted small align-self-center ms-1">
 						{$_(`veranstaltungen.phase_${phase}`)}
 					</span>
+				</CardBody>
+			</Card>
+
+			<!-- ── Standardvorlagen ──────────────────────────────────────── -->
+			<Card class="mb-4 shadow-sm border-0">
+				<CardHeader class="bg-transparent fw-semibold">
+					{$_('veranstaltungen.standardvorlagen')}
+				</CardHeader>
+				<CardBody>
+					<p class="text-muted small mb-3">{$_('veranstaltungen.standardvorlagen_hint')}</p>
+					<div class="row g-3">
+						{#each STANDARD_VORLAGE_TYPEN as typ (typ)}
+							<div class="col-sm-6 col-lg-4">
+								<FormGroup class="mb-0">
+									<Label for="standardvorlage-{typ}">{$_(`durchfuehrung.dok_${typ}`)}</Label>
+									<select
+										id="standardvorlage-{typ}"
+										class="form-select"
+										bind:value={standardVorlageSelection[typ]}
+									>
+										<option value={null}>{$_('veranstaltungen.standardvorlagen_global')}</option>
+										{#each druckvorlagenByTyp[typ] ?? [] as v (v.id)}
+											<option value={v.id}>{v.name}</option>
+										{/each}
+									</select>
+								</FormGroup>
+							</div>
+						{/each}
+					</div>
+					<div class="mt-3">
+						<Button
+							color="success"
+							size="sm"
+							disabled={savingStandardVorlagen}
+							onclick={saveStandardVorlagen}
+						>
+							{#if savingStandardVorlagen}
+								<Spinner size="sm" class="me-1" />
+							{:else}
+								<Icon name="floppy" class="me-1" />
+							{/if}
+							{$_('veranstaltungen.standardvorlagen_speichern')}
+						</Button>
+					</div>
 				</CardBody>
 			</Card>
 

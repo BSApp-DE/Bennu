@@ -37,12 +37,23 @@ export interface UpdateDruckVorlageData {
 	template_json?: Record<string, unknown>;
 }
 
+// Scope einer DruckModal-Anfrage — für Sportleiter/Ausrichter löst das Backend darüber die
+// veranstaltungsbezogene Standardvorlage auf (Issue #95), statt die volle Liste zu liefern.
+// Strukturell identisch zu `DruckScope` aus `$lib/pdf/print.ts` (bewusst nicht von dort
+// importiert, da print.ts umgekehrt diese Datei importiert — Zirkelbezug vermeiden).
+export type VorlagenScope = { type: 'mannschaft' | 'wettkampftag'; id: number };
+
 export const druckvorlagenApi = {
-	list: (token: string, dokumentTyp?: DokumentTyp) =>
-		client.get<DruckVorlage[]>(
-			dokumentTyp ? `/druckvorlagen?dokument_typ=${dokumentTyp}` : '/druckvorlagen',
-			token
-		),
+	list: (token: string, dokumentTyp?: DokumentTyp, scope?: VorlagenScope) => {
+		const q = new URLSearchParams();
+		if (dokumentTyp) q.set('dokument_typ', dokumentTyp);
+		if (scope) {
+			q.set('scope_type', scope.type);
+			q.set('scope_id', String(scope.id));
+		}
+		const qs = q.toString();
+		return client.get<DruckVorlage[]>(`/druckvorlagen${qs ? `?${qs}` : ''}`, token);
+	},
 	get: (token: string, id: number) => client.get<DruckVorlage>(`/druckvorlagen/${id}`, token),
 	create: (token: string, data: CreateDruckVorlageData) =>
 		client.post<DruckVorlage>('/druckvorlagen', data, token),

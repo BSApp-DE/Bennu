@@ -3,7 +3,7 @@ import datetime
 
 from tests_base import BaseAPITestCase
 from wettkampf.models import (
-    Disziplin, Liga, Veranstaltung, Wettkampftag, Mannschaft,
+    Disziplin, DruckVorlage, Liga, Veranstaltung, VeranstaltungDruckVorlage, Wettkampftag, Mannschaft,
     Mannschaftsmitglied, Match,
 )
 
@@ -237,6 +237,108 @@ class VeranstaltungCRUDTests(BaseAPITestCase):
     def test_get_veranstaltung_not_found(self):
         r = self.get(f'{VERANSTALTUNGEN_URL}/999999', user=self.staff)
         self.assertEqual(r.status_code, 404)
+
+
+def _template(text='Platzhalter'):
+    return {'basePdf': 'BLANK_PDF', 'schemas': [[{'name': 'feld1', 'type': 'text', 'content': text}]]}
+
+
+class VeranstaltungStandardVorlagenTests(BaseAPITestCase):
+    """Veranstaltungsbezogene Standardvorlagen je Dokumenttyp (Issue #95)."""
+
+    def setUp(self):
+        super().setUp()
+        self.staff = self.make_staff()
+        self.liga = self.make_liga()
+        self.veranstaltung = self.make_veranstaltung(liga=self.liga, ligaleiter=self.staff)
+        self.eigene_vorlage = DruckVorlage.objects.create(
+            name='Eigene Rueckennummern', dokument_typ=DruckVorlage.DokumentTyp.RUECKENNUMMERN,
+            owner=self.staff, template_json=_template(),
+        )
+        self.fremde_vorlage = DruckVorlage.objects.create(
+            name='Fremde Lizenzen', dokument_typ=DruckVorlage.DokumentTyp.LIZENZEN,
+            owner=self.make_user('anderer'), template_json=_template(),
+        )
+
+    def test_set_standard_vorlage(self):
+        r = self.patch_json(
+            f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
+            {'standard_vorlagen': {'rueckennummern': self.eigene_vorlage.id}},
+            user=self.staff,
+        )
+        self.assertEqual(r.status_code, 200)
+        data = r.json()['standard_vorlagen']
+        self.assertEqual(
+            [(sv['dokument_typ'], sv['vorlage_id']) for sv in data],
+            [('rueckennummern', self.eigene_vorlage.id)],
+        )
+
+    def test_replace_standard_vorlage_removes_old_entry(self):
+        andere_vorlage = DruckVorlage.objects.create(
+            name='Andere Rueckennummern', dokument_typ=DruckVorlage.DokumentTyp.RUECKENNUMMERN,
+            owner=self.staff, template_json=_template(),
+        )
+        VeranstaltungDruckVorlage.objects.create(
+            veranstaltung=self.veranstaltung, dokument_typ='rueckennummern', vorlage=self.eigene_vorlage,
+        )
+        r = self.patch_json(
+            f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
+            {'standard_vorlagen': {'rueckennummern': andere_vorlage.id}},
+            user=self.staff,
+        )
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(
+            VeranstaltungDruckVorlage.objects.filter(
+                veranstaltung=self.veranstaltung, dokument_typ='rueckennummern'
+            ).count(),
+            1,
+        )
+        self.assertEqual(
+            VeranstaltungDruckVorlage.objects.get(
+                veranstaltung=self.veranstaltung, dokument_typ='rueckennummern'
+            ).vorlage_id,
+            andere_vorlage.id,
+        )
+
+    def test_clear_standard_vorlage_with_null(self):
+        VeranstaltungDruckVorlage.objects.create(
+            veranstaltung=self.veranstaltung, dokument_typ='rueckennummern', vorlage=self.eigene_vorlage,
+        )
+        r = self.patch_json(
+            f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
+            {'standard_vorlagen': {'rueckennummern': None}},
+            user=self.staff,
+        )
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['standard_vorlagen'], [])
+        self.assertFalse(
+            VeranstaltungDruckVorlage.objects.filter(veranstaltung=self.veranstaltung).exists()
+        )
+
+    def test_dokument_typ_mismatch_rejected(self):
+        r = self.patch_json(
+            f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
+            {'standard_vorlagen': {'lizenzen': self.eigene_vorlage.id}},
+            user=self.staff,
+        )
+        self.assertEqual(r.status_code, 400)
+
+    def test_invisible_vorlage_rejected(self):
+        """Eine private Vorlage eines fremden Users darf nicht als Standard gesetzt werden (IDOR)."""
+        r = self.patch_json(
+            f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
+            {'standard_vorlagen': {'lizenzen': self.fremde_vorlage.id}},
+            user=self.staff,
+        )
+        self.assertEqual(r.status_code, 404)
+
+    def test_unknown_dokument_typ_key_rejected(self):
+        r = self.patch_json(
+            f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
+            {'standard_vorlagen': {'unbekannt': self.eigene_vorlage.id}},
+            user=self.staff,
+        )
+        self.assertEqual(r.status_code, 400)
 
 
 class WettkampftagCRUDTests(BaseAPITestCase):

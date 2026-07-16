@@ -128,7 +128,7 @@ def _check_logo_permission(request, verein_id: int) -> None:
 class RegionController:
 
     @route.get('', response=list[RegionSchema], auth=JWTAuth())
-    def list_regionen(self, request):
+    def list_regionen(self, request, nur_unterste: bool = False):
         # Alle Regionen für korrekte Kürzel-Hierarchie-Berechnung laden
         all_regions = list(Region.objects.all())
         kuerzel_map = _compute_volles_kuerzel_map(all_regions)
@@ -141,6 +141,11 @@ class RegionController:
             verein_ids = sportleiter_verein_ids(request.user)
             region_ids = set(Verein.objects.filter(id__in=verein_ids).values_list('region_id', flat=True))
             qs = qs.filter(id__in=region_ids)
+        if nur_unterste:
+            # Vereine sind immer den untersten Regionen zugeordnet — Regionen mit
+            # Subregionen ausschließen (kein zusätzlicher Query, all_regions ist bereits geladen)
+            parent_ids = {r.region_uebergeordnet_id for r in all_regions if r.region_uebergeordnet_id}
+            qs = qs.exclude(id__in=parent_ids)
         return [_region_to_dict(r, kuerzel_map.get(r.id)) for r in qs]
 
     @route.post('', response=RegionSchema, auth=JWTAuth())

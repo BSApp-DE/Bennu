@@ -7,14 +7,15 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids
-from ..models import Liga, Mannschaft, Mannschaftsmitglied, Passe, Veranstaltung
+from ..models import Liga, Mannschaft, Mannschaftsmitglied, Passe, Veranstaltung, VeranstaltungDruckVorlage
 from ..schemas import (
     CreateVeranstaltungSchema, EinsatzMitgliedSchema, EinsatzVeranstaltungSchema, MannschaftSchema,
     SpielplanTemplateIn, SpielplanTemplateOut, SpielplanTemplateRow, UpdateVeranstaltungSchema,
     VeranstaltungSchema, VorjahresLigaSection, VorjahresMannschaftenResponse, VorjahresMannschaftInfo,
 )
-from ._constants import _SPIELPLAENE
+from ._constants import _PDFME_DOKUMENTE, _SPIELPLAENE
 from ._helpers import _can
+from .druckvorlage import _visible_queryset
 
 
 def _is_valid_custom_spielplan(v: Veranstaltung) -> bool:
@@ -40,7 +41,30 @@ def _veranstaltung_out(v: Veranstaltung) -> dict:
         'groesse': v.groesse,
         'phase': v.phase,
         'has_custom_spielplan': _is_valid_custom_spielplan(v),
+        'standard_vorlagen': [
+            {'dokument_typ': sv.dokument_typ, 'vorlage_id': sv.vorlage_id, 'vorlage_name': sv.vorlage.name}
+            for sv in v.standard_vorlagen.select_related('vorlage').all()
+        ],
     }
+
+
+def _apply_standard_vorlagen(v: Veranstaltung, user, mapping: dict[str, int | None]) -> None:
+    """Setzt/entfernt veranstaltungsbezogene Standardvorlagen (Issue #95), ein dokument_typ nach
+    dem anderen. Nutzt filter(...).delete() + create() statt update_or_create (Konvention siehe
+    CLAUDE.md) — hier zusätzlich nötig, weil bei Vorlagenwechsel die alte Zuordnung entfernt und
+    nicht nur überschrieben werden darf.
+    """
+    for dokument_typ, vorlage_id in mapping.items():
+        if dokument_typ not in _PDFME_DOKUMENTE:
+            raise HttpError(400, f'Unbekannter Dokumenttyp: {dokument_typ}')
+        if vorlage_id is None:
+            VeranstaltungDruckVorlage.objects.filter(veranstaltung=v, dokument_typ=dokument_typ).delete()
+            continue
+        vorlage = get_object_or_404(_visible_queryset(user), id=vorlage_id)
+        if vorlage.dokument_typ != dokument_typ:
+            raise HttpError(400, f'Vorlage passt nicht zu Dokumenttyp {dokument_typ}')
+        VeranstaltungDruckVorlage.objects.filter(veranstaltung=v, dokument_typ=dokument_typ).delete()
+        VeranstaltungDruckVorlage.objects.create(veranstaltung=v, dokument_typ=dokument_typ, vorlage=vorlage)
 
 
 def _validate_spielplan_template(rows: list[SpielplanTemplateRow], groesse: int) -> None:
@@ -154,6 +178,8 @@ class VeranstaltungController:
         if data.phase is not None:
             v.phase = data.phase
         v.save()
+        if data.standard_vorlagen is not None:
+            _apply_standard_vorlagen(v, request.user, data.standard_vorlagen)
         return _veranstaltung_out(
             Veranstaltung.objects.select_related('liga', 'ligaleiter').get(id=v.id)
         )

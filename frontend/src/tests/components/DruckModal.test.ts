@@ -75,7 +75,10 @@ describe('DruckModal', () => {
 		});
 
 		await waitFor(() => expect(generatePdfBytes).toHaveBeenCalled());
-		expect(druckvorlagenApi.list).toHaveBeenCalledWith('token', 'rueckennummern');
+		expect(druckvorlagenApi.list).toHaveBeenCalledWith('token', 'rueckennummern', {
+			type: 'wettkampftag',
+			id: 1
+		});
 		expect(fetchDruckdaten).toHaveBeenCalledWith(
 			'rueckennummern',
 			{ type: 'wettkampftag', id: 1 },

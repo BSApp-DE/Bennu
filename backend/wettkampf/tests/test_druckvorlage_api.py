@@ -5,7 +5,7 @@ Merge-Daten-Endpoints (Issue #81, WP8)."""
 import json
 
 from tests_base import BaseAPITestCase
-from wettkampf.models import DruckVorlage, Mannschaftsmitglied, Match
+from wettkampf.models import DruckVorlage, Mannschaftsmitglied, Match, VeranstaltungDruckVorlage
 from wettkampf.print_views import _lizenznummer as _expected_lizenznummer
 
 
@@ -720,3 +720,117 @@ class UrkundeDruckdatenTests(BaseAPITestCase):
         self.grant(user, 'view_wettkampftag', 'view_druckvorlage')
         r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/urkunde', user=user)
         self.assertEqual(r.status_code, 200)
+
+
+class StandardVorlageScopeResolutionTests(BaseAPITestCase):
+    """`GET /druckvorlagen?scope_type=...&scope_id=...`: Sportleiter/Ausrichter bekommen nur die
+    aufgelöste Einzel-Vorlage (Veranstaltungs-Override oder globaler ist_standard-Fallback),
+    Ligaleiter/Admin behalten die volle Auswahl (Issue #95)."""
+
+    def setUp(self):
+        super().setUp()
+        self.staff = self.make_staff()
+        self.ligaleiter = self.make_user('ligaleiter')
+        self.grant(self.ligaleiter, 'view_druckvorlage', 'change_druckvorlage')
+        self.veranstaltung = self.make_veranstaltung(ligaleiter=self.staff, sportjahr=2025)
+        self.wtag = self.make_wettkampftag(veranstaltung=self.veranstaltung)
+        self.verein_a = self.make_verein(name='Aachener SV')
+        self.verein_b = self.make_verein(name='Bonner BSV')
+        self.mann_a = self.make_mannschaft(
+            verein=self.verein_a, veranstaltung=self.veranstaltung, sportjahr=2025
+        )
+
+        self.global_standard = DruckVorlage.objects.create(
+            name='Globaler Standard', dokument_typ=DruckVorlage.DokumentTyp.RUECKENNUMMERN,
+            owner=None, sichtbarkeit=DruckVorlage.Sichtbarkeit.OEFFENTLICH,
+            template_json=_template(), ist_standard=True,
+        )
+        self.override = DruckVorlage.objects.create(
+            name='Veranstaltungs-Override', dokument_typ=DruckVorlage.DokumentTyp.RUECKENNUMMERN,
+            owner=self.ligaleiter, template_json=_template(),
+        )
+        self.andere_vorlage = DruckVorlage.objects.create(
+            name='Weitere Vorlage', dokument_typ=DruckVorlage.DokumentTyp.RUECKENNUMMERN,
+            owner=self.ligaleiter, sichtbarkeit=DruckVorlage.Sichtbarkeit.OEFFENTLICH,
+            template_json=_template(),
+        )
+
+    def _make_sportleiter(self, verein):
+        sportleiter = self.make_user('sportleiter')
+        self.grant(sportleiter, 'manage_own_verein', 'view_druckvorlage')
+        verein.mitarbeiter.add(sportleiter)
+        return sportleiter
+
+    def _make_ausrichter(self):
+        ausrichter = self.make_user('ausrichter')
+        self.grant(ausrichter, 'run_wettkampftag', 'view_wettkampftag', 'view_druckvorlage')
+        return ausrichter
+
+    def test_sportleiter_ohne_override_bekommt_globalen_standard(self):
+        sportleiter = self._make_sportleiter(self.verein_a)
+        r = self.get(
+            DRUCKVORLAGEN_URL, user=sportleiter,
+            dokument_typ='rueckennummern', scope_type='mannschaft', scope_id=self.mann_a.id,
+        )
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['id'], self.global_standard.id)
+
+    def test_sportleiter_mit_override_bekommt_veranstaltungs_vorlage(self):
+        VeranstaltungDruckVorlage.objects.create(
+            veranstaltung=self.veranstaltung, dokument_typ='rueckennummern', vorlage=self.override,
+        )
+        sportleiter = self._make_sportleiter(self.verein_a)
+        r = self.get(
+            DRUCKVORLAGEN_URL, user=sportleiter,
+            dokument_typ='rueckennummern', scope_type='mannschaft', scope_id=self.mann_a.id,
+        )
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['id'], self.override.id)
+
+    def test_sportleiter_fremder_verein_forbidden(self):
+        sportleiter = self._make_sportleiter(self.verein_b)
+        r = self.get(
+            DRUCKVORLAGEN_URL, user=sportleiter,
+            dokument_typ='rueckennummern', scope_type='mannschaft', scope_id=self.mann_a.id,
+        )
+        self.assertEqual(r.status_code, 403)
+
+    def test_ausrichter_mit_override_wettkampftag_scope(self):
+        VeranstaltungDruckVorlage.objects.create(
+            veranstaltung=self.veranstaltung, dokument_typ='rueckennummern', vorlage=self.override,
+        )
+        ausrichter = self._make_ausrichter()
+        r = self.get(
+            DRUCKVORLAGEN_URL, user=ausrichter,
+            dokument_typ='rueckennummern', scope_type='wettkampftag', scope_id=self.wtag.id,
+        )
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['id'], self.override.id)
+
+    def test_ligaleiter_behaelt_volle_auswahl_trotz_scope(self):
+        VeranstaltungDruckVorlage.objects.create(
+            veranstaltung=self.veranstaltung, dokument_typ='rueckennummern', vorlage=self.override,
+        )
+        r = self.get(
+            DRUCKVORLAGEN_URL, user=self.ligaleiter,
+            dokument_typ='rueckennummern', scope_type='wettkampftag', scope_id=self.wtag.id,
+        )
+        self.assertEqual(r.status_code, 200)
+        ids = {v['id'] for v in r.json()}
+        self.assertEqual(ids, {self.global_standard.id, self.override.id, self.andere_vorlage.id})
+
+    def test_ohne_override_und_ohne_globalen_standard_leere_liste(self):
+        self.global_standard.delete()
+        sportleiter = self._make_sportleiter(self.verein_a)
+        r = self.get(
+            DRUCKVORLAGEN_URL, user=sportleiter,
+            dokument_typ='rueckennummern', scope_type='mannschaft', scope_id=self.mann_a.id,
+        )
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json(), [])
