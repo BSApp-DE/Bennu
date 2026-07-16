@@ -113,7 +113,12 @@ export interface UpdateVereinsmitgliedData {
 }
 
 export const vereineApi = {
-	listRegionen: (token: string) => apiClient.get<Region[]>('/regionen', token),
+	listRegionen: (token: string, params: { nur_unterste?: boolean } = {}) => {
+		const q = new URLSearchParams();
+		if (params.nur_unterste) q.set('nur_unterste', 'true');
+		const qs = q.toString();
+		return apiClient.get<Region[]>(`/regionen${qs ? `?${qs}` : ''}`, token);
+	},
 
 	createRegion: (token: string, data: RegionCreateData) =>
 		apiClient.post<Region>('/regionen', data, token),

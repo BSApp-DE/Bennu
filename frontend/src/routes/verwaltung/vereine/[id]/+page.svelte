@@ -131,7 +131,7 @@
 	async function loadData() {
 		loading = true;
 		try {
-			regionen = await vereineApi.listRegionen(auth.accessToken!);
+			regionen = await vereineApi.listRegionen(auth.accessToken!, { nur_unterste: true });
 			if (!isNew) {
 				const v = await vereineApi.getVerein(auth.accessToken!, Number(routeId));
 				name = v.name;
