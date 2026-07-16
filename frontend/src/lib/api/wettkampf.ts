@@ -52,6 +52,12 @@ export interface UpdateLigaData {
 	modus?: number;
 }
 
+export interface StandardVorlage {
+	dokument_typ: string;
+	vorlage_id: number;
+	vorlage_name: string;
+}
+
 export interface Veranstaltung {
 	id: number;
 	name: string;
@@ -64,6 +70,9 @@ export interface Veranstaltung {
 	groesse: number;
 	phase: 1 | 2 | 3;
 	has_custom_spielplan: boolean;
+	// Optional, da bestehende Test-Fixtures (schreibgeschützt) dieses Feld nicht kennen —
+	// Backend liefert es real immer (Default []).
+	standard_vorlagen?: StandardVorlage[];
 }
 
 export interface SpielplanTemplateRow {
@@ -95,6 +104,8 @@ export interface UpdateVeranstaltungData {
 	meldedeadline?: string;
 	groesse?: 4 | 6 | 8;
 	phase?: 1 | 2 | 3;
+	// dokument_typ -> vorlage_id (null entfernt einen bestehenden Override wieder)
+	standard_vorlagen?: Record<string, number | null>;
 }
 
 export interface Wettkampftag {

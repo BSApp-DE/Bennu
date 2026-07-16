@@ -13,15 +13,47 @@ from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
+from vereinsverwaltung.utils import is_sportleiter, sportleiter_verein_ids
+
 from ._constants import _PDFME_DOKUMENTE
 from ._helpers import _can
 from .. import print_views
-from ..models import DruckVorlage, Wettkampftag
+from ..models import DruckVorlage, Mannschaft, VeranstaltungDruckVorlage, Wettkampftag
 from ..schemas import CreateDruckVorlageSchema, DruckVorlageSchema, UpdateDruckVorlageSchema
 
 
 def _visible_queryset(user):
     return DruckVorlage.objects.filter(Q(owner=user) | Q(sichtbarkeit=DruckVorlage.Sichtbarkeit.OEFFENTLICH))
+
+
+def _resolve_scope_veranstaltung(request, scope_type: str, scope_id: int):
+    """Löst den Scope (Mannschaft/Wettkampftag) einer DruckModal-Anfrage auf die zugehörige
+    Veranstaltung auf — inkl. derselben Autorisierungs-Checks wie die bestehenden
+    Druckdaten-Endpoints (`get_mannschaft_druckdaten`/`get_druckdaten`), da über diesen Scope
+    ggf. auch eine private Vorlage eines anderen Users ausgeliefert wird (Issue #95)."""
+    if scope_type == 'mannschaft':
+        mann = get_object_or_404(Mannschaft.objects.select_related('veranstaltung', 'verein'), id=scope_id)
+        if is_sportleiter(request.user) and mann.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        return mann.veranstaltung
+    if scope_type == 'wettkampftag':
+        if not _can(request.user, 'wettkampf.view_wettkampftag'):
+            raise HttpError(403, 'Forbidden')
+        wtag = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=scope_id)
+        return wtag.veranstaltung
+    raise HttpError(400, 'Ungültiger scope_type')
+
+
+def _resolve_standard_vorlage(veranstaltung, dokument_typ: str):
+    """Veranstaltungsbezogener Override (Issue #95) hat Vorrang vor der globalen `ist_standard`-
+    Vorlage. Wird für Sportleiter/Ausrichter genutzt, die keine Vorlage selbst auswählen dürfen."""
+    if veranstaltung is not None:
+        override = VeranstaltungDruckVorlage.objects.filter(
+            veranstaltung=veranstaltung, dokument_typ=dokument_typ
+        ).select_related('vorlage').first()
+        if override:
+            return override.vorlage
+    return DruckVorlage.objects.filter(dokument_typ=dokument_typ, ist_standard=True).first()
 
 
 # 1x1 transparentes PNG als Platzhalter, wenn keine Liga (bzw. kein Logo) vorhanden ist.
@@ -692,9 +724,20 @@ def _urkunde_druckdaten(wtag: Wettkampftag) -> list[dict]:
 class DruckvorlageController:
 
     @route.get('', response=list[DruckVorlageSchema])
-    def list_druckvorlagen(self, request, dokument_typ: str | None = None):
+    def list_druckvorlagen(
+        self, request, dokument_typ: str | None = None,
+        scope_type: str | None = None, scope_id: int | None = None,
+    ):
         if not _can(request.user, 'wettkampf.view_druckvorlage'):
             raise HttpError(403, 'Forbidden')
+        # Sportleiter/Ausrichter dürfen keine Vorlage auswählen (Issue #95) — bei gesetztem Scope
+        # bekommen sie serverseitig nur die aufgelöste Einzel-Vorlage zurück (Veranstaltungs-
+        # Override oder globaler ist_standard-Fallback). Ligaleiter/Admin (change_druckvorlage)
+        # behalten die volle, freie Auswahl — für sie greift dieser Zweig bewusst nicht.
+        if scope_type and scope_id and dokument_typ and not _can(request.user, 'wettkampf.change_druckvorlage'):
+            veranstaltung = _resolve_scope_veranstaltung(request, scope_type, scope_id)
+            vorlage = _resolve_standard_vorlage(veranstaltung, dokument_typ)
+            return [vorlage] if vorlage else []
         qs = _visible_queryset(request.user)
         if dokument_typ:
             qs = qs.filter(dokument_typ=dokument_typ)
@@ -799,10 +842,13 @@ class DruckdatenScaffoldController:
         if dokument_typ == 'schusszettel':
             return _schusszettel_druckdaten(wtag)
         if dokument_typ == 'urkunde':
-            # Engerer Zugriff als die übrigen Dokumente: Sportleiter haben zwar
-            # `view_wettkampftag` (s.o.), aber Urkunden-Auswahl/-Druck ist Ligaleiter, Admin und
-            # Ausrichter vorbehalten (Issue #82) — `view_druckvorlage` bildet genau diese drei
-            # Rollen ab (siehe `seed_roles.py`), ohne eine Gruppen-Namen-Prüfung zu benötigen.
+            # Ursprünglich (Issue #82) engerer Zugriff als die übrigen Dokumente: Sportleiter
+            # haben zwar `view_wettkampftag` (s.o.), Urkunden-Auswahl/-Druck sollte aber
+            # Ligaleiter, Admin und Ausrichter vorbehalten bleiben. Seit Issue #94 hat
+            # Sportleiter ebenfalls `view_druckvorlage` (siehe `seed_roles.py`) — dieser Check
+            # grenzt Sportleiter also aktuell NICHT mehr aus. Bekannte, hier bewusst nicht
+            # behobene Lücke (siehe Issue #95); eine echte Sportleiter-Ausgrenzung bräuchte eine
+            # eigene Permission oder einen expliziten `is_sportleiter()`-Check.
             if not _can(request.user, 'wettkampf.view_druckvorlage'):
                 raise HttpError(403, 'Forbidden')
             return _urkunde_druckdaten(wtag)

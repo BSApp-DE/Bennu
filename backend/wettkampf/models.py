@@ -369,3 +369,28 @@ class DruckVorlage(models.Model):
 
     def __str__(self):
         return f'{self.name} ({self.get_dokument_typ_display()})'
+
+
+class VeranstaltungDruckVorlage(models.Model):
+    """Veranstaltungsbezogene Standardvorlage je Dokumenttyp (Issue #95).
+
+    Sportleiter und Ausrichter dürfen keine Druckvorlage auswählen — für sie greift
+    automatisch die hier hinterlegte Vorlage, sonst der globale `ist_standard`-Fallback.
+    Ligaleiter/Admin (mit `change_druckvorlage`) sind davon unberührt und behalten die
+    freie Auswahl.
+    """
+    veranstaltung = models.ForeignKey(
+        Veranstaltung, on_delete=models.CASCADE, related_name='standard_vorlagen'
+    )
+    dokument_typ = models.CharField(max_length=30, choices=DruckVorlage.DokumentTyp.choices)
+    vorlage = models.ForeignKey(DruckVorlage, on_delete=models.CASCADE, related_name='veranstaltungen')
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['veranstaltung', 'dokument_typ'], name='unique_veranstaltung_dokument_typ'
+            )
+        ]
+
+    def __str__(self):
+        return f'{self.veranstaltung} — {self.get_dokument_typ_display()}: {self.vorlage.name}'
