@@ -1,0 +1,27 @@
+from django.conf import settings
+from django.db import models
+
+
+class Nachricht(models.Model):
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+        related_name='gesendete_nachrichten',
+    )
+    empfaenger = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+        related_name='empfangene_nachrichten',
+    )
+    betreff = models.CharField(max_length=255)
+    text = models.TextField()
+    parent = models.ForeignKey(
+        'self', null=True, blank=True, on_delete=models.CASCADE, related_name='antworten',
+    )
+    broadcast_gruppe = models.UUIDField(null=True, blank=True, db_index=True)
+    gelesen_am = models.DateTimeField(null=True, blank=True)
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-erstellt_am']
+
+    def __str__(self):
+        return f'{self.betreff} ({self.sender} -> {self.empfaenger})'

@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     'einstellungen',
     'homepage',
     'backup_manager',
+    'nachrichten',
 ]
 
 MIDDLEWARE = [
