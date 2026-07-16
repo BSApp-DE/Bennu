@@ -793,7 +793,11 @@ class DruckvorlageController:
 
     @route.post('/{vorlage_id}/duplizieren', response=DruckVorlageSchema)
     def duplizieren(self, request, vorlage_id: int):
-        if not _can(request.user, 'wettkampf.view_druckvorlage'):
+        # add_druckvorlage, nicht view_druckvorlage: Duplizieren erzeugt einen neuen, eigenen
+        # Datensatz — ist also fachlich ein "Anlegen". Sportleiter/Ausrichter (nur
+        # view_druckvorlage, dürfen laut Issue #94 keine Vorlagen anlegen) könnten sonst über
+        # diesen Endpoint trotzdem eigene Vorlagen erzeugen.
+        if not _can(request.user, 'wettkampf.add_druckvorlage'):
             raise HttpError(403, 'Forbidden')
         quelle = get_object_or_404(_visible_queryset(request.user), id=vorlage_id)
         return DruckVorlage.objects.create(

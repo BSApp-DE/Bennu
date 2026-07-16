@@ -24,8 +24,13 @@
 	const canSeeVeranstaltungen = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga'))
 	);
+	// Verwaltungs-Kachel ist für Vorlagen-Verwaltung (Anlegen/Bearbeiten/Löschen) gedacht, nicht
+	// für das reine Drucken (läuft unabhängig über DruckModal auf Verein-/Durchführungsseiten
+	// mit view_druckvorlage) — daher change_druckvorlage statt view_druckvorlage, sonst sähen
+	// Sportleiter/Ausrichter (nur view_druckvorlage) die Kachel, obwohl sie dort nichts
+	// verwalten dürfen.
 	const canSeeDruckvorlagen = $derived(
-		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.view_druckvorlage'))
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_druckvorlage'))
 	);
 
 	const isAdmin = $derived(!!auth.user?.is_staff);

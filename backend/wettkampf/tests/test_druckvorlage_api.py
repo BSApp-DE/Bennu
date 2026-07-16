@@ -170,6 +170,14 @@ class DruckvorlageCRUDTests(BaseAPITestCase):
         r = self.post_json(f'{DRUCKVORLAGEN_URL}/{vorlage.id}/duplizieren', {}, user=self.ligaleiter)
         self.assertEqual(r.status_code, 404)
 
+    def test_duplizieren_forbidden_ohne_add_druckvorlage(self):
+        # Ausrichter hat nur view_druckvorlage (wie Sportleiter) — Duplizieren erzeugt einen
+        # neuen eigenen Datensatz und ist damit fachlich ein "Anlegen", das beiden Rollen
+        # verwehrt bleibt (Issue #94).
+        vorlage = self._create(owner=self.staff, ist_standard=True, sichtbarkeit=DruckVorlage.Sichtbarkeit.OEFFENTLICH)
+        r = self.post_json(f'{DRUCKVORLAGEN_URL}/{vorlage.id}/duplizieren', {}, user=self.ausrichter)
+        self.assertEqual(r.status_code, 403)
+
 
 class DruckdatenScaffoldTests(BaseAPITestCase):
 

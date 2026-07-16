@@ -31,8 +31,11 @@
 		'urkunde'
 	];
 
+	// Verwaltungsseite ist zum Anlegen/Bearbeiten/Löschen von Vorlagen gedacht — Drucken selbst
+	// läuft unabhängig über andere Seiten (view_druckvorlage reicht dort). Sportleiter/
+	// Ausrichter (nur view_druckvorlage) dürfen hier nichts verwalten, daher change_druckvorlage.
 	const canView = $derived(
-		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.view_druckvorlage'))
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_druckvorlage'))
 	);
 	const canCreate = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.add_druckvorlage'))
