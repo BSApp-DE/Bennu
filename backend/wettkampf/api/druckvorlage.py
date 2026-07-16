@@ -842,13 +842,12 @@ class DruckdatenScaffoldController:
         if dokument_typ == 'schusszettel':
             return _schusszettel_druckdaten(wtag)
         if dokument_typ == 'urkunde':
-            # Ursprünglich (Issue #82) engerer Zugriff als die übrigen Dokumente: Sportleiter
-            # haben zwar `view_wettkampftag` (s.o.), Urkunden-Auswahl/-Druck sollte aber
-            # Ligaleiter, Admin und Ausrichter vorbehalten bleiben. Seit Issue #94 hat
-            # Sportleiter ebenfalls `view_druckvorlage` (siehe `seed_roles.py`) — dieser Check
-            # grenzt Sportleiter also aktuell NICHT mehr aus. Bekannte, hier bewusst nicht
-            # behobene Lücke (siehe Issue #95); eine echte Sportleiter-Ausgrenzung bräuchte eine
-            # eigene Permission oder einen expliziten `is_sportleiter()`-Check.
+            # Ursprünglich (Issue #82) war der Urkunden-Zugriff enger als bei den übrigen
+            # Dokumenten (nur Ligaleiter, Admin, Ausrichter). Seit Issue #94 hat Sportleiter
+            # ebenfalls `view_druckvorlage` (siehe `seed_roles.py`) und kann Urkunden daher
+            # über diesen Check nun ebenfalls sehen — das ist mittlerweile so gewollt, die
+            # fachliche Anforderung aus #82 wurde mit #94/#95 bewusst gelockert (kein offener
+            # Sicherheits-Fund, siehe Security-Review nach #96/#98-#104).
             if not _can(request.user, 'wettkampf.view_druckvorlage'):
                 raise HttpError(403, 'Forbidden')
             return _urkunde_druckdaten(wtag)
