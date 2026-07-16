@@ -1,4 +1,6 @@
 """Tests für NachrichtController (Issue #99)."""
+from django.core.cache import cache
+
 from nachrichten.models import Nachricht
 from tests_base import BaseAPITestCase
 
@@ -214,3 +216,125 @@ class NachrichtenAPITests(BaseAPITestCase):
             'veranstaltung_id': self.veranstaltung.id, 'betreff': 'Sitzung', 'text': 'Einladung',
         }, user=self.sportleiter)
         self.assertEqual(r.status_code, 403)
+
+
+class NachrichtReplySecurityTests(BaseAPITestCase):
+    """Security-Fix (Review-Fund #1): Eine 'Antwort' darf keinen Dritten in einen bestehenden
+    Thread einschleusen — der Empfänger wird serverseitig auf den Gegenpart der
+    Ursprungsnachricht erzwungen, data.empfaenger_id wird bei gesetztem parent_id ignoriert."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.staff = self.make_staff()
+        self.region = self.make_region()
+        self.liga = self.make_liga(region=self.region)
+        self.ligaleiter = self.grant(self.make_user('ligaleiter'), 'change_liga')
+        self.liga.verantwortlicher = self.ligaleiter
+        self.liga.save()
+
+        self.verein = self.make_verein(region=self.region)
+        self.sportleiter = self.grant(self.make_user('sportleiter'), 'manage_own_verein')
+        self.verein.mitarbeiter.add(self.sportleiter)
+
+        # Dritter Sportleiter, den der Ligaleiter nach der Berechtigungsmatrix eigentlich
+        # legitim anschreiben dürfte (gleiche Region) — genau deshalb ist er als "Einschleus-
+        # Ziel" für den Hijack-Versuch realistisch (kein ohnehin schon verbotener Empfänger).
+        self.dritter_verein = self.make_verein(name='Dritter Verein', region=self.region)
+        self.dritter_sportleiter = self.grant(self.make_user('dritter_sportleiter'), 'manage_own_verein')
+        self.dritter_verein.mitarbeiter.add(self.dritter_sportleiter)
+
+        self.original = Nachricht.objects.create(
+            sender=self.ligaleiter, empfaenger=self.sportleiter, betreff='Frage', text='Hallo',
+        )
+
+    def test_manipulierter_empfaenger_in_antwort_wird_ignoriert(self):
+        r = self.post_json(NACHRICHTEN_URL, {
+            'empfaenger_id': self.dritter_sportleiter.id, 'betreff': 'Re: Frage', 'text': 'Hallo Dritter',
+            'parent_id': self.original.id,
+        }, user=self.ligaleiter)
+        self.assertEqual(r.status_code, 200)
+        antwort = Nachricht.objects.get(betreff='Re: Frage')
+        self.assertEqual(antwort.empfaenger_id, self.sportleiter.id)
+        self.assertNotEqual(antwort.empfaenger_id, self.dritter_sportleiter.id)
+
+    def test_admins_wert_in_antwort_faechert_nicht_auf(self):
+        r = self.post_json(NACHRICHTEN_URL, {
+            'empfaenger_id': 'admins', 'betreff': 'Re: Frage', 'text': 'Antwort',
+            'parent_id': self.original.id,
+        }, user=self.ligaleiter)
+        self.assertEqual(r.status_code, 200)
+        antworten = Nachricht.objects.filter(betreff='Re: Frage')
+        self.assertEqual(antworten.count(), 1)
+        self.assertEqual(antworten.first().empfaenger_id, self.sportleiter.id)
+
+    def test_antwort_vom_empfaenger_geht_zurueck_an_sender(self):
+        r = self.post_json(NACHRICHTEN_URL, {
+            'empfaenger_id': self.dritter_sportleiter.id, 'betreff': 'Re: Frage', 'text': 'Antwort',
+            'parent_id': self.original.id,
+        }, user=self.sportleiter)
+        self.assertEqual(r.status_code, 200)
+        antwort = Nachricht.objects.get(betreff='Re: Frage')
+        self.assertEqual(antwort.empfaenger_id, self.ligaleiter.id)
+
+
+class NachrichtRateLimitTests(BaseAPITestCase):
+    """Security-Fix (Review-Fund #2): unbegrenzte Nachrichtenerstellung."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.staff = self.make_staff()
+        self.region = self.make_region()
+        self.liga = self.make_liga(region=self.region)
+        self.ligaleiter = self.grant(self.make_user('ligaleiter'), 'change_liga')
+        self.liga.verantwortlicher = self.ligaleiter
+        self.liga.save()
+        self.verein = self.make_verein(region=self.region)
+        self.sportleiter = self.grant(self.make_user('sportleiter'), 'manage_own_verein')
+        self.verein.mitarbeiter.add(self.sportleiter)
+        self.veranstaltung = self.make_veranstaltung(liga=self.liga, ligaleiter=self.staff)
+        self.make_mannschaft(verein=self.verein, veranstaltung=self.veranstaltung)
+
+    def test_nachricht_senden_wird_nach_limit_blockiert(self):
+        from nachrichten.api import _NACHRICHT_RATE_LIMIT
+
+        for i in range(_NACHRICHT_RATE_LIMIT):
+            r = self.post_json(NACHRICHTEN_URL, {
+                'empfaenger_id': self.ligaleiter.id, 'betreff': f'Frage {i}', 'text': 'x',
+            }, user=self.sportleiter)
+            self.assertEqual(r.status_code, 200)
+
+        r = self.post_json(NACHRICHTEN_URL, {
+            'empfaenger_id': self.ligaleiter.id, 'betreff': 'Zu viel', 'text': 'x',
+        }, user=self.sportleiter)
+        self.assertEqual(r.status_code, 429)
+
+    def test_andere_user_haben_eigenes_kontingent(self):
+        from nachrichten.api import _NACHRICHT_RATE_LIMIT
+
+        for i in range(_NACHRICHT_RATE_LIMIT):
+            r = self.post_json(NACHRICHTEN_URL, {
+                'empfaenger_id': self.ligaleiter.id, 'betreff': f'Frage {i}', 'text': 'x',
+            }, user=self.sportleiter)
+            self.assertEqual(r.status_code, 200)
+
+        # ligaleiter hat ein eigenes Kontingent, unabhängig vom sportleiter
+        r = self.post_json(NACHRICHTEN_URL, {
+            'empfaenger_id': self.sportleiter.id, 'betreff': 'Antwort', 'text': 'x',
+        }, user=self.ligaleiter)
+        self.assertEqual(r.status_code, 200)
+
+    def test_broadcast_wird_nach_limit_blockiert(self):
+        from nachrichten.api import _BROADCAST_RATE_LIMIT
+
+        for i in range(_BROADCAST_RATE_LIMIT):
+            r = self.post_json(f'{NACHRICHTEN_URL}/broadcast', {
+                'veranstaltung_id': self.veranstaltung.id, 'betreff': f'Sitzung {i}', 'text': 'x',
+            }, user=self.ligaleiter)
+            self.assertEqual(r.status_code, 200)
+
+        r = self.post_json(f'{NACHRICHTEN_URL}/broadcast', {
+            'veranstaltung_id': self.veranstaltung.id, 'betreff': 'Zu viel', 'text': 'x',
+        }, user=self.ligaleiter)
+        self.assertEqual(r.status_code, 429)

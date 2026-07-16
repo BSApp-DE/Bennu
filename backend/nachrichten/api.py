@@ -1,6 +1,7 @@
 import uuid
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
@@ -18,6 +19,28 @@ from .tasks import send_immediate_notification_task
 from .utils import kann_nachricht_senden_an, ligaleiter_optionen_fuer, sportleiter_der_veranstaltung
 
 User = get_user_model()
+
+# ── Rate-Limiting (Security-Review, Fund #2: unbegrenzte Nachrichtenerstellung) ──────────────
+# Pro User statt pro IP (Endpoint ist immer authentifiziert) — verhindert Inbox-Flooding
+# (insb. via empfaenger_id='admins') und übermäßiges DB-Wachstum durch Massen-Erstellung.
+_NACHRICHT_RATE_LIMIT = 30
+_NACHRICHT_RATE_WINDOW = 3600  # 1 Stunde
+_BROADCAST_RATE_LIMIT = 10
+_BROADCAST_RATE_WINDOW = 3600  # 1 Stunde
+
+
+def _check_rate_limit(user, key_prefix: str, max_attempts: int, window_seconds: int) -> None:
+    key = f'{key_prefix}:{user.id}'
+    if cache.get(key, 0) >= max_attempts:
+        raise HttpError(429, 'Zu viele Nachrichten. Bitte später erneut versuchen.')
+
+
+def _record_sent(user, key_prefix: str, window_seconds: int) -> None:
+    key = f'{key_prefix}:{user.id}'
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=window_seconds)
 
 
 def _nachricht_out(n: Nachricht) -> dict:
@@ -99,11 +122,27 @@ class NachrichtController:
     @route.post('', response=NachrichtSchema)
     def create_nachricht(self, request, data: NachrichtCreateSchema):
         sender = request.user
-        parent = None
+        _check_rate_limit(sender, 'nachricht_send', _NACHRICHT_RATE_LIMIT, _NACHRICHT_RATE_WINDOW)
+
         if data.parent_id is not None:
             parent = get_object_or_404(Nachricht, id=data.parent_id)
             if parent.sender_id != sender.id and parent.empfaenger_id != sender.id and not sender.is_staff:
                 raise HttpError(403, 'Forbidden')
+            # Empfänger einer Antwort wird IMMER serverseitig auf den Gegenpart der
+            # Ursprungsnachricht festgelegt — data.empfaenger_id wird hier bewusst ignoriert
+            # (auch der Sonderwert 'admins'). Sonst könnte ein Thread-Teilnehmer über eine
+            # "Antwort" beliebige Dritte einschleusen, die dann automatisch den kompletten
+            # bisherigen Thread zu sehen bekämen (Security-Review, Fund #1).
+            gegenpart_id = parent.empfaenger_id if parent.sender_id == sender.id else parent.sender_id
+            if gegenpart_id is None:
+                raise HttpError(409, 'Ursprüngliche Nachricht hat keinen gültigen Gegenpart mehr')
+            empfaenger = get_object_or_404(User, id=gegenpart_id)
+            n = Nachricht.objects.create(
+                sender=sender, empfaenger=empfaenger, betreff=data.betreff, text=data.text, parent=parent,
+            )
+            _record_sent(sender, 'nachricht_send', _NACHRICHT_RATE_WINDOW)
+            send_immediate_notification_task(n.id)
+            return _nachricht_out(n)
 
         if data.empfaenger_id == 'admins':
             empfaenger_liste = list(User.objects.filter(is_staff=True).exclude(pk=sender.pk))
@@ -113,10 +152,11 @@ class NachrichtController:
             erstellt = [
                 Nachricht.objects.create(
                     sender=sender, empfaenger=empfaenger, betreff=data.betreff, text=data.text,
-                    parent=parent, broadcast_gruppe=gruppe,
+                    broadcast_gruppe=gruppe,
                 )
                 for empfaenger in empfaenger_liste
             ]
+            _record_sent(sender, 'nachricht_send', _NACHRICHT_RATE_WINDOW)
             for n in erstellt:
                 send_immediate_notification_task(n.id)
             return _nachricht_out(erstellt[0])
@@ -125,8 +165,9 @@ class NachrichtController:
         if not kann_nachricht_senden_an(sender, empfaenger):
             raise HttpError(403, 'Forbidden')
         n = Nachricht.objects.create(
-            sender=sender, empfaenger=empfaenger, betreff=data.betreff, text=data.text, parent=parent,
+            sender=sender, empfaenger=empfaenger, betreff=data.betreff, text=data.text,
         )
+        _record_sent(sender, 'nachricht_send', _NACHRICHT_RATE_WINDOW)
         send_immediate_notification_task(n.id)
         return _nachricht_out(n)
 
@@ -136,6 +177,7 @@ class NachrichtController:
     @route.post('/broadcast', response=BroadcastResponseSchema)
     def create_broadcast(self, request, data: BroadcastCreateSchema):
         sender = request.user
+        _check_rate_limit(sender, 'nachricht_broadcast', _BROADCAST_RATE_LIMIT, _BROADCAST_RATE_WINDOW)
         veranstaltung = get_object_or_404(Veranstaltung, id=data.veranstaltung_id)
         if not is_ligaleiter(sender) and not sender.is_staff:
             raise HttpError(403, 'Forbidden')
@@ -152,6 +194,7 @@ class NachrichtController:
             )
             for empfaenger in empfaenger_liste
         ]
+        _record_sent(sender, 'nachricht_broadcast', _BROADCAST_RATE_WINDOW)
         for n in erstellt:
             send_immediate_notification_task(n.id)
         return {'anzahl': len(erstellt), 'broadcast_gruppe': str(gruppe)}
