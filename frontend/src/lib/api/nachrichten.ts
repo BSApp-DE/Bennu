@@ -18,6 +18,7 @@ export interface Nachricht {
 
 export interface NachrichtDetail extends Nachricht {
 	thread: Nachricht[];
+	broadcast_anzahl: number;
 }
 
 export interface NachrichtCreate {

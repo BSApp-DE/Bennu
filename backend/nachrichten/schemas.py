@@ -23,6 +23,7 @@ class NachrichtSchema(BaseModel):
 
 class NachrichtDetailSchema(NachrichtSchema):
     thread: list[NachrichtSchema] = []
+    broadcast_anzahl: int = 0
 
 
 class NachrichtCreateSchema(BaseModel):

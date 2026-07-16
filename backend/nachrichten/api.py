@@ -166,6 +166,10 @@ class NachrichtController:
         thread = _collect_thread(n)
         data = _nachricht_out(n)
         data['thread'] = [_nachricht_out(t) for t in thread]
+        data['broadcast_anzahl'] = (
+            Nachricht.objects.filter(broadcast_gruppe=n.broadcast_gruppe).exclude(pk=n.pk).count()
+            if n.broadcast_gruppe else 0
+        )
         return data
 
     @route.patch('/{nachricht_id}/gelesen', response=NachrichtSchema)

@@ -105,6 +105,26 @@ class NachrichtenAPITests(BaseAPITestCase):
         r = self.get(f'{NACHRICHTEN_URL}/{original.id}', user=self.anderer_sportleiter)
         self.assertEqual(r.status_code, 403)
 
+    def test_detail_broadcast_anzahl(self):
+        import uuid
+        gruppe = uuid.uuid4()
+        n1 = Nachricht.objects.create(
+            sender=self.ligaleiter, empfaenger=self.sportleiter, betreff='Sitzung', text='x',
+            broadcast_gruppe=gruppe,
+        )
+        Nachricht.objects.create(
+            sender=self.ligaleiter, empfaenger=self.anderer_sportleiter, betreff='Sitzung', text='x',
+            broadcast_gruppe=gruppe,
+        )
+        r = self.get(f'{NACHRICHTEN_URL}/{n1.id}', user=self.sportleiter)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['broadcast_anzahl'], 1)
+
+    def test_detail_broadcast_anzahl_null_ohne_broadcast(self):
+        n = Nachricht.objects.create(sender=self.sportleiter, empfaenger=self.ligaleiter, betreff='A', text='x')
+        r = self.get(f'{NACHRICHTEN_URL}/{n.id}', user=self.sportleiter)
+        self.assertEqual(r.json()['broadcast_anzahl'], 0)
+
     def test_detail_staff_darf_immer_lesen(self):
         original = Nachricht.objects.create(
             sender=self.sportleiter, empfaenger=self.ligaleiter, betreff='Frage', text='Hallo',
