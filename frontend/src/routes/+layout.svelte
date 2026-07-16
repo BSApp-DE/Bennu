@@ -156,6 +156,11 @@
 									<Icon name="gear" class="me-2" />{$_('nav.verwaltung')}
 								</DropdownItem>
 							{/if}
+							{#if showDurchfuehrungLink}
+								<DropdownItem href="/durchfuehrung" onclick={closeNav}>
+									<Icon name="play-circle" class="me-2" />{$_('nav.durchfuehrung')}
+								</DropdownItem>
+							{/if}
 							<li><hr class="dropdown-divider" /></li>
 							<DropdownItem onclick={logout}>
 								<Icon name="box-arrow-right" class="me-2" />{$_('nav.logout')}
