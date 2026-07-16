@@ -1,0 +1,196 @@
+"""Tests für NachrichtController (Issue #99)."""
+from tests_base import BaseAPITestCase
+from nachrichten.models import Nachricht
+
+NACHRICHTEN_URL = '/api/nachrichten'
+
+
+class NachrichtenAPITests(BaseAPITestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.staff = self.make_staff()
+        self.region = self.make_region()
+        self.liga = self.make_liga(region=self.region)
+        self.ligaleiter = self.grant(self.make_user('ligaleiter'), 'change_liga')
+        self.liga.verantwortlicher = self.ligaleiter
+        self.liga.save()
+
+        self.verein = self.make_verein(region=self.region)
+        self.sportleiter = self.grant(self.make_user('sportleiter'), 'manage_own_verein')
+        self.verein.mitarbeiter.add(self.sportleiter)
+
+        self.anderer_verein = self.make_verein(name='Anderer Verein', region=self.region)
+        self.anderer_sportleiter = self.grant(self.make_user('anderer_sportleiter'), 'manage_own_verein')
+        self.anderer_verein.mitarbeiter.add(self.anderer_sportleiter)
+
+        self.veranstaltung = self.make_veranstaltung(liga=self.liga, ligaleiter=self.staff)
+        self.make_mannschaft(verein=self.verein, veranstaltung=self.veranstaltung)
+
+    # ── Senden ────────────────────────────────────────────────────────────────
+
+    def test_sportleiter_kann_eigenen_ligaleiter_anschreiben(self):
+        r = self.post_json(NACHRICHTEN_URL, {
+            'empfaenger_id': self.ligaleiter.id, 'betreff': 'Frage', 'text': '<p>Hallo</p>',
+        }, user=self.sportleiter)
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(Nachricht.objects.filter(betreff='Frage').exists())
+
+    def test_sportleiter_kann_sportleiter_nicht_anschreiben(self):
+        r = self.post_json(NACHRICHTEN_URL, {
+            'empfaenger_id': self.anderer_sportleiter.id, 'betreff': 'Frage', 'text': 'Hallo',
+        }, user=self.sportleiter)
+        self.assertEqual(r.status_code, 403)
+
+    def test_html_wird_sanitized(self):
+        r = self.post_json(NACHRICHTEN_URL, {
+            'empfaenger_id': self.ligaleiter.id, 'betreff': 'Frage',
+            'text': '<p>Text</p><script>alert(1)</script>',
+        }, user=self.sportleiter)
+        self.assertEqual(r.status_code, 200)
+        n = Nachricht.objects.get(betreff='Frage')
+        self.assertNotIn('<script>', n.text)
+        self.assertIn('<p>Text</p>', n.text)
+
+    def test_unauthenticated(self):
+        r = self.client.post(NACHRICHTEN_URL, data='{}', content_type='application/json')
+        self.assertEqual(r.status_code, 401)
+
+    def test_an_admins_fan_out(self):
+        anderer_staff = self.make_staff('staff2')
+        r = self.post_json(NACHRICHTEN_URL, {
+            'empfaenger_id': 'admins', 'betreff': 'Problem', 'text': 'Hilfe',
+        }, user=self.sportleiter)
+        self.assertEqual(r.status_code, 200)
+        nachrichten = Nachricht.objects.filter(betreff='Problem')
+        self.assertEqual(nachrichten.count(), 2)
+        gruppen = set(nachrichten.values_list('broadcast_gruppe', flat=True))
+        self.assertEqual(len(gruppen), 1)
+        self.assertEqual(
+            set(nachrichten.values_list('empfaenger_id', flat=True)),
+            {self.staff.id, anderer_staff.id},
+        )
+
+    # ── Threading ─────────────────────────────────────────────────────────────
+
+    def test_antwort_referenziert_parent(self):
+        original = Nachricht.objects.create(
+            sender=self.sportleiter, empfaenger=self.ligaleiter, betreff='Frage', text='Hallo',
+        )
+        r = self.post_json(NACHRICHTEN_URL, {
+            'empfaenger_id': self.sportleiter.id, 'betreff': 'Re: Frage', 'text': 'Antwort',
+            'parent_id': original.id,
+        }, user=self.ligaleiter)
+        self.assertEqual(r.status_code, 200)
+        antwort = Nachricht.objects.get(betreff='Re: Frage')
+        self.assertEqual(antwort.parent_id, original.id)
+
+    def test_detail_liefert_kompletten_thread(self):
+        original = Nachricht.objects.create(
+            sender=self.sportleiter, empfaenger=self.ligaleiter, betreff='Frage', text='Hallo',
+        )
+        antwort = Nachricht.objects.create(
+            sender=self.ligaleiter, empfaenger=self.sportleiter, betreff='Re: Frage', text='Antwort',
+            parent=original,
+        )
+        r = self.get(f'{NACHRICHTEN_URL}/{original.id}', user=self.sportleiter)
+        self.assertEqual(r.status_code, 200)
+        thread_ids = {t['id'] for t in r.json()['thread']}
+        self.assertEqual(thread_ids, {original.id, antwort.id})
+
+    def test_detail_idor_forbidden(self):
+        original = Nachricht.objects.create(
+            sender=self.sportleiter, empfaenger=self.ligaleiter, betreff='Frage', text='Hallo',
+        )
+        r = self.get(f'{NACHRICHTEN_URL}/{original.id}', user=self.anderer_sportleiter)
+        self.assertEqual(r.status_code, 403)
+
+    def test_detail_staff_darf_immer_lesen(self):
+        original = Nachricht.objects.create(
+            sender=self.sportleiter, empfaenger=self.ligaleiter, betreff='Frage', text='Hallo',
+        )
+        r = self.get(f'{NACHRICHTEN_URL}/{original.id}', user=self.staff)
+        self.assertEqual(r.status_code, 200)
+
+    # ── Posteingang ───────────────────────────────────────────────────────────
+
+    def test_list_zeigt_gesendete_und_empfangene(self):
+        Nachricht.objects.create(sender=self.sportleiter, empfaenger=self.ligaleiter, betreff='A', text='x')
+        Nachricht.objects.create(sender=self.ligaleiter, empfaenger=self.sportleiter, betreff='B', text='x')
+        Nachricht.objects.create(
+            sender=self.anderer_sportleiter, empfaenger=self.staff, betreff='C', text='x',
+        )
+        r = self.get(NACHRICHTEN_URL, user=self.sportleiter)
+        self.assertEqual(r.status_code, 200)
+        betreffs = {n['betreff'] for n in r.json()}
+        self.assertEqual(betreffs, {'A', 'B'})
+
+    # ── Gelesen markieren ─────────────────────────────────────────────────────
+
+    def test_markiere_gelesen_nur_eigener_empfaenger(self):
+        n = Nachricht.objects.create(sender=self.sportleiter, empfaenger=self.ligaleiter, betreff='A', text='x')
+        r = self.patch_json(f'{NACHRICHTEN_URL}/{n.id}/gelesen', {}, user=self.anderer_sportleiter)
+        self.assertEqual(r.status_code, 403)
+        n.refresh_from_db()
+        self.assertIsNone(n.gelesen_am)
+
+    def test_markiere_gelesen_erfolgreich(self):
+        n = Nachricht.objects.create(sender=self.sportleiter, empfaenger=self.ligaleiter, betreff='A', text='x')
+        r = self.patch_json(f'{NACHRICHTEN_URL}/{n.id}/gelesen', {}, user=self.ligaleiter)
+        self.assertEqual(r.status_code, 200)
+        n.refresh_from_db()
+        self.assertIsNotNone(n.gelesen_am)
+
+    def test_ungelesen_anzahl(self):
+        Nachricht.objects.create(sender=self.sportleiter, empfaenger=self.ligaleiter, betreff='A', text='x')
+        Nachricht.objects.create(sender=self.sportleiter, empfaenger=self.ligaleiter, betreff='B', text='x')
+        r = self.get(f'{NACHRICHTEN_URL}/ungelesen-anzahl', user=self.ligaleiter)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['anzahl'], 2)
+
+    # ── Empfänger-Optionen ────────────────────────────────────────────────────
+
+    def test_empfaenger_optionen_sportleiter_sieht_eigenen_ligaleiter(self):
+        r = self.get(f'{NACHRICHTEN_URL}/empfaenger-optionen', user=self.sportleiter)
+        self.assertEqual(r.status_code, 200)
+        usernames = {o['username'] for o in r.json()}
+        self.assertEqual(usernames, {'ligaleiter'})
+
+    def test_empfaenger_optionen_ligaleiter_sieht_eigene_sportleiter(self):
+        r = self.get(f'{NACHRICHTEN_URL}/empfaenger-optionen', user=self.ligaleiter)
+        self.assertEqual(r.status_code, 200)
+        usernames = {o['username'] for o in r.json()}
+        self.assertIn('sportleiter', usernames)
+        self.assertIn('anderer_sportleiter', usernames)
+
+    # ── Broadcast ─────────────────────────────────────────────────────────────
+
+    def test_broadcast_erzeugt_n_nachrichten(self):
+        anderer_verein_mit_team = self.make_verein(name='Team 2 Verein', region=self.region)
+        sportleiter_2 = self.grant(self.make_user('sportleiter_2'), 'manage_own_verein')
+        anderer_verein_mit_team.mitarbeiter.add(sportleiter_2)
+        self.make_mannschaft(verein=anderer_verein_mit_team, veranstaltung=self.veranstaltung, nummer=2)
+
+        r = self.post_json(f'{NACHRICHTEN_URL}/broadcast', {
+            'veranstaltung_id': self.veranstaltung.id, 'betreff': 'Sitzung', 'text': 'Einladung',
+        }, user=self.ligaleiter)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['anzahl'], 2)
+        nachrichten = Nachricht.objects.filter(betreff='Sitzung')
+        self.assertEqual(nachrichten.count(), 2)
+        gruppen = set(nachrichten.values_list('broadcast_gruppe', flat=True))
+        self.assertEqual(len(gruppen), 1)
+
+    def test_broadcast_forbidden_fuer_fremde_liga(self):
+        andere_liga = self.make_liga(name='Andere Liga', region=self.region)
+        andere_veranstaltung = self.make_veranstaltung(liga=andere_liga, ligaleiter=self.staff)
+        r = self.post_json(f'{NACHRICHTEN_URL}/broadcast', {
+            'veranstaltung_id': andere_veranstaltung.id, 'betreff': 'Sitzung', 'text': 'Einladung',
+        }, user=self.ligaleiter)
+        self.assertEqual(r.status_code, 403)
+
+    def test_broadcast_forbidden_fuer_sportleiter(self):
+        r = self.post_json(f'{NACHRICHTEN_URL}/broadcast', {
+            'veranstaltung_id': self.veranstaltung.id, 'betreff': 'Sitzung', 'text': 'Einladung',
+        }, user=self.sportleiter)
+        self.assertEqual(r.status_code, 403)

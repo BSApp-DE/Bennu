@@ -15,6 +15,7 @@ from wettkampf.api import (
 from wettkampf.public_api import PublicController
 from wettkampf.extern_api import ExternController
 from homepage.api import HomepageController
+from nachrichten.api import NachrichtController
 
 api = NinjaExtraAPI(
     title='BSApp-Liga API',
@@ -45,6 +46,7 @@ api.register_controllers(EinstellungenController)
 api.register_controllers(PublicController)
 api.register_controllers(ExternController)
 api.register_controllers(HomepageController)
+api.register_controllers(NachrichtController)
 
 
 @api.get('/config', auth=None, tags=['Config'])
