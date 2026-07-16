@@ -23,6 +23,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Feature-Branch von `main` abspalten → dort committen → PR erstellen → Review → Merge.
 - Nach dem Merge: lokalen Branch aufräumen, `main` pullen.
 
+### Sammelbranch für mehrere kleine Issues am selben Tag
+
+Wenn an mehreren kleinen/unabhängigen Issues an einem Tag gearbeitet wird, kann ein
+**Sammelbranch** (`sammel/YYYY-MM-DD`, von `main` abgespalten) als Zwischenebene dienen:
+
+1. `sammel/YYYY-MM-DD` von `main` abzweigen (kein Push nötig, bis der erste Feature-Branch fertig ist).
+2. Für jedes Issue einen eigenen Feature-Branch **vom Sammelbranch** abzweigen, dort committen, PR **in den Sammelbranch** (nicht `main`) erstellen und mergen.
+3. Ist der Tag/das Bündel fertig, den Sammelbranch per PR nach `main` mergen.
+4. **Security-Review erst vor diesem letzten Merge (Sammelbranch → `main`)**, nicht vor jedem einzelnen Feature-Branch-Merge in den Sammelbranch — sonst müsste dieselbe Änderung mehrfach geprüft werden.
+
+Für ein einzelnes, in sich abgeschlossenes größeres Feature (z. B. ein Epic mit mehreren
+technisch zusammenhängenden Teil-Issues wie #98–#104) reicht weiterhin ein einzelner
+Feature-Branch direkt von `main` — der Sammelbranch lohnt sich nur, wenn mehrere
+**unabhängige** kleine Tickets gebündelt werden sollen.
+
 ## Fachliche Domänenlogik
 
 → **Siehe [`FACHLICHKEIT.md`](./FACHLICHKEIT.md)** für Rollen, Geschäftsregeln, Schlüsselentitäten und offene Features.
@@ -97,6 +112,8 @@ frontend/src/tests/
 - Tests prüfen echte DE i18n-Strings (kein Key-Matching)
 - `waitFor()` für asynchrone Lade-States (Spinner verschwindet)
 - Jede neue Seite/Komponente bekommt Tests: Happy-Path + wichtige Edge-Cases
+- **Neues Feld in einem geteilten TS-Interface (`User`, `Veranstaltung`, ...):** optional (`feld?: Typ`) deklarieren, nicht required — bestehende (schreibgeschützte) Test-Mocks kennen das neue Feld noch nicht und würden sonst mit einem Type-Error brechen (`npm run check`). Beobachtet bei `Veranstaltung.standard_vorlagen` (Issue #95) und `User.benachrichtigungsintervall` (Issue #104).
+- **`<select bind:value>` bei mehreren Optionen in Tests:** happy-dom unterstützt die `:checked`-CSS-Pseudoklasse für `<option>` nicht. Sveltes `bind:value`-Mechanismus für `<select>` (`bind_select_value` im kompilierten Output) ermittelt die ausgewählte Option intern über `select.querySelector(':checked')` — liefert das `null`/`undefined`, fällt der Mechanismus **immer auf die erste nicht-deaktivierte Option zurück**, unabhängig von der tatsächlichen Auswahl per `user.selectOptions()`/`fireEvent.change()`. In echten Browsern funktioniert `bind:value` einwandfrei — nur happy-dom ist betroffen. Betrifft **nicht** Selects mit nur einer echten Auswahloption (Test läuft dann zufällig grün, da erste = gewählte Option zusammenfallen). Workaround (bereits etabliert in `PublicFinalBaum.svelte`, übernommen in `profile/+page.svelte` und `nachrichten/neu/+page.svelte`): natives `<select value={...} onchange={...}>` statt `bind:value` verwenden, den neuen Wert im `onchange`-Handler aus `e.currentTarget.value` lesen. Bei neuen Mehrfach-Options-Selects mit Test-Interaktion **immer mit mind. 2 echten Optionen testen** (nicht nur 1) und explizit die zweite/nicht-erste Option auswählen, um eine zufällig grüne, aber falsch-positive Testfeststellung zu vermeiden.
 
 ## Backend Testing
 
@@ -144,8 +161,15 @@ Basis für alle Tests. Stellt bereit:
 - `backend/api.py` — central `NinjaExtraAPI` instance; registers JWT controller and all app controllers here
 - `backend/accounts/` — auth module: `api.py` (AuthController with `/auth/register`, `/auth/me`, `/auth/profile`, `/auth/change-password`), `schemas.py` (Pydantic: RegisterSchema, UserSchema)
 - `backend/user_management/` — user/group management: `api.py` (UserController at `/users`, GroupController at `/groups`), `schemas.py`
+- `backend/nachrichten/` — Messaging-System (Issue #96, #98–#104): `models.py` (`Nachricht` mit Threading via `parent`/`antworten` und Broadcast-Fan-out via `broadcast_gruppe`; `Benachrichtigungseinstellung` je User), `utils.py` (`kann_nachricht_senden_an`, `sportleiter_der_veranstaltung`, `ligaleiter_optionen_fuer` — Berechtigungsmatrix, baut auf den Scoping-Helpern aus `vereinsverwaltung/utils.py` auf), `api.py` (`NachrichtController`), `tasks.py` (Huey-Tasks für Sofort-/Digest-Benachrichtigungen). Siehe FACHLICHKEIT.md für die Berechtigungsmatrix.
 
 **New Django app convention:** When adding a new top-level `/api/` resource, create a new Django app (`__init__.py`, `schemas.py`, `api.py`), register its controller in `backend/api.py`. `apps.py` is optional — only needed for signals or custom `ready()` hooks.
+
+**Django Ninja / ninja-extra — Routen-Reihenfolge:** Ein Literal-Path (z.B. `POST /broadcast`) muss **vor** einem parametrisierten Pfad derselben Methode (z.B. `POST /{id}` — betrifft aber auch andere HTTP-Methoden auf demselben Pfad-Segment) innerhalb desselben Controllers deklariert werden. Ninja-extra registriert `/{id}` ohne Typ-Constraint als generisches Muster (`<id>`, kein `<int:id>`), das auch nicht-numerische Literal-Segmente wie `broadcast` matcht — steht die parametrisierte Route zuerst im Code, liefert der spätere Literal-Pfad einen 405 statt erreicht zu werden. Bestehende Beispiele: `list_sportjahre` vor `get_veranstaltung` in `VeranstaltungController`, `create_broadcast` vor `get_nachricht` in `NachrichtController` (Issue #99). Bei einem 405 auf einem eigentlich korrekt registrierten Endpoint immer zuerst die Deklarationsreihenfolge im Controller prüfen.
+
+**Projekt-weite Utility-Module** (kein eigener Django-App-Kontext, liegen direkt in `backend/backend/`, analog zu Djangos Settings/URLs):
+- `backend/backend/request_utils.py` — `get_client_ip()` für IP-basiertes Rate-Limiting
+- `backend/backend/mail_utils.py` — `send_mail_rate_limited()`, siehe „Mail-Versand & Rate-Limiting" weiter unten
 
 **Django ORM — Kind-Datensätze ersetzen:** Wenn ein Endpoint "alle Kind-Objekte eines Elternobjekts neu setzen" implementiert (z.B. alle Passen eines Matches), immer `filter(...).delete()` + `create()` verwenden — **niemals `update_or_create()`**. `update_or_create` löscht keine alten Einträge und akkumuliert veraltete Datensätze.
 
@@ -241,6 +265,16 @@ docker compose up --build
 - **Huey verbindet lazy:** `RedisHuey(...)`-Konstruktion löst keine Netzwerk-I/O aus — ein nicht erreichbarer Redis bricht `manage.py test`/`check`/`migrate` etc. nicht ab, erst der tatsächliche Consumer (`run_huey`) oder ein Enqueue braucht die Verbindung. Deshalb ist `huey.contrib.djhuey` gefahrlos in `INSTALLED_APPS`, auch lokal ohne laufenden Redis.
 - **Neue ENV-Variablen:** siehe `.env.example` (`BACKUP_*`, `REDIS_URL`).
 
+### Mail-Versand & Rate-Limiting
+
+Alle **nicht-zeitkritischen** Mails (Nachrichten-Benachrichtigungen aus `nachrichten/tasks.py`, Vereins-Einladungsmail aus `vereinsverwaltung/api.py:einladen`) laufen über `backend/mail_utils.py:send_mail_rate_limited()` statt direkt über Djangos `send_mail()`. Diese Funktion enqueued einen Huey-Task (`send_mail_task`), der vor dem Versand `HUEY.rate_limit('mail', MAIL_RATE_LIMIT, MAIL_RATE_LIMIT_WINDOW_SECONDS).acquire()` aufruft — Hueys eingebauter Rate-Limiter (`huey.api.Huey.rate_limit`, Storage-Counter-basiert, funktioniert korrekt über mehrere Worker hinweg). Wird das Kontingent im aktuellen Zeitfenster überschritten, wirft `.acquire()` intern `RateLimitExceeded`; Hueys Executor fängt das automatisch ab und plant den Task verzögert neu ein (`huey.api.Huey._execute`) — die Mail geht nicht verloren, sondern wird nur später gesendet. Grund: Viele E-Mail-Provider begrenzen die Versandrate pro Minute/Stunde und werten ein Überschreiten als Spam-Indiz.
+
+`MAIL_RATE_LIMIT` (Anzahl) und `MAIL_RATE_LIMIT_WINDOW_SECONDS` (Fenster in Sekunden) sind ENV-gesteuert, Default deaktiviert (`MAIL_RATE_LIMIT=0`).
+
+**MFA-Login-/Resend-Codes sind bewusst ausgenommen** (`accounts/api.py:_send_mail_otp`, weiterhin direktes `send_mail()`) — sie sind zeitkritisch im Anmeldevorgang, eine Verzögerung durch Rate-Limiting oder Huey-Queueing würde den Login blockieren. Bei einer neuen Mail-Versand-Stelle immer entscheiden: zeitkritisch (Login-Flow, Nutzer wartet aktiv) → direktes `send_mail()`; alles andere → `send_mail_rate_limited()`.
+
+**Tests:** `HUEY` ist ein Prozess-weites Singleton — der Rate-Limit-Zähler bleibt zwischen Testfällen erhalten, sofern nicht explizit zurückgesetzt (`HUEY.rate_limit(name, limit, per).reset()` in `setUp()`/`tearDown()`). `_MAIL_RATE_LIMIT`/`_MAIL_RATE_LIMIT_WINDOW_SECONDS` werden einmalig beim Modul-Import aus der Umgebung gelesen — in Tests über `unittest.mock.patch('backend.mail_utils._MAIL_RATE_LIMIT', ...)` überschreiben, nicht über `override_settings` (kein Django-Setting).
+
 ## Environment
 
 Copy `.env.example` to `.env` in the repo root. Key variables:
@@ -250,6 +284,7 @@ Copy `.env.example` to `.env` in the repo root. Key variables:
 - `CORS_ALLOWED_ORIGINS` — add frontend origin in production
 - `CACHE_BACKEND` / `CACHE_LOCATION` — optional; Default: `LocMemCache`. In Prod mit mehreren Gunicorn-Workern Redis/Memcached empfohlen (Rate-Limiter zählt sonst pro Prozess)
 - `REDIS_URL` / `BACKUP_*` — Huey-Broker + Backup/Restore-Konfiguration, siehe „Backup/Restore & Huey-Worker" weiter oben
+- `MAIL_RATE_LIMIT` / `MAIL_RATE_LIMIT_WINDOW_SECONDS` — Mail-Ratenbegrenzung für nicht-zeitkritische Mails, siehe „Mail-Versand & Rate-Limiting" weiter oben
 
 In Docker the frontend API URL is hardcoded to `/api` (same origin); the Vite dev server proxies `/api` → `http://localhost:8000` locally so no env var is needed in dev either.
 
@@ -370,6 +405,16 @@ if is_ligaleiter(request.user):
 - `DELETE /api/groups/{id}` — Rolle löschen (`auth.delete_group` oder is_staff)
 - `GET /api/permissions` — alle vergabbaren Berechtigungen auflisten (`auth.add_group` oder `auth.change_group` oder is_staff); interne Apps (admin, contenttypes, sessions) werden gefiltert
 
+**nachrichten** (Issue #96, #98–#104 — Berechtigungsmatrix in FACHLICHKEIT.md):
+- `GET /api/nachrichten` — eigener Posteingang (gesendet + empfangen)
+- `GET /api/nachrichten/{id}` — Detail inkl. komplettem Thread (Wurzel + alle Antworten, rekursiv); 403 falls weder sender noch empfaenger noch is_staff
+- `POST /api/nachrichten` — neue Nachricht/Antwort; `empfaenger_id: int | 'admins'` (Sonderwert für Fan-out an alle is_staff-User)
+- `POST /api/nachrichten/broadcast` — Ligaleiter-Broadcast an alle Sportleiter einer Veranstaltung; **muss vor `/{id}` deklariert sein** (siehe Routing-Falle oben)
+- `PATCH /api/nachrichten/{id}/gelesen` — als gelesen markieren, nur eigener Empfänger
+- `GET /api/nachrichten/empfaenger-optionen` — rollenabhängige Empfänger-Liste (kein Client-Hardcoding)
+- `GET /api/nachrichten/ungelesen-anzahl` — Zähler für Navbar-Badge
+- `GET /api/auth/me` / `PATCH /api/auth/profile` — liefern/setzen zusätzlich `benachrichtigungsintervall` (Default `TAEGLICH`, siehe „Mail-Versand & Rate-Limiting")
+
 ### Frontend-Seiten (öffentlich, kein Login)
 - `/ligen` — Kaskadierender Card-Picker durch die Liga-Hierarchie; Suche über Name + Region
 - `/ligen/[liga_id]` — Liga-Hub: Tabs für Überblick, Tabelle, Ergebnisse, Statistiken
@@ -379,7 +424,10 @@ if is_ligaleiter(request.user):
 - `/einladung/[token]` — Registrierung via Einladungs-Token; lädt Vereinsname + Rolle, nimmt Username + Passwort an; funktioniert auch wenn `ALLOW_REGISTRATION=False`
 
 ### Frontend-Seiten (Login erforderlich)
-- `/profile` — E-Mail + Passwort ändern, Gruppen anzeigen
+- `/profile` — E-Mail + Passwort ändern, Gruppen anzeigen, Benachrichtigungsintervall (Mail-Frequenz für Nachrichten) einstellen
+- `/nachrichten` — Posteingang (gesendet + empfangen), rollenunabhängig für alle eingeloggten Nutzer, kein `PermGuard`
+- `/nachrichten/[id]` — Thread-Ansicht + Antworten
+- `/nachrichten/neu` — neue Nachricht; Ligaleiter zusätzlich Broadcast an alle Sportleiter einer Veranstaltung
 - `/verwaltung` — Übersichtsseite mit Kacheln für alle Verwaltungsbereiche (Stammdaten)
   - `/verwaltung/benutzer` — Benutzerverwaltung (Tabelle + Edit-Modal), Gruppenübersicht
   - `/verwaltung/vereine` — Vereinsübersicht und Formular (`/verwaltung/vereine/[id]`, `/verwaltung/vereine/neu`)

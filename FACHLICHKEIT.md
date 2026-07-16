@@ -124,6 +124,11 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
 ### Meldedeadline
 - Veranstaltungen haben eine `meldedeadline` — nach diesem Datum dürfen keine Mannschaften mehr an-/abgemeldet werden (Business-Logik liegt im Backend).
 
+### Region-Hierarchie: Vereine nur an unterster Ebene
+- **Vereine sind immer den untersten Regionen zugeordnet** (Regionen ohne Subregionen) — eine Region, die selbst Unter-Regionen hat, ist rein organisatorisch (z.B. Landesverband) und bekommt keine direkt zugeordneten Vereine.
+- Das Verein-Formular (`/verwaltung/vereine/[id]`) filtert die Regionsauswahl entsprechend: `GET /api/regionen?nur_unterste=true` (Issue #89).
+- Die Regionsverwaltung selbst (`/verwaltung/regionen`) sowie die Liga-Zuordnung (`/verwaltung/ligen/[id]`) zeigen weiterhin **alle** Regionen (auch übergeordnete) — Ligen können auf jeder Hierarchie-Ebene angesiedelt sein, nur Vereine nicht.
+
 ---
 
 ## Öffentliche Seiten (kein Login erforderlich)
@@ -260,7 +265,10 @@ Seit Epic #70 (Issue #74-#83) läuft die PDF-Erzeugung vollständig clientseitig
 - `GET /api/mannschaften/{id}/druckdaten/{dokument_typ}` — mannschafts-scoped, aktuell nur `rueckennummern` und `lizenzen` (kein Wettkampftag-Kontext nötig). Gedacht für Sportleiter, die ihre Mannschafts-Unterlagen drucken wollen. Buttons erscheinen in der Verein-Detailseite (`/verwaltung/vereine/[id]`) für Mannschaften mit Veranstaltungszuordnung.
 - `GET /api/public/ergebnisliste/{wettkampftag_id}` — einziges öffentliches (unauthentifiziertes) Druckdokument, da die Ergebnisliste für Zuschauer ohne Login gedacht ist
 
-Zugriff auf die wettkampftag-weiten Endpoints standardmäßig über `wettkampf.view_wettkampftag` (Ligaleiter, Ausrichter, Admin, **auch Sportleiter**). Die Urkunde (`urkunde`) hat eine engere Einschränkung über `wettkampf.view_druckvorlage` — Sportleiter dürfen keine Urkunden auswählen/drucken (Issue #82).
+Zugriff auf die wettkampftag-weiten Endpoints standardmäßig über `wettkampf.view_wettkampftag` (Ligaleiter, Ausrichter, Admin, **auch Sportleiter**). Die Urkunde (`urkunde`) sollte über `wettkampf.view_druckvorlage` enger eingeschränkt sein — Sportleiter dürfen laut Issue #82 keine Urkunden auswählen/drucken. **Bekannte Lücke (Stand Issue #94/#95):** Sportleiter haben mittlerweile ebenfalls `wettkampf.view_druckvorlage` (für die Vorlagen-Auswahl bei Rückennummern/Lizenzen), wodurch dieser Check Sportleiter aktuell **nicht mehr** wirksam ausschließt. Noch nicht behoben — bräuchte eine eigene Permission oder einen expliziten `is_sportleiter()`-Check statt der Permission als Rollen-Proxy.
+
+### Veranstaltungsbezogene Standardvorlage (Issue #95)
+Sportleiter und Ausrichter dürfen selbst **keine** Druckvorlage mehr auswählen (nur noch Ligaleiter/Admin, über `wettkampf.change_druckvorlage`). Stattdessen legt der Ligaleiter pro Veranstaltung und Dokumenttyp optional eine abweichende Standardvorlage fest (`VeranstaltungDruckVorlage`, Verwaltung in der Veranstaltungs-Detailseite unter „Standardvorlagen"). Beim Drucken lösen Sportleiter/Ausrichter automatisch auf: Veranstaltungs-Override falls gesetzt, sonst die globale `ist_standard`-Vorlage des Dokumenttyps — ohne Auswahl-Dropdown (das verschwindet automatisch, sobald der Endpoint nur eine Vorlage zurückliefert). Ligaleiter/Admin behalten die freie Auswahl unverändert.
 
 ### Rückennummer-Karte
 - Zeigt: Liga-Name, Saison (Format `2025/2026`), Liga-Logo, Schützen-Name, Rückennummer
@@ -289,6 +297,44 @@ Alle Benutzer mit einer E-Mail-Adresse oder aktivem TOTP müssen beim Login eine
 
 TOTP-Einrichtung im Profil (`/profile`). Admin kann TOTP eines Users zurücksetzen (Benutzerverwaltung → shield-x-Icon).
 Django-Admin (`/django-admin/`) ist ebenfalls MFA-geschützt (Middleware).
+
+## Messaging-System (Issue #96, #98–#104)
+
+Nutzer können sich gegenseitig Nachrichten schreiben, um Mail-/SPAM-Probleme bei
+organisatorischer Kommunikation zu umgehen. Kein rollenspezifisches Recht nötig — jeder
+eingeloggte Nutzer hat Zugriff auf `/nachrichten`; wer wem schreiben darf, entscheidet
+serverseitig eine Berechtigungsmatrix (`nachrichten/utils.py:kann_nachricht_senden_an`).
+
+### Berechtigungsmatrix
+| Von | An | Erlaubt? | Bedingung |
+|---|---|---|---|
+| jeder | Admin (`is_staff`) | ✅ | immer (Support-Kanal) |
+| Admin | jeder | ✅ | immer |
+| Ligaleiter | Sportleiter/Ausrichter | ✅ | nur wenn der Verein des Empfängers in der (BFS-)Region des Ligaleiters liegt |
+| Sportleiter/Ausrichter | Ligaleiter | ✅ | nur der/die Ligaleiter, deren Liga eine Mannschaft des eigenen Vereins hat |
+| Sportleiter/Ausrichter | Sportleiter/Ausrichter | ❌ | nie |
+| Ligaleiter | Ligaleiter | ❌ | nie — in keinem Issue spezifiziert, deny-by-default |
+| jeder | sich selbst | ❌ | nie |
+
+### Broadcast
+Ligaleiter können eine Nachricht an **alle Sportleiter einer Veranstaltung** senden (z.B.
+Sitzungseinladung) — `POST /api/nachrichten/broadcast`, RBAC: `veranstaltung.liga_id` muss in
+`request.user.verwaltete_ligen` sein. Serverseitiger Fan-out erzeugt eine `Nachricht` pro
+Empfänger mit gemeinsamer `broadcast_gruppe` (UUID); die Thread-Ansicht zeigt bei gesetzter
+`broadcast_gruppe` den Hinweis „Diese Nachricht ging an N weitere Empfänger".
+
+### Threading
+Antworten referenzieren die Ursprungsnachricht über `parent` (Selbst-FK). Die Thread-Ansicht
+sammelt beim Öffnen rekursiv die komplette Kette (Wurzel + alle Antworten über beliebig viele
+Ebenen), chronologisch sortiert — nicht nur die direkten Antworten.
+
+### Benachrichtigungen
+Jeder Nutzer stellt im Profil ein Mail-Intervall ein (`Benachrichtigungseinstellung.intervall`):
+- **Sofort** — eine Mail pro neuer Nachricht (nur Hinweis + Link, nie der Nachrichtentext im Klartext)
+- **Stündlich/Täglich/Wöchentlich** — Digest-Mail bündelt alle seit der letzten Benachrichtigung ungelesenen Nachrichten in einer Mail
+- **Default ist Täglich** (nicht Sofort) — bewusste Entscheidung, um den Mailserver bei aktiven Threads nicht zu überlasten; Sofort bleibt explizit wählbar.
+
+Mails laufen über die zentrale Ratenbegrenzung (siehe CLAUDE.md „Mail-Versand & Rate-Limiting").
 
 ## Offene Features
 

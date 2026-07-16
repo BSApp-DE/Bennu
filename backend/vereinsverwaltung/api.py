@@ -1,20 +1,17 @@
 from django.contrib.auth import get_user_model
+from ninja import File
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
-from ninja import File
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from wettkampf.api import _svg_to_png
 from wettkampf.api._helpers import _verify_raster_image
-
 from .models import Region, Verein, VereinsEinladung, Vereinsmitglied
-from .utils import is_ausrichter, ausrichter_verein_ids, is_ligaleiter, is_sportleiter, ligaleiter_region_ids, sportleiter_verein_ids
 from .schemas import (
     CreateVereinSchema,
     CreateVereinsmitgliedSchema,
     DeleteMitgliedResultSchema,
-    EinladungInfoSchema,
     EinladungResultSchema,
     EinladungSchema,
     RegionCreateSchema,
@@ -26,6 +23,8 @@ from .schemas import (
     VereinSchema,
     VereinsmigliedSchema,
 )
+from .utils import is_ausrichter, ausrichter_verein_ids, is_ligaleiter, is_sportleiter, ligaleiter_region_ids, \
+    sportleiter_verein_ids
 
 User = get_user_model()
 
