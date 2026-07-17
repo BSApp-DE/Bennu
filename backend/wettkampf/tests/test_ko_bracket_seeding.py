@@ -23,7 +23,7 @@ class KOBracketSeedingTests(BaseAPITestCase):
         self.wettkampftag = self.make_wettkampftag(self.veranstaltung, tag=1)
 
         for i in range(8):
-            v = self.make_verein(f'Verein {i+1}', region=self.region)
+            v = self.make_verein(f'Verein {i + 1}', region=self.region)
             self.make_mannschaft(v, self.veranstaltung, startposition=i + 1)
 
         r = self.post_json(f'/api/wettkampftage/{self.wettkampftag.id}/spielplan', {}, user=self.staff)

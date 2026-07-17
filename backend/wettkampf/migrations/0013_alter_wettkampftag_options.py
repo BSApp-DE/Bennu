@@ -4,7 +4,6 @@ from django.db import migrations
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('wettkampf', '0012_remove_unique_mannschaft_verein_veranstaltung'),
     ]
@@ -12,6 +11,7 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AlterModelOptions(
             name='wettkampftag',
-            options={'ordering': ['tag'], 'permissions': [('run_wettkampftag', 'Kann Wettkampftag als Ausrichter durchführen')]},
+            options={'ordering': ['tag'],
+                     'permissions': [('run_wettkampftag', 'Kann Wettkampftag als Ausrichter durchführen')]},
         ),
     ]

@@ -20,8 +20,8 @@ def _check_vorteil_permission(request, wtag: Wettkampftag) -> None:
             return
     if is_ausrichter(request.user):
         if (
-            wtag.ausrichter_id in ausrichter_verein_ids(request.user)
-            and wtag.datum and abs((wtag.datum - _date.today()).days) <= 1
+                wtag.ausrichter_id in ausrichter_verein_ids(request.user)
+                and wtag.datum and abs((wtag.datum - _date.today()).days) <= 1
         ):
             return
     raise HttpError(403, 'Forbidden')

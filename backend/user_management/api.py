@@ -189,9 +189,9 @@ class PermissionController:
     @route.get('', response=list[PermissionSchema], auth=JWTAuth())
     def list_permissions(self, request):
         if not (
-            request.user.is_staff
-            or request.user.has_perm('auth.add_group')
-            or request.user.has_perm('auth.change_group')
+                request.user.is_staff
+                or request.user.has_perm('auth.add_group')
+                or request.user.has_perm('auth.change_group')
         ):
             raise HttpError(403, 'Forbidden')
         return [

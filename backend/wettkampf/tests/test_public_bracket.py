@@ -4,7 +4,6 @@ import datetime
 from tests_base import BaseAPITestCase
 from wettkampf.models import Liga, Veranstaltung
 
-
 PUBLIC_LIGEN_URL = '/api/public/ligen'
 
 
@@ -67,7 +66,7 @@ class PublicBracketTests(BaseAPITestCase):
         )
         wettkampftag = self.make_wettkampftag(veranstaltung, tag=1)
         for i in range(groesse):
-            v = self.make_verein(f'Verein {i+1}', region=self.region)
+            v = self.make_verein(f'Verein {i + 1}', region=self.region)
             self.make_mannschaft(v, veranstaltung, startposition=i + 1)
         r = self.post_json(f'/api/wettkampftage/{wettkampftag.id}/spielplan', {}, user=self.staff)
         self.assertEqual(r.status_code, 200)

@@ -1,8 +1,9 @@
 import { apiClient } from './client';
-import type { User } from './auth';
+import type { BenachrichtigungsIntervall, User } from './auth';
 
 export interface UpdateProfileData {
 	email?: string;
+	benachrichtigungsintervall?: BenachrichtigungsIntervall;
 }
 
 export interface ChangePasswordData {

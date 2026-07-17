@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('wettkampf', '0018_mannschaft_beschreibung_foto'),
     ]
@@ -16,11 +15,15 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('erstellt_am', models.DateTimeField(auto_now_add=True)),
-                ('mannschaft', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='vorteile', to='wettkampf.mannschaft')),
-                ('wettkampftag', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='mannschaft_vorteile', to='wettkampf.wettkampftag')),
+                ('mannschaft', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='vorteile',
+                                                 to='wettkampf.mannschaft')),
+                ('wettkampftag',
+                 models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='mannschaft_vorteile',
+                                   to='wettkampf.wettkampftag')),
             ],
             options={
-                'constraints': [models.UniqueConstraint(fields=('wettkampftag', 'mannschaft'), name='unique_vorteil_je_wettkampftag_mannschaft')],
+                'constraints': [models.UniqueConstraint(fields=('wettkampftag', 'mannschaft'),
+                                                        name='unique_vorteil_je_wettkampftag_mannschaft')],
             },
         ),
     ]

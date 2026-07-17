@@ -3,11 +3,11 @@ from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
-from ..models import Liga, Mannschaft, Match, Veranstaltung, Wettkampftag
-from ..schemas import BegegnungSchema, StartaufstellungSchema, TabellenEintragSchema
 from ._constants import _KO_SPIELPLAENE, _SPIELPLAENE
 from ._helpers import _can
 from .scoring import _get_ranked_mannschaften, _get_tabelle, _matches_to_begegnungen
+from ..models import Liga, Mannschaft, Match, Veranstaltung, Wettkampftag
+from ..schemas import BegegnungSchema, StartaufstellungSchema, TabellenEintragSchema
 
 
 @api_controller('/veranstaltungen/{veranstaltung_id}/tabelle', auth=JWTAuth(), tags=['Durchführung'])
@@ -15,8 +15,8 @@ class TabelleController:
 
     @route.get('', response=list[TabellenEintragSchema])
     def get_tabelle(
-        self, request, veranstaltung_id: int, before_tag: int | None = None,
-        wettkampftag_id: int | None = None,
+            self, request, veranstaltung_id: int, before_tag: int | None = None,
+            wettkampftag_id: int | None = None,
     ):
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
             raise HttpError(403, 'Forbidden')

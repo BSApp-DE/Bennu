@@ -8,7 +8,8 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { appConfig } from '$lib/stores/config.svelte';
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
-	import { goto } from '$app/navigation';
+	import { nachrichtenApi } from '$lib/api/nachrichten';
+	import { goto, afterNavigate } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import {
 		Navbar,
@@ -21,7 +22,8 @@
 		DropdownToggle,
 		DropdownMenu,
 		DropdownItem,
-		Icon
+		Icon,
+		Tooltip
 	} from '@sveltestrap/sveltestrap';
 	import ToastContainer from '$lib/components/ToastContainer.svelte';
 
@@ -50,10 +52,31 @@
 		)
 	);
 
+	let ungelesenAnzahl = $state(0);
+
+	async function loadUngelesenAnzahl() {
+		if (!auth.accessToken) return;
+		try {
+			const { anzahl } = await nachrichtenApi.ungelesenAnzahl(auth.accessToken);
+			ungelesenAnzahl = anzahl;
+		} catch {
+			// Badge ist rein informativ — Fehler hier nicht dem Nutzer melden
+		}
+	}
+
 	onMount(async () => {
 		await auth.init();
 		appConfig.load();
-		if (auth.accessToken) einstellungen.load(auth.accessToken);
+		if (auth.accessToken) {
+			einstellungen.load(auth.accessToken);
+			loadUngelesenAnzahl();
+		}
+	});
+
+	// Badge nach jeder Navigation neu laden (z.B. Rückkehr aus der Thread-Ansicht,
+	// nachdem eine Nachricht als gelesen markiert wurde).
+	afterNavigate(() => {
+		if (auth.isAuthenticated) loadUngelesenAnzahl();
 	});
 
 	function logout() {
@@ -105,6 +128,14 @@
 						<NavLink href="/durchfuehrung" onclick={closeNav}>{$_('nav.durchfuehrung')}</NavLink>
 					</NavItem>
 				{/if}
+				{#if ungelesenAnzahl > 0}
+					<NavItem>
+						<NavLink id="nachrichten-neu-link" href="/nachrichten" onclick={closeNav}>
+							<Icon name="envelope-fill" class="text-primary" style="font-size:1.25rem" />
+						</NavLink>
+						<Tooltip target="nachrichten-neu-link" delay={500}>{$_('nav.nachrichten')}</Tooltip>
+					</NavItem>
+				{/if}
 				<NavItem>
 					<Dropdown>
 						<DropdownToggle color="outline-secondary" size="sm" caret>
@@ -114,9 +145,20 @@
 							<DropdownItem href="/profile" onclick={closeNav}>
 								<Icon name="person-gear" class="me-2" />{$_('nav.profile')}
 							</DropdownItem>
+							<DropdownItem href="/nachrichten" onclick={closeNav}>
+								<Icon name="envelope" class="me-2" />{$_('nav.nachrichten')}
+								{#if ungelesenAnzahl > 0}
+									<span class="badge rounded-pill bg-danger ms-2">{ungelesenAnzahl}</span>
+								{/if}
+							</DropdownItem>
 							{#if showVerwaltungLink}
 								<DropdownItem href="/verwaltung" onclick={closeNav}>
 									<Icon name="gear" class="me-2" />{$_('nav.verwaltung')}
+								</DropdownItem>
+							{/if}
+							{#if showDurchfuehrungLink}
+								<DropdownItem href="/durchfuehrung" onclick={closeNav}>
+									<Icon name="play-circle" class="me-2" />{$_('nav.durchfuehrung')}
 								</DropdownItem>
 							{/if}
 							<li><hr class="dropdown-divider" /></li>

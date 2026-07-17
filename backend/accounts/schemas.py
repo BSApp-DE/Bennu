@@ -3,6 +3,7 @@ from pydantic import BaseModel, model_validator
 
 class UpdateProfileSchema(BaseModel):
     email: str | None = None
+    benachrichtigungsintervall: str | None = None
 
 
 class ChangePasswordSchema(BaseModel):
@@ -49,5 +50,6 @@ class UserSchema(BaseModel):
     is_staff: bool
     groups: list[str] = []
     permissions: list[str] = []
+    benachrichtigungsintervall: str = 'TAEGLICH'
 
     model_config = {'from_attributes': True}

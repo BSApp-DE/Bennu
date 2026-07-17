@@ -1,6 +1,6 @@
 """Tests für UserController, GroupController, PermissionController."""
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group, Permission
+from django.contrib.auth.models import Group
 
 from tests_base import BaseAPITestCase
 

@@ -10,7 +10,6 @@ Listen unten erweitern und seed_roles erneut ausführen.
 from django.contrib.auth.models import Group, Permission
 from django.core.management.base import BaseCommand
 
-
 # ── Rollendefinition ──────────────────────────────────────────────────────────
 #
 # Format: 'app_label.codename'

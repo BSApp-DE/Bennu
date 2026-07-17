@@ -1,20 +1,17 @@
 from django.contrib.auth import get_user_model
+from ninja import File
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
-from ninja import File
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from wettkampf.api import _svg_to_png
 from wettkampf.api._helpers import _verify_raster_image
-
 from .models import Region, Verein, VereinsEinladung, Vereinsmitglied
-from .utils import is_ausrichter, ausrichter_verein_ids, is_ligaleiter, is_sportleiter, ligaleiter_region_ids, sportleiter_verein_ids
 from .schemas import (
     CreateVereinSchema,
     CreateVereinsmitgliedSchema,
     DeleteMitgliedResultSchema,
-    EinladungInfoSchema,
     EinladungResultSchema,
     EinladungSchema,
     RegionCreateSchema,
@@ -26,6 +23,8 @@ from .schemas import (
     VereinSchema,
     VereinsmigliedSchema,
 )
+from .utils import is_ausrichter, ausrichter_verein_ids, is_ligaleiter, is_sportleiter, ligaleiter_region_ids, \
+    sportleiter_verein_ids
 
 User = get_user_model()
 
@@ -448,8 +447,9 @@ class VereinController:
     @route.post('/{verein_id}/einladen', response=EinladungResultSchema, auth=JWTAuth())
     def einladen(self, request, verein_id: int, data: EinladungSchema):
         from django.conf import settings as django_settings
-        from django.core.mail import send_mail
         from django.contrib.auth.models import Group
+
+        from backend.mail_utils import send_mail_rate_limited
 
         try:
             verein = Verein.objects.get(pk=verein_id)
@@ -483,16 +483,14 @@ class VereinController:
         )
 
         link = f'{django_settings.FRONTEND_URL}/einladung/{einladung.token}'
-        send_mail(
+        send_mail_rate_limited(
             subject=f'Einladung zu {verein.name}',
             message=(
                 f'Du wurdest eingeladen, dem Verein „{verein.name}" als {data.rolle} beizutreten.\n\n'
                 f'Registriere dich über folgenden Link (gültig {VereinsEinladung.ABLAUF_TAGE} Tage):\n{link}\n\n'
                 f'Falls du diese E-Mail nicht erwartet hast, kannst du sie ignorieren.'
             ),
-            from_email=django_settings.DEFAULT_FROM_EMAIL,
             recipient_list=[email],
-            fail_silently=False,
         )
         return {
             'status': 'eingeladen',

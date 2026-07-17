@@ -1,10 +1,7 @@
 """Tests für AuthController: Login, Refresh, Logout, Register, Me, Profile, Passwort."""
-import json
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import override_settings
-from ninja_jwt.tokens import RefreshToken
 
 from tests_base import BaseAPITestCase
 

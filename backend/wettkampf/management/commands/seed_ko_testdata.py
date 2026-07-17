@@ -78,7 +78,8 @@ class Command(BaseCommand):
         if disziplin is None:
             disziplin, _ = Disziplin.objects.get_or_create(name="Recurve")
 
-        self.stdout.write(self.style.HTTP_INFO("\n── 4er KO-Liga ──────────────────────────────────────────────────────"))
+        self.stdout.write(
+            self.style.HTTP_INFO("\n── 4er KO-Liga ──────────────────────────────────────────────────────"))
         self._build_ko_liga(
             liga_name="KO-Test-Liga",
             groesse=4,
@@ -88,7 +89,8 @@ class Command(BaseCommand):
         )
 
         if len(alle_vereine) >= 8:
-            self.stdout.write(self.style.HTTP_INFO("\n── 8er KO-Liga ──────────────────────────────────────────────────────"))
+            self.stdout.write(
+                self.style.HTTP_INFO("\n── 8er KO-Liga ──────────────────────────────────────────────────────"))
             self._build_ko_liga(
                 liga_name="KO-Test-Liga-8",
                 groesse=8,

@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('wettkampf', '0017_swap_ko_finale_runden'),
     ]

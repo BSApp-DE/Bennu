@@ -2,10 +2,10 @@
 import datetime
 
 from tests_base import BaseAPITestCase
-from wettkampf.models import (
-    Veranstaltung, Wettkampftag, Mannschaft, Mannschaftsmitglied, Match, Passe,
-)
 from vereinsverwaltung.models import Vereinsmitglied
+from wettkampf.models import (
+    Veranstaltung, Mannschaft, Mannschaftsmitglied, Match, Passe,
+)
 
 MANNSCHAFTEN_URL = '/api/mannschaften'
 MITGLIEDER_URL = '/api/mannschaftsmitglieder'

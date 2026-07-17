@@ -1,5 +1,4 @@
 """Tests für Verein-Benutzer-Zuordnung und Ligaleiter-Scope bei create_verein."""
-from django.contrib.auth.models import Group
 
 from tests_base import BaseAPITestCase
 from vereinsverwaltung.models import Verein

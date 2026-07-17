@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('vereinsverwaltung', '0001_initial'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
@@ -24,8 +23,10 @@ class Migration(migrations.Migration):
                 ('mitgliedsnummer', models.CharField(max_length=50, unique=True)),
                 ('beitrittsdatum', models.DateField()),
                 ('kampfrichter', models.BooleanField(default=False)),
-                ('user', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='vereinsmitglied', to=settings.AUTH_USER_MODEL)),
-                ('verein', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='mitglieder', to='vereinsverwaltung.verein')),
+                ('user', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
+                                              related_name='vereinsmitglied', to=settings.AUTH_USER_MODEL)),
+                ('verein', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='mitglieder',
+                                             to='vereinsverwaltung.verein')),
             ],
             options={
                 'ordering': ['nachname', 'vorname'],

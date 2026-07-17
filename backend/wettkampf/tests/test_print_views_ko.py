@@ -22,7 +22,7 @@ class SchusszettelKOPlaceholderTests(BaseAPITestCase):
         self.wettkampftag = self.make_wettkampftag(self.veranstaltung, tag=1)
 
         for i in range(4):
-            v = self.make_verein(f'Verein {i+1}', region=self.region)
+            v = self.make_verein(f'Verein {i + 1}', region=self.region)
             self.make_mannschaft(v, self.veranstaltung, startposition=i + 1)
 
         r = self.post_json(f'/api/wettkampftage/{self.wettkampftag.id}/spielplan', {}, user=self.staff)
@@ -69,7 +69,8 @@ class SchusszettelPairingTests(BaseAPITestCase):
         self.verein_a = self.make_verein(name='Aachener SV')
         self.verein_b = self.make_verein(name='Bonner BSV')
         self.mann_a = self.make_mannschaft(verein=self.verein_a, veranstaltung=self.veranstaltung, sportjahr=2025)
-        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025, nummer=2)
+        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025,
+                                           nummer=2)
         Match.objects.create(wettkampftag=self.wtag, nr=1, begegnung=1, mannschaft=self.mann_a, scheibennummer=1)
         Match.objects.create(wettkampftag=self.wtag, nr=1, begegnung=1, mannschaft=self.mann_b, scheibennummer=2)
 

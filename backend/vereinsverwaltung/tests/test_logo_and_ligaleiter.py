@@ -1,11 +1,11 @@
 """Tests für Logo-Upload und Ligaleiter-Filterung in vereinsverwaltung."""
 import struct
 import zlib
+
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test.client import MULTIPART_CONTENT, encode_multipart, BOUNDARY
 
 from tests_base import BaseAPITestCase
-from vereinsverwaltung.models import Region, Verein, Vereinsmitglied
 
 REGIONEN_URL = '/api/regionen'
 VEREINE_URL = '/api/vereine'
@@ -14,9 +14,11 @@ MITGLIEDER_URL = '/api/mitglieder'
 
 def _minimal_png():
     """Minimales, gültiges 1x1 PNG als Bytes."""
+
     def _chunk(name, data):
         c = struct.pack('>I', len(data)) + name + data
         return c + struct.pack('>I', zlib.crc32(name + data) & 0xFFFFFFFF)
+
     png = b'\x89PNG\r\n\x1a\n'
     png += _chunk(b'IHDR', struct.pack('>IIBBBBB', 1, 1, 8, 2, 0, 0, 0))
     png += _chunk(b'IDAT', zlib.compress(b'\x00\xff\xff\xff'))

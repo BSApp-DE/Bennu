@@ -6,7 +6,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 
 from vereinsverwaltung.models import Region, Verein
-from wettkampf.models import Disziplin, Liga, Match, Mannschaft, Veranstaltung, Wettkampftag
+from wettkampf.models import Disziplin, Liga, Match, Veranstaltung, Wettkampftag
 
 User = get_user_model()
 
@@ -15,7 +15,7 @@ def _create_vereine(n):
     region = Region.objects.create(region_name='Seed-Region', region_kuerzel='SR', region_typ='Landesverband')
     Disziplin.objects.get_or_create(name='Recurve')
     for i in range(n):
-        Verein.objects.create(name=f'Seed-Verein-{i+1}', identifier=f'sv{i+1}', region=region)
+        Verein.objects.create(name=f'Seed-Verein-{i + 1}', identifier=f'sv{i + 1}', region=region)
 
 
 @override_settings(DEBUG=True)

@@ -8,13 +8,13 @@ from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.models import Verein
 from vereinsverwaltung.utils import is_ausrichter, is_ligaleiter, ausrichter_verein_ids
+from ._helpers import _can
+from .scoring import _advance_bracket_round, _is_ko_wettkampftag
 from ..models import Liga, Match, Veranstaltung, Wettkampftag, WettkampftagToken
 from ..schemas import (
     AdvanceBracketResponse, CreateWettkampftagSchema, UpdateWettkampftagSchema,
     WettkampftagSchema, WettkampftagTokenSchema,
 )
-from ._helpers import _can
-from .scoring import _advance_bracket_round, _is_ko_wettkampftag
 
 
 def _wettkampftag_out(w: Wettkampftag) -> dict:
@@ -159,7 +159,8 @@ class WettkampftagController:
         WettkampftagToken.objects.filter(wettkampftag=w).delete()
         token = WettkampftagToken.create_for(w, request.user)
         token.save()
-        return {'code': token.code, 'expires_at': token.expires_at, 'is_valid': token.is_valid, 'app_link': token.app_link}
+        return {'code': token.code, 'expires_at': token.expires_at, 'is_valid': token.is_valid,
+                'app_link': token.app_link}
 
     @route.get('/{wettkampftag_id}/token', response=WettkampftagTokenSchema, tags=['Wettkampftage'])
     def get_token(self, request, wettkampftag_id: int):
@@ -169,7 +170,8 @@ class WettkampftagController:
             token = WettkampftagToken.objects.get(wettkampftag_id=wettkampftag_id)
         except WettkampftagToken.DoesNotExist:
             raise HttpError(404, 'Kein Token vorhanden')
-        return {'code': token.code, 'expires_at': token.expires_at, 'is_valid': token.is_valid, 'app_link': token.app_link}
+        return {'code': token.code, 'expires_at': token.expires_at, 'is_valid': token.is_valid,
+                'app_link': token.app_link}
 
     @route.delete('/{wettkampftag_id}/token', response={204: None}, tags=['Wettkampftage'])
     def delete_token(self, request, wettkampftag_id: int):

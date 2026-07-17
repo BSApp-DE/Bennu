@@ -30,8 +30,8 @@ def swap_finale_rounds(apps, schema_editor):
         if len(nrs) < 2:
             continue
 
-        bronze_nr = nrs[-2]   # bisher: Gold-Finale (niedrigere nr)
-        gold_nr = nrs[-1]     # bisher: Bronze-Finale (höhere nr)
+        bronze_nr = nrs[-2]  # bisher: Gold-Finale (niedrigere nr)
+        gold_nr = nrs[-1]  # bisher: Bronze-Finale (höhere nr)
 
         # Nur echte Finale-Runden tauschen: je genau 2 Matches (1 Begegnung × Heim+Gast)
         bronze_count = Match.objects.filter(wettkampftag=wtag, nr=bronze_nr).count()
@@ -50,7 +50,6 @@ def reverse_swap(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('wettkampf', '0016_altdatenmapping'),
     ]

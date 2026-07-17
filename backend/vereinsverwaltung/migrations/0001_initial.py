@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -19,7 +18,9 @@ class Migration(migrations.Migration):
                 ('region_name', models.CharField(max_length=200)),
                 ('region_kuerzel', models.CharField(max_length=10)),
                 ('region_typ', models.CharField(max_length=50)),
-                ('region_uebergeordnet', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='subregionen', to='vereinsverwaltung.region')),
+                ('region_uebergeordnet',
+                 models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
+                                   related_name='subregionen', to='vereinsverwaltung.region')),
             ],
             options={
                 'ordering': ['region_name'],
@@ -33,7 +34,8 @@ class Migration(migrations.Migration):
                 ('identifier', models.CharField(max_length=20, unique=True)),
                 ('website', models.URLField(blank=True, default='')),
                 ('description', models.TextField(blank=True, default='', max_length=300)),
-                ('region', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='vereine', to='vereinsverwaltung.region')),
+                ('region', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='vereine',
+                                             to='vereinsverwaltung.region')),
             ],
             options={
                 'ordering': ['name'],

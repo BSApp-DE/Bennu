@@ -19,7 +19,8 @@ class ErgebnislisteDruckdatenTests(BaseAPITestCase):
         self.verein_a = self.make_verein(name='Aachener SV')
         self.verein_b = self.make_verein(name='Bonner BSV')
         self.mann_a = self.make_mannschaft(verein=self.verein_a, veranstaltung=self.veranstaltung, sportjahr=2025)
-        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025, nummer=2)
+        self.mann_b = self.make_mannschaft(verein=self.verein_b, veranstaltung=self.veranstaltung, sportjahr=2025,
+                                           nummer=2)
 
         vm_a = self.make_mitglied(verein=self.verein_a, vorname='Anna', nachname='Adler')
         vm_b = self.make_mitglied(verein=self.verein_b, vorname='Bert', nachname='Berger')
@@ -35,8 +36,10 @@ class ErgebnislisteDruckdatenTests(BaseAPITestCase):
             satzpunkte=1, matchpunkte=0,
         )
         for lfd_nr in range(1, 4):
-            Passe.objects.create(match=self.match_a, mannschaftsmitglied=self.mm_a, lfd_nr=lfd_nr, ringzahl_pfeil1=9, ringzahl_pfeil2=9)
-            Passe.objects.create(match=self.match_b, mannschaftsmitglied=self.mm_b, lfd_nr=lfd_nr, ringzahl_pfeil1=8, ringzahl_pfeil2=8)
+            Passe.objects.create(match=self.match_a, mannschaftsmitglied=self.mm_a, lfd_nr=lfd_nr, ringzahl_pfeil1=9,
+                                 ringzahl_pfeil2=9)
+            Passe.objects.create(match=self.match_b, mannschaftsmitglied=self.mm_b, lfd_nr=lfd_nr, ringzahl_pfeil1=8,
+                                 ringzahl_pfeil2=8)
 
     def test_ergebnisliste_druckdaten_no_auth_required(self):
         r = self.client.get(f'/api/public/wettkampftage/{self.wtag.id}/druckdaten/ergebnisliste')
@@ -48,8 +51,8 @@ class ErgebnislisteDruckdatenTests(BaseAPITestCase):
         self.assertEqual(len(data), 1)
         seite = data[0]
         for key in (
-            'liga_name', 'wettkampftag_tag', 'sportjahr', 'sportjahr_ende',
-            'round1_nr', 'round1_tabelle', 'standings_tabelle',
+                'liga_name', 'wettkampftag_tag', 'sportjahr', 'sportjahr_ende',
+                'round1_nr', 'round1_tabelle', 'standings_tabelle',
         ):
             self.assertIn(key, seite)
         self.assertEqual(seite['liga_name'], 'Testliga')

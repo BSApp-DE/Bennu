@@ -1,10 +1,9 @@
 """Gemeinsame Basisklasse und Fixtures für alle API-Tests."""
-import json
 import datetime
+import json
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group, Permission
-from django.contrib.contenttypes.models import ContentType
+from django.contrib.auth.models import Permission
 from django.test import TestCase, Client
 from ninja_jwt.tokens import RefreshToken
 
@@ -111,7 +110,8 @@ class BaseAPITestCase(TestCase):
             kwargs['modus'] = modus
         return Liga.objects.create(**kwargs)
 
-    def make_veranstaltung(self, name='Testveranstaltung', liga=None, ligaleiter=None, groesse=4, sportjahr=2025, phase=None):
+    def make_veranstaltung(self, name='Testveranstaltung', liga=None, ligaleiter=None, groesse=4, sportjahr=2025,
+                           phase=None):
         liga = liga or self.make_liga()
         ligaleiter = ligaleiter or self.make_staff()
         kwargs = {

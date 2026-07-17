@@ -1,5 +1,6 @@
 import datetime
 from typing import Any, Optional
+
 from ninja import Schema
 
 

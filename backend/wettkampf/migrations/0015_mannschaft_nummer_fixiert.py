@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('wettkampf', '0014_liga_modus_match_bracket_parent_away_and_more'),
     ]

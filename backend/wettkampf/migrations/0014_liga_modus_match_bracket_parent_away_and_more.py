@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('wettkampf', '0013_alter_wettkampftag_options'),
     ]
@@ -19,12 +18,14 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='match',
             name='bracket_parent_away',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='bracket_children_away', to='wettkampf.match'),
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
+                                    related_name='bracket_children_away', to='wettkampf.match'),
         ),
         migrations.AddField(
             model_name='match',
             name='bracket_parent_home',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='bracket_children_home', to='wettkampf.match'),
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
+                                    related_name='bracket_children_home', to='wettkampf.match'),
         ),
         migrations.AddField(
             model_name='match',

@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('wettkampf', '0021_alter_druckvorlage_owner'),
     ]
@@ -15,12 +14,21 @@ class Migration(migrations.Migration):
             name='VeranstaltungDruckVorlage',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('dokument_typ', models.CharField(choices=[('rueckennummern', 'Rückennummern'), ('lizenzen', 'Lizenzen'), ('setzliste', 'Setzliste'), ('bogenkontrollliste', 'Bogenkontrollliste'), ('meldezettel', 'Meldezettel'), ('ergebnisliste', 'Ergebnisliste'), ('schusszettel', 'Schusszettel'), ('urkunde', 'Urkunde')], max_length=30)),
-                ('veranstaltung', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='standard_vorlagen', to='wettkampf.veranstaltung')),
-                ('vorlage', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='veranstaltungen', to='wettkampf.druckvorlage')),
+                ('dokument_typ', models.CharField(
+                    choices=[('rueckennummern', 'Rückennummern'), ('lizenzen', 'Lizenzen'), ('setzliste', 'Setzliste'),
+                             ('bogenkontrollliste', 'Bogenkontrollliste'), ('meldezettel', 'Meldezettel'),
+                             ('ergebnisliste', 'Ergebnisliste'), ('schusszettel', 'Schusszettel'),
+                             ('urkunde', 'Urkunde')], max_length=30)),
+                ('veranstaltung',
+                 models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='standard_vorlagen',
+                                   to='wettkampf.veranstaltung')),
+                ('vorlage',
+                 models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='veranstaltungen',
+                                   to='wettkampf.druckvorlage')),
             ],
             options={
-                'constraints': [models.UniqueConstraint(fields=('veranstaltung', 'dokument_typ'), name='unique_veranstaltung_dokument_typ')],
+                'constraints': [models.UniqueConstraint(fields=('veranstaltung', 'dokument_typ'),
+                                                        name='unique_veranstaltung_dokument_typ')],
             },
         ),
     ]

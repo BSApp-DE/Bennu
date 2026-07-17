@@ -102,7 +102,7 @@ def _calc_satzpunkte_only(match_home: Match, match_away: Match) -> tuple[int, in
     """Berechnet Satzpunkte beider Matches ohne zu speichern. Gibt (sp_home, sp_away)."""
     passen_by_match: dict = defaultdict(list)
     for p in Passe.objects.filter(
-        match__in=[match_home, match_away]
+            match__in=[match_home, match_away]
     ).select_related('mannschaftsmitglied'):
         passen_by_match[p.match_id].append(p)
 
@@ -193,9 +193,9 @@ def _get_encounter_winner_loser(parent_match: Match) -> tuple:
 
 
 def _advance_bracket_round(
-    wtag: Wettkampftag,
-    highest_scored: int,
-    dry_run: bool = False,
+        wtag: Wettkampftag,
+        highest_scored: int,
+        dry_run: bool = False,
 ) -> tuple[int, list[int]]:
     all_matches = list(
         Match.objects.filter(wettkampftag=wtag)
@@ -304,7 +304,7 @@ def _matches_to_begegnungen(wtag: Wettkampftag) -> list[dict]:
 
 
 def _get_tabelle(
-    veranstaltung, before_tag: int | None = None, vorteil_wettkampftag: Wettkampftag | None = None
+        veranstaltung, before_tag: int | None = None, vorteil_wettkampftag: Wettkampftag | None = None
 ) -> list[dict]:
     """Aktuelle Tabelle einer Veranstaltung berechnen.
 
@@ -424,7 +424,7 @@ def _get_tabelle(
 
 
 def _get_ranked_mannschaften(
-    veranstaltung, before_tag: int, vorteil_wettkampftag: Wettkampftag | None = None
+        veranstaltung, before_tag: int, vorteil_wettkampftag: Wettkampftag | None = None
 ) -> list[Mannschaft]:
     """Mannschaften in Ranglistenreihenfolge für Spielplan-Erzeugung."""
     tabelle = _get_tabelle(veranstaltung, before_tag=before_tag, vorteil_wettkampftag=vorteil_wettkampftag)

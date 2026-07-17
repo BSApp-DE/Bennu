@@ -34,7 +34,7 @@ class RestoreSizeGuardTestCase(TestCase):
         record = create_backup(note='fuer-groessen-check')
 
         with override_settings(
-            BACKUP_MANAGER={**self.backup_manager_settings, 'MAX_RESTORE_UNCOMPRESSED_MB': 0}
+                BACKUP_MANAGER={**self.backup_manager_settings, 'MAX_RESTORE_UNCOMPRESSED_MB': 0}
         ):
             with self.assertRaises(ValueError):
                 restore_backup(filename=record.filename)

@@ -2,7 +2,7 @@
 TICKET-576 (Verein-Identifier Kaskadierung)."""
 
 from tests_base import BaseAPITestCase
-from vereinsverwaltung.models import Region, Verein, Vereinsmitglied
+from vereinsverwaltung.models import Region
 
 REGIONEN_URL = '/api/regionen'
 VEREINE_URL = '/api/vereine'

@@ -1,9 +1,8 @@
 """Tests für Ligaleiter-Veranstaltungsfilter, Pool-Regionalfilter und Platzhalter."""
-import datetime
 
 from tests_base import BaseAPITestCase
-from vereinsverwaltung.models import Verein, Vereinsmitglied
-from wettkampf.models import Liga, Veranstaltung, Mannschaft, Mannschaftsmitglied
+from vereinsverwaltung.models import Verein
+from wettkampf.models import Liga, Veranstaltung, Mannschaft
 
 VERANSTALTUNGEN_URL = '/api/veranstaltungen'
 MANNSCHAFTEN_URL = '/api/mannschaften'
@@ -118,7 +117,7 @@ class PoolRegionalfilterTests(LigaleiterFilterBase):
         r = self.get(MANNSCHAFTEN_URL, user=self.staff, pool=True,
                      sportjahr=2025, veranstaltung_id=self.veranstaltung.id)
         ids = [m['id'] for m in r.json()]
-        self.assertNotIn(assigned.id, ids)   # zugewiesen → nicht im Pool
+        self.assertNotIn(assigned.id, ids)  # zugewiesen → nicht im Pool
 
 
 class PlatzhalterTests(LigaleiterFilterBase):

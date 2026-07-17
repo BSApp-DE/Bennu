@@ -3,6 +3,8 @@ from ninja_extra import NinjaExtraAPI
 
 from accounts.api import AuthController
 from einstellungen.api import EinstellungenController
+from homepage.api import HomepageController
+from nachrichten.api import NachrichtController
 from user_management.api import GroupController, PermissionController, UserController
 from vereinsverwaltung.api import RegionController, VereinController, VereinsmigliedController
 from wettkampf.api import (
@@ -12,9 +14,8 @@ from wettkampf.api import (
     VorteilController,
     DruckvorlageController, DruckdatenScaffoldController,
 )
-from wettkampf.public_api import PublicController
 from wettkampf.extern_api import ExternController
-from homepage.api import HomepageController
+from wettkampf.public_api import PublicController
 
 api = NinjaExtraAPI(
     title='BSApp-Liga API',
@@ -45,6 +46,7 @@ api.register_controllers(EinstellungenController)
 api.register_controllers(PublicController)
 api.register_controllers(ExternController)
 api.register_controllers(HomepageController)
+api.register_controllers(NachrichtController)
 
 
 @api.get('/config', auth=None, tags=['Config'])

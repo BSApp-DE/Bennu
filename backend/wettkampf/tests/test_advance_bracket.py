@@ -1,5 +1,6 @@
 """Tests für POST /wettkampftage/{id}/advance-bracket (Issue #9)."""
 import datetime
+
 from django.contrib.auth.models import Group, Permission
 
 from tests_base import BaseAPITestCase
@@ -25,7 +26,7 @@ class AdvanceBracketPermissionTests(BaseAPITestCase):
         self.wettkampftag.save()
 
         for i in range(4):
-            v = self.make_verein(f'Verein {i+1}', region=self.region)
+            v = self.make_verein(f'Verein {i + 1}', region=self.region)
             self.make_mannschaft(v, self.veranstaltung, startposition=i + 1)
 
         r = self.post_json(f'/api/wettkampftage/{self.wettkampftag.id}/spielplan', {}, user=self.staff)
@@ -148,7 +149,7 @@ class AdvanceBracketStechenTests(BaseAPITestCase):
         self.wettkampftag = self.make_wettkampftag(self.veranstaltung, tag=1)
 
         for i in range(4):
-            v = self.make_verein(f'Verein {i+1}', region=self.region)
+            v = self.make_verein(f'Verein {i + 1}', region=self.region)
             self.make_mannschaft(v, self.veranstaltung, startposition=i + 1)
 
         r = self.post_json(f'/api/wettkampftage/{self.wettkampftag.id}/spielplan', {}, user=self.staff)

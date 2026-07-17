@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('einstellungen', '0002_appsetting_delete_appsettings'),
     ]
@@ -12,12 +11,14 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AlterModelOptions(
             name='appsetting',
-            options={'ordering': ['key'], 'verbose_name': 'App-Einstellung', 'verbose_name_plural': 'App-Einstellungen'},
+            options={'ordering': ['key'], 'verbose_name': 'App-Einstellung',
+                     'verbose_name_plural': 'App-Einstellungen'},
         ),
         migrations.AddField(
             model_name='appsetting',
             name='is_secret',
-            field=models.BooleanField(default=False, help_text='Wert wird in API-Antworten nie zurückgegeben.', verbose_name='Geheimnis'),
+            field=models.BooleanField(default=False, help_text='Wert wird in API-Antworten nie zurückgegeben.',
+                                      verbose_name='Geheimnis'),
         ),
         migrations.AlterField(
             model_name='appsetting',

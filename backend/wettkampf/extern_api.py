@@ -30,15 +30,14 @@ from typing import Optional
 
 from django.core.cache import cache
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from ninja import Schema
 from ninja.security import HttpBearer
 from ninja_extra import api_controller, route
 
 from backend.request_utils import get_client_ip as _get_client_ip
 
-_RATE_LIMIT_ATTEMPTS = 100   # max. Fehlversuche
-_RATE_LIMIT_WINDOW   = 900   # 15 Minuten in Sekunden
+_RATE_LIMIT_ATTEMPTS = 100  # max. Fehlversuche
+_RATE_LIMIT_WINDOW = 900  # 15 Minuten in Sekunden
 
 
 def _check_rate_limit(request):
@@ -59,6 +58,7 @@ def _record_failed_attempt(request):
         cache.incr(key)
     except ValueError:
         cache.set(key, 1, timeout=_RATE_LIMIT_WINDOW)
+
 
 from .models import WettkampftagToken, Wettkampftag, Match, Passe, Mannschaftsmitglied
 from .api import _calc_und_speichere_punkte, _get_tabelle, _calc_satzpunkte_only, _is_ko_match
@@ -235,10 +235,10 @@ class ExternController:
         auth=None,
         summary='Zugangscode einlösen',
         description=(
-            'Tauscht einen 6-stelligen Zugangscode gegen einen Bearer-Token. '
-            'Der Token ist bis 23:59:59 Uhr des Tages nach dem Wettkampftag gültig. '
-            'Sendet den Token bei allen folgenden Anfragen im Header: '
-            '``Authorization: Bearer <token>``'
+                'Tauscht einen 6-stelligen Zugangscode gegen einen Bearer-Token. '
+                'Der Token ist bis 23:59:59 Uhr des Tages nach dem Wettkampftag gültig. '
+                'Sendet den Token bei allen folgenden Anfragen im Header: '
+                '``Authorization: Bearer <token>``'
         ),
     )
     def auth(self, request, data: ExternAuthRequest):
@@ -302,11 +302,11 @@ class ExternController:
         auth=ExternTokenAuth(),
         summary='Spielplan abrufen',
         description=(
-            'Gibt alle Begegnungen des Wettkampftags zurück. '
-            'Jede Begegnung enthält zwei Matches (Heim = ungerade Scheibennummer, '
-            'Gast = gerade Scheibennummer) mit den zugehörigen Match-IDs. '
-            'Die Match-IDs werden für ``GET /extern/matches/{match_id}`` und '
-            '``PATCH /extern/matches/{match_id}`` benötigt.'
+                'Gibt alle Begegnungen des Wettkampftags zurück. '
+                'Jede Begegnung enthält zwei Matches (Heim = ungerade Scheibennummer, '
+                'Gast = gerade Scheibennummer) mit den zugehörigen Match-IDs. '
+                'Die Match-IDs werden für ``GET /extern/matches/{match_id}`` und '
+                '``PATCH /extern/matches/{match_id}`` benötigt.'
         ),
     )
     def get_spielplan(self, request):
@@ -352,8 +352,8 @@ class ExternController:
             heim = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
             gast = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
             stechen = (
-                heim.satzpunkte == 5 and gast.satzpunkte == 5
-                and heim.matchpunkte is None and heim.vorteil_heim is None
+                    heim.satzpunkte == 5 and gast.satzpunkte == 5
+                    and heim.matchpunkte is None and heim.vorteil_heim is None
             )
             result.append({
                 'nr': nr,
@@ -368,9 +368,9 @@ class ExternController:
         auth=ExternTokenAuth(),
         summary='Match-Details mit Passen abrufen',
         description=(
-            'Gibt Details eines einzelnen Matches zurück, inklusive der '
-            'aktuell gespeicherten Pfeilwerte und der verfügbaren '
-            'Mannschaftsmitglieder (für die Schützenauswahl).'
+                'Gibt Details eines einzelnen Matches zurück, inklusive der '
+                'aktuell gespeicherten Pfeilwerte und der verfügbaren '
+                'Mannschaftsmitglieder (für die Schützenauswahl).'
         ),
     )
     def get_match(self, request, match_id: int):
@@ -419,11 +419,11 @@ class ExternController:
             begegnung=match.begegnung,
         ).exclude(id=match.id).first()
         stechen_ausstehend = (
-            paired is not None
-            and match.satzpunkte == 5
-            and paired.satzpunkte == 5
-            and match.matchpunkte is None
-            and match.vorteil_heim is None
+                paired is not None
+                and match.satzpunkte == 5
+                and paired.satzpunkte == 5
+                and match.matchpunkte is None
+                and match.vorteil_heim is None
         )
 
         return {
@@ -463,32 +463,32 @@ class ExternController:
         auth=ExternTokenAuth(),
         summary='Pfeilwerte oder Schützenaufstellung für ein Match speichern',
         description=(
-            'Speichert Pfeilwerte und Strafpunkte für ein einzelnes Match. '
-            'Bestehende Passen werden **vollständig ersetzt** (nicht gemergt). '
-            'Satz- und Matchpunkte werden automatisch berechnet, sobald '
-            'alle Passen beider Matches einer Begegnung vorliegen.\n\n'
-            '**Variante A — Schützenaufstellung vorab deklarieren (ohne Pfeilwerte):**\n'
-            'Wenn `schuetzen_ids` belegt und `passen` leer ist, legt das Backend automatisch '
-            'Null-Passen für alle 5 Sätze je Schützen an. Die Reihenfolge der IDs bestimmt '
-            'die Schussposition (Index 0 = Position 1). Alle IDs müssen zur Mannschaft des Matches gehören.\n'
-            '```json\n'
-            '{"schuetzen_ids": [201, 202, 203]}\n'
-            '```\n\n'
-            '**Variante B — Vollständige Begegnung mit Pfeilwerten (3 Schützen × 5 Sätze × 2 Pfeile):**\n'
-            'Wenn `passen` belegt ist, wird `schuetzen_ids` ignoriert.\n'
-            '```json\n'
-            '{\n'
-            '  "strafpunkte_satz1": 0,\n'
-            '  "strafpunkte_satz2": 0,\n'
-            '  "strafpunkte_satz3": 0,\n'
-            '  "strafpunkte_satz4": 0,\n'
-            '  "strafpunkte_satz5": 0,\n'
-            '  "passen": [\n'
-            '    {"mannschaftsmitglied_id": 201, "lfd_nr": 1, "ringzahl_pfeil1": 9, "ringzahl_pfeil2": 8},\n'
-            '    ...\n'
-            '  ]\n'
-            '}\n'
-            '```'
+                'Speichert Pfeilwerte und Strafpunkte für ein einzelnes Match. '
+                'Bestehende Passen werden **vollständig ersetzt** (nicht gemergt). '
+                'Satz- und Matchpunkte werden automatisch berechnet, sobald '
+                'alle Passen beider Matches einer Begegnung vorliegen.\n\n'
+                '**Variante A — Schützenaufstellung vorab deklarieren (ohne Pfeilwerte):**\n'
+                'Wenn `schuetzen_ids` belegt und `passen` leer ist, legt das Backend automatisch '
+                'Null-Passen für alle 5 Sätze je Schützen an. Die Reihenfolge der IDs bestimmt '
+                'die Schussposition (Index 0 = Position 1). Alle IDs müssen zur Mannschaft des Matches gehören.\n'
+                '```json\n'
+                '{"schuetzen_ids": [201, 202, 203]}\n'
+                '```\n\n'
+                '**Variante B — Vollständige Begegnung mit Pfeilwerten (3 Schützen × 5 Sätze × 2 Pfeile):**\n'
+                'Wenn `passen` belegt ist, wird `schuetzen_ids` ignoriert.\n'
+                '```json\n'
+                '{\n'
+                '  "strafpunkte_satz1": 0,\n'
+                '  "strafpunkte_satz2": 0,\n'
+                '  "strafpunkte_satz3": 0,\n'
+                '  "strafpunkte_satz4": 0,\n'
+                '  "strafpunkte_satz5": 0,\n'
+                '  "passen": [\n'
+                '    {"mannschaftsmitglied_id": 201, "lfd_nr": 1, "ringzahl_pfeil1": 9, "ringzahl_pfeil2": 8},\n'
+                '    ...\n'
+                '  ]\n'
+                '}\n'
+                '```'
         ),
     )
     def save_match(self, request, match_id: int, data: ExternMatchSaveSchema):
@@ -565,11 +565,11 @@ class ExternController:
         auth=ExternTokenAuth(),
         summary='App-Link-Template setzen oder löschen',
         description=(
-            'Setzt das URL-Template für die QR-Codes auf den Schusszettel-PDFs. '
-            '``{match_id}`` im Template wird pro Schusszettel durch die jeweilige Match-ID ersetzt, '
-            'sodass jeder QR-Code auf den passenden Deep-Link in der App zeigt. '
-            'Beispiel: ``https://myapp.example.com/match/{match_id}``. '
-            'Mit ``null`` wird das Template entfernt und kein QR-Code gedruckt.'
+                'Setzt das URL-Template für die QR-Codes auf den Schusszettel-PDFs. '
+                '``{match_id}`` im Template wird pro Schusszettel durch die jeweilige Match-ID ersetzt, '
+                'sodass jeder QR-Code auf den passenden Deep-Link in der App zeigt. '
+                'Beispiel: ``https://myapp.example.com/match/{match_id}``. '
+                'Mit ``null`` wird das Template entfernt und kein QR-Code gedruckt.'
         ),
     )
     def set_app_link(self, request, data: ExternAppLinkSchema):

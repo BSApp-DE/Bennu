@@ -16,11 +16,25 @@ from ninja_jwt.authentication import JWTAuth
 from ninja_jwt.tokens import RefreshToken, TokenError
 
 from backend.request_utils import get_client_ip as _get_client_ip
-
+from nachrichten.models import Benachrichtigungseinstellung
 from .models import UserTOTP
 from .schemas import ChangePasswordSchema, EinladungRegisterSchema, RegisterSchema, UpdateProfileSchema, UserSchema
 
 User = get_user_model()
+
+
+def _user_out(user) -> dict:
+    einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
+    return {
+        'id': user.id,
+        'username': user.username,
+        'email': user.email,
+        'is_staff': user.is_staff,
+        'groups': list(user.groups.values_list('name', flat=True)),
+        'permissions': sorted(user.get_all_permissions()),
+        'benachrichtigungsintervall': einstellung.intervall,
+    }
+
 
 # ── Rate-Limiting Helpers ─────────────────────────────────────────────────────
 
@@ -162,6 +176,7 @@ class TOTPSetupResponse(Schema):
 class TOTPConfirmSchema(Schema):
     code: str
 
+
 _REFRESH_COOKIE = 'refresh_token'
 _COOKIE_PATH = '/api/auth/'
 _COOKIE_MAX_AGE = 7 * 24 * 3600  # 7 Tage
@@ -277,7 +292,6 @@ class AuthController:
     @route.post('/mfa/totp/setup', response=TOTPSetupResponse, auth=JWTAuth())
     def totp_setup(self, request):
         import base64, io
-        import qrcode
         import qrcode.image.pil
 
         secret = pyotp.random_base32()
@@ -434,15 +448,7 @@ class AuthController:
 
     @route.get('/me', response=UserSchema, auth=JWTAuth())
     def me(self, request):
-        user = request.user
-        return {
-            'id': user.id,
-            'username': user.username,
-            'email': user.email,
-            'is_staff': user.is_staff,
-            'groups': list(user.groups.values_list('name', flat=True)),
-            'permissions': sorted(user.get_all_permissions()),
-        }
+        return _user_out(request.user)
 
     @route.patch('/profile', response=UserSchema, auth=JWTAuth())
     def update_profile(self, request, data: UpdateProfileSchema):
@@ -452,14 +458,14 @@ class AuthController:
                 raise HttpError(400, 'Email already in use')
             user.email = data.email
             user.save()
-        return {
-            'id': user.id,
-            'username': user.username,
-            'email': user.email,
-            'is_staff': user.is_staff,
-            'groups': list(user.groups.values_list('name', flat=True)),
-            'permissions': sorted(user.get_all_permissions()),
-        }
+        if data.benachrichtigungsintervall is not None:
+            valid_werte = {c[0] for c in Benachrichtigungseinstellung.Intervall.choices}
+            if data.benachrichtigungsintervall not in valid_werte:
+                raise HttpError(400, f'Ungültiges Intervall. Gültig: {", ".join(sorted(valid_werte))}')
+            einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
+            einstellung.intervall = data.benachrichtigungsintervall
+            einstellung.save()
+        return _user_out(user)
 
     @route.post('/change-password', auth=JWTAuth())
     def change_password(self, request, data: ChangePasswordSchema):

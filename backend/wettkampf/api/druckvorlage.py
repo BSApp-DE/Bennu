@@ -14,7 +14,6 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.utils import is_sportleiter, sportleiter_verein_ids
-
 from ._constants import _PDFME_DOKUMENTE
 from ._helpers import _can
 from .. import print_views
@@ -460,9 +459,9 @@ def _ergebnisliste_druckdaten(wtag: Wettkampftag) -> list[dict]:
     tabelle_base = _get_tabelle(va, before_tag=wtag.tag + 1)
     all_pairs: dict = defaultdict(list)
     for m in print_views.Match.objects.filter(
-        wettkampftag__veranstaltung=va,
-        matchpunkte__isnull=False,
-        wettkampftag__tag__lte=wtag.tag,
+            wettkampftag__veranstaltung=va,
+            matchpunkte__isnull=False,
+            wettkampftag__tag__lte=wtag.tag,
     ).select_related('mannschaft'):
         all_pairs[(m.wettkampftag_id, m.nr, m.begegnung)].append(m)
 
@@ -559,8 +558,8 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
         for satz in _SCHUSSZETTEL_SAETZE:
             satz_passen = [p for p in passen if p.lfd_nr == satz]
             if satz_passen and all(
-                p.ringzahl_pfeil1 is not None and p.ringzahl_pfeil2 is not None
-                for p in satz_passen
+                    p.ringzahl_pfeil1 is not None and p.ringzahl_pfeil2 is not None
+                    for p in satz_passen
             ):
                 totals.append(sum((p.ringzahl_pfeil1 or 0) + (p.ringzahl_pfeil2 or 0) for p in satz_passen))
             else:
@@ -610,6 +609,7 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
     def _score_summary_tabelle(heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp) -> str:
         def _cell(v):
             return str(v) if v is not None else ''
+
         return json.dumps([
             [heim_name, '', '', '', '', '', _cell(heim_sp), _cell(heim_mp)],
             [gast_name, '', '', '', '', '', _cell(gast_sp), _cell(gast_mp)],
@@ -725,8 +725,8 @@ class DruckvorlageController:
 
     @route.get('', response=list[DruckVorlageSchema])
     def list_druckvorlagen(
-        self, request, dokument_typ: str | None = None,
-        scope_type: str | None = None, scope_id: int | None = None,
+            self, request, dokument_typ: str | None = None,
+            scope_type: str | None = None, scope_id: int | None = None,
     ):
         if not _can(request.user, 'wettkampf.view_druckvorlage'):
             raise HttpError(403, 'Forbidden')
@@ -793,7 +793,11 @@ class DruckvorlageController:
 
     @route.post('/{vorlage_id}/duplizieren', response=DruckVorlageSchema)
     def duplizieren(self, request, vorlage_id: int):
-        if not _can(request.user, 'wettkampf.view_druckvorlage'):
+        # add_druckvorlage, nicht view_druckvorlage: Duplizieren erzeugt einen neuen, eigenen
+        # Datensatz — ist also fachlich ein "Anlegen". Sportleiter/Ausrichter (nur
+        # view_druckvorlage, dürfen laut Issue #94 keine Vorlagen anlegen) könnten sonst über
+        # diesen Endpoint trotzdem eigene Vorlagen erzeugen.
+        if not _can(request.user, 'wettkampf.add_druckvorlage'):
             raise HttpError(403, 'Forbidden')
         quelle = get_object_or_404(_visible_queryset(request.user), id=vorlage_id)
         return DruckVorlage.objects.create(
@@ -842,13 +846,12 @@ class DruckdatenScaffoldController:
         if dokument_typ == 'schusszettel':
             return _schusszettel_druckdaten(wtag)
         if dokument_typ == 'urkunde':
-            # Ursprünglich (Issue #82) engerer Zugriff als die übrigen Dokumente: Sportleiter
-            # haben zwar `view_wettkampftag` (s.o.), Urkunden-Auswahl/-Druck sollte aber
-            # Ligaleiter, Admin und Ausrichter vorbehalten bleiben. Seit Issue #94 hat
-            # Sportleiter ebenfalls `view_druckvorlage` (siehe `seed_roles.py`) — dieser Check
-            # grenzt Sportleiter also aktuell NICHT mehr aus. Bekannte, hier bewusst nicht
-            # behobene Lücke (siehe Issue #95); eine echte Sportleiter-Ausgrenzung bräuchte eine
-            # eigene Permission oder einen expliziten `is_sportleiter()`-Check.
+            # Ursprünglich (Issue #82) war der Urkunden-Zugriff enger als bei den übrigen
+            # Dokumenten (nur Ligaleiter, Admin, Ausrichter). Seit Issue #94 hat Sportleiter
+            # ebenfalls `view_druckvorlage` (siehe `seed_roles.py`) und kann Urkunden daher
+            # über diesen Check nun ebenfalls sehen — das ist mittlerweile so gewollt, die
+            # fachliche Anforderung aus #82 wurde mit #94/#95 bewusst gelockert (kein offener
+            # Sicherheits-Fund, siehe Security-Review nach #96/#98-#104).
             if not _can(request.user, 'wettkampf.view_druckvorlage'):
                 raise HttpError(403, 'Forbidden')
             return _urkunde_druckdaten(wtag)

@@ -28,8 +28,8 @@ dump(target_dir: Path) und restore(source_dir: Path) sind die einzigen
 Verträge, die eine Quelle erfüllen muss.
 """
 from dataclasses import dataclass
-from typing import Callable, List
 from pathlib import Path
+from typing import Callable, List
 
 
 @dataclass

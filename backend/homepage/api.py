@@ -2,14 +2,13 @@ import datetime
 
 import nh3
 from ninja import File
+from ninja.errors import HttpError
 from ninja.files import UploadedFile
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
-from ninja.errors import HttpError
 
 from wettkampf.api import _svg_to_png
 from wettkampf.api._helpers import _verify_raster_image
-
 from .models import HomepageConfig, HomepageWidgetBild
 from .schemas import (
     HomepageConfigIn,

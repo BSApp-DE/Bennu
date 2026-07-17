@@ -4,10 +4,7 @@ import datetime
 from django.test import TestCase
 
 from tests_base import BaseAPITestCase
-from wettkampf.models import (
-    Disziplin, Liga, Veranstaltung, Wettkampftag, Mannschaft, MannschaftVorteil,
-    Mannschaftsmitglied, Match, Passe,
-)
+from vereinsverwaltung.models import Vereinsmitglied
 from wettkampf.api import (
     _calc_und_speichere_punkte,
     _get_tabelle,
@@ -16,7 +13,10 @@ from wettkampf.api import (
     _SPIELPLAENE,
     SpielplanTemplateRow,
 )
-from vereinsverwaltung.models import Region, Verein, Vereinsmitglied
+from wettkampf.models import (
+    Veranstaltung, Wettkampftag, Mannschaft, MannschaftVorteil,
+    Mannschaftsmitglied, Match, Passe,
+)
 
 
 class ScoringSetup(BaseAPITestCase):
@@ -43,8 +43,10 @@ class ScoringSetup(BaseAPITestCase):
             tag=1,
             datum=datetime.date(2025, 9, 1),
         )
-        self.m_home = Mannschaft.objects.create(verein=self.v1, sportjahr=2025, nummer=1, veranstaltung=self.veranstaltung)
-        self.m_away = Mannschaft.objects.create(verein=self.v2, sportjahr=2025, nummer=1, veranstaltung=self.veranstaltung)
+        self.m_home = Mannschaft.objects.create(verein=self.v1, sportjahr=2025, nummer=1,
+                                                veranstaltung=self.veranstaltung)
+        self.m_away = Mannschaft.objects.create(verein=self.v2, sportjahr=2025, nummer=1,
+                                                veranstaltung=self.veranstaltung)
 
         vm1 = Vereinsmitglied.objects.create(
             vorname='A', nachname='Home', geburtsdatum=datetime.date(1990, 1, 1),
@@ -110,11 +112,11 @@ class ScoringHomeWinsTests(ScoringSetup):
     def test_home_wins_all_saetze(self):
         for satz in range(1, 6):
             self._add_passe(self.match_home, self.mm_home, satz, 10, 10)  # 20 Ringe
-            self._add_passe(self.match_away, self.mm_away, satz, 5, 5)   # 10 Ringe
+            self._add_passe(self.match_away, self.mm_away, satz, 5, 5)  # 10 Ringe
         _calc_und_speichere_punkte(self.match_home, self.match_away)
         self.match_home.refresh_from_db()
         self.match_away.refresh_from_db()
-        self.assertEqual(self.match_home.satzpunkte, 10)   # 5 × 2
+        self.assertEqual(self.match_home.satzpunkte, 10)  # 5 × 2
         self.assertEqual(self.match_away.satzpunkte, 0)
         self.assertEqual(self.match_home.matchpunkte, 2)
         self.assertEqual(self.match_away.matchpunkte, 0)
@@ -125,8 +127,8 @@ class ScoringAwayWinsTests(ScoringSetup):
 
     def test_away_wins_all_saetze(self):
         for satz in range(1, 6):
-            self._add_passe(self.match_home, self.mm_home, satz, 3, 3)   # 6 Ringe
-            self._add_passe(self.match_away, self.mm_away, satz, 9, 9)   # 18 Ringe
+            self._add_passe(self.match_home, self.mm_home, satz, 3, 3)  # 6 Ringe
+            self._add_passe(self.match_away, self.mm_away, satz, 9, 9)  # 18 Ringe
         _calc_und_speichere_punkte(self.match_home, self.match_away)
         self.match_home.refresh_from_db()
         self.match_away.refresh_from_db()
@@ -194,7 +196,7 @@ class ScoringStrafpunkteTests(ScoringSetup):
 
     def test_strafpunkte_reduce_saetzsumsme(self):
         self._add_passe(self.match_home, self.mm_home, 1, 10, 10)  # 20 – 5 = 15
-        self._add_passe(self.match_away, self.mm_away, 1, 8, 8)    # 16
+        self._add_passe(self.match_away, self.mm_away, 1, 8, 8)  # 16
         self.match_home.strafpunkte_satz1 = 5
         self.match_home.save()
         _calc_und_speichere_punkte(self.match_home, self.match_away)
