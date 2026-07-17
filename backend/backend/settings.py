@@ -1,4 +1,5 @@
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 
@@ -207,14 +208,21 @@ NINJA_JWT = {
 }
 
 # Huey (Task-Queue für geplante/asynchrone Jobs, z.B. automatische Backups).
-# RedisHuey verbindet lazy — ein nicht erreichbarer Redis bricht weder
-# 'manage.py test' noch 'manage.py check' o.ä. ab, erst der tatsächliche
-# Consumer ('manage.py run_huey') oder ein Task-Enqueue braucht die Verbindung.
+# RedisHuey verbindet lazy — ein nicht erreichbarer Redis bricht 'manage.py check'
+# o.ä. nicht ab, erst ein tatsächlicher Task-Enqueue braucht die Verbindung. Ohne
+# explizites 'immediate' fällt djhuey auf settings.DEBUG zurück (siehe
+# huey/contrib/djhuey/__init__.py) — das deckt den Dev-Fall ab (DEBUG=True, kein
+# lokaler Redis nötig), aber nicht CI: dort läuft die Testsuite bewusst mit
+# DEBUG=False (prod-nah), wodurch Huey einen echten Redis erwarten würde, den es
+# in der Test-Pipeline nicht gibt (ConnectionRefusedError beim Enqueue, z.B.
+# 'manage.py test' → send_mail_rate_limited). Daher zusätzlich zu DEBUG auch
+# 'manage.py test' explizit auf immediate=True setzen, statt DEBUG zu ersetzen.
 HUEY = {
     'huey_class': 'huey.RedisHuey',
     'name': 'liga',
     'connection': {'url': os.getenv('REDIS_URL', 'redis://localhost:6379/0')},
     'consumer': {'workers': 1, 'worker_type': 'thread'},
+    'immediate': DEBUG or 'test' in sys.argv,
 }
 
 # Backup/Restore (siehe backup_manager-App). STORAGE_BACKEND="s3" braucht
