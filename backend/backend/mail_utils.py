@@ -83,7 +83,11 @@ def send_branded_mail(
     )
     msg.attach_alternative(html_content, 'text/html')
 
-    if LOGO_PATH.exists():
+    # Konsolen-Backend (Dev-Default, siehe settings.py) druckt die komplette MIME-Struktur
+    # inkl. base64-kodierter Anhänge ins Terminal — bei eingebettetem Logo >600 Zeilen pro
+    # Mail, was den eigentlich interessanten Teil (z.B. den TOTP-Code im Plain-Text-Teil)
+    # verschüttet. Logo dort weglassen, HTML+Plain-Text-Teil bleiben unverändert lesbar.
+    if LOGO_PATH.exists() and settings.EMAIL_BACKEND != 'django.core.mail.backends.console.EmailBackend':
         with open(LOGO_PATH, 'rb') as f:
             logo_data = f.read()
         # Inline-CID-Bild: EmailMessage.attachments enthält seit neueren Django-Versionen

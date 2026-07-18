@@ -1,5 +1,7 @@
 """Tests für das HTML-Email-Template-System (Issue #120): `send_branded_mail()`,
 `send_branded_mail_rate_limited()` und Rendering der vier Kind-Templates."""
+import io
+from contextlib import redirect_stdout
 from unittest.mock import patch
 
 from django.core import mail
@@ -80,6 +82,24 @@ class SendBrandedMailTests(TestCase):
         self.assertEqual(attachment['Content-ID'], '<logo@bsapp>')
         self.assertEqual(attachment.get_content_type(), 'image/png')
         self.assertIn('inline', attachment['Content-Disposition'])
+
+    def test_konsolen_backend_laesst_logo_weg_fuer_lesbare_dev_ausgabe(self):
+        """Das Konsolen-Backend (Dev-Default) druckt die komplette MIME-Struktur inkl.
+        base64-Anhängen ins Terminal — ohne das Logo bleibt z.B. der TOTP-Code im
+        Plain-Text-Teil direkt lesbar, statt in >600 Zeilen Base64 unterzugehen."""
+        buf = io.StringIO()
+        with override_settings(EMAIL_BACKEND='django.core.mail.backends.console.EmailBackend'):
+            with redirect_stdout(buf):
+                send_branded_mail(
+                    subject='Dein BSApp-Liga Anmeldecode',
+                    template_name='emails/mfa_otp.html',
+                    context={'username': 'erika', 'code': '424242'},
+                    recipient_list=['erika@test.de'],
+                )
+        output = buf.getvalue()
+        self.assertIn('424242', output)
+        self.assertNotIn('Content-ID', output)
+        self.assertLess(len(output.splitlines()), 200)
 
     def test_frontend_url_wird_automatisch_in_context_ergaenzt(self):
         send_branded_mail(
