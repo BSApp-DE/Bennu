@@ -151,12 +151,21 @@
 	async function loadAll() {
 		loading = true;
 		try {
+			// Ligaleiter darf nur sich selbst als Verantwortlichen eintragen (Issue #115) —
+			// für sie wird die Auswahlliste erst gar nicht geladen, der bestehende
+			// Fallback-Zweig (deaktiviertes Feld mit eigenem Usernamen) greift dann automatisch.
 			const [r, d, l, ligaleiterUsers, adminUsers] = await Promise.all([
 				vereineApi.listRegionen(auth.accessToken!),
 				wettkampfApi.listDisziplinen(auth.accessToken!),
 				wettkampfApi.listLigen(auth.accessToken!),
-				adminApi.listUsersByGroup(auth.accessToken!, 'Ligaleiter').catch(() => [] as AdminUser[]),
-				adminApi.listUsersByGroup(auth.accessToken!, 'Admin').catch(() => [] as AdminUser[])
+				auth.user?.is_staff
+					? adminApi
+							.listUsersByGroup(auth.accessToken!, 'Ligaleiter')
+							.catch(() => [] as AdminUser[])
+					: Promise.resolve([] as AdminUser[]),
+				auth.user?.is_staff
+					? adminApi.listUsersByGroup(auth.accessToken!, 'Admin').catch(() => [] as AdminUser[])
+					: Promise.resolve([] as AdminUser[])
 			]);
 			regionen = r;
 			disziplinen = d;
@@ -175,7 +184,9 @@
 				regionId = liga.region_id;
 				disziplinId = liga.disziplin_id;
 				uebergeordneteLigaId = liga.uebergeordnete_liga_id;
-				verantwortlicherId = liga.verantwortlicher_id;
+				verantwortlicherId = auth.user?.is_staff
+					? liga.verantwortlicher_id
+					: (auth.user?.id ?? null);
 				beschreibung = liga.beschreibung;
 				modus = liga.modus;
 				hatVeranstaltungen = liga.hat_veranstaltungen;

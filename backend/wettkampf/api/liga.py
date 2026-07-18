@@ -89,6 +89,8 @@ class LigaController:
             raise HttpError(403, 'Forbidden')
         if is_ligaleiter(request.user) and data.region_id not in ligaleiter_region_ids(request.user):
             raise HttpError(403, 'Region nicht erlaubt')
+        if is_ligaleiter(request.user) and data.verantwortlicher_id not in (None, request.user.id):
+            raise HttpError(403, 'Als Ligaleiter darfst du nur dich selbst als Verantwortlichen eintragen')
         region = get_object_or_404(Region, id=data.region_id)
         disziplin = get_object_or_404(Disziplin, id=data.disziplin_id)
         uebergeordnete = (
@@ -134,6 +136,8 @@ class LigaController:
                 if data.uebergeordnete_liga_id else None
             )
         if 'verantwortlicher_id' in data.model_fields_set:
+            if is_ligaleiter(request.user) and data.verantwortlicher_id not in (None, request.user.id):
+                raise HttpError(403, 'Als Ligaleiter darfst du nur dich selbst als Verantwortlichen eintragen')
             l.verantwortlicher = (
                 get_object_or_404(User, id=data.verantwortlicher_id)
                 if data.verantwortlicher_id else None

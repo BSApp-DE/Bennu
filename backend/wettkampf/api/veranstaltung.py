@@ -137,6 +137,8 @@ class VeranstaltungController:
         User = get_user_model()
         if not _can(request.user, 'wettkampf.add_veranstaltung'):
             raise HttpError(403, 'Forbidden')
+        if is_ligaleiter(request.user) and data.ligaleiter_id != request.user.id:
+            raise HttpError(403, 'Als Ligaleiter darfst du nur dich selbst als Ligaleiter eintragen')
         liga = get_object_or_404(Liga, id=data.liga_id)
         ligaleiter = get_object_or_404(User, id=data.ligaleiter_id)
         if Veranstaltung.objects.filter(liga=liga, sportjahr=data.sportjahr).exists():
@@ -170,6 +172,8 @@ class VeranstaltungController:
         if data.liga_id is not None:
             v.liga = get_object_or_404(Liga, id=data.liga_id)
         if data.ligaleiter_id is not None:
+            if is_ligaleiter(request.user) and data.ligaleiter_id != request.user.id:
+                raise HttpError(403, 'Als Ligaleiter darfst du nur dich selbst als Ligaleiter eintragen')
             v.ligaleiter = get_object_or_404(User, id=data.ligaleiter_id)
         if data.meldedeadline is not None:
             v.meldedeadline = data.meldedeadline

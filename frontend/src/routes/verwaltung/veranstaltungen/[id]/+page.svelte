@@ -150,7 +150,9 @@
 		const lists = await Promise.all(
 			STANDARD_VORLAGE_TYPEN.map((typ) => druckvorlagenApi.list(auth.accessToken!, typ))
 		);
-		druckvorlagenByTyp = Object.fromEntries(STANDARD_VORLAGE_TYPEN.map((typ, i) => [typ, lists[i]]));
+		druckvorlagenByTyp = Object.fromEntries(
+			STANDARD_VORLAGE_TYPEN.map((typ, i) => [typ, lists[i]])
+		);
 		standardVorlageSelection = Object.fromEntries(
 			STANDARD_VORLAGE_TYPEN.map((typ) => [
 				typ,
@@ -220,9 +222,14 @@
 		loading = true;
 		resetTemplateState();
 		try {
+			// Ligaleiter darf nur sich selbst als Ligaleiter eintragen (Issue #115) — für sie
+			// wird die Nutzerliste erst gar nicht geladen, der bestehende Fallback-Zweig
+			// (deaktiviertes Feld) greift dann automatisch.
 			const [l, u, v] = await Promise.all([
 				wettkampfApi.listLigen(auth.accessToken!),
-				adminApi.listUsers(auth.accessToken!).catch(() => [] as AdminUser[]),
+				auth.user?.is_staff
+					? adminApi.listUsers(auth.accessToken!).catch(() => [] as AdminUser[])
+					: Promise.resolve([] as AdminUser[]),
 				vereineApi.listVereine(auth.accessToken!)
 			]);
 			ligen = l;
@@ -238,7 +245,7 @@
 				name = va.name;
 				sportjahr = va.sportjahr;
 				ligaId = va.liga_id;
-				ligaleiterId = va.ligaleiter_id;
+				ligaleiterId = auth.user?.is_staff ? va.ligaleiter_id : (auth.user?.id ?? null);
 				meldedeadline = va.meldedeadline;
 				groesse = va.groesse as 4 | 6 | 8;
 				phase = va.phase;
