@@ -9,7 +9,7 @@
 		loading: boolean;
 		freePlaces: number;
 		gleichesJahr: boolean;
-		onConfirm: (mannschaftIds: number[]) => void;
+		onConfirm: (mannschaftIds: number[], mitSchuetzen: boolean) => void;
 		onCancel: () => void;
 		onToggleGleichesJahr: (value: boolean) => void;
 	}
@@ -29,6 +29,7 @@
 	let showAllDarueber = $state(false);
 	let activeSubLigaIdx = $state(0);
 	let showAllPerTab = $state<Set<number>>(new Set());
+	let mitSchuetzen = $state(false);
 	const PREVIEW_COUNT = 4;
 
 	$effect(() => {
@@ -37,7 +38,14 @@
 			showAllDarueber = false;
 			activeSubLigaIdx = 0;
 			showAllPerTab = new Set();
+			mitSchuetzen = false;
 		}
+	});
+
+	// Vorschlagswert: "gleiches Sportjahr" umschalten setzt "Schützen mit übernehmen" mit,
+	// bleibt danach aber unabhängig manuell änderbar (Effect reagiert nur auf gleichesJahr).
+	$effect(() => {
+		mitSchuetzen = gleichesJahr;
 	});
 
 	const selectedCount = $derived(selectedIds.size);
@@ -55,7 +63,7 @@
 	}
 
 	function handleConfirm() {
-		onConfirm([...selectedIds]);
+		onConfirm([...selectedIds], mitSchuetzen);
 	}
 
 	function sectionList(all: VorjahresMannschaftInfo[], showAll: boolean) {
@@ -113,6 +121,20 @@
 									onToggleGleichesJahr((e.target as HTMLInputElement).checked)}
 							/>
 						</div>
+					</FormGroup>
+
+					<FormGroup class="mb-3">
+						<div class="form-check form-switch">
+							<Input
+								type="switch"
+								id="vorjahr-schuetzen-switch"
+								checked={mitSchuetzen}
+								disabled={loading}
+								label={$_('mannschaften.vorjahr_schuetzen_label')}
+								onchange={(e: Event) => (mitSchuetzen = (e.target as HTMLInputElement).checked)}
+							/>
+						</div>
+						<div class="form-text">{$_('mannschaften.vorjahr_schuetzen_hinweis')}</div>
 					</FormGroup>
 
 					{#if loading}

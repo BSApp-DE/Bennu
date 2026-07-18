@@ -236,6 +236,10 @@ class AssignMannschaftSchema(Schema):
     veranstaltung_id: int
 
 
+class UebernehmeSchuetzenSchema(Schema):
+    quelle_mannschaft_id: int
+
+
 class UpdateMannschaftSchema(Schema):
     startposition: Optional[int] = None
     nummer: Optional[int] = None
