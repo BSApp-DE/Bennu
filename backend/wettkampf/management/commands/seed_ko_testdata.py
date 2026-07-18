@@ -225,8 +225,11 @@ class Command(BaseCommand):
             update_fields = ['satzpunkte', 'matchpunkte', 'vorteil_heim']
 
             if nr > 1:
-                is_f3 = (nr == max_round)
-                pool = losers if is_f3 else winners
+                # Gold-Finale (nr == max_round) bekommt die Sieger der Vorrunde, Bronze-Finale
+                # (nr == max_round - 1) die Verlierer — konsistent mit der Produktionslogik in
+                # scoring.py:_advance_bracket_round (target_round=Bronze, gold_round=Gold).
+                is_bronze_finale = (nr == max_round - 1)
+                pool = losers if is_bronze_finale else winners
                 home_match.mannschaft = pool.get((parent_nr, parent_home_beg))
                 away_match.mannschaft = pool.get((parent_nr, parent_away_beg))
                 update_fields = ['mannschaft'] + update_fields
