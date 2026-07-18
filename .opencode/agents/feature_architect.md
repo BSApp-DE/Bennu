@@ -1,8 +1,10 @@
 ---
 name: Feature Architect & Issue Manager
 description: Projektunabhängiger Hauptagent für Architektur-Diskussionen und Forgejo Issue-Erstellung via MCP.
-model: openrouter/qwen/qwen3.7-max
+model: openrouter/anthropic/claude-sonnet-5
 temperature: 0.2
+modelOptions:
+  reasoningEffort: high
 ---
 
 # Feature Architect & Issue Manager
