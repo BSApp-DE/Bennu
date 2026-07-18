@@ -1,4 +1,5 @@
 import uuid
+from typing import Literal
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -8,6 +9,7 @@ from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
+from vereinsverwaltung.models import Verein
 from vereinsverwaltung.utils import is_ausrichter, is_ligaleiter, is_sportleiter, ligaleiter_region_ids
 from wettkampf.models import Veranstaltung
 from .models import Nachricht
@@ -28,19 +30,29 @@ _NACHRICHT_RATE_WINDOW = 3600  # 1 Stunde
 _BROADCAST_RATE_LIMIT = 10
 _BROADCAST_RATE_WINDOW = 3600  # 1 Stunde
 
+# Vereinsrollen-Preset (Issue #122) — Permission-Codename je Zielrolle, analog zum bestehenden
+# Muster in _empfaenger_optionen_fuer_ligaleiter.
+_ROLLE_PERMISSION = {
+    'sportleiter': 'manage_own_verein',
+    'ausrichter': 'run_wettkampftag',
+}
 
-def _check_rate_limit(user, key_prefix: str, max_attempts: int, window_seconds: int) -> None:
+
+def _check_rate_limit(user, key_prefix: str, max_attempts: int, window_seconds: int, count: int = 1) -> None:
+    """`count` erlaubt, einen Aufruf mit mehreren Empfängern (Issue #122: empfaenger_ids) als
+    mehrere Budget-Einheiten zu zählen — sonst könnte ein einzelner Request mit vielen
+    Empfängern das Nachrichtenvolumen-Limit umgehen."""
     key = f'{key_prefix}:{user.id}'
-    if cache.get(key, 0) >= max_attempts:
+    if cache.get(key, 0) + count > max_attempts:
         raise HttpError(429, 'Zu viele Nachrichten. Bitte später erneut versuchen.')
 
 
-def _record_sent(user, key_prefix: str, window_seconds: int) -> None:
+def _record_sent(user, key_prefix: str, window_seconds: int, count: int = 1) -> None:
     key = f'{key_prefix}:{user.id}'
     try:
-        cache.incr(key)
+        cache.incr(key, count)
     except ValueError:
-        cache.set(key, 1, timeout=window_seconds)
+        cache.set(key, count, timeout=window_seconds)
 
 
 def _nachricht_out(n: Nachricht) -> dict:
@@ -90,6 +102,23 @@ def _empfaenger_optionen_fuer_ligaleiter(user) -> list:
         .exclude(pk=user.pk)
         .distinct()
     )
+
+
+def _erstelle_nachrichten_fuer(sender, empfaenger_liste: list, betreff: str, text: str) -> list[Nachricht]:
+    """Gemeinsamer Fan-out-Baustein: eine Nachricht-Zeile pro Empfänger, mit geteilter
+    `broadcast_gruppe` sobald mehr als ein Empfänger, je eine Sofort-Benachrichtigung enqueued.
+    Wird von allen Mehrfach-Empfänger-Pfaden genutzt (Admin-Broadcast via `empfaenger_id=
+    'admins'`, Veranstaltungs-Broadcast, Mehrfachempfänger `empfaenger_ids` — Issue #122)."""
+    gruppe = uuid.uuid4() if len(empfaenger_liste) > 1 else None
+    erstellt = [
+        Nachricht.objects.create(
+            sender=sender, empfaenger=empfaenger, betreff=betreff, text=text, broadcast_gruppe=gruppe,
+        )
+        for empfaenger in empfaenger_liste
+    ]
+    for n in erstellt:
+        send_immediate_notification_task(n.id)
+    return erstellt
 
 
 @api_controller('/nachrichten', auth=JWTAuth(), tags=['Nachrichten'])
@@ -144,21 +173,34 @@ class NachrichtController:
             send_immediate_notification_task(n.id)
             return _nachricht_out(n)
 
+        if data.empfaenger_ids is not None:
+            # Mehrfachempfänger (Issue #122) — nur Ligaleiter/Admin, Alles-oder-Nichts-Zustellung:
+            # jede ID wird gegen die Berechtigungsmatrix geprüft, bevor überhaupt etwas erstellt
+            # wird. Zählt N Budget-Einheiten statt 1, da die Empfängerliste frei wählbar ist
+            # (anders als beim begrenzten Admin-/Veranstaltungs-Broadcast) — sonst könnte ein
+            # einzelner Aufruf das Nachrichtenvolumen-Limit umgehen.
+            if not (sender.is_staff or is_ligaleiter(sender)):
+                raise HttpError(403, 'Forbidden')
+            empfaenger_liste = list(User.objects.filter(id__in=data.empfaenger_ids))
+            if len(empfaenger_liste) != len(data.empfaenger_ids):
+                raise HttpError(404, 'Ein oder mehrere Empfänger wurden nicht gefunden')
+            for empfaenger in empfaenger_liste:
+                if not kann_nachricht_senden_an(sender, empfaenger):
+                    raise HttpError(403, 'Forbidden')
+            _check_rate_limit(
+                sender, 'nachricht_send', _NACHRICHT_RATE_LIMIT, _NACHRICHT_RATE_WINDOW,
+                count=len(empfaenger_liste),
+            )
+            erstellt = _erstelle_nachrichten_fuer(sender, empfaenger_liste, data.betreff, data.text)
+            _record_sent(sender, 'nachricht_send', _NACHRICHT_RATE_WINDOW, count=len(empfaenger_liste))
+            return _nachricht_out(erstellt[0])
+
         if data.empfaenger_id == 'admins':
             empfaenger_liste = list(User.objects.filter(is_staff=True).exclude(pk=sender.pk))
             if not empfaenger_liste:
                 raise HttpError(400, 'Kein Admin verfügbar')
-            gruppe = uuid.uuid4()
-            erstellt = [
-                Nachricht.objects.create(
-                    sender=sender, empfaenger=empfaenger, betreff=data.betreff, text=data.text,
-                    broadcast_gruppe=gruppe,
-                )
-                for empfaenger in empfaenger_liste
-            ]
+            erstellt = _erstelle_nachrichten_fuer(sender, empfaenger_liste, data.betreff, data.text)
             _record_sent(sender, 'nachricht_send', _NACHRICHT_RATE_WINDOW)
-            for n in erstellt:
-                send_immediate_notification_task(n.id)
             return _nachricht_out(erstellt[0])
 
         empfaenger = get_object_or_404(User, id=data.empfaenger_id)
@@ -186,18 +228,26 @@ class NachrichtController:
             raise HttpError(403, 'Forbidden')
 
         empfaenger_liste = list(sportleiter_der_veranstaltung(veranstaltung).exclude(pk=sender.pk))
-        gruppe = uuid.uuid4()
-        erstellt = [
-            Nachricht.objects.create(
-                sender=sender, empfaenger=empfaenger, betreff=data.betreff, text=data.text,
-                broadcast_gruppe=gruppe,
-            )
-            for empfaenger in empfaenger_liste
-        ]
+        erstellt = _erstelle_nachrichten_fuer(sender, empfaenger_liste, data.betreff, data.text)
         _record_sent(sender, 'nachricht_broadcast', _BROADCAST_RATE_WINDOW)
-        for n in erstellt:
-            send_immediate_notification_task(n.id)
-        return {'anzahl': len(erstellt), 'broadcast_gruppe': str(gruppe)}
+        gruppe = erstellt[0].broadcast_gruppe if erstellt else None
+        return {'anzahl': len(erstellt), 'broadcast_gruppe': str(gruppe) if gruppe else ''}
+
+    # Literal-Path-Route — muss vor `/{nachricht_id}` registriert werden (Issue #122, gleiche
+    # Konvention wie oben bei /broadcast).
+    @route.get('/verein-empfaenger', response=list[EmpfaengerOptionSchema])
+    def verein_empfaenger(self, request, verein_id: int, rolle: Literal['sportleiter', 'ausrichter']):
+        sender = request.user
+        if not (sender.is_staff or is_ligaleiter(sender)):
+            raise HttpError(403, 'Forbidden')
+        verein = get_object_or_404(Verein, id=verein_id)
+        if not sender.is_staff and verein.region_id not in ligaleiter_region_ids(sender):
+            raise HttpError(403, 'Forbidden')
+        codename = _ROLLE_PERMISSION[rolle]
+        qs = verein.mitarbeiter.filter(
+            Q(groups__permissions__codename=codename) | Q(user_permissions__codename=codename)
+        ).exclude(pk=sender.pk).distinct()
+        return [{'id': u.id, 'username': u.username} for u in qs]
 
     @route.get('/{nachricht_id}', response=NachrichtDetailSchema)
     def get_nachricht(self, request, nachricht_id: int):

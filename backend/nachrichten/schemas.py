@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 
 import nh3
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 _ALLOWED_HTML_TAGS = {'p', 'br', 'strong', 'em', 'h2', 'h3', 'ul', 'ol', 'li'}
 
@@ -27,7 +27,11 @@ class NachrichtDetailSchema(NachrichtSchema):
 
 
 class NachrichtCreateSchema(BaseModel):
-    empfaenger_id: int | Literal['admins']
+    empfaenger_id: int | Literal['admins'] | None = None
+    # Mehrfachempfänger (Issue #122) — nur für Ligaleiter/Admin, mit empfaenger_id mutually
+    # exclusive. Bei parent_id-Antworten wird empfaenger_ids serverseitig nie beachtet (siehe
+    # nachrichten/api.py:create_nachricht, parent_id-Zweig).
+    empfaenger_ids: list[int] | None = None
     betreff: str = Field(max_length=255)
     text: str
     parent_id: int | None = None
@@ -38,6 +42,21 @@ class NachrichtCreateSchema(BaseModel):
         if not v:
             return v
         return nh3.clean(v, tags=_ALLOWED_HTML_TAGS)
+
+    @field_validator('empfaenger_ids')
+    @classmethod
+    def empfaenger_ids_nicht_leer_und_dedupliziert(cls, v: list[int] | None) -> list[int] | None:
+        if v is None:
+            return v
+        if not v:
+            raise ValueError('empfaenger_ids darf nicht leer sein')
+        return list(dict.fromkeys(v))
+
+    @model_validator(mode='after')
+    def genau_ein_empfaenger_feld(self):
+        if (self.empfaenger_id is None) == (self.empfaenger_ids is None):
+            raise ValueError('Entweder empfaenger_id oder empfaenger_ids angeben (genau eines von beiden)')
+        return self
 
 
 class BroadcastCreateSchema(BaseModel):
