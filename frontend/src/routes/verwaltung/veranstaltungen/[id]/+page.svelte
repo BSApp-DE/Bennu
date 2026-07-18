@@ -150,7 +150,9 @@
 		const lists = await Promise.all(
 			STANDARD_VORLAGE_TYPEN.map((typ) => druckvorlagenApi.list(auth.accessToken!, typ))
 		);
-		druckvorlagenByTyp = Object.fromEntries(STANDARD_VORLAGE_TYPEN.map((typ, i) => [typ, lists[i]]));
+		druckvorlagenByTyp = Object.fromEntries(
+			STANDARD_VORLAGE_TYPEN.map((typ, i) => [typ, lists[i]])
+		);
 		standardVorlageSelection = Object.fromEntries(
 			STANDARD_VORLAGE_TYPEN.map((typ) => [
 				typ,
@@ -507,7 +509,7 @@
 		}
 	}
 
-	async function uebernehmeMannschaften(mannschaftIds: number[]) {
+	async function uebernehmeMannschaften(mannschaftIds: number[], mitSchuetzen: boolean) {
 		if (!veranstaltungId) return;
 		uebernehmend = true;
 		try {
@@ -533,6 +535,13 @@
 				await wettkampfApi.assignMannschaft(auth.accessToken!, mannschaftId, {
 					veranstaltung_id: veranstaltungId
 				});
+				if (mitSchuetzen) {
+					await wettkampfApi.uebernehmeSchuetzen(
+						auth.accessToken!,
+						mannschaftId,
+						vorjahr.mannschaft_id
+					);
+				}
 			}
 			toasts.success($_('mannschaften.vorjahr_success'));
 			showVorjahrModal = false;

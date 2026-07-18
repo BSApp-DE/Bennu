@@ -576,6 +576,8 @@
 		"vorjahr_btn": "Aus Vorjahr übernehmen",
 		"vorjahr_modal_title": "Mannschaften aus Vorjahr übernehmen",
 		"vorjahr_gleiches_jahr_label": "Mannschaften aus gleichem Sportjahr übernehmen (Ligen darunter)",
+		"vorjahr_schuetzen_label": "Schützen mit übernehmen",
+		"vorjahr_schuetzen_hinweis": "Rückennummern werden 1:1 übernommen, bestehende Mitglieder der Zielmannschaft werden ersetzt.",
 		"vorjahr_section_darueber": "Liga darüber – Abstiegskandidaten",
 		"vorjahr_section_eigen": "Eigene Liga – Bestandsmannschaften",
 		"vorjahr_section_darunter": "Liga darunter – Aufstiegskandidaten",

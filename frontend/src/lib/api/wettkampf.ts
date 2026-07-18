@@ -438,6 +438,12 @@ export const wettkampfApi = {
 		client.patch<Mannschaft>(`/mannschaften/${id}`, data, token),
 	assignMannschaft: (token: string, id: number, data: AssignMannschaftData) =>
 		client.post<Mannschaft>(`/mannschaften/${id}/assign`, data, token),
+	uebernehmeSchuetzen: (token: string, zielMannschaftId: number, quelleMannschaftId: number) =>
+		client.post<Mannschaft>(
+			`/mannschaften/${zielMannschaftId}/uebernehme-schuetzen`,
+			{ quelle_mannschaft_id: quelleMannschaftId },
+			token
+		),
 	unassignMannschaft: (token: string, id: number) =>
 		client.post<Mannschaft>(`/mannschaften/${id}/unassign`, {}, token),
 	uploadFoto: (token: string, mannschaftId: number, file: File) => {

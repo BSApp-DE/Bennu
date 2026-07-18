@@ -575,6 +575,8 @@
 		"vorjahr_btn": "Import from previous year",
 		"vorjahr_modal_title": "Import teams from previous year",
 		"vorjahr_gleiches_jahr_label": "Import teams from the same season (leagues below)",
+		"vorjahr_schuetzen_label": "Import shooters too",
+		"vorjahr_schuetzen_hinweis": "Back numbers are copied 1:1; existing members of the target team are replaced.",
 		"vorjahr_section_darueber": "Higher league – Relegation candidates",
 		"vorjahr_section_eigen": "Own league – Existing teams",
 		"vorjahr_section_darunter": "Lower league – Promotion candidates",
