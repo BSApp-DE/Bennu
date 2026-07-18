@@ -1,41 +1,41 @@
 # Web Framework
-django
-django-ninja
-django-ninja-extra
-django-ninja-jwt
-django-cors-headers
+django==6.0.7
+django-ninja==1.6.2
+django-ninja-extra==0.31.5
+django-ninja-jwt==5.4.4
+django-cors-headers==4.9.0
 
 # Server & Static Files
-gunicorn
-whitenoise
+gunicorn==26.0.0
+whitenoise==6.12.0
 
 # Datenbank
-psycopg2-binary
+psycopg2-binary==2.9.12
 
 # Konfiguration
-python-dotenv
-pydantic
-pydantic-settings
-tzdata
+python-dotenv==1.2.2
+pydantic==2.13.4
+pydantic-settings==2.14.1
+tzdata==2026.2
 
 # MFA
-pyotp
+pyotp==2.10.0
 
 # HTML-Sanitierung
-nh3
+nh3==0.3.6
 
 # Bild- & SVG-Verarbeitung
-pillow
-cairosvg
+pillow==12.3.0
+cairosvg==2.9.0
 
 # QR-Codes
-qrcode[pil]
+qrcode[pil]==8.2
 
 # Backup/Restore (Huey-Worker + Redis-Broker)
-huey[backends]
+huey[backends]==3.2.1
 
 # Backup/Restore S3-Storage-Backend (BACKUP_STORAGE_BACKEND=s3)
-boto3
+boto3==1.43.49
 
 # Tests
-coverage
+coverage==7.14.1

@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig, defaultExclude } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import path from 'node:path';
 
@@ -15,6 +15,11 @@ export default defineConfig({
 	},
 	test: {
 		include: ['src/**/*.{test,spec}.{js,ts}'],
+		// DOMPurify >=3.4.8 (CVE-2026-47423-Fix) nutzt einen internen Script-Entfernungs-
+		// Mechanismus, den happy-dom nicht abbildet (in echten Browsern/jsdom sanitiert
+		// DOMPurify korrekt) — dieser eine Test läuft daher separat unter jsdom, siehe
+		// vitest.jsdom.config.ts.
+		exclude: [...defaultExclude, 'src/tests/components/WidgetTextBlock.test.ts'],
 		environment: 'happy-dom',
 		// <iframe>-Elemente (z.B. DruckModal-PDF-Vorschau) sonst versucht happy-dom, den src
 		// tatsächlich zu laden/parsen — mit gemocktem blob:-URL führt das zu Endlosrekursion/OOM.
