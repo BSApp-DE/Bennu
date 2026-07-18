@@ -446,10 +446,9 @@ class VereinController:
 
     @route.post('/{verein_id}/einladen', response=EinladungResultSchema, auth=JWTAuth())
     def einladen(self, request, verein_id: int, data: EinladungSchema):
-        from django.conf import settings as django_settings
         from django.contrib.auth.models import Group
 
-        from backend.mail_utils import send_mail_rate_limited
+        from backend.mail_utils import send_branded_mail_rate_limited
 
         try:
             verein = Verein.objects.get(pk=verein_id)
@@ -482,14 +481,15 @@ class VereinController:
             defaults={'rolle': data.rolle, 'eingeladen_von': request.user},
         )
 
-        link = f'{django_settings.FRONTEND_URL}/einladung/{einladung.token}'
-        send_mail_rate_limited(
+        send_branded_mail_rate_limited(
             subject=f'Einladung zu {verein.name}',
-            message=(
-                f'Du wurdest eingeladen, dem Verein „{verein.name}" als {data.rolle} beizutreten.\n\n'
-                f'Registriere dich über folgenden Link (gültig {VereinsEinladung.ABLAUF_TAGE} Tage):\n{link}\n\n'
-                f'Falls du diese E-Mail nicht erwartet hast, kannst du sie ignorieren.'
-            ),
+            template_name='emails/einladung.html',
+            context={
+                'verein_name': verein.name,
+                'rolle': data.rolle,
+                'token': einladung.token,
+                'ablauf_tage': VereinsEinladung.ABLAUF_TAGE,
+            },
             recipient_list=[email],
         )
         return {
