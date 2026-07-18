@@ -61,8 +61,11 @@
 			]);
 			vorlagen = vorlagenListe;
 			inputs = druckdaten;
+			// Veranstaltungs-Standard (Issue #116) hat Vorrang vor dem globalen ist_standard-
+			// Fallback — Dropdown-Wechsel danach bleibt unverändert frei möglich.
+			const veranstaltungsStandard = vorlagen.find((v) => v.ist_veranstaltung_standard);
 			const standard = vorlagen.find((v) => v.ist_standard);
-			selectedVorlageId = (standard ?? vorlagen[0])?.id ?? null;
+			selectedVorlageId = (veranstaltungsStandard ?? standard ?? vorlagen[0])?.id ?? null;
 			if (selectedVorlageId !== null) await regenerate();
 		} catch (e) {
 			toastFromError(e);
@@ -79,7 +82,10 @@
 			if (!vorlage) return;
 			// pdfme ruft intern structuredClone() auf — Svelte 5s $state-Proxy (vorlagen ist
 			// $state) lässt sich nicht klonen, daher hier ein reiner Snapshot.
-			pdfBytes = await generatePdfBytes($state.snapshot(vorlage.template_json), $state.snapshot(inputs));
+			pdfBytes = await generatePdfBytes(
+				$state.snapshot(vorlage.template_json),
+				$state.snapshot(inputs)
+			);
 			revokeBlobUrl();
 			pdfBlobUrl = URL.createObjectURL(
 				new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' })

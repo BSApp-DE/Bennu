@@ -2,6 +2,7 @@
 import functools
 from collections import defaultdict
 
+from django.db.models import Max
 from ninja.errors import HttpError
 
 from ..models import Liga, Match, MannschaftVorteil, Passe, Wettkampftag, Mannschaft
@@ -275,6 +276,36 @@ def _advance_bracket_round(
                 updated.append(m.id)
 
     return target_round, updated
+
+
+def _get_ko_platzierung(veranstaltung) -> list[dict]:
+    """Platzierung 1-4 für KO-Ligen aus den tatsächlichen Finalrunden-Ergebnissen
+    (nicht aus _get_tabelle — siehe Issue #118). KO erlaubt nur einen Wettkampftag
+    pro Veranstaltung, daher eindeutig bestimmbar."""
+    wtag = Wettkampftag.objects.filter(veranstaltung=veranstaltung).first()
+    if wtag is None:
+        raise HttpError(400, 'Kein Wettkampftag vorhanden')
+
+    max_round = Match.objects.filter(wettkampftag=wtag).aggregate(Max('nr'))['nr__max']
+    if max_round is None or max_round < 2:
+        raise HttpError(400, 'Kein vollständiger KO-Spielplan vorhanden')
+
+    gold_match = Match.objects.filter(wettkampftag=wtag, nr=max_round, begegnung=1).first()
+    bronze_match = Match.objects.filter(wettkampftag=wtag, nr=max_round - 1, begegnung=1).first()
+    if gold_match is None or bronze_match is None:
+        raise HttpError(400, 'Gold- oder Bronzefinale nicht vorhanden')
+
+    gold_winner, gold_loser = _get_encounter_winner_loser(gold_match)
+    bronze_winner, bronze_loser = _get_encounter_winner_loser(bronze_match)
+    if None in (gold_winner, gold_loser, bronze_winner, bronze_loser):
+        raise HttpError(400, 'Platzierung erst nach Abschluss von Gold- und Bronzefinale verfügbar')
+
+    return [
+        {'position': 1, 'mannschaft': gold_winner},
+        {'position': 2, 'mannschaft': gold_loser},
+        {'position': 3, 'mannschaft': bronze_winner},
+        {'position': 4, 'mannschaft': bronze_loser},
+    ]
 
 
 def _matches_to_begegnungen(wtag: Wettkampftag) -> list[dict]:
