@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to Claude Code (claude.ai/code) and OpenCode when working with code in this repository. `AGENTS.md` ist ein Symlink auf diese Datei — `CLAUDE.md` ist die kanonische Quelle, es gibt also nur eine Stelle zum Pflegen und beide Tools sehen immer denselben Inhalt.
 
 ## Feature-Workflow
 
@@ -114,6 +114,7 @@ frontend/src/tests/
 - Jede neue Seite/Komponente bekommt Tests: Happy-Path + wichtige Edge-Cases
 - **Neues Feld in einem geteilten TS-Interface (`User`, `Veranstaltung`, ...):** optional (`feld?: Typ`) deklarieren, nicht required — bestehende (schreibgeschützte) Test-Mocks kennen das neue Feld noch nicht und würden sonst mit einem Type-Error brechen (`npm run check`). Beobachtet bei `Veranstaltung.standard_vorlagen` (Issue #95) und `User.benachrichtigungsintervall` (Issue #104).
 - **`<select bind:value>` bei mehreren Optionen in Tests:** happy-dom unterstützt die `:checked`-CSS-Pseudoklasse für `<option>` nicht. Sveltes `bind:value`-Mechanismus für `<select>` (`bind_select_value` im kompilierten Output) ermittelt die ausgewählte Option intern über `select.querySelector(':checked')` — liefert das `null`/`undefined`, fällt der Mechanismus **immer auf die erste nicht-deaktivierte Option zurück**, unabhängig von der tatsächlichen Auswahl per `user.selectOptions()`/`fireEvent.change()`. In echten Browsern funktioniert `bind:value` einwandfrei — nur happy-dom ist betroffen. Betrifft **nicht** Selects mit nur einer echten Auswahloption (Test läuft dann zufällig grün, da erste = gewählte Option zusammenfallen). Workaround (bereits etabliert in `PublicFinalBaum.svelte`, übernommen in `profile/+page.svelte` und `nachrichten/neu/+page.svelte`): natives `<select value={...} onchange={...}>` statt `bind:value` verwenden, den neuen Wert im `onchange`-Handler aus `e.currentTarget.value` lesen. Bei neuen Mehrfach-Options-Selects mit Test-Interaktion **immer mit mind. 2 echten Optionen testen** (nicht nur 1) und explizit die zweite/nicht-erste Option auswählen, um eine zufällig grüne, aber falsch-positive Testfeststellung zu vermeiden.
+- **`DOMPurify.sanitize()` in Tests (happy-dom):** Ab DOMPurify **3.4.8** (Fix für CVE-2026-47423) nutzt die Bibliothek intern einen Script-Entfernungs-Mechanismus, den happy-dom nicht abbildet — `DOMPurify.sanitize('<p>x</p><script>...</script>')` liefert unter happy-dom das `<script>`-Tag unverändert zurück (nicht ausgeführt, aber im DOM vorhanden), während jsdom und echte Browser (verifiziert mit headless Chrome) korrekt sanitieren. **Kein reales Sicherheitsproblem**, rein eine Testumgebungs-Lücke. Betroffene Tests (aktuell `WidgetTextBlock.test.ts`, Issue #123) laufen über eine separate Config `frontend/vitest.jsdom.config.ts` (environment `jsdom` statt `happy-dom`) — `npm test`/`npm run test:coverage` führen beide Configs nacheinander aus (siehe `package.json`). Bei neuen Komponenten-Tests, die `{@html DOMPurify.sanitize(...)}`-Stripping direkt prüfen (nicht nur den durchgelassenen Inhalt), diese Datei in `vitest.jsdom.config.ts` mit aufnehmen statt den Test unter happy-dom laufen zu lassen.
 
 ## Backend Testing
 
@@ -587,10 +588,11 @@ lieber nachfragen als eine unsichere Implementierung vorschlagen.
 
 Nach jeder Implementierung: Rufe den @security Subagenten auf um die Änderungen zu prüfen. — frage nach, ob das Feature umgesetzt ist und jetzt die Security Analyse stattfinden soll.
 
-**`/security-check`** ruft den `security-reviewer`-Subagenten (`.claude/agents/security-reviewer.md`) auf. Dieser prüft **nicht nur den letzten Commit**, sondern alle Änderungen seit dem letzten Review: Diff-Bereich = lokaler Git-Tag `security-reviewed..HEAD` (Fallback bei fehlendem Tag: Merge-Base zu `main`) plus uncommitted Changes. Nach dem Review setzt der Subagent den Tag per `git tag -f security-reviewed HEAD` neu — rein lokal, wird nicht gepusht. Fehlt der Tag (z.B. nach frischem Checkout), umfasst der erste Review entsprechend mehr Commits.
+**`/security-check`** ruft den Security-Reviewer-Subagenten auf — in Claude Code den custom Subagenten `security-reviewer` (`.claude/agents/security-reviewer.md`), in OpenCode den Built-in-Subagenten-Typ `security`. Dieser prüft **nicht nur den letzten Commit**, sondern alle Änderungen seit dem letzten Review: Diff-Bereich = lokaler Git-Tag `security-reviewed..HEAD` (Fallback bei fehlendem Tag: Merge-Base zu `main`) plus uncommitted Changes. Nach dem Review setzt der Subagent den Tag per `git tag -f security-reviewed HEAD` neu — rein lokal, wird nicht gepusht. Fehlt der Tag (z.B. nach frischem Checkout), umfasst der erste Review entsprechend mehr Commits.
 
-## Working with Claude Code
+## Working with Claude Code & OpenCode
 
+- **Diese Datei wird von beiden Tools gelesen:** `CLAUDE.md` ist die kanonische Quelle, `AGENTS.md` ein Symlink darauf (siehe Kopf dieser Datei). Nie beide Dateien getrennt pflegen — es gibt nur eine physische Datei.
 - Whenever a conversation surfaces information useful for this file (stack decisions, conventions, workflow details, architecture clarifications), update `CLAUDE.md` immediately without waiting to be asked.
 - **Fachliche Informationen** (Domänenregeln, Berechnungslogik, Exportformate, Prozessbeschreibungen) gehören in **[FACHLICHKEIT.md](FACHLICHKEIT.md)** — dort automatisch ergänzen, sobald sie im Chat auftauchen.
 - **Planung vor Umsetzung:** Vor jeder Implementierung zuerst kurz und knapp erklären, wie die Umsetzung geplant ist. Erst nach ausdrücklicher Genehmigung beginnen.
