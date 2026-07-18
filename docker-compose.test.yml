@@ -9,6 +9,13 @@
 ## Playwright spricht die App direkt auf Port 8000 an (PLAYWRIGHT_BASE_URL),
 ## nicht über den Vite-Dev-Server — das Docker-Image bündelt Backend und
 ## bereits gebautes Frontend in einem Container (siehe Dockerfile).
+##
+## Netzwerk bewusst NICHT "external" (Compose soll sein eigenes Default-Netzwerk
+## anlegen) — ein externes Netzwerk führte bei getesteten Compose-Versionen dazu,
+## dass ausgerechnet der "app"-Service (mit depends_on+healthcheck+ports, anders
+## als db/redis) dem Netzwerk gar nicht erst beitrat und sofort mit
+## "could not translate host name db" abstürzte. Details zur Job-Container-
+## Erreichbarkeit siehe .forgejo/workflows/e2e.yml.
 services:
   db:
     image: postgres:17-alpine
@@ -46,7 +53,9 @@ services:
     environment:
       SECRET_KEY: e2e-test-secret-key-not-for-production
       DEBUG: 'True'
-      ALLOWED_HOSTS: localhost,127.0.0.1
+      # "app" zusätzlich zu localhost/127.0.0.1, da Playwright in CI über den
+      # Compose-Servicenamen zugreift (http://app:8000), nicht über localhost.
+      ALLOWED_HOSTS: localhost,127.0.0.1,app
       ALLOW_REGISTRATION: 'False'
       DB_ENGINE: django.db.backends.postgresql
       DB_NAME: bsapp_e2e
