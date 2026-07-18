@@ -31,6 +31,17 @@ jobs:
       - name: Backend-Stack starten (Docker)
         run: docker compose -f docker-compose.test.yml up -d --build --wait
 
+      - name: Job-Container ans Compose-Netzwerk anhängen
+        # Der Job selbst läuft bei Forgejo Actions (act_runner, Docker-Executor) in einem
+        # eigenen Container auf einem separaten Netzwerk (WORKFLOW-<id>) — "docker compose up"
+        # erzeugt für db/redis/app ein DAVON GETRENNTES Netzwerk (<projekt>_default, hier
+        # "liga_default"). Der veröffentlichte Port ("ports: 8000:8000") landet nur auf dem
+        # Docker-HOST, nicht im Job-Container — "localhost:8000" im nächsten Schritt würde
+        # daher mit net::ERR_CONNECTION_REFUSED fehlschlagen. Fix: Job-Container explizit dem
+        # Compose-Netzwerk beitreten lassen, danach ist der App-Service per Compose-DNS unter
+        # seinem Servicenamen ("app") erreichbar.
+        run: docker network connect liga_default "$(hostname)"
+
       - name: Testdaten seeden
         run: |
           docker compose -f docker-compose.test.yml exec -T app python manage.py seed_testdata
@@ -39,7 +50,7 @@ jobs:
       - name: Playwright-Tests ausführen
         working-directory: frontend
         env:
-          PLAYWRIGHT_BASE_URL: http://localhost:8000
+          PLAYWRIGHT_BASE_URL: http://app:8000
           CI: 'true'
         run: npx playwright test
 
@@ -49,7 +60,10 @@ jobs:
 
       - name: Test-Report als Artefakt hochladen
         if: always()
-        uses: actions/upload-artifact@v4
+        # v4 nutzt das @actions/artifact-v2-Protokoll, das dieser Forgejo-Instanz-Artefakt-
+        # Backend (noch) nicht unterstützt ("GHESNotSupportedError") — v3 spricht das ältere,
+        # von Forgejo unterstützte Protokoll.
+        uses: actions/upload-artifact@v3
         with:
           name: playwright-report
           path: frontend/playwright-report/

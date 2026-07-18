@@ -254,6 +254,20 @@ docker compose up --build
 
 **`ALLOW_REGISTRATION`** (default `False`) is read by Django at runtime and exposed via `GET /api/config` so the frontend can show/hide the Register link without a rebuild.
 
+### Forgejo Actions (act_runner) — Docker-Compose-Sidecar-Netzwerk (Issue #21)
+
+Bei `runs-on: ubuntu-latest` läuft der Job selbst (act_runner, Docker-Executor) in einem **eigenen Container** auf einem pro Lauf generierten Netzwerk (`WORKFLOW-<id>`). Startet ein Workflow-Schritt darin `docker compose up` (z.B. `docker-compose.test.yml` für die E2E-Tests), erzeugt Compose dafür ein **komplett getrenntes** Netzwerk (`<projekt>_default`, i.d.R. `<repo-verzeichnisname-lowercase>_default`). Ein `ports: "8000:8000"` im Compose-Service veröffentlicht den Port nur auf dem Docker-**Host**, nicht im Job-Container — ein nachfolgender Schritt, der den Service über `http://localhost:8000` anspricht (z.B. Playwright), scheitert dadurch mit `net::ERR_CONNECTION_REFUSED`, obwohl `docker compose up --wait` den Container zuvor korrekt als „Healthy" meldet und `docker compose exec` (nutzt die Docker-API direkt, kein Netzwerk-Pfad) klaglos funktioniert — das verschleiert die Diagnose, da Healthcheck und Seed-Schritte grün sind.
+
+**Fix:** Den Job-Container nach `docker compose up` explizit dem Compose-Netzwerk beitreten lassen und den Service danach über seinen **Compose-Servicenamen** (nicht `localhost`) ansprechen:
+```yaml
+- name: Job-Container ans Compose-Netzwerk anhängen
+  run: docker network connect liga_default "$(hostname)"
+# ...
+env:
+  PLAYWRIGHT_BASE_URL: http://app:8000   # statt http://localhost:8000
+```
+`$(hostname)` liefert innerhalb eines act_runner-Jobschritts zuverlässig die eigene Container-ID (Docker setzt `/etc/hostname` beim Erzeugen des Containers), der Docker-Socket ist im Job-Container gemountet (sonst würde `docker compose` selbst schon fehlschlagen). Siehe `.forgejo/workflows/e2e.yml`.
+
 ### Backup/Restore & Huey-Worker (Issue #92)
 
 `docker-compose.yml` betreibt **dasselbe Image** in zwei Rollen: `app` (Gunicorn, via `entrypoint.sh`) und `worker` (`entrypoint: python manage.py run_huey`, überspringt `entrypoint.sh` bewusst — Migrationen/Seeding laufen nur im `app`-Service). Dazu kommt ein `redis`-Service als Huey-Broker. Grund für Huey statt Cron: kein fragiler In-Container-Daemon neben Gunicorn, sondern ein regulärer, per Docker-Restart-Policy selbstheilender Prozess — und dieselbe Infrastruktur trägt künftige asynchrone Jobs (z.B. ratenlimitierter Mail-Versand), da der `worker` dasselbe Django-Projekt (Templates, ORM, Settings) lädt wie `app`, nur mit anderem Einstiegspunkt.
