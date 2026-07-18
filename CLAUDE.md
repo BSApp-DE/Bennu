@@ -268,7 +268,24 @@ env:
 ```
 `$(hostname)` liefert innerhalb eines act_runner-Jobschritts zuverlässig die eigene Container-ID (Docker setzt `/etc/hostname` beim Erzeugen des Containers), der Docker-Socket ist im Job-Container gemountet (sonst würde `docker compose` selbst schon fehlschlagen). Siehe `.forgejo/workflows/e2e.yml`.
 
-**Restrisiko TCP-Timeout statt Refused:** `docker network connect` schlägt nie fehl und DNS-Auflösung des Servicenamens funktioniert danach zuverlässig — trotzdem kann die eigentliche TCP-Verbindung zwischen zwei unterschiedlichen Docker-Bridge-Netzwerken je nach Host-Firewall/nftables-Konfiguration mit `net::ERR_TIMED_OUT` statt `net::ERR_CONNECTION_REFUSED` scheitern (beobachtet in CI, nicht reproduzierbar lokal). Deshalb steht vor den eigentlichen Tests ein `curl`-Retry-Loop gegen `http://app:8000/api/config` (siehe `.forgejo/workflows/e2e.yml`) — schlägt der fehl, liefert er eine eindeutige Fehlermeldung statt der verwirrenden 3×30s-Playwright-Timeout-Kaskade.
+**Ursache gefunden — Chromium hängt bei einlabeligen (punktlosen) Hostnamen im Multi-Netzwerk-Setup:** Nach dem `docker network connect` löste DNS für `app` zuverlässig auf und `curl http://app:8000/...` antwortete sofort — trotzdem hing jede einzelne Playwright-Navigation zu `http://app:8000` ~15–30s mit `net::ERR_TIMED_OUT` fest (beobachtet in CI, lokal mit identischem Docker-Multi-Netzwerk-Aufbau reproduziert, siehe Kommandos unten). Isoliert per Kontrollversuche in einem echten headless-Chromium-Container:
+- Direkter Zugriff über die Container-IP (`http://172.18.0.4:8000`) → sofort erfolgreich (32 ms).
+- `--host-resolver-rules=MAP app 172.18.0.4` (DNS komplett umgangen, exakt dieselbe IP) → **hängt trotzdem** ~15s fest.
+- Derselbe Host-Resolver-Rule-Trick mit einem gepunkteten Namen (`app.internal` statt `app`) → sofort erfolgreich (29 ms).
+- Ein regulärer, gepunkteter Compose-Netzwerk-Alias (`app.e2e`, kein Chromium-Flag nötig) → sofort erfolgreich (33 ms) — das ist der eingesetzte Fix.
+
+Das ist Chromiums **„Intranet Redirect Detection"**: für einlabelige (punktlose) Hostnamen prüft Chromium zusätzlich, ob eine zufällige Nonsens-Domain fälschlich auflöst (Wildcard-DNS-Hijacking-Erkennung) — dieser Hintergrund-Check hängt in einem Docker-Container, der nachträglich einem zweiten Bridge-Netzwerk beigetreten ist, für ~15–30s fest und blockiert dabei die eigentliche Navigation, komplett unabhängig vom tatsächlichen Netzwerk-/DNS-Zustand des Zielhosts. Ein Hostname mit Punkt umgeht die Prüfung vollständig. Fix in `docker-compose.test.yml`: `app`-Service bekommt zusätzlich zum Servicenamen einen `networks.default.aliases`-Eintrag `app.e2e`; `PLAYWRIGHT_BASE_URL` und `ALLOWED_HOSTS` zeigen auf diesen gepunkteten Alias, nicht auf den bloßen Servicenamen. Der `curl`-Retry-Loop vor den eigentlichen Tests (`.forgejo/workflows/e2e.yml`) bleibt als reine Absicherung/klares Fehlersignal bestehen, ist aber nicht mehr die eigentliche Lösung.
+
+Lokale Reproduktion/Verifikation (ohne CI-Zugriff):
+```bash
+docker network create test-net
+E2E_NETWORK=test-net docker compose -f docker-compose.test.yml up -d --wait   # oder ohne external, s.o.
+docker run -d --name job-sim --entrypoint sh mcr.microsoft.com/playwright:v1.61.1-noble -c "sleep 600"
+docker network connect liga_default job-sim   # Job-Container zusätzlich ans Compose-Netz hängen
+docker exec job-sim curl -sf http://app:8000/api/config   # klappt sofort
+# Playwright-Skript im Container gegen http://app:8000 navigieren lassen → hängt ~15s (ERR_TIMED_OUT)
+# gegen http://app.e2e:8000 (Alias mit Punkt) → sofort erfolgreich
+```
 
 **Sackgasse — nicht wiederholen:** `networks: default: external: true` (Job-Container-Netzwerk statt eigenem Compose-Netzwerk direkt in `docker-compose.test.yml` referenzieren, um das `docker network connect` überflüssig zu machen) wurde getestet und verworfen — bei der eingesetzten Compose-Version trat ausgerechnet der `app`-Service (mit `depends_on`+`healthcheck`+`ports`, anders als `db`/`redis`) dem externen Netzwerk gar nicht erst bei (`docker network inspect` zeigte ihn nicht als Mitglied, `NetworkSettings.Networks` blieb leer) und stürzte sofort mit `could not translate host name "db" to address` ab. `db`/`redis` (ohne diese drei Optionen) traten dem externen Netzwerk dagegen anstandslos bei — wirkt wie ein Compose-Bug in der Kombination, nicht wie ein Konfigurationsfehler.
 

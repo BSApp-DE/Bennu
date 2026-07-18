@@ -45,6 +45,17 @@ services:
       dockerfile: Dockerfile
     ports:
       - '8000:8000'
+    # Zusätzlicher, gepunkteter DNS-Alias statt nur des Compose-Servicenamens "app" —
+    # Chromiums "Intranet Redirect Detection" behandelt einlabelige (punktlose)
+    # Hostnamen speziell und hängt dabei in einem Docker-Multi-Netzwerk-Setup (Job-
+    # Container zusätzlich manuell übers Compose-Netzwerk verbunden, siehe
+    # .forgejo/workflows/e2e.yml) für ~15-30s fest — net::ERR_TIMED_OUT, obwohl curl
+    # denselben Host verzögerungsfrei erreicht. Ein Alias mit Punkt umgeht das
+    # vollständig (empirisch verifiziert, siehe CLAUDE.md).
+    networks:
+      default:
+        aliases:
+          - app.e2e
     depends_on:
       db:
         condition: service_healthy
@@ -53,9 +64,9 @@ services:
     environment:
       SECRET_KEY: e2e-test-secret-key-not-for-production
       DEBUG: 'True'
-      # "app" zusätzlich zu localhost/127.0.0.1, da Playwright in CI über den
-      # Compose-Servicenamen zugreift (http://app:8000), nicht über localhost.
-      ALLOWED_HOSTS: localhost,127.0.0.1,app
+      # app.e2e (gepunkteter Alias, siehe oben) zusätzlich zu localhost/127.0.0.1 —
+      # Playwright spricht in CI genau diesen Host an, nicht localhost.
+      ALLOWED_HOSTS: localhost,127.0.0.1,app.e2e
       ALLOW_REGISTRATION: 'False'
       DB_ENGINE: django.db.backends.postgresql
       DB_NAME: bsapp_e2e
