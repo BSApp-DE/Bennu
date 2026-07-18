@@ -1,26 +1,26 @@
 ---
-description:
-  Ticket-gesteuertes Arbeiten. Holt alle Infos zu Issue #$ISSUE_NUMBER,
-  analysiert den betroffenen Code, erstellt einen Implementierungsplan,
-  schreibt einen "In Arbeit"-Kommentar ins Ticket und begleitet die
-  Umsetzung bis zum Abschluss-Kommentar.
+description: >
+  Ticket-gesteuertes Arbeiten. Holt alle Infos zu einem Codeberg-Issue, analysiert den
+  betroffenen Code, erstellt einen Implementierungsplan, schreibt einen "In Arbeit"-
+  Kommentar ins Ticket und begleitet die Umsetzung bis zum Abschluss-Kommentar.
+argument-hint: <issue-nummer>
 ---
 
-Ich möchte an Issue #$ISSUE_NUMBER arbeiten. Führe folgenden Ablauf durch:
+Ich möchte an Issue #$ARGUMENTS arbeiten. Führe folgenden Ablauf durch:
 
 ---
 
 ## Phase 1 — Issue laden
 
 1. `git remote get-url origin` → Repo-Owner und Repo-Name ermitteln
-2. Über den forgejo MCP-Server: Issue #$ISSUE_NUMBER vollständig laden
+2. Über den forgejo MCP-Server: Issue #$ARGUMENTS vollständig laden
    - Titel, Beschreibung, alle Kommentare, Labels, zugewiesene Person
 3. Alle vorhandenen Kommentare lesen — besonders auf bereits diskutierte
    Lösungsansätze oder Hinweise achten
 4. Issue-Inhalt strukturiert im Chat ausgeben:
 
 ```
-## 📋 Issue #$ISSUE_NUMBER — [Titel]
+## 📋 Issue #$ARGUMENTS — [Titel]
 
 **Labels:** [Labels]
 **Status:** [offen/in Bearbeitung]
@@ -72,7 +72,8 @@ Ich möchte an Issue #$ISSUE_NUMBER arbeiten. Führe folgenden Ablauf durch:
 
 ## Phase 4 — "In Arbeit"-Kommentar ins Ticket schreiben
 
-9. Über den forgejo MCP-Server folgenden Kommentar zu Issue #$ISSUE_NUMBER hinzufügen:
+9. Über den forgejo MCP-Server folgenden Kommentar zu Issue #$ARGUMENTS
+   hinzufügen:
 
 ```
 ## 🚧 In Bearbeitung
@@ -87,7 +88,7 @@ Ich möchte an Issue #$ISSUE_NUMBER arbeiten. Führe folgenden Ablauf durch:
 [Falls vorhanden, sonst weglassen]
 
 ---
-*Dieser Kommentar wurde automatisch von OpenCode erstellt.*
+*Dieser Kommentar wurde automatisch erstellt.*
 ```
 
 ---
@@ -96,7 +97,7 @@ Ich möchte an Issue #$ISSUE_NUMBER arbeiten. Führe folgenden Ablauf durch:
 
 10. Den Plan im Chat präsentieren und EXPLIZIT fragen:
 
-"Der Plan steht und ich habe einen Kommentar in Issue #$ISSUE_NUMBER hinterlassen.
+"Der Plan steht und ich habe einen Kommentar in Issue #$ARGUMENTS hinterlassen.
 Soll ich mit der Umsetzung beginnen? (ja = ich fange an / nein = Plan anpassen)"
 
 Erst nach ausdrücklicher Bestätigung mit der Implementierung beginnen.
@@ -107,14 +108,14 @@ Erst nach ausdrücklicher Bestätigung mit der Implementierung beginnen.
 
 11. Plan schrittweise umsetzen
 12. Nach jedem größeren Teilschritt kurz im Chat bestätigen was erledigt wurde
-13. Tests ausführen: `!python manage.py test` und/oder `!npm run check`
+13. Tests ausführen: `python manage.py test` und/oder `npm run check`
 
 ---
 
 ## Phase 7 — Abschluss-Kommentar ins Ticket
 
 14. Nach erfolgreicher Implementierung und bestandenen Tests über den
-    forgejo MCP-Server folgenden Kommentar zu Issue #$ISSUE_NUMBER hinzufügen:
+    forgejo MCP-Server folgenden Kommentar zu Issue #$ARGUMENTS hinzufügen:
 
 ```
 ## ✅ Implementierung abgeschlossen
@@ -133,9 +134,9 @@ Erst nach ausdrücklicher Bestätigung mit der Implementierung beginnen.
 [Was beim Code-Review besonders geprüft werden sollte]
 
 ---
-*Dieser Kommentar wurde automatisch von OpenCode erstellt.*
+*Dieser Kommentar wurde automatisch erstellt.*
 ```
 
 15. Im Chat abschließend melden:
-"Implementierung abgeschlossen. Kommentar in Issue #$ISSUE_NUMBER hinterlegt.
-Bitte das Ticket manuell auf 'In Review' / 'Closed' setzen wenn der PR gemergt ist."
+    "Implementierung abgeschlossen. Kommentar in Issue #$ARGUMENTS hinterlegt.
+    Bitte das Ticket manuell auf 'In Review' / 'Closed' setzen wenn der PR gemergt ist."

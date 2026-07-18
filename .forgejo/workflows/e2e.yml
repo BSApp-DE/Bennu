@@ -1,0 +1,95 @@
+name: E2E Tests
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Node.js 22 einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Frontend-Abhängigkeiten installieren
+        run: npm ci
+        working-directory: frontend
+
+      - name: Playwright-Browser (Chromium) installieren
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Backend-Stack starten (Docker)
+        run: docker compose -f docker-compose.test.yml up -d --build --wait
+
+      - name: Job-Container ans Compose-Netzwerk anhängen
+        # Der Job selbst läuft bei Forgejo Actions (act_runner, Docker-Executor) in einem
+        # eigenen Container auf einem separaten, pro Lauf generierten Netzwerk — "docker
+        # compose up" erzeugt für db/redis/app ein DAVON GETRENNTES Netzwerk (Projektname
+        # + "_default", hier "liga_default"). Der veröffentlichte Port ("ports: 8000:8000")
+        # landet nur auf dem Docker-HOST, nicht im Job-Container — "localhost:8000" ist von
+        # dort nicht erreichbar. Fix: Job-Container explizit dem Compose-Netzwerk beitreten
+        # lassen, danach ist der App-Service per Compose-DNS erreichbar (unter seinem
+        # gepunkteten Alias "app.e2e" — siehe docker-compose.test.yml und Playwright-Schritt
+        # unten, NICHT unter dem bloßen Servicenamen "app").
+        run: docker network connect liga_default "$(hostname)"
+
+      - name: Auf Erreichbarkeit von app.e2e:8000 vom Job-Container aus warten
+        # Reine Absicherung/klares Fehlersignal, falls doch mal etwas hakt — die
+        # eigentliche Ursache für frühere Hänger (net::ERR_TIMED_OUT, curl aber
+        # erfolgreich) ist behoben: Chromiums "Intranet Redirect Detection" hängt bei
+        # einlabeligen (punktlosen) Hostnamen wie "app" in einem Multi-Netzwerk-Setup
+        # für ~15-30s fest, unabhängig vom eigentlichen Netzwerk-/DNS-Zustand — ein
+        # gepunkteter Alias ("app.e2e", siehe docker-compose.test.yml) umgeht das
+        # vollständig (empirisch verifiziert, siehe CLAUDE.md).
+        run: |
+          for i in $(seq 1 15); do
+            if curl -sf --max-time 3 http://app.e2e:8000/api/config > /dev/null; then
+              echo "app.e2e:8000 erreichbar (Versuch $i)."
+              exit 0
+            fi
+            echo "app.e2e:8000 noch nicht erreichbar, Versuch $i/15 …"
+            sleep 2
+          done
+          echo "::error::app.e2e:8000 vom Job-Container aus nicht erreichbar — Docker-Netzwerk-Problem (siehe CLAUDE.md, Abschnitt Forgejo Actions)."
+          exit 1
+
+      - name: Testdaten seeden
+        run: |
+          docker compose -f docker-compose.test.yml exec -T app python manage.py seed_testdata
+          docker compose -f docker-compose.test.yml exec -T app python manage.py seed_e2e_user
+
+      - name: Playwright-Tests ausführen
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_BASE_URL: http://app.e2e:8000
+          CI: 'true'
+        run: npx playwright test
+
+      - name: Backend-Logs ausgeben (bei Fehlschlag)
+        if: failure()
+        run: docker compose -f docker-compose.test.yml logs app
+
+      - name: Test-Report als Artefakt hochladen
+        if: always()
+        # v4 nutzt das @actions/artifact-v2-Protokoll, das dieser Forgejo-Instanz-Artefakt-
+        # Backend (noch) nicht unterstützt ("GHESNotSupportedError") — v3 spricht das ältere,
+        # von Forgejo unterstützte Protokoll.
+        uses: actions/upload-artifact@v3
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 14
+
+      - name: Backend-Stack stoppen
+        if: always()
+        run: docker compose -f docker-compose.test.yml down -v

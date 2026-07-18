@@ -1,11 +1,16 @@
 ---
-description: Security-Review aller aktuellen Code-Änderungen (git diff). Kein manuelles Angeben von Dateien nötig.
+description: Security-Review aller Code-Änderungen seit dem letzten Security-Review (kein manuelles Angeben von Dateien nötig).
 agent: security
 ---
 
-Führe einen vollständigen Sicherheits-Review aller aktuellen Änderungen durch.
+Starte einen vollständigen Sicherheits-Review über den `security`-Subagenten.
 
-Ermittle die geänderten Dateien selbst über `git diff HEAD`.
-Falls nichts uncommitted ist, prüfe den letzten Commit mit `git diff HEAD~1`.
+Der Subagent ermittelt selbstständig:
+- den Diff-Bereich seit dem letzten Review (lokaler Git-Tag `security-reviewed`,
+  Fallback: Merge-Base zu `main`)
+- alle uncommitted Änderungen
 
-Erstelle anschließend den vollständigen Sicherheitsbericht im vorgegebenen Format.
+und erstellt anschließend den vollständigen Sicherheitsbericht im vorgegebenen Format,
+inkl. Issue-Erstellung/-Kommentierung auf Forgejo bei KRITISCH/HOCH-Funden.
+
+Gib den Bericht des Subagenten anschließend vollständig an den Nutzer weiter.
