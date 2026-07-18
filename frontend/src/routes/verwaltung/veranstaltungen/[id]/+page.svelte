@@ -1162,6 +1162,17 @@
 							<Button color="primary" size="sm" onclick={openEinsatzuebersicht}>
 								<Icon name="people" class="me-1" />{$_('einsatzuebersicht.btn')}
 							</Button>
+							{#if veranstaltungId}
+								<Button
+									color="outline-primary"
+									size="sm"
+									href={`/nachrichten/neu?modus=broadcast&veranstaltung_id=${veranstaltungId}`}
+								>
+									<Icon name="megaphone" class="me-1" />{$_(
+										'nachrichten.broadcast_veranstaltung_btn'
+									)}
+								</Button>
+							{/if}
 						{/if}
 					</div>
 				</CardHeader>

@@ -268,6 +268,13 @@
 		)
 	);
 
+	// "Sportleiter/Ausrichter anschreiben"-Buttons (Issue #132) — nur Ligaleiter/Admin, nicht
+	// der Sportleiter selbst (der Regions-Scope wird ohnehin serverseitig über
+	// GET /nachrichten/verein-empfaenger erzwungen).
+	const canMessageVereinsrollen = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga'))
+	);
+
 	let vereinBenutzer = $state<VereinBenutzer[]>([]);
 	let benutzerLoading = $state(false);
 	let removingBenutzerId = $state<number | null>(null);
@@ -643,8 +650,28 @@
 	<!-- ── Benutzer-Zuordnung (nur bei bestehendem Verein, für Berechtigte) ──── -->
 	{#if !isNew && canManageBenutzer}
 		<Card class="mt-4">
-			<CardHeader class="fw-semibold">
-				<Icon name="person-badge" class="me-1" />{$_('vereine.benutzer_title')}
+			<CardHeader class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+				<span class="fw-semibold">
+					<Icon name="person-badge" class="me-1" />{$_('vereine.benutzer_title')}
+				</span>
+				{#if canMessageVereinsrollen && vereinId}
+					<div class="d-flex gap-2">
+						<Button
+							color="outline-primary"
+							size="sm"
+							href={`/nachrichten/neu?verein_id=${vereinId}&empfaengerrolle=sportleiter`}
+						>
+							<Icon name="envelope" class="me-1" />{$_('nachrichten.anschreiben_sportleiter')}
+						</Button>
+						<Button
+							color="outline-primary"
+							size="sm"
+							href={`/nachrichten/neu?verein_id=${vereinId}&empfaengerrolle=ausrichter`}
+						>
+							<Icon name="envelope" class="me-1" />{$_('nachrichten.anschreiben_ausrichter')}
+						</Button>
+					</div>
+				{/if}
 			</CardHeader>
 			<CardBody>
 				{#if benutzerLoading}
