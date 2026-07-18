@@ -1,0 +1,10 @@
+{% extends 'emails/base.html' %}
+{% block content %}
+<p style="margin:0 0 16px 0;">Hallo {{ username }},</p>
+<p style="margin:0 0 24px 0;">dein Einmal-Code lautet:</p>
+<p style="margin:0 0 24px 0; text-align:center;">
+<span style="display:inline-block; font-family:'Courier New', Courier, monospace; font-size:32px; font-weight:700; letter-spacing:8px; color:#212529; background-color:#F8F9FA; padding:16px 24px;">{{ code }}</span>
+</p>
+<p style="margin:0 0 8px 0; color:#212529;">Der Code ist 5 Minuten gültig.</p>
+<p style="margin:0; color:#888888; font-size:13px;">Falls du dich nicht angemeldet hast, ignoriere diese Mail.</p>
+{% endblock %}

@@ -8,20 +8,15 @@ von der API (Sofort-Fall) bzw. vom Huey-Scheduler (Digest-Fälle) aufgerufen
 werden. Läuft im 'worker'-Service (python manage.py run_huey), Sofort-Aufruf
 kommt aus dem 'app'-Service (siehe Issue #92 zur App/Worker-Aufteilung).
 """
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from huey import crontab
 from huey.contrib.djhuey import db_periodic_task, task
 
-from backend.mail_utils import send_mail_rate_limited
+from backend.mail_utils import send_branded_mail_rate_limited
 from .models import Benachrichtigungseinstellung, Nachricht
 
 User = get_user_model()
-
-
-def _nachricht_link() -> str:
-    return f'{settings.FRONTEND_URL}/nachrichten'
 
 
 def _send_immediate_notification(nachricht_id: int) -> None:
@@ -40,13 +35,10 @@ def _send_immediate_notification(nachricht_id: int) -> None:
     if intervall != Benachrichtigungseinstellung.Intervall.SOFORT:
         return
 
-    send_mail_rate_limited(
+    send_branded_mail_rate_limited(
         subject='Neue Nachricht in BSApp-Liga',
-        message=(
-            f'Hallo {n.empfaenger.username},\n\n'
-            f'du hast eine neue Nachricht erhalten. Bitte logge dich ein, um sie zu lesen:\n\n'
-            f'{_nachricht_link()}'
-        ),
+        template_name='emails/nachricht_sofort.html',
+        context={'username': n.empfaenger.username},
         recipient_list=[n.empfaenger.email],
     )
 
@@ -70,13 +62,10 @@ def _send_digest_fuer_intervall(intervall: str) -> int:
             einstellung.letzte_benachrichtigung_am = timezone.now()
             einstellung.save(update_fields=['letzte_benachrichtigung_am'])
             continue
-        send_mail_rate_limited(
+        send_branded_mail_rate_limited(
             subject='Neue Nachrichten in BSApp-Liga',
-            message=(
-                f'Hallo {user.username},\n\n'
-                f'du hast {anzahl} neue Nachricht(en) erhalten. Bitte logge dich ein, um sie zu lesen:\n\n'
-                f'{_nachricht_link()}'
-            ),
+            template_name='emails/nachricht_digest.html',
+            context={'username': user.username, 'anzahl': anzahl},
             recipient_list=[user.email],
         )
         einstellung.letzte_benachrichtigung_am = timezone.now()

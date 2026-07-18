@@ -7,7 +7,6 @@ from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.mail import send_mail
 from django.http import HttpResponse
 from ninja import Schema
 from ninja.errors import HttpError
@@ -129,19 +128,17 @@ def _get_mfa_pending(token: str) -> dict | None:
 
 
 def _send_mail_otp(user, mfa_token: str) -> None:
+    from backend.mail_utils import send_branded_mail
+
     code = f'{random.randint(0, 999999):06d}'
     cache.set(_mfa_mail_key(user.id), {'code': code, 'mfa_token': mfa_token}, timeout=_MFA_TTL)
-    send_mail(
+    # Zeitkritisch (Nutzer wartet aktiv im Login-Flow) — direkter, ungedrosselter Versand,
+    # kein Huey-Queueing (siehe mail_utils.py-Modul-Docstring).
+    send_branded_mail(
         subject='Dein BSApp-Liga Anmeldecode',
-        message=(
-            f'Hallo {user.username},\n\n'
-            f'dein Einmal-Code lautet:\n\n'
-            f'    {code}\n\n'
-            f'Der Code ist 5 Minuten gültig. Falls du dich nicht angemeldet hast, ignoriere diese Mail.'
-        ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
+        template_name='emails/mfa_otp.html',
+        context={'username': user.username, 'code': code},
         recipient_list=[user.email],
-        fail_silently=False,
     )
 
 
