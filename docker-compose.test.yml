@@ -1,0 +1,66 @@
+## Backend-Stack für die Playwright-E2E-Tests (Issue #21).
+##
+## Baut das Produktions-Image aus dem lokalen Dockerfile (statt es wie
+## docker-compose.yml von der Registry zu pullen), damit CI und lokale Läufe
+## immer den aktuellen Branch-Stand testen. DEBUG=True, damit die
+## Dev-Seed-Commands (seed_testdata, seed_e2e_user) laufen dürfen — beide
+## brechen bei DEBUG=False bewusst mit einem Fehler ab.
+##
+## Playwright spricht die App direkt auf Port 8000 an (PLAYWRIGHT_BASE_URL),
+## nicht über den Vite-Dev-Server — das Docker-Image bündelt Backend und
+## bereits gebautes Frontend in einem Container (siehe Dockerfile).
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: bsapp_e2e
+      POSTGRES_USER: bsapp
+      POSTGRES_PASSWORD: e2e-test-password
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U bsapp -d bsapp_e2e']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - '8000:8000'
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SECRET_KEY: e2e-test-secret-key-not-for-production
+      DEBUG: 'True'
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      ALLOW_REGISTRATION: 'False'
+      DB_ENGINE: django.db.backends.postgresql
+      DB_NAME: bsapp_e2e
+      DB_USER: bsapp
+      DB_PASSWORD: e2e-test-password
+      DB_HOST: db
+      DB_PORT: '5432'
+      CACHE_BACKEND: django.core.cache.backends.db.DatabaseCache
+      CACHE_LOCATION: django_cache
+      EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
+      REDIS_URL: redis://redis:6379/0
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/config')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
