@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
@@ -152,13 +152,17 @@
 
 	// ── lifecycle ─────────────────────────────────────────────────────────────
 
-	onMount(async () => {
-		if (!auth.initialized) return;
-		await loadData();
-	});
-
+	// Kein separates onMount(loadData) — der $effect unten deckt den initialen Load
+	// bereits ab (feuert sofort, sobald auth.initialized && matchId zutreffen) und lief
+	// bisher redundant parallel dazu (doppelter Request bei jedem Seitenaufruf).
 	$effect(() => {
-		if (auth.initialized && matchId) loadData();
+		if (auth.initialized && matchId) {
+			// loadData() liest auth.accessToken vor dem ersten await -> ungetrackt lassen,
+			// sonst re-triggert jeder Hintergrund-Token-Refresh einen Reload mitten in der
+			// Schusszettel-Eingabe und setzt den Eingabe-State zurück (Issue #134, analog zum
+			// DruckModal-$effect-Muster, siehe CLAUDE.md).
+			untrack(() => loadData());
+		}
 	});
 
 	// Ausrichter: Schreiben nur innerhalb ±1 Tag des Wettkampftags
