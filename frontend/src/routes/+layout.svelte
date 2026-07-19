@@ -31,17 +31,15 @@
 	let isNavOpen = $state(false);
 
 	const showVerwaltungLink = $derived(
-		// Ausrichter (non-staff mit run_wettkampftag) braucht keine Verwaltung
-		(auth.user?.is_staff || !auth.hasPermission('wettkampf.run_wettkampftag')) &&
-			!!(
-				auth.user?.is_staff ||
-				auth.hasPermission('auth.view_user') ||
-				auth.hasPermission('auth.view_group') ||
-				auth.hasPermission('vereinsverwaltung.view_verein') ||
-				auth.hasPermission('vereinsverwaltung.view_vereinsmitglied') ||
-				auth.hasPermission('wettkampf.view_liga') ||
-				auth.hasPermission('wettkampf.view_veranstaltung')
-			)
+		!!(
+			auth.user?.is_staff ||
+			auth.hasPermission('auth.view_user') ||
+			auth.hasPermission('auth.view_group') ||
+			auth.hasPermission('vereinsverwaltung.view_verein') ||
+			auth.hasPermission('vereinsverwaltung.view_vereinsmitglied') ||
+			auth.hasPermission('wettkampf.view_liga') ||
+			auth.hasPermission('wettkampf.view_veranstaltung')
+		)
 	);
 
 	const showDurchfuehrungLink = $derived(
