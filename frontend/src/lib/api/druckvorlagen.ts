@@ -20,6 +20,11 @@ export interface DruckVorlage {
 	owner_id: number;
 	template_json: Record<string, unknown>;
 	ist_standard: boolean;
+	// Nur gesetzt bei scope-bezogener Abfrage (DruckModal) — markiert die für die jeweilige
+	// Veranstaltung hinterlegte Standardvorlage (Issue #116), Vorrang vor ist_standard.
+	// Optional, da bestehende Test-Fixtures (schreibgeschützt) dieses Feld noch nicht kennen —
+	// Backend liefert es real immer (Default false).
+	ist_veranstaltung_standard?: boolean;
 	erstellt_am: string;
 	aktualisiert_am: string;
 }

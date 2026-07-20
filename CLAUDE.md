@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to Claude Code (claude.ai/code) and OpenCode when working with code in this repository. `AGENTS.md` ist ein Symlink auf diese Datei — `CLAUDE.md` ist die kanonische Quelle, es gibt also nur eine Stelle zum Pflegen und beide Tools sehen immer denselben Inhalt.
 
 ## Feature-Workflow
 
@@ -114,6 +114,34 @@ frontend/src/tests/
 - Jede neue Seite/Komponente bekommt Tests: Happy-Path + wichtige Edge-Cases
 - **Neues Feld in einem geteilten TS-Interface (`User`, `Veranstaltung`, ...):** optional (`feld?: Typ`) deklarieren, nicht required — bestehende (schreibgeschützte) Test-Mocks kennen das neue Feld noch nicht und würden sonst mit einem Type-Error brechen (`npm run check`). Beobachtet bei `Veranstaltung.standard_vorlagen` (Issue #95) und `User.benachrichtigungsintervall` (Issue #104).
 - **`<select bind:value>` bei mehreren Optionen in Tests:** happy-dom unterstützt die `:checked`-CSS-Pseudoklasse für `<option>` nicht. Sveltes `bind:value`-Mechanismus für `<select>` (`bind_select_value` im kompilierten Output) ermittelt die ausgewählte Option intern über `select.querySelector(':checked')` — liefert das `null`/`undefined`, fällt der Mechanismus **immer auf die erste nicht-deaktivierte Option zurück**, unabhängig von der tatsächlichen Auswahl per `user.selectOptions()`/`fireEvent.change()`. In echten Browsern funktioniert `bind:value` einwandfrei — nur happy-dom ist betroffen. Betrifft **nicht** Selects mit nur einer echten Auswahloption (Test läuft dann zufällig grün, da erste = gewählte Option zusammenfallen). Workaround (bereits etabliert in `PublicFinalBaum.svelte`, übernommen in `profile/+page.svelte` und `nachrichten/neu/+page.svelte`): natives `<select value={...} onchange={...}>` statt `bind:value` verwenden, den neuen Wert im `onchange`-Handler aus `e.currentTarget.value` lesen. Bei neuen Mehrfach-Options-Selects mit Test-Interaktion **immer mit mind. 2 echten Optionen testen** (nicht nur 1) und explizit die zweite/nicht-erste Option auswählen, um eine zufällig grüne, aber falsch-positive Testfeststellung zu vermeiden.
+- **`DOMPurify.sanitize()` in Tests (happy-dom):** Ab DOMPurify **3.4.8** (Fix für CVE-2026-47423) nutzt die Bibliothek intern einen Script-Entfernungs-Mechanismus, den happy-dom nicht abbildet — `DOMPurify.sanitize('<p>x</p><script>...</script>')` liefert unter happy-dom das `<script>`-Tag unverändert zurück (nicht ausgeführt, aber im DOM vorhanden), während jsdom und echte Browser (verifiziert mit headless Chrome) korrekt sanitieren. **Kein reales Sicherheitsproblem**, rein eine Testumgebungs-Lücke. Betroffene Tests (aktuell `WidgetTextBlock.test.ts`, Issue #123) laufen über eine separate Config `frontend/vitest.jsdom.config.ts` (environment `jsdom` statt `happy-dom`) — `npm test`/`npm run test:coverage` führen beide Configs nacheinander aus (siehe `package.json`). Bei neuen Komponenten-Tests, die `{@html DOMPurify.sanitize(...)}`-Stripping direkt prüfen (nicht nur den durchgelassenen Inhalt), diese Datei in `vitest.jsdom.config.ts` mit aufnehmen statt den Test unter happy-dom laufen zu lassen.
+- **Ein `$effect`-Retrigger-Bug (ungewollt getrackte Dependency, siehe „$effect mit async Funktionsaufruf und `untrack()`" weiter unten) lässt sich mit dem Standard-Auth-Mock NICHT reproduzieren.** Die übliche Konvention mockt `$lib/stores/auth.svelte` als **Plain-Object** (`vi.hoisted(() => ({ accessToken: 'token', ... }))`) — das ist kein `$state`-proxytes Objekt, eine Mutation daran (`mockAuth.accessToken = 'neu'`) löst in der getesteten Komponente **überhaupt keine** Reaktivität aus, unabhängig davon ob der Bug vorhanden ist oder nicht (falsch-grüner Test). Für einen Regressionstest, der genau diese Effect-Retrigger-Klasse von Bugs prüft, stattdessen einen **reaktiven** Mock mit echten `$state`-Feldern verwenden — das erfordert eine eigene `.svelte.ts`-Mockdatei (nur `.svelte`/`.svelte.js`/`.svelte.ts`-Dateien werden von `@sveltejs/vite-plugin-svelte` für Runen kompiliert, eine normale `.test.ts`-Datei kann kein `$state` deklarieren):
+  ```ts
+  // tests/mocks/authReactive.svelte.ts
+  class ReactiveAuthMock {
+  	accessToken = $state('token');
+  	// ...weitere Felder
+  }
+  export const reactiveAuthMock = new ReactiveAuthMock();
+  ```
+  Im Test per `vi.mock('$lib/stores/auth.svelte', async () => { const { reactiveAuthMock } = await import('../mocks/authReactive.svelte'); return { auth: reactiveAuthMock }; })` einbinden (dynamischer Import in der Factory nötig, ein normaler Top-Level-Import kollidiert mit Vitests Hoisting von `vi.mock`). Etabliert in `tests/routes/schusszettel-token-refresh.test.ts` (Issue #134) — Test schlägt ohne den Fix nachweisbar fehl (Call-Count 2 statt 1) und dient als Vorlage für ähnliche Reaktivitäts-Regressionstests.
+
+## E2E-Tests (Playwright)
+
+**Struktur:** `frontend/tests/e2e/` — `*.spec.ts` (Testfälle), `pages/*.ts` (Page Objects pro Route/Feature), `fixtures/` (`auth.ts` mit `authedPage`-Fixture via UI-Login als `e2e_user`, `test-data.ts` mit Konstanten aus den Seed-Commands). Läuft gegen den echten Docker-Stack (`docker-compose.test.yml`, siehe `.forgejo/workflows/e2e.yml`), nicht gegen Mocks — daher decken diese Tests auch Backend-Contract-Fehler auf, die Vitest/Component-Tests nicht sehen.
+
+**Bei jeder Frontend-Änderung, die eine bestehende Seite betrifft (neues Markup, geänderte IDs/Selektoren, geänderter Flow), immer prüfen ob ein Page Object (`pages/*.ts`) oder Spec darauf zugreift — Page Objects verstecken den Bruch vor `npm run check`/Vitest, er zeigt sich nur in Playwright.** Konkret passiert bei Issue #122/#132 (Chips-UI für Mehrfachempfänger): `/nachrichten/neu` zeigt für User mit `canMultiRecipient` (Staff oder `wettkampf.change_liga`) ein `#empfaenger-hinzufuegen`-Select + Chips statt des einfachen `#empfaenger`-Selects — `NachrichtenPage.ts` kannte nur Ersteres, `nachrichten.spec.ts` lief 30s in den Timeout (`e2e_user` ist Superuser → immer im Chips-Zweig). Fix: Page Object um `addChip()`/`chip()`/`removeChip()` erweitert, plus neuer Testfall, der Chip hinzufügen/entfernen/erneut hinzufügen vor dem Senden abdeckt.
+
+**Neue/geänderte Features brauchen eigene E2E-Abdeckung**, nicht nur den Happy-Path des ursprünglichen Flows — bei neuer UI-Interaktion (Chips, Modals, Mehrfachauswahl) mindestens einen Testfall, der die Interaktion selbst prüft (hinzufügen/entfernen/Fehlerfall), nicht nur das Endergebnis.
+
+Lokal reproduzieren (ohne CI-Netzwerk-Klimmzüge, `localhost` reicht):
+```bash
+docker compose -f docker-compose.test.yml up -d --build --wait
+docker compose -f docker-compose.test.yml exec -T app python manage.py seed_testdata
+docker compose -f docker-compose.test.yml exec -T app python manage.py seed_e2e_user
+cd frontend && PLAYWRIGHT_BASE_URL=http://localhost:8000 CI=true npx playwright test
+docker compose -f docker-compose.test.yml down -v
+```
 
 ## Backend Testing
 
@@ -587,10 +615,11 @@ lieber nachfragen als eine unsichere Implementierung vorschlagen.
 
 Nach jeder Implementierung: Rufe den @security Subagenten auf um die Änderungen zu prüfen. — frage nach, ob das Feature umgesetzt ist und jetzt die Security Analyse stattfinden soll.
 
-**`/security-check`** ruft den `security-reviewer`-Subagenten (`.claude/agents/security-reviewer.md`) auf. Dieser prüft **nicht nur den letzten Commit**, sondern alle Änderungen seit dem letzten Review: Diff-Bereich = lokaler Git-Tag `security-reviewed..HEAD` (Fallback bei fehlendem Tag: Merge-Base zu `main`) plus uncommitted Changes. Nach dem Review setzt der Subagent den Tag per `git tag -f security-reviewed HEAD` neu — rein lokal, wird nicht gepusht. Fehlt der Tag (z.B. nach frischem Checkout), umfasst der erste Review entsprechend mehr Commits.
+**`/security-check`** ruft den Security-Reviewer-Subagenten auf — in Claude Code den custom Subagenten `security-reviewer` (`.claude/agents/security-reviewer.md`), in OpenCode den Built-in-Subagenten-Typ `security`. Dieser prüft **nicht nur den letzten Commit**, sondern alle Änderungen seit dem letzten Review: Diff-Bereich = lokaler Git-Tag `security-reviewed..HEAD` (Fallback bei fehlendem Tag: Merge-Base zu `main`) plus uncommitted Changes. Nach dem Review setzt der Subagent den Tag per `git tag -f security-reviewed HEAD` neu — rein lokal, wird nicht gepusht. Fehlt der Tag (z.B. nach frischem Checkout), umfasst der erste Review entsprechend mehr Commits.
 
-## Working with Claude Code
+## Working with Claude Code & OpenCode
 
+- **Diese Datei wird von beiden Tools gelesen:** `CLAUDE.md` ist die kanonische Quelle, `AGENTS.md` ein Symlink darauf (siehe Kopf dieser Datei). Nie beide Dateien getrennt pflegen — es gibt nur eine physische Datei.
 - Whenever a conversation surfaces information useful for this file (stack decisions, conventions, workflow details, architecture clarifications), update `CLAUDE.md` immediately without waiting to be asked.
 - **Fachliche Informationen** (Domänenregeln, Berechnungslogik, Exportformate, Prozessbeschreibungen) gehören in **[FACHLICHKEIT.md](FACHLICHKEIT.md)** — dort automatisch ergänzen, sobald sie im Chat auftauchen.
 - **Planung vor Umsetzung:** Vor jeder Implementierung zuerst kurz und knapp erklären, wie die Umsetzung geplant ist. Erst nach ausdrücklicher Genehmigung beginnen.

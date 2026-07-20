@@ -15,8 +15,8 @@ export class NachrichtenPage extends BasePage {
 		await this.page.goto('/nachrichten/neu');
 	}
 
-	get empfaengerSelect() {
-		return this.page.locator('#empfaenger');
+	get empfaengerHinzufuegenSelect() {
+		return this.page.locator('#empfaenger-hinzufuegen');
 	}
 
 	get betreffInput() {
@@ -32,11 +32,25 @@ export class NachrichtenPage extends BasePage {
 	}
 
 	async sendeNachricht(opts: { empfaenger: string; betreff: string; text: string }) {
-		await this.empfaengerSelect.selectOption({ label: opts.empfaenger });
+		// e2e_user ist Staff -> Mehrfachempfänger-Chips-UI (#empfaenger-hinzufuegen), nicht das
+		// einfache #empfaenger-Select (Issue #122/#132).
+		await this.addChip(opts.empfaenger);
 		await this.betreffInput.fill(opts.betreff);
 		await this.editor.click();
 		await this.editor.pressSequentially(opts.text);
 		await this.sendButton.click();
+	}
+
+	async addChip(username: string) {
+		await this.empfaengerHinzufuegenSelect.selectOption({ label: username });
+	}
+
+	chip(username: string) {
+		return this.page.locator('.badge', { hasText: username });
+	}
+
+	async removeChip(username: string) {
+		await this.page.getByRole('button', { name: `${username} entfernen` }).click();
 	}
 
 	rowByBetreff(betreff: string) {

@@ -446,10 +446,9 @@ class VereinController:
 
     @route.post('/{verein_id}/einladen', response=EinladungResultSchema, auth=JWTAuth())
     def einladen(self, request, verein_id: int, data: EinladungSchema):
-        from django.conf import settings as django_settings
         from django.contrib.auth.models import Group
 
-        from backend.mail_utils import send_mail_rate_limited
+        from backend.mail_utils import send_branded_mail_rate_limited
 
         try:
             verein = Verein.objects.get(pk=verein_id)
@@ -482,14 +481,15 @@ class VereinController:
             defaults={'rolle': data.rolle, 'eingeladen_von': request.user},
         )
 
-        link = f'{django_settings.FRONTEND_URL}/einladung/{einladung.token}'
-        send_mail_rate_limited(
+        send_branded_mail_rate_limited(
             subject=f'Einladung zu {verein.name}',
-            message=(
-                f'Du wurdest eingeladen, dem Verein „{verein.name}" als {data.rolle} beizutreten.\n\n'
-                f'Registriere dich über folgenden Link (gültig {VereinsEinladung.ABLAUF_TAGE} Tage):\n{link}\n\n'
-                f'Falls du diese E-Mail nicht erwartet hast, kannst du sie ignorieren.'
-            ),
+            template_name='emails/einladung.html',
+            context={
+                'verein_name': verein.name,
+                'rolle': data.rolle,
+                'token': einladung.token,
+                'ablauf_tage': VereinsEinladung.ABLAUF_TAGE,
+            },
             recipient_list=[email],
         )
         return {
@@ -540,22 +540,39 @@ class VereinsmigliedController:
             verein = Verein.objects.get(pk=data.verein_id)
         except Verein.DoesNotExist:
             raise HttpError(404, 'Verein not found')
-        if is_ligaleiter(request.user) and verein.region_id not in ligaleiter_region_ids(request.user):
-            raise HttpError(403, 'Forbidden')
-        if is_sportleiter(request.user) and data.verein_id not in sportleiter_verein_ids(request.user):
-            raise HttpError(403, 'Forbidden')
+        # Scoping-Checks sind additiv (OR), nicht kumulativ (AND): ein User mit mehreren
+        # Rollen gleichzeitig (z.B. Sportleiter + Ausrichter) darf anlegen, sobald
+        # IRGENDEINE seiner Rollen den Zugriff erlaubt — nicht erst wenn ALLE zutreffenden
+        # Rollen-Checks bestehen. Vorher blockte z.B. der Sportleiter-Check (nur eigener
+        # Verein) einen Ausrichter, der während seines Wettkampftags einen Schützen eines
+        # GEGNERISCHEN Vereins nachmelden wollte (Issue #136).
+        role_checks: list[bool] = []
+        role_messages: list[str] = []
+        if is_ligaleiter(request.user):
+            ok = verein.region_id in ligaleiter_region_ids(request.user)
+            role_checks.append(ok)
+            if not ok:
+                role_messages.append('Forbidden')
+        if is_sportleiter(request.user):
+            ok = data.verein_id in sportleiter_verein_ids(request.user)
+            role_checks.append(ok)
+            if not ok:
+                role_messages.append('Forbidden')
         if is_ausrichter(request.user):
             from datetime import date as _date, timedelta
             from wettkampf.models import Wettkampftag
             today = _date.today()
-            aktiv = Wettkampftag.objects.filter(
+            ok = Wettkampftag.objects.filter(
                 ausrichter_id__in=ausrichter_verein_ids(request.user),
                 datum__gte=today - timedelta(days=1),
                 datum__lte=today + timedelta(days=1),
                 veranstaltung__mannschaften__verein_id=data.verein_id,
             ).exists()
-            if not aktiv:
-                raise HttpError(403, 'Nachmeldungen nur am Wettkampftag (±1 Tag) möglich')
+            role_checks.append(ok)
+            if not ok:
+                role_messages.append('Nachmeldungen nur am Wettkampftag (±1 Tag) möglich')
+        if role_checks and not any(role_checks):
+            raise HttpError(403, role_messages[0] if len(role_messages) == 1 else 'Forbidden')
         # Mitgliedsnummer ohne Leerzeichen speichern (Geschäftsregel aus altem System)
         mitgliedsnummer = data.mitgliedsnummer.replace(' ', '')
         if Vereinsmitglied.objects.filter(mitgliedsnummer=mitgliedsnummer).exists():

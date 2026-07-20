@@ -236,6 +236,10 @@ class AssignMannschaftSchema(Schema):
     veranstaltung_id: int
 
 
+class UebernehmeSchuetzenSchema(Schema):
+    quelle_mannschaft_id: int
+
+
 class UpdateMannschaftSchema(Schema):
     startposition: Optional[int] = None
     nummer: Optional[int] = None
@@ -442,6 +446,10 @@ class DruckVorlageSchema(Schema):
     owner_id: Optional[int] = None
     template_json: dict[str, Any]
     ist_standard: bool
+    # Nur gesetzt, wenn die Liste scope-bezogen (Veranstaltung) abgefragt wurde (Issue #116) —
+    # markiert die Vorlage, die für diese Veranstaltung als Standard hinterlegt ist (Override
+    # aus VeranstaltungDruckVorlage, sonst globaler ist_standard-Fallback).
+    ist_veranstaltung_standard: bool = False
     erstellt_am: datetime
     aktualisiert_am: datetime
 

@@ -81,7 +81,10 @@ ROOT_URLCONF = 'backend.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        # 'backend' ist selbst kein Django-App (APP_DIRS greift nicht) — Projekt-weite
+        # Templates (aktuell nur E-Mail-Templates, siehe mail_utils.py) brauchen den
+        # expliziten Pfad.
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [

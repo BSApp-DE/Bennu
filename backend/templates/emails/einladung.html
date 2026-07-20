@@ -1,0 +1,15 @@
+{% extends 'emails/base.html' %}
+{% block content %}
+<p style="margin:0 0 16px 0;">Du wurdest eingeladen, dem Verein &bdquo;{{ verein_name }}&ldquo; als {{ rolle }} beizutreten.</p>
+<p style="margin:0 0 24px 0; text-align:center;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
+<tr>
+<td style="background-color:#487AF5; border-radius:4px;">
+<a href="{{ frontend_url }}/einladung/{{ token }}" style="display:inline-block; padding:12px 28px; font-family:Poppins, Arial, Helvetica, sans-serif; font-size:15px; font-weight:600; color:#FFFFFF; text-decoration:none;">Jetzt registrieren</a>
+</td>
+</tr>
+</table>
+</p>
+<p style="margin:0 0 8px 0; color:#212529;">Link gültig für {{ ablauf_tage }} Tage.</p>
+<p style="margin:0; color:#888888; font-size:13px;">Falls du diese E-Mail nicht erwartet hast, kannst du sie ignorieren.</p>
+{% endblock %}

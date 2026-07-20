@@ -2,6 +2,7 @@
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/stores';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { nachrichtenApi, type EmpfaengerOption } from '$lib/api/nachrichten';
 	import { wettkampfApi, type Veranstaltung } from '$lib/api/wettkampf';
@@ -23,11 +24,14 @@
 	import FormField from '$lib/components/FormField.svelte';
 	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 
-	// Admin (is_staff) hat auch change_liga via __all__ — daher (is_staff || hasPermission(...))
-	// wäre hier verkehrt: Admin soll die Broadcast-Option NICHT automatisch bekommen, nur echte
-	// Ligaleiter. Anders als beim Ausschluss-Muster aus CLAUDE.md geht es hier um einen
-	// Einschluss — is_staff bewusst nicht mit einbezogen.
-	const canBroadcast = $derived(!!auth.hasPermission('wettkampf.change_liga'));
+	// Ligaleiter UND Admin dürfen broadcasten (Issue #132 — Backend erlaubt Staff bereits, s.
+	// create_broadcast) und Mehrfachempfänger nutzen (Issue #122).
+	const canBroadcast = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga'))
+	);
+	const canMultiRecipient = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga'))
+	);
 
 	$effect(() => {
 		if (auth.initialized && !auth.isAuthenticated) goto('/login');
@@ -39,6 +43,8 @@
 
 	let modus = $state<'einzel' | 'broadcast'>('einzel');
 	let empfaengerId = $state<number | 'admins' | ''>('');
+	let empfaengerChips = $state<EmpfaengerOption[]>([]);
+	let presetLeer = $state(false);
 	let veranstaltungId = $state<number | ''>('');
 	let betreff = $state('');
 	let text = $state('');
@@ -65,10 +71,38 @@
 			]);
 			empfaengerOptionen = optionen;
 			veranstaltungen = veranstaltungenListe;
+
+			if (canMultiRecipient) {
+				await applyPresetFromUrl();
+			}
 		} catch (e) {
 			toastFromError(e);
 		} finally {
 			loading = false;
+		}
+	}
+
+	// Query-Params sind nur ein UI-Hinweis (von den Kontext-Buttons auf Vereins-/
+	// Veranstaltungs-Detailseite gesetzt) — die tatsächliche Empfängerliste kommt immer vom
+	// Backend, nie direkt aus der URL.
+	async function applyPresetFromUrl() {
+		const params = $page.url.searchParams;
+		const vereinId = params.get('verein_id');
+		const rolle = params.get('empfaengerrolle');
+		if (vereinId && (rolle === 'sportleiter' || rolle === 'ausrichter')) {
+			const resolved = await nachrichtenApi.vereinEmpfaenger(
+				auth.accessToken!,
+				Number(vereinId),
+				rolle
+			);
+			empfaengerChips = resolved;
+			presetLeer = resolved.length === 0;
+		}
+
+		const veranstaltungParam = params.get('veranstaltung_id');
+		if (params.get('modus') === 'broadcast' && veranstaltungParam) {
+			modus = 'broadcast';
+			veranstaltungId = Number(veranstaltungParam);
 		}
 	}
 
@@ -85,10 +119,32 @@
 		veranstaltungId = raw === '' ? '' : Number(raw);
 	}
 
+	function addChip(e: Event) {
+		const raw = (e.currentTarget as HTMLSelectElement).value;
+		(e.currentTarget as HTMLSelectElement).value = '';
+		if (!raw) return;
+		const id = Number(raw);
+		if (empfaengerChips.some((c) => c.id === id)) return;
+		const option = empfaengerOptionen.find((o) => o.id === id);
+		if (option) empfaengerChips = [...empfaengerChips, option];
+	}
+
+	function removeChip(id: number) {
+		empfaengerChips = empfaengerChips.filter((c) => c.id !== id);
+	}
+
+	const chipAuswahlOptionen = $derived(
+		empfaengerOptionen.filter((o) => !empfaengerChips.some((c) => c.id === o.id))
+	);
+
 	const canSend = $derived(
 		!!betreff.trim() &&
 			!!text.trim() &&
-			(modus === 'einzel' ? empfaengerId !== '' : veranstaltungId !== '')
+			(modus === 'broadcast'
+				? veranstaltungId !== ''
+				: canMultiRecipient
+					? empfaengerChips.length > 0
+					: empfaengerId !== '')
 	);
 
 	async function senden(e: Event) {
@@ -106,6 +162,13 @@
 				toasts.success(
 					$_('nachrichten.broadcast_gesendet_toast', { values: { anzahl: result.anzahl } })
 				);
+			} else if (canMultiRecipient) {
+				await nachrichtenApi.create(auth.accessToken!, {
+					empfaenger_ids: empfaengerChips.map((c) => c.id),
+					betreff,
+					text
+				});
+				toasts.success($_('nachrichten.gesendet_toast'));
 			} else {
 				await nachrichtenApi.create(auth.accessToken!, {
 					empfaenger_id: empfaengerId as number | 'admins',
@@ -129,7 +192,10 @@
 
 <Container xl class="py-4">
 	<Breadcrumb
-		items={[{ label: $_('nachrichten.title'), href: '/nachrichten' }, { label: $_('nachrichten.neu') }]}
+		items={[
+			{ label: $_('nachrichten.title'), href: '/nachrichten' },
+			{ label: $_('nachrichten.neu') }
+		]}
 	/>
 
 	<Card class="shadow-sm border-0">
@@ -160,22 +226,57 @@
 
 				<Form onsubmit={senden}>
 					{#if modus === 'einzel'}
-						<FormGroup>
-							<Label for="empfaenger">{$_('nachrichten.empfaenger')}</Label>
-							<select
-								id="empfaenger"
-								class="form-select"
-								value={empfaengerId}
-								onchange={onEmpfaengerChange}
-								required
-							>
-								<option value="" disabled>{$_('nachrichten.empfaenger_waehlen')}</option>
-								{#each empfaengerOptionen as o (o.id)}
-									<option value={o.id}>{o.username}</option>
-								{/each}
-								<option value="admins">{$_('nachrichten.an_admins')}</option>
-							</select>
-						</FormGroup>
+						{#if canMultiRecipient}
+							<FormGroup>
+								<Label for="empfaenger-hinzufuegen">{$_('nachrichten.empfaenger')}</Label>
+								{#if presetLeer}
+									<Alert color="info" class="py-2 small">{$_('nachrichten.preset_leer')}</Alert>
+								{/if}
+								{#if empfaengerChips.length > 0}
+									<div class="d-flex flex-wrap gap-2 mb-2">
+										{#each empfaengerChips as chip (chip.id)}
+											<span
+												class="badge bg-primary-subtle text-primary-emphasis d-flex align-items-center gap-1 py-2 px-2"
+											>
+												{chip.username}
+												<button
+													type="button"
+													class="btn-close btn-close-sm"
+													style="font-size: 0.6rem;"
+													aria-label={$_('nachrichten.empfaenger_entfernen', {
+														values: { username: chip.username }
+													})}
+													onclick={() => removeChip(chip.id)}
+												></button>
+											</span>
+										{/each}
+									</div>
+								{/if}
+								<select id="empfaenger-hinzufuegen" class="form-select" value="" onchange={addChip}>
+									<option value="">{$_('nachrichten.empfaenger_hinzufuegen_waehlen')}</option>
+									{#each chipAuswahlOptionen as o (o.id)}
+										<option value={o.id}>{o.username}</option>
+									{/each}
+								</select>
+							</FormGroup>
+						{:else}
+							<FormGroup>
+								<Label for="empfaenger">{$_('nachrichten.empfaenger')}</Label>
+								<select
+									id="empfaenger"
+									class="form-select"
+									value={empfaengerId}
+									onchange={onEmpfaengerChange}
+									required
+								>
+									<option value="" disabled>{$_('nachrichten.empfaenger_waehlen')}</option>
+									{#each empfaengerOptionen as o (o.id)}
+										<option value={o.id}>{o.username}</option>
+									{/each}
+									<option value="admins">{$_('nachrichten.an_admins')}</option>
+								</select>
+							</FormGroup>
+						{/if}
 					{:else}
 						<FormGroup>
 							<Label for="veranstaltung">{$_('nachrichten.veranstaltung')}</Label>

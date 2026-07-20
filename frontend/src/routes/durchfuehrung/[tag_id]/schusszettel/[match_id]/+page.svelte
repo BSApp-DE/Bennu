@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
@@ -152,13 +152,17 @@
 
 	// ── lifecycle ─────────────────────────────────────────────────────────────
 
-	onMount(async () => {
-		if (!auth.initialized) return;
-		await loadData();
-	});
-
+	// Kein separates onMount(loadData) — der $effect unten deckt den initialen Load
+	// bereits ab (feuert sofort, sobald auth.initialized && matchId zutreffen) und lief
+	// bisher redundant parallel dazu (doppelter Request bei jedem Seitenaufruf).
 	$effect(() => {
-		if (auth.initialized && matchId) loadData();
+		if (auth.initialized && matchId) {
+			// loadData() liest auth.accessToken vor dem ersten await -> ungetrackt lassen,
+			// sonst re-triggert jeder Hintergrund-Token-Refresh einen Reload mitten in der
+			// Schusszettel-Eingabe und setzt den Eingabe-State zurück (Issue #134, analog zum
+			// DruckModal-$effect-Muster, siehe CLAUDE.md).
+			untrack(() => loadData());
+		}
 	});
 
 	// Ausrichter: Schreiben nur innerhalb ±1 Tag des Wettkampftags
@@ -174,7 +178,7 @@
 		return Math.abs(tagDate.getTime() - today.getTime()) / 86400000 <= 1;
 	});
 
-	// Keyboard input: 0–9, + for 10, Backspace to delete
+	// Keyboard input: 0–9, + for 10, Backspace to delete, - zum anderen Schusszettel (Heim<->Gast)
 	onMount(() => {
 		function handleKey(e: KeyboardEvent) {
 			if (phase !== 'eingabe') return;
@@ -190,6 +194,17 @@
 			} else if (e.key === 'Backspace' || e.key === 'Delete') {
 				e.preventDefault();
 				deleteValue();
+			} else if (e.key === '-') {
+				e.preventDefault();
+				// Wechsel zum ersten Pfeil des ersten Schützen des jeweils ANDEREN Schusszettels
+				// auf dieser Seite (Heim<->Gast) — beide Scheiben werden auf derselben Seite
+				// nebeneinander eingegeben, siehe #137.
+				cursor = {
+					side: cursor.side === 'heim' ? 'gast' : 'heim',
+					schuetzeIdx: 0,
+					satzIdx: 0,
+					pfeilIdx: 0
+				};
 			}
 		}
 		window.addEventListener('keydown', handleKey);
@@ -650,6 +665,7 @@
 		<!-- ── Phase 2: Eingabe ───────────────────────────────────────────────── -->
 
 		<div
+			data-testid="cursor-status"
 			class="mb-3 p-3 rounded border {allDone
 				? 'border-success bg-success-subtle'
 				: cursor.side === 'heim'
@@ -696,7 +712,8 @@
 
 		<p class="text-muted small mb-3">
 			<Icon name="keyboard" class="me-1" />Numpad: <kbd>0</kbd>–<kbd>9</kbd> · <kbd>+</kbd> für 10 ·
-			<kbd>Backspace</kbd> löschen · Klick auf Zelle springt Cursor
+			<kbd>Backspace</kbd> löschen · <kbd>-</kbd> zum anderen Schusszettel · Klick auf Zelle springt
+			Cursor
 		</p>
 
 		<!-- Heim Tabelle -->

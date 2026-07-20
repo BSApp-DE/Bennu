@@ -22,7 +22,10 @@ export interface NachrichtDetail extends Nachricht {
 }
 
 export interface NachrichtCreate {
-	empfaenger_id: number | 'admins';
+	// Genau eines von beiden angeben (Backend validiert das) — empfaenger_ids ist die
+	// Mehrfachempfänger-Variante für Ligaleiter/Admin (Issue #122).
+	empfaenger_id?: number | 'admins';
+	empfaenger_ids?: number[];
 	betreff: string;
 	text: string;
 	parent_id?: number | null;
@@ -60,6 +63,12 @@ export const nachrichtenApi = {
 
 	empfaengerOptionen: (token: string) =>
 		apiClient.get<EmpfaengerOption[]>('/nachrichten/empfaenger-optionen', token),
+
+	vereinEmpfaenger: (token: string, vereinId: number, rolle: 'sportleiter' | 'ausrichter') =>
+		apiClient.get<EmpfaengerOption[]>(
+			`/nachrichten/verein-empfaenger?verein_id=${vereinId}&rolle=${rolle}`,
+			token
+		),
 
 	ungelesenAnzahl: (token: string) =>
 		apiClient.get<{ anzahl: number }>('/nachrichten/ungelesen-anzahl', token)

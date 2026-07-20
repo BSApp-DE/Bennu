@@ -19,7 +19,8 @@ from .druckvorlage import _lizenzen_druckdaten, _rueckennummern_druckdaten
 from ..models import Liga, Mannschaft, Mannschaftsmitglied, Veranstaltung, Wettkampftag
 from ..schemas import (
     AssignMannschaftSchema, CreateMannschaftSchema, CreateMannschaftsmitgliedSchema,
-    MannschaftSchema, MannschaftsmitgliedSchema, UpdateMannschaftSchema, UpdateMannschaftsmitgliedSchema,
+    MannschaftSchema, MannschaftsmitgliedSchema, UebernehmeSchuetzenSchema, UpdateMannschaftSchema,
+    UpdateMannschaftsmitgliedSchema,
 )
 
 
@@ -308,6 +309,37 @@ class MannschaftController:
             Mannschaft.objects.select_related('verein', 'veranstaltung__liga').annotate(
                 mitglieder_count=Count('mitglieder')
             ).get(id=m.id)
+        )
+
+    @route.post('/{ziel_mannschaft_id}/uebernehme-schuetzen', response=MannschaftSchema)
+    def uebernehme_schuetzen(self, request, ziel_mannschaft_id: int, data: UebernehmeSchuetzenSchema):
+        """Übernimmt Schützen+Rückennummern 1:1 aus einer Quell-Mannschaft desselben Vereins
+        (Issue #117) — z.B. KO-Runde muss dieselbe Besetzung wie die vorangehende Gruppenphase
+        haben, da Rückennummer-Karten bereits gedruckt sind."""
+        if not _can(request.user, 'wettkampf.add_mannschaftsmitglied'):
+            raise HttpError(403, 'Forbidden')
+        ziel = get_object_or_404(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga'), id=ziel_mannschaft_id
+        )
+        quelle = get_object_or_404(Mannschaft.objects.select_related('verein'), id=data.quelle_mannschaft_id)
+        if is_ligaleiter(request.user) and ziel.verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if is_sportleiter(request.user) and ziel.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if quelle.verein_id != ziel.verein_id:
+            raise HttpError(400, 'Quell- und Zielmannschaft gehören zu unterschiedlichen Vereinen')
+        if quelle.id == ziel.id:
+            raise HttpError(400, 'Quelle und Ziel dürfen nicht identisch sein')
+
+        Mannschaftsmitglied.objects.filter(mannschaft=ziel).delete()
+        Mannschaftsmitglied.objects.bulk_create([
+            Mannschaftsmitglied(mannschaft=ziel, vereinsmitglied=mm.vereinsmitglied, rueckennummer=mm.rueckennummer)
+            for mm in Mannschaftsmitglied.objects.filter(mannschaft=quelle)
+        ])
+        return _mannschaft_out(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
+            .annotate(mitglieder_count=Count('mitglieder'))
+            .get(id=ziel.id)
         )
 
     @route.post('/{mannschaft_id}/unassign', response=MannschaftSchema)

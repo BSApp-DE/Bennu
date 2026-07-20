@@ -43,6 +43,21 @@ def _resolve_scope_veranstaltung(request, scope_type: str, scope_id: int):
     raise HttpError(400, 'Ungültiger scope_type')
 
 
+def _veranstaltung_from_scope_unchecked(scope_type: str, scope_id: int):
+    """Wie `_resolve_scope_veranstaltung`, aber ohne Autorisierungs-Checks — nur für den
+    Ligaleiter/Admin-Zweig in `list_druckvorlagen` (Issue #116), der ohnehin die volle
+    Vorlagenliste liefert und hier nur den Default-Auswahl-Hinweis (`ist_veranstaltung_standard`)
+    berechnet. Ein unauflösbarer/ungültiger Scope liefert `None` statt eines Fehlers, da die
+    Liste selbst davon unberührt bleiben soll."""
+    if scope_type == 'mannschaft':
+        mann = Mannschaft.objects.select_related('veranstaltung').filter(id=scope_id).first()
+        return mann.veranstaltung if mann else None
+    if scope_type == 'wettkampftag':
+        wtag = Wettkampftag.objects.select_related('veranstaltung').filter(id=scope_id).first()
+        return wtag.veranstaltung if wtag else None
+    return None
+
+
 def _resolve_standard_vorlage(veranstaltung, dokument_typ: str):
     """Veranstaltungsbezogener Override (Issue #95) hat Vorrang vor der globalen `ist_standard`-
     Vorlage. Wird für Sportleiter/Ausrichter genutzt, die keine Vorlage selbst auswählen dürfen."""
@@ -690,33 +705,57 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
 
 
 def _urkunde_druckdaten(wtag: Wettkampftag) -> list[dict]:
-    """PDFme-Merge-Daten für den Urkundendruck (Issue #82, WP9): ein Dict pro Mannschaft der
-    GESAMTEN Veranstaltung (nicht nur der an diesem Wettkampftag antretenden Teams — alle
-    Mannschaften bekommen eine Urkunde, keine Beschränkung auf Top-N). Platzierung/Matchpunkte/
-    Satzpunkte kommen unverändert aus der bestehenden Tabellen-Berechnung `_get_tabelle`
-    (`scoring.py`), keine eigene Rangfolge-Logik.
+    """PDFme-Merge-Daten für den Urkundendruck (Issue #82, WP9). Satzsystem-Ligen: ein Dict pro
+    Mannschaft der GESAMTEN Veranstaltung (nicht nur der an diesem Wettkampftag antretenden
+    Teams), Platzierung/Matchpunkte/Satzpunkte aus der bestehenden Tabellen-Berechnung
+    `_get_tabelle` (`scoring.py`). KO-Ligen (Issue #118): `_get_tabelle`s Round-Robin-Metrik ist
+    für den KO-Turnierverlauf strukturell ungeeignet (Platz 2/Verlierer-Goldfinale und
+    Platz 3/Sieger-Bronzefinale haben identisches Sieg/Niederlage-Muster und fallen auf die
+    Setzlisten-Startposition zurück) — hier kommen exakt 4 Platzierungen aus den tatsächlichen
+    Finalrunden-Ergebnissen (`_get_ko_platzierung`), alle anderen Mannschaften bekommen keine
+    Urkunde.
     """
-    from .scoring import _get_tabelle
+    from ..models import Liga
+    from .scoring import _get_ko_platzierung, _get_tabelle
 
     ctx = print_views._load_wtag_context(wtag)
-    tabelle = _get_tabelle(wtag.veranstaltung)
     saison = f"{ctx['sportjahr']}/{ctx['sportjahr'] + 1}"
+
+    if wtag.veranstaltung.liga.modus == Liga.Modus.KOSYSTEM:
+        rows = [
+            {
+                'mannschaft_name': f'{p["mannschaft"].verein.name} {p["mannschaft"].nummer}',
+                'verein_name': p['mannschaft'].verein.name,
+                'platzierung': p['position'],
+                'matchpunkte': None,
+                'satzpunkte_netto': None,
+            }
+            for p in _get_ko_platzierung(wtag.veranstaltung)
+        ]
+    else:
+        rows = [
+            {
+                'mannschaft_name': row['mannschaft_name'],
+                'verein_name': row['verein_name'],
+                'platzierung': row['position'],
+                'matchpunkte': row['matchpunkte'],
+                'satzpunkte_netto': row['satzpunkte_netto'],
+            }
+            for row in _get_tabelle(wtag.veranstaltung)
+        ]
+
     return [
         {
-            'mannschaft_name': row['mannschaft_name'],
-            'verein_name': row['verein_name'],
+            **row,
             'liga_name': ctx['liga_name'],
             'saison': saison,
             'sportjahr': ctx['sportjahr'],
             'wettkampftag_datum': ctx['wettkampftag_datum'],
             'wettkampftag_ort': ctx['wettkampftag_ort'],
             'ausrichter_name': ctx['ausrichter_name'],
-            'platzierung': row['position'],
-            'matchpunkte': row['matchpunkte'],
-            'satzpunkte_netto': row['satzpunkte_netto'],
             'liga_logo_b64': ctx['liga_logo_b64'] or _BLANK_PIXEL_PNG,
         }
-        for row in tabelle
+        for row in rows
     ]
 
 
@@ -741,7 +780,18 @@ class DruckvorlageController:
         qs = _visible_queryset(request.user)
         if dokument_typ:
             qs = qs.filter(dokument_typ=dokument_typ)
-        return list(qs)
+        vorlagen = list(qs)
+        # Ligaleiter/Admin behalten die volle Auswahl, aber der Client soll die Veranstaltungs-
+        # Standardvorlage als Default vorschlagen können statt nur der globalen ist_standard-
+        # Vorlage (Issue #116) — dafür hier zusätzlich markieren, welche Vorlage das ist.
+        if scope_type and scope_id and dokument_typ:
+            veranstaltung = _veranstaltung_from_scope_unchecked(scope_type, scope_id)
+            if veranstaltung is not None:
+                standard = _resolve_standard_vorlage(veranstaltung, dokument_typ)
+                standard_id = standard.id if standard else None
+                for v in vorlagen:
+                    v.ist_veranstaltung_standard = v.id == standard_id
+        return vorlagen
 
     @route.get('/{vorlage_id}', response=DruckVorlageSchema)
     def get_druckvorlage(self, request, vorlage_id: int):
