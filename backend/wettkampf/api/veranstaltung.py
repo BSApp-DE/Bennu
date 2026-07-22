@@ -118,7 +118,14 @@ class VeranstaltungController:
         if is_ligaleiter(request.user):
             liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
             qs = qs.filter(liga_id__in=liga_ids)
-        return sorted(qs.values_list('sportjahr', flat=True).distinct(), reverse=True)
+        # order_by() vor distinct() zwingend: Veranstaltung.Meta.ordering =
+        # ['-sportjahr', 'name'] würde sonst als zusätzliche DISTINCT-Spalte
+        # einfließen (Django-Falle bei values_list().distinct() + Default-
+        # Ordering) - dedupliziert dann nur bei gleichem sportjahr UND name,
+        # nicht pro sportjahr (Issue #140).
+        return sorted(
+            qs.order_by().values_list('sportjahr', flat=True).distinct(), reverse=True
+        )
 
     @route.get('/{veranstaltung_id}', response=VeranstaltungSchema)
     def get_veranstaltung(self, request, veranstaltung_id: int):

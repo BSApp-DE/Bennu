@@ -233,6 +233,25 @@ class VeranstaltungCRUDTests(BaseAPITestCase):
         jahre = r.json()
         self.assertIn(2024, jahre)
 
+    def test_get_sportjahre_deduplicates_across_mehrere_veranstaltungen_pro_jahr(self):
+        # Issue #140: Veranstaltung.Meta.ordering = ['-sportjahr', 'name'] floss
+        # ohne order_by() vor distinct() zusätzlich in die SQL-DISTINCT-Klausel
+        # ein - dedupliziert dann nur bei gleichem sportjahr UND name, nicht pro
+        # sportjahr. Zwei Veranstaltungen mit demselben sportjahr, aber
+        # unterschiedlichem Namen (verschiedene Liga wegen Unique-Constraint)
+        # reproduzieren das zuverlässig.
+        andere_liga = self.make_liga(name='Andere Liga')
+        self.make_veranstaltung(
+            'Veranstaltung A', liga=self.liga, ligaleiter=self.staff, sportjahr=2025,
+        )
+        self.make_veranstaltung(
+            'Veranstaltung B', liga=andere_liga, ligaleiter=self.staff, sportjahr=2025,
+        )
+        r = self.get(f'{VERANSTALTUNGEN_URL}/sportjahre', user=self.staff)
+        self.assertEqual(r.status_code, 200)
+        jahre = r.json()
+        self.assertEqual(jahre.count(2025), 1)
+
     def test_get_veranstaltung_not_found(self):
         r = self.get(f'{VERANSTALTUNGEN_URL}/999999', user=self.staff)
         self.assertEqual(r.status_code, 404)
