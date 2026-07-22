@@ -180,6 +180,14 @@ jobs:
       - name: Repository auschecken
         uses: actions/checkout@v4
 
+      # aquasecurity/trivy-action ruft standardmäßig aquasecurity/setup-trivy auf, um die
+      # Trivy-Binary zu installieren. Dieses Repo ist auf dem Forgejo-Mirror (data.forgejo.org)
+      # nicht vorhanden (fatal: repository ... not found) — daher installieren wir Trivy hier
+      # selbst über das offizielle Install-Script und überspringen setup-trivy per
+      # skip-setup-trivy in beiden trivy-action-Schritten unten.
+      - name: Install Trivy
+        run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+
       # Scannt Python-/npm-Abhängigkeiten (requirements.txt, package-lock.json) auf bekannte
       # CVEs, das Dockerfile auf Fehlkonfigurationen (misconfig) und den Quellcode auf versehentlich
       # committete Secrets. Bricht bei HIGH/CRITICAL Findings ab (exit-code 1).
@@ -191,6 +199,7 @@ jobs:
           scanners: 'vuln,secret,config'
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
+          skip-setup-trivy: 'true'
 
       - name: Docker Buildx einrichten
         uses: docker/setup-buildx-action@v3
@@ -215,3 +224,4 @@ jobs:
           scanners: 'vuln,secret'
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
+          skip-setup-trivy: 'true'
