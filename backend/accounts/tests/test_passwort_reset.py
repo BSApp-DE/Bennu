@@ -75,6 +75,12 @@ class PasswortResetValidierenTests(BaseAPITestCase):
 
     def setUp(self):
         super().setUp()
+        # Issue #152: Rate-Limit-Zähler ist prozessweiter Cache-State, der ohne expliziten
+        # Reset über Testmethoden hinweg bestehen bliebe (anders als die DB, die Django pro
+        # Test transaktional zurückrollt) — sonst würden spätere Tests in dieser Klasse durch
+        # akkumulierte Requests derselben Test-Client-IP fälschlich 429 statt des erwarteten
+        # Status bekommen.
+        cache.clear()
         self.user = self.make_user('tokentest', email='tokentest@example.de')
 
     def test_gueltiger_token(self):
@@ -107,50 +113,58 @@ class PasswortResetValidierenTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 200)
         self.assertFalse(r.json()['valid'])
 
+    def test_rate_limit_nach_ueberschreitung(self):
+        for _ in range(10):
+            r = self.get(VALIDIEREN_URL.format('00000000-0000-0000-0000-000000000000'))
+            self.assertEqual(r.status_code, 200)
+        r = self.get(VALIDIEREN_URL.format('00000000-0000-0000-0000-000000000000'))
+        self.assertEqual(r.status_code, 429)
+
 
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class PasswortResetDurchfuehrenTests(BaseAPITestCase):
 
     def setUp(self):
         super().setUp()
+        cache.clear()  # Issue #152 — siehe Kommentar in PasswortResetValidierenTests.setUp
         self.user = self.make_user('resetuser', password='AltesPasswort123!', email='resetuser@example.de')
 
     def test_erfolgreicher_reset_setzt_neues_passwort(self):
         reset_token = PasswortResetToken.objects.create(user=self.user)
-        r = self.post_json(RESET_URL.format(reset_token.token), {'new_password': 'NeuesSicheresPass123!'})
+        r = self.post_json(RESET_URL.format(reset_token.token), {'new_password': 'NeuesSicheresPass123!', 'new_password_confirm': 'NeuesSicheresPass123!'})
         self.assertEqual(r.status_code, 204)
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password('NeuesSicheresPass123!'))
 
     def test_reset_markiert_token_als_verwendet(self):
         reset_token = PasswortResetToken.objects.create(user=self.user)
-        self.post_json(RESET_URL.format(reset_token.token), {'new_password': 'NeuesSicheresPass123!'})
+        self.post_json(RESET_URL.format(reset_token.token), {'new_password': 'NeuesSicheresPass123!', 'new_password_confirm': 'NeuesSicheresPass123!'})
         reset_token.refresh_from_db()
         self.assertTrue(reset_token.verwendet)
 
     def test_token_kann_nicht_zweimal_verwendet_werden(self):
         reset_token = PasswortResetToken.objects.create(user=self.user)
-        self.post_json(RESET_URL.format(reset_token.token), {'new_password': 'NeuesSicheresPass123!'})
-        r = self.post_json(RESET_URL.format(reset_token.token), {'new_password': 'NochEinPass123!'})
+        self.post_json(RESET_URL.format(reset_token.token), {'new_password': 'NeuesSicheresPass123!', 'new_password_confirm': 'NeuesSicheresPass123!'})
+        r = self.post_json(RESET_URL.format(reset_token.token), {'new_password': 'NochEinPass123!', 'new_password_confirm': 'NochEinPass123!'})
         self.assertEqual(r.status_code, 400)
 
     def test_abgelaufener_token_400(self):
         reset_token = PasswortResetToken.objects.create(user=self.user)
         reset_token.ablauf_zeit = timezone.now() - timedelta(minutes=1)
         reset_token.save(update_fields=['ablauf_zeit'])
-        r = self.post_json(RESET_URL.format(reset_token.token), {'new_password': 'NeuesSicheresPass123!'})
+        r = self.post_json(RESET_URL.format(reset_token.token), {'new_password': 'NeuesSicheresPass123!', 'new_password_confirm': 'NeuesSicheresPass123!'})
         self.assertEqual(r.status_code, 400)
 
     def test_unbekannter_token_400(self):
         r = self.post_json(
             RESET_URL.format('00000000-0000-0000-0000-000000000000'),
-            {'new_password': 'NeuesSicheresPass123!'},
+            {'new_password': 'NeuesSicheresPass123!', 'new_password_confirm': 'NeuesSicheresPass123!'},
         )
         self.assertEqual(r.status_code, 400)
 
     def test_schwaches_passwort_400(self):
         reset_token = PasswortResetToken.objects.create(user=self.user)
-        r = self.post_json(RESET_URL.format(reset_token.token), {'new_password': '123'})
+        r = self.post_json(RESET_URL.format(reset_token.token), {'new_password': '123', 'new_password_confirm': '123'})
         self.assertEqual(r.status_code, 400)
 
     def test_reset_invalidiert_bestehende_sessions(self):
@@ -165,9 +179,30 @@ class PasswortResetDurchfuehrenTests(BaseAPITestCase):
         old_cookie = login_r.cookies.get('refresh_token').value
 
         reset_token = PasswortResetToken.objects.create(user=session_user)
-        r = self.post_json(RESET_URL.format(reset_token.token), {'new_password': 'NeuesSicheresPass123!'})
+        r = self.post_json(RESET_URL.format(reset_token.token), {'new_password': 'NeuesSicheresPass123!', 'new_password_confirm': 'NeuesSicheresPass123!'})
         self.assertEqual(r.status_code, 204)
 
         self.client.cookies['refresh_token'] = old_cookie
         replay = self.client.post(REFRESH_URL)
         self.assertEqual(replay.status_code, 401)
+
+    def test_passwoerter_ungleich_422(self):
+        reset_token = PasswortResetToken.objects.create(user=self.user)
+        r = self.post_json(
+            RESET_URL.format(reset_token.token),
+            {'new_password': 'NeuesSicheresPass123!', 'new_password_confirm': 'AnderesPass123!'},
+        )
+        self.assertEqual(r.status_code, 422)
+
+    def test_rate_limit_nach_ueberschreitung(self):
+        for _ in range(10):
+            r = self.post_json(
+                RESET_URL.format('00000000-0000-0000-0000-000000000000'),
+                {'new_password': 'NeuesSicheresPass123!', 'new_password_confirm': 'NeuesSicheresPass123!'},
+            )
+            self.assertEqual(r.status_code, 400)
+        r = self.post_json(
+            RESET_URL.format('00000000-0000-0000-0000-000000000000'),
+            {'new_password': 'NeuesSicheresPass123!', 'new_password_confirm': 'NeuesSicheresPass123!'},
+        )
+        self.assertEqual(r.status_code, 429)

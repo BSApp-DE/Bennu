@@ -124,6 +124,26 @@ def _record_passwort_vergessen(request) -> None:
         cache.set(key, 1, timeout=_PASSWORT_VERGESSEN_WINDOW)
 
 
+_PASSWORT_RESET_LIMIT = 10
+_PASSWORT_RESET_WINDOW = 900  # 15 Minuten
+
+
+def _check_passwort_reset_rate_limit(request) -> None:
+    """Issue #152 — Defense-in-Depth: UUID4-Tokens sind praktisch nicht brute-forcebar, aber
+    Validierung + Durchführung teilen sich denselben IP-Zähler, da beide zum selben
+    Angriffsvektor (Token-Erraten/-Ausprobieren) gehören."""
+    if cache.get(f'passwort_reset:{_get_client_ip(request)}', 0) >= _PASSWORT_RESET_LIMIT:
+        raise HttpError(429, 'Zu viele Versuche. Bitte später erneut versuchen.')
+
+
+def _record_passwort_reset(request) -> None:
+    key = f'passwort_reset:{_get_client_ip(request)}'
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=_PASSWORT_RESET_WINDOW)
+
+
 # ── MFA Helpers ───────────────────────────────────────────────────────────────
 
 _MFA_TTL = 300  # 5 Minuten
@@ -441,6 +461,8 @@ class AuthController:
     @route.get('/passwort-zuruecksetzen/{token}', response=PasswortResetValidResponse, auth=None)
     def passwort_reset_validieren(self, request, token: str):
         import uuid
+        _check_passwort_reset_rate_limit(request)
+        _record_passwort_reset(request)
         try:
             reset_token = PasswortResetToken.objects.get(token=uuid.UUID(token))
         except (PasswortResetToken.DoesNotExist, ValueError):
@@ -452,6 +474,8 @@ class AuthController:
         from ninja_jwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
         import uuid
+        _check_passwort_reset_rate_limit(request)
+        _record_passwort_reset(request)
         try:
             reset_token = PasswortResetToken.objects.select_related('user').get(token=uuid.UUID(token))
         except (PasswortResetToken.DoesNotExist, ValueError):

@@ -37,6 +37,13 @@ class PasswortVergessenSchema(BaseModel):
 
 class PasswortResetSchema(BaseModel):
     new_password: str
+    new_password_confirm: str
+
+    @model_validator(mode='after')
+    def passwords_match(self) -> 'PasswortResetSchema':
+        if self.new_password != self.new_password_confirm:
+            raise ValueError('Passwords do not match')
+        return self
 
 
 class EinladungRegisterSchema(BaseModel):
