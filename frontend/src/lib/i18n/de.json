@@ -2,7 +2,8 @@
 	"common": {
 		"close": "Schließen",
 		"aufklappen": "Aufklappen",
-		"zuklappen": "Zuklappen"
+		"zuklappen": "Zuklappen",
+		"username_hint": "Keine Großbuchstaben oder Leerzeichen im Benutzernamen erlaubt – wurde automatisch angepasst."
 	},
 	"nav": {
 		"logout": "Abmelden",

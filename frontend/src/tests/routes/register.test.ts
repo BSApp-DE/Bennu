@@ -60,4 +60,17 @@ describe('Register Page', () => {
 		render(RegisterPage);
 		expect(screen.getByRole('button')).toBeDisabled();
 	});
+
+	it('normalizes username input and shows a hint', async () => {
+		const user = userEvent.setup();
+		render(RegisterPage);
+
+		const usernameInput = screen.getByLabelText(/benutzername/i) as HTMLInputElement;
+		await user.type(usernameInput, 'Max Mustermann');
+
+		expect(usernameInput.value).toBe('max.mustermann');
+		expect(
+			screen.getByText(/keine großbuchstaben oder leerzeichen im benutzernamen erlaubt/i)
+		).toBeInTheDocument();
+	});
 });

@@ -6,6 +6,7 @@
 	import { vereineApi } from '$lib/api/vereinsverwaltung';
 	import { APIError } from '$lib/api/client';
 	import { Container, Card, CardBody, CardHeader, Button, Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { normalizeUsername } from '$lib/utils/username';
 
 	const token = $derived($page.params.token ?? '');
 
@@ -21,6 +22,15 @@
 	let submitting = $state(false);
 	let success = $state(false);
 	let errorMsg = $state('');
+	let usernameHint = $state(false);
+
+	$effect(() => {
+		const normalized = normalizeUsername(username);
+		if (normalized !== username) {
+			usernameHint = true;
+			username = normalized;
+		}
+	});
 
 	onMount(async () => {
 		try {
@@ -111,6 +121,9 @@
 							required
 							autocomplete="username"
 						/>
+						{#if usernameHint}
+							<p class="form-text text-warning">{$_('common.username_hint')}</p>
+						{/if}
 					</div>
 					<div class="mb-3">
 						<label class="form-label" for="inv-password">{$_('vereine.einladung_page_password')}</label>
