@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { onMount } from 'svelte';
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { wettkampfApi, type Veranstaltung } from '$lib/api/wettkampf';
@@ -44,16 +44,20 @@
 		{ key: 'phase', label: $_('veranstaltungen.phase') }
 	]);
 
-	onMount(async () => {
-		if (!auth.initialized) return;
-		await loadSportjahre();
-		await load();
-	});
-
+	// Kein separates onMount(loadSportjahre/load) — der $effect unten deckt den
+	// initialen Load bereits ab. onMount allein reichte nicht: auth.initialized
+	// ist beim ersten Mount praktisch immer noch false (Access-Token lebt nur im
+	// Memory, muss bei jedem Reload erst per Cookie-Refresh neu geholt werden),
+	// wodurch onMount vorzeitig abbrach, bevor loadSportjahre() je lief (Issue #140).
+	// untrack(), damit der Effect nicht auf Reads innerhalb von load()/loadSportjahre()
+	// (z.B. auth.accessToken) re-triggert, analog zum DruckModal-Muster (Issue #75/#134).
 	$effect(() => {
-		// Nur auf auth-Statusänderung reagieren, nicht auf loading/error —
-		// sonst entsteht ein Loop: load() setzt loading=false → Effect re-triggert → load() wieder...
-		if (auth.initialized && canView) load();
+		if (auth.initialized && canView) {
+			untrack(() => {
+				loadSportjahre();
+				load();
+			});
+		}
 	});
 
 	async function loadSportjahre() {
@@ -147,7 +151,7 @@
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else}
-		<DataTable data={veranstaltungen} {columns}>
+		<DataTable data={veranstaltungen} {columns} persistKey="veranstaltungen">
 			{#snippet cell(row, key)}
 				{#if key === 'phase'}
 					<Badge color={PHASE_COLORS[row.phase] ?? 'secondary'}>{phaseLabel(row.phase)}</Badge>

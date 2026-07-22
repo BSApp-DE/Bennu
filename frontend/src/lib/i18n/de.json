@@ -2,7 +2,8 @@
 	"common": {
 		"close": "Schließen",
 		"aufklappen": "Aufklappen",
-		"zuklappen": "Zuklappen"
+		"zuklappen": "Zuklappen",
+		"username_hint": "Keine Großbuchstaben oder Leerzeichen im Benutzernamen erlaubt – wurde automatisch angepasst."
 	},
 	"nav": {
 		"logout": "Abmelden",
@@ -191,6 +192,7 @@
 		"loading": "Anmelden…",
 		"submit": "Anmelden",
 		"no_account": "Noch kein Konto?",
+		"forgot_password": "Passwort vergessen?",
 		"password_placeholder": "••••••••",
 		"mfa_title": "Zwei-Faktor-Authentifizierung",
 		"mfa_totp_hint": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
@@ -217,6 +219,27 @@
 		"submit": "Registrieren",
 		"success": "Konto erstellt! Weiterleitung zur Anmeldung…",
 		"have_account": "Bereits ein Konto?"
+	},
+	"passwort_vergessen": {
+		"title": "Passwort vergessen",
+		"email": "E-Mail-Adresse",
+		"email_placeholder": "du@beispiel.de",
+		"submit": "Link anfordern",
+		"loading": "Wird gesendet…",
+		"success": "Falls ein Konto mit dieser E-Mail-Adresse existiert, wurde ein Link zum Zurücksetzen gesendet.",
+		"back_to_login": "Zurück zur Anmeldung"
+	},
+	"passwort_zuruecksetzen": {
+		"title": "Neues Passwort setzen",
+		"password": "Neues Passwort",
+		"password_confirm": "Passwort wiederholen",
+		"submit": "Passwort setzen",
+		"loading": "Wird gespeichert…",
+		"error_mismatch": "Passwörter stimmen nicht überein.",
+		"token_invalid_title": "Link ungültig",
+		"token_invalid_text": "Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet.",
+		"request_new_link": "Neuen Link anfordern",
+		"success_toast": "Passwort erfolgreich geändert. Bitte melde dich neu an."
 	},
 	"profile": {
 		"title": "Profil",
@@ -297,7 +320,10 @@
 		"intervall_stuendlich": "Stündlich",
 		"intervall_taeglich": "Täglich",
 		"intervall_woechentlich": "Wöchentlich",
-		"intervall_gespeichert": "Benachrichtigungseinstellung gespeichert."
+		"intervall_gespeichert": "Benachrichtigungseinstellung gespeichert.",
+		"rolle_ligaleiter": "Ligaleiter",
+		"rolle_ausrichter": "Ausrichter",
+		"rolle_sportleiter": "Sportleiter"
 	},
 	"admin": {
 		"title": "Administration",
@@ -726,6 +752,10 @@
 		"no_mitglieder": "Keine Mannschaftsmitglieder vorhanden. Bitte zuerst Mitglieder zur Mannschaft hinzufügen.",
 		"auswahl_weiter": "Weiter zur Eingabe",
 		"zurueck_auswahl": "Schützen ändern",
+		"schuetzen_aendern_title": "Schützen geändert",
+		"schuetzen_aendern_message": "Die Schützenauswahl wurde geändert. Sollen bereits eingegebene Pfeilwerte neu eingegeben werden, oder positionsbasiert übernommen werden (Werte auf Position 1/2/3 bleiben erhalten und gelten für den jeweils neuen Schützen auf dieser Position)?",
+		"schuetzen_aendern_loeschen": "Neu eingeben",
+		"schuetzen_aendern_uebernehmen": "Übernehmen",
 		"satz": "Satz",
 		"pfeil": "Pfeil",
 		"error_load": "Schusszettel konnte nicht geladen werden.",

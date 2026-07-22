@@ -89,7 +89,7 @@
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else}
-		<DataTable data={ligen} {columns}>
+		<DataTable data={ligen} {columns} persistKey="ligen">
 			{#snippet cell(row, key)}
 				{#if key === 'uebergeordnete_liga_name'}
 					{#if row.uebergeordnete_liga_name}

@@ -36,4 +36,17 @@ EXPOSE 8000
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
+# Fixe UID/GID (nicht "nächste freie") — /app/media und /app/backups sind auf dem Prod-Server
+# Bind-Mounts auf Host-Pfade (/srv/bsapp-liga/media, /srv/bsapp-liga/backups), aktuell root-owned
+# vom bisherigen Root-Container. Beim ersten Deploy dieses Images muss dort einmalig
+# `chown -R 1000:1000 /srv/bsapp-liga/media /srv/bsapp-liga/backups` auf dem Host laufen, sonst
+# schlägt der Schreibzugriff auf bestehende Uploads/Backups mit "Permission denied" fehl.
+# staticfiles betrifft das nicht — kein Mount, wird bei jedem Start per entrypoint.sh
+# (collectstatic) neu geschrieben.
+RUN groupadd -g 1000 appuser && useradd -u 1000 -g appuser -M -s /usr/sbin/nologin appuser \
+    && mkdir -p /app/media /app/backups /app/staticfiles \
+    && chown -R appuser:appuser /app
+
+USER appuser
+
 ENTRYPOINT ["/entrypoint.sh"]

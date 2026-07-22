@@ -206,6 +206,7 @@ class PublicSchuetzeDetailSchema(Schema):
 class VereinSchuetzeSchnittSchema(Schema):
     vereinsmitglied_id: int
     name: str
+    disziplin_name: str
     schnitte: dict  # {sportjahr(int): schnitt(float)} – JSON keys become strings
 
 
@@ -1018,35 +1019,39 @@ class PublicController:
                 vm_id=F('mannschaftsmitglied__vereinsmitglied_id'),
                 vorname=F('mannschaftsmitglied__vereinsmitglied__vorname'),
                 nachname=F('mannschaftsmitglied__vereinsmitglied__nachname'),
+                disziplin=F('match__wettkampftag__veranstaltung__liga__disziplin__name'),
                 sportjahr=F('match__wettkampftag__veranstaltung__sportjahr'),
             )
             .annotate(
                 total=Sum(F('ringzahl_pfeil1') + F('ringzahl_pfeil2')),
                 cnt=Count('id'),
             )
-            .order_by('nachname', 'vorname', 'sportjahr')
+            .order_by('nachname', 'vorname', 'disziplin', 'sportjahr')
         )
 
-        by_vm: dict = {}
+        by_vm_disziplin: dict = {}
         all_sportjahre: set = set()
         for row in rows:
-            vm_id = row['vm_id']
             sj = row['sportjahr']
             if sj is None:
                 continue
             all_sportjahre.add(sj)
             schnitt = round(row['total'] / (row['cnt'] * 2), 2)
-            if vm_id not in by_vm:
-                by_vm[vm_id] = {
-                    'vereinsmitglied_id': vm_id,
+            key = (row['vm_id'], row['disziplin'])
+            if key not in by_vm_disziplin:
+                by_vm_disziplin[key] = {
+                    'vereinsmitglied_id': row['vm_id'],
                     'name': f"{row['vorname']} {row['nachname']}",
+                    'disziplin_name': row['disziplin'],
                     'schnitte': {},
                 }
-            by_vm[vm_id]['schnitte'][sj] = schnitt
+            by_vm_disziplin[key]['schnitte'][sj] = schnitt
 
         return {
             'sportjahre': sorted(all_sportjahre),
-            'schuetzen': sorted(by_vm.values(), key=lambda s: s['name']),
+            'schuetzen': sorted(
+                by_vm_disziplin.values(), key=lambda s: (s['name'], s['disziplin_name'])
+            ),
         }
 
     @route.get('/vereine/{verein_id}/tabellenverlauf', response=list[VereinTabellenverlaufLigaSchema])

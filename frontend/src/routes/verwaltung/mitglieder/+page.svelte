@@ -96,7 +96,7 @@
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else}
-		<DataTable data={mitglieder} {columns}>
+		<DataTable data={mitglieder} {columns} persistKey="mitglieder">
 			{#snippet cell(row, key)}
 				{#if key === 'mitgliedsnummer'}
 					<code>{row.mitgliedsnummer}</code>

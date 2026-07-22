@@ -9,6 +9,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.management import call_command
+from django.db import transaction
 
 from .conf import get_setting
 from .registry import registry
@@ -30,12 +31,42 @@ def dump_database(target_dir: Path):
             )
 
 
+def flush_database():
+    # Kein Modell hier definiert natural_key()/get_by_natural_key(), daher
+    # sind natural_foreign/natural_primary beim Dump wirkungslos - jedes
+    # Objekt trägt weiterhin seinen rohen Primary Key aus der Quell-Instanz.
+    # Ohne flush() würde loaddata() nur mergen (nicht ersetzen) und kollidiert
+    # auf einer bereits befüllten Zielinstanz zwangsläufig mit vorhandenen
+    # PKs (Issue #145).
+    call_command("flush", interactive=False, verbosity=0)
+
+
+def load_database_json(source_dir: Path):
+    # exclude=backup_manager, falls das Backup noch aus einer Zeit vor dem
+    # DUMPDATA_EXCLUDE-Eintrag stammt. ignorenonexistent: seit dem Backup aus
+    # dem Model entfernte Felder werden übersprungen statt hart abzubrechen
+    # (deckt NICHT den umgekehrten Fall ab - seither neu hinzugekommenes
+    # Pflichtfeld ohne Default; dafür sorgt migration_state.py, Issue #151).
+    call_command(
+        "loaddata",
+        str(source_dir / "db.json"),
+        exclude=["backup_manager"],
+        ignorenonexistent=True,
+    )
+
+
 def restore_database(source_dir: Path):
     method = get_setting("DB_DUMP_METHOD", "dumpdata")
     if method == "pg_dump":
         _pg_restore(source_dir / "db.dump")
     else:
-        call_command("loaddata", str(source_dir / "db.json"))
+        # Transaktion: schlägt loaddata mittendrin fehl (z.B. Schema-Drift),
+        # bleibt die Zielinstanz sonst leer stehen (flush() lief ja schon
+        # durch). Mit atomic() rollt ein Fehlschlag komplett zurück -
+        # Zielinstanz behält ihren Vor-Restore-Zustand.
+        with transaction.atomic():
+            flush_database()
+            load_database_json(source_dir)
 
 
 def _pg_dump(target_file: Path):

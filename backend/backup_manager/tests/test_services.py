@@ -1,5 +1,7 @@
+import json
 import shutil
 import tempfile
+import zipfile
 from pathlib import Path
 
 from django.contrib.auth import get_user_model
@@ -73,6 +75,121 @@ class BackupServiceTestCase(TestCase):
     def test_restore_backup_requires_filename_or_upload(self):
         with self.assertRaises(ValueError):
             restore_backup()
+
+    def test_restore_replaces_data_instead_of_merging(self):
+        # Issue #145: Restore auf eine bereits befüllte ("andere") Instanz darf
+        # nicht mit vorhandenen Primary Keys kollidieren, sondern muss die
+        # Zieldaten vollständig ersetzen - genau das verspricht das
+        # Admin-Restore-Formular ("bestehende Daten werden überschrieben").
+        User.objects.create_user(username='im_backup', password='Testpass123!')
+        record = create_backup(note='vor fremden daten')
+
+        # Simuliert eine bereits befüllte Zielinstanz mit eigenen, nicht im
+        # Backup enthaltenen Daten - genau das Szenario aus dem Ticket.
+        User.objects.filter(username='im_backup').delete()
+        User.objects.create_user(username='nur_auf_zielinstanz', password='Testpass123!')
+
+        restore_backup(filename=record.filename)
+
+        self.assertTrue(User.objects.filter(username='im_backup').exists())
+        self.assertFalse(User.objects.filter(username='nur_auf_zielinstanz').exists())
+
+    def test_create_backup_excludes_backup_manager_metadata(self):
+        # backup_manager ist instanz-lokal (beschreibt, welche Backups AUF
+        # DIESER Instanz im Storage liegen) und darf nie Teil des portablen
+        # Datenbestands werden - sonst zeigt eine andere Instanz nach dem
+        # Restore Backup-Einträge an, deren ZIP-Dateien dort gar nicht
+        # existieren.
+        settings_with_default_exclude = {
+            **self.backup_manager_settings,
+            'DUMPDATA_EXCLUDE': self.backup_manager_settings['DUMPDATA_EXCLUDE'] + ['backup_manager'],
+        }
+        with override_settings(BACKUP_MANAGER=settings_with_default_exclude):
+            create_backup(note='erste')
+            record2 = create_backup(note='zweite')
+
+            archive_path = Path(self.tmp_backup_dir) / record2.filename
+            with zipfile.ZipFile(archive_path) as zf:
+                dumped = json.loads(zf.read('database/db.json'))
+
+        models = {obj['model'] for obj in dumped}
+        self.assertFalse(any(m.startswith('backup_manager') for m in models))
+
+    def test_failed_restore_rolls_back_and_keeps_target_data(self):
+        # Schlägt loaddata mittendrin fehl (hier: Schema-/Datenkonflikt durch
+        # doppelten Unique-Wert), darf die Zielinstanz nicht leer stehen
+        # bleiben (flush() lief ja schon) - der komplette Restore muss
+        # zurückrollen und den Vor-Restore-Zustand der Zielinstanz behalten.
+        User.objects.create_user(username='bereits_auf_zielinstanz', password='Testpass123!')
+
+        # AppSetting hat weder natural_key (anders als auth.User/Group, wo
+        # loaddata doppelte Werte per Natural-Key-Lookup einfach zusammenführt)
+        # noch FK-Abhängigkeiten - zwei Objekte mit demselben unique 'key'
+        # verletzen daher zuverlässig den Unique-Constraint beim zweiten Insert.
+        broken_dump = [
+            {'model': 'einstellungen.appsetting', 'pk': 1,
+             'fields': {'key': 'kollidiert', 'value': 'a', 'is_secret': False}},
+            {'model': 'einstellungen.appsetting', 'pk': 2,
+             'fields': {'key': 'kollidiert', 'value': 'b', 'is_secret': False}},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            content_dir = Path(tmp) / 'content'
+            (content_dir / 'database').mkdir(parents=True)
+            (content_dir / 'database' / 'db.json').write_text(json.dumps(broken_dump))
+            (content_dir / 'manifest.json').write_text(
+                json.dumps({'created_at': timezone.now().isoformat(), 'sources': ['database']})
+            )
+            broken_archive = Path(self.tmp_backup_dir) / 'broken_backup.zip'
+            with zipfile.ZipFile(broken_archive, 'w', zipfile.ZIP_DEFLATED) as zf:
+                for file in content_dir.rglob('*'):
+                    if file.is_file():
+                        zf.write(file, file.relative_to(content_dir))
+
+        with self.assertRaises(Exception):
+            restore_backup(filename='broken_backup.zip')
+
+        self.assertTrue(User.objects.filter(username='bereits_auf_zielinstanz').exists())
+
+    def test_restore_ignores_backup_manager_entries_from_legacy_archive(self):
+        # Belt-and-suspenders: selbst ein Backup, das vor dieser Änderung
+        # erstellt wurde und noch backup_manager.backuprecord-Objekte enthält,
+        # darf diese beim Restore nicht wieder einspielen.
+        User.objects.create_user(username='aus_legacy_backup', password='Testpass123!')
+        legacy_record = create_backup(note='legacy')
+
+        archive_path = Path(self.tmp_backup_dir) / legacy_record.filename
+        with tempfile.TemporaryDirectory() as tmp:
+            extract_dir = Path(tmp) / 'content'
+            with zipfile.ZipFile(archive_path) as zf:
+                zf.extractall(extract_dir)
+
+            db_json_path = extract_dir / 'database' / 'db.json'
+            dumped = json.loads(db_json_path.read_text())
+            dumped.append({
+                'model': 'backup_manager.backuprecord',
+                'fields': {
+                    'filename': 'nicht_vorhandenes_backup.zip',
+                    'size_bytes': 123,
+                    'location': 'local',
+                    'sources': ['database'],
+                    'note': 'existiert nur auf der Quellinstanz',
+                    'created_at': timezone.now().isoformat(),
+                },
+            })
+            db_json_path.write_text(json.dumps(dumped))
+
+            legacy_archive_path = Path(self.tmp_backup_dir) / 'legacy_with_backuprecord.zip'
+            with zipfile.ZipFile(legacy_archive_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+                for file in extract_dir.rglob('*'):
+                    if file.is_file():
+                        zf.write(file, file.relative_to(extract_dir))
+
+        restore_backup(filename='legacy_with_backuprecord.zip')
+
+        self.assertTrue(User.objects.filter(username='aus_legacy_backup').exists())
+        self.assertFalse(
+            BackupRecord.objects.filter(filename='nicht_vorhandenes_backup.zip').exists()
+        )
 
     def test_rotate_backups_retention_count(self):
         with override_settings(BACKUP_MANAGER={**self.backup_manager_settings, 'RETENTION_COUNT': 2}):

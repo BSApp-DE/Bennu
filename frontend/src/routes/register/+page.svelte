@@ -8,16 +8,26 @@
 	import { Button, Form, Spinner } from '@sveltestrap/sveltestrap';
 	import AuthCard from '$lib/components/AuthCard.svelte';
 	import FormField from '$lib/components/FormField.svelte';
+	import { normalizeUsername } from '$lib/utils/username';
 
 	let username = $state('');
 	let email = $state('');
 	let password = $state('');
 	let passwordConfirm = $state('');
 	let success = $state(false);
+	let usernameHint = $state(false);
 
 	$effect(() => {
 		if (appConfig.loaded && !appConfig.allowRegistration) {
 			goto('/login');
+		}
+	});
+
+	$effect(() => {
+		const normalized = normalizeUsername(username);
+		if (normalized !== username) {
+			usernameHint = true;
+			username = normalized;
 		}
 	});
 
@@ -53,6 +63,9 @@
 				autocomplete="username"
 				icon="person"
 			/>
+			{#if usernameHint}
+				<p class="form-text text-warning">{$_('common.username_hint')}</p>
+			{/if}
 			<FormField
 				id="email"
 				label={$_('register.email')}

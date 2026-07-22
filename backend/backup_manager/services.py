@@ -11,6 +11,7 @@ from pathlib import Path
 from django.utils import timezone
 
 from .conf import get_setting
+from .migration_state import recorded_migration_state, restore_database_with_migration_state
 from .models import BackupRecord
 from .registry import registry
 from .storage import get_storage_backend
@@ -50,6 +51,7 @@ def create_backup(note: str = "") -> BackupRecord:
         manifest = {
             "created_at": timezone.now().isoformat(),
             "sources": included,
+            "migrations": recorded_migration_state(),
         }
         (content_dir / "manifest.json").write_text(json.dumps(manifest, indent=2))
 
@@ -111,14 +113,28 @@ def restore_backup(filename: str = None, uploaded_file=None):
         if manifest_path.exists():
             manifest = json.loads(manifest_path.read_text())
             included = manifest.get("sources", [])
+            recorded_migrations = manifest.get("migrations")
         else:
             included = [source.name for source in registry.all()]
+            recorded_migrations = None
 
         for source in registry.all():
             if source.name not in included:
                 continue
             source_dir = extract_dir / source.name
-            if source_dir.exists():
+            if not source_dir.exists():
+                continue
+            # Backup aus einer älteren App-Version (Migrationen liegen dazwischen):
+            # DB rückwärts auf den Backup-Stand, laden, wieder vorwärts (Issue #151).
+            # Nur für die dumpdata-Methode relevant - pg_dump/pg_restore bringt
+            # Schema+Daten immer schon konsistent zusammen mit.
+            if (
+                source.name == "database"
+                and recorded_migrations
+                and get_setting("DB_DUMP_METHOD", "dumpdata") != "pg_dump"
+            ):
+                restore_database_with_migration_state(source_dir, recorded_migrations)
+            else:
                 source.restore(source_dir)
 
 

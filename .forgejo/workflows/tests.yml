@@ -30,13 +30,17 @@ jobs:
         env:
           SECRET_KEY: ci-test-secret-key-not-for-production
 
+      # manage.py test --parallel=auto: Django-Testrunner ist standardmäßig einzelprozessig
+      # (nutzt nur einen Core, egal wie viele die Maschine hat). --parallel=auto verteilt die
+      # 732 Tests über Multiprocessing-Kindprozesse auf alle verfügbaren Cores. coverage.py
+      # trackt Kindprozesse nur mit "concurrency = multiprocessing" in .coveragerc — ohne das
+      # wird nur der Hauptprozess gemessen (siehe backend/.coveragerc). Source/Omit/Parallel-Mode
+      # liegen dort in [run], nicht mehr als CLI-Flags.
       - name: Tests mit Coverage ausführen
         run: |
-          python -m coverage run \
-            --source=. \
-            --omit="*/migrations/*,*/tests/*,manage.py,backend/wsgi.py,backend/asgi.py,*/management/commands/seed_*.py" \
-            manage.py test accounts wettkampf vereinsverwaltung user_management einstellungen homepage \
-            --verbosity=2
+          python -m coverage run manage.py test \
+            accounts wettkampf vereinsverwaltung user_management einstellungen homepage \
+            --verbosity=2 --parallel=auto
         working-directory: backend
         env:
           SECRET_KEY: ci-test-secret-key-not-for-production
@@ -44,6 +48,10 @@ jobs:
           ALLOWED_HOSTS: localhost
           ALLOW_REGISTRATION: 'False'
           EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+
+      - name: Coverage-Daten zusammenführen
+        run: python -m coverage combine
+        working-directory: backend
 
       - name: Coverage-Bericht anzeigen (Ziel ≥ 70 %)
         run: python -m coverage report --fail-under=70
@@ -75,3 +83,153 @@ jobs:
       - name: Tests ausführen
         run: npm test
         working-directory: frontend
+
+  e2e:
+    name: E2E Tests (Playwright)
+    runs-on: ubuntu-latest
+    # Läuft erst nach erfolgreichen Unit-Tests — E2E ist der teuerste/langsamste Check (Docker-
+    # Stack + Browser), soll also nicht anlaufen, wenn schon die schnellen Unit-Tests rot sind.
+    needs: [backend, frontend]
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Node.js 24 einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Frontend-Abhängigkeiten installieren
+        run: npm ci
+        working-directory: frontend
+
+      - name: Playwright-Browser (Chromium) installieren
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Backend-Stack starten (Docker)
+        run: docker compose -f docker-compose.test.yml up -d --build --wait
+
+      - name: Job-Container ans Compose-Netzwerk anhängen
+        # Der Job selbst läuft bei Forgejo Actions (act_runner, Docker-Executor) in einem
+        # eigenen Container auf einem separaten, pro Lauf generierten Netzwerk — "docker
+        # compose up" erzeugt für db/redis/app ein DAVON GETRENNTES Netzwerk (Projektname
+        # + "_default", hier "liga_default"). Der veröffentlichte Port ("ports: 8000:8000")
+        # landet nur auf dem Docker-HOST, nicht im Job-Container — "localhost:8000" ist von
+        # dort nicht erreichbar. Fix: Job-Container explizit dem Compose-Netzwerk beitreten
+        # lassen, danach ist der App-Service per Compose-DNS erreichbar (unter seinem
+        # gepunkteten Alias "app.e2e" — siehe docker-compose.test.yml und Playwright-Schritt
+        # unten, NICHT unter dem bloßen Servicenamen "app").
+        run: docker network connect liga_default "$(hostname)"
+
+      - name: Auf Erreichbarkeit von app.e2e:8000 vom Job-Container aus warten
+        # Reine Absicherung/klares Fehlersignal, falls doch mal etwas hakt — die
+        # eigentliche Ursache für frühere Hänger (net::ERR_TIMED_OUT, curl aber
+        # erfolgreich) ist behoben: Chromiums "Intranet Redirect Detection" hängt bei
+        # einlabeligen (punktlosen) Hostnamen wie "app" in einem Multi-Netzwerk-Setup
+        # für ~15-30s fest, unabhängig vom eigentlichen Netzwerk-/DNS-Zustand — ein
+        # gepunkteter Alias ("app.e2e", siehe docker-compose.test.yml) umgeht das
+        # vollständig (empirisch verifiziert, siehe CLAUDE.md).
+        run: |
+          for i in $(seq 1 15); do
+            if curl -sf --max-time 3 http://app.e2e:8000/api/config > /dev/null; then
+              echo "app.e2e:8000 erreichbar (Versuch $i)."
+              exit 0
+            fi
+            echo "app.e2e:8000 noch nicht erreichbar, Versuch $i/15 …"
+            sleep 2
+          done
+          echo "::error::app.e2e:8000 vom Job-Container aus nicht erreichbar — Docker-Netzwerk-Problem (siehe CLAUDE.md, Abschnitt Forgejo Actions)."
+          exit 1
+
+      - name: Testdaten seeden
+        run: |
+          docker compose -f docker-compose.test.yml exec -T app python manage.py seed_testdata
+          docker compose -f docker-compose.test.yml exec -T app python manage.py seed_e2e_user
+
+      - name: Playwright-Tests ausführen
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_BASE_URL: http://app.e2e:8000
+          CI: 'true'
+        run: npx playwright test
+
+      - name: Backend-Logs ausgeben (bei Fehlschlag)
+        if: failure()
+        run: docker compose -f docker-compose.test.yml logs app
+
+      - name: Test-Report als Artefakt hochladen
+        if: always()
+        # v4 nutzt das @actions/artifact-v2-Protokoll, das dieser Forgejo-Instanz-Artefakt-
+        # Backend (noch) nicht unterstützt ("GHESNotSupportedError") — v3 spricht das ältere,
+        # von Forgejo unterstützte Protokoll.
+        uses: actions/upload-artifact@v3
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 14
+
+      - name: Backend-Stack stoppen
+        if: always()
+        run: docker compose -f docker-compose.test.yml down -v
+
+  security:
+    name: Security Scan (Trivy)
+    runs-on: ubuntu-latest
+    # Läuft erst nach erfolgreichen E2E-Tests — teuerster Check (Docker-Image-Build + zwei
+    # Trivy-Scans) läuft zuletzt, damit ein PR so schnell wie möglich rotes Feedback bekommt,
+    # wenn schon Unit- oder E2E-Tests scheitern.
+    needs: [e2e]
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      # aquasecurity/trivy-action ruft standardmäßig aquasecurity/setup-trivy auf, um die
+      # Trivy-Binary zu installieren. Dieses Repo ist auf dem Forgejo-Mirror (data.forgejo.org)
+      # nicht vorhanden (fatal: repository ... not found) — daher installieren wir Trivy hier
+      # selbst über das offizielle Install-Script und überspringen setup-trivy per
+      # skip-setup-trivy in beiden trivy-action-Schritten unten.
+      - name: Install Trivy
+        run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+
+      # Scannt Python-/npm-Abhängigkeiten (requirements.txt, package-lock.json) auf bekannte
+      # CVEs, das Dockerfile auf Fehlkonfigurationen (misconfig) und den Quellcode auf versehentlich
+      # committete Secrets. Bricht bei HIGH/CRITICAL Findings ab (exit-code 1).
+      - name: Dependency-, Secret- und Dockerfile-Scan (trivy fs)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'vuln,secret,config'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+          skip-setup-trivy: 'true'
+
+      - name: Docker Buildx einrichten
+        uses: docker/setup-buildx-action@v3
+
+      # Baut das Produktiv-Image lokal (kein Push) und scannt es — deckt Schwachstellen im
+      # Base-Image (python:3.14-slim, node:24-alpine) und den per apt/pip/npm installierten
+      # Paketen ab, die ein reiner Dependency-Scan der Lockfiles nicht sieht.
+      - name: Docker Image bauen (lokal, kein Push)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: liga:ci-scan
+
+      - name: Image-Scan (trivy image)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'image'
+          image-ref: 'liga:ci-scan'
+          scanners: 'vuln,secret'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+          skip-setup-trivy: 'true'

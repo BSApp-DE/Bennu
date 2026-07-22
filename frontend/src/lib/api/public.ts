@@ -279,6 +279,7 @@ export interface PublicSchuetzeDetail {
 export interface VereinSchuetzeSchnitt {
 	vereinsmitglied_id: number;
 	name: string;
+	disziplin_name: string;
 	schnitte: Record<string, number>; // keys: sportjahr as string, e.g. "2025"
 }
 
@@ -318,7 +319,9 @@ export const publicApi = {
 		apiClient.get<PublicVeranstaltung[]>(`/public/veranstaltungen?liga_id=${ligaId}`),
 
 	listWettkampftage: (veranstaltungId: number) =>
-		apiClient.get<PublicWettkampftag[]>(`/public/wettkampftage?veranstaltung_id=${veranstaltungId}`),
+		apiClient.get<PublicWettkampftag[]>(
+			`/public/wettkampftage?veranstaltung_id=${veranstaltungId}`
+		),
 
 	getTabelle: (veranstaltungId: number, beforeTag?: number) =>
 		apiClient.get<TabellenEintrag[]>(

@@ -26,6 +26,7 @@
 	} from '@sveltestrap/sveltestrap';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import SchuetzeAuswahlPanel from '$lib/components/SchuetzeAuswahlPanel.svelte';
+	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 
 	const wettkampftagId = $derived(Number($page.params.tag_id));
 	const matchId = $derived(Number($page.params.match_id));
@@ -317,6 +318,8 @@
 
 	let heimNrInput = $state('');
 	let gastNrInput = $state('');
+	let schuetzenAendernModalOpen = $state(false);
+	let schuetzenAendernLoeschenLoading = $state(false);
 
 	function toggleHeim(mm: Mannschaftsmitglied) {
 		const idx = heimSel.findIndex((s) => s.id === mm.id);
@@ -358,6 +361,10 @@
 	}
 
 	function selectionChanged(): boolean {
+		// Frisches Match ohne jemals zugeordnete Schützen (beide Seiten ohne Passen geladen,
+		// siehe initTeamState) ist keine "Änderung", sondern die Erstauswahl — es gibt nichts
+		// zu verlieren, der Bestätigungsdialog (Issue #139) wäre hier nur Reibung ohne Nutzen.
+		if (origHeimSel.length === 0 && origGastSel.length === 0) return false;
 		if (heimSel.length !== origHeimSel.length || gastSel.length !== origGastSel.length) return true;
 		const origHeimIds = new Set(origHeimSel.map((s) => s.id));
 		const origGastIds = new Set(origGastSel.map((s) => s.id));
@@ -366,26 +373,55 @@
 		);
 	}
 
-	async function startEingabe() {
-		if (selectionChanged()) {
-			heimVals = emptyVals();
-			gastVals = emptyVals();
-			heimStraf = [0, 0, 0, 0, 0];
-			gastStraf = [0, 0, 0, 0, 0];
-			try {
-				await wettkampfApi.saveSchusszettel(auth.accessToken!, {
-					match_home: buildMatchInput(heimMatchId, heimSel, emptyVals(), [0, 0, 0, 0, 0]),
-					match_away: buildMatchInput(gastMatchId, gastSel, emptyVals(), [0, 0, 0, 0, 0])
-				});
-			} catch {
-				// proceed even if backend clear fails
-			}
-			origHeimSel = [...heimSel];
-			origGastSel = [...gastSel];
-		}
+	function proceedToEingabe() {
 		cursor = { side: 'heim', schuetzeIdx: 0, satzIdx: 0, pfeilIdx: 0 };
 		allDone = false;
 		phase = 'eingabe';
+	}
+
+	function startEingabe() {
+		if (selectionChanged()) {
+			schuetzenAendernModalOpen = true;
+			return;
+		}
+		proceedToEingabe();
+	}
+
+	// Option "Neu eingeben": bisheriges Auto-Löschen-Verhalten, jetzt hinter Rückfrage (Issue #139).
+	async function onSchuetzenAendernLoeschen() {
+		schuetzenAendernLoeschenLoading = true;
+		heimVals = emptyVals();
+		gastVals = emptyVals();
+		heimStraf = [0, 0, 0, 0, 0];
+		gastStraf = [0, 0, 0, 0, 0];
+		try {
+			await wettkampfApi.saveSchusszettel(auth.accessToken!, {
+				match_home: buildMatchInput(heimMatchId, heimSel, emptyVals(), [0, 0, 0, 0, 0]),
+				match_away: buildMatchInput(gastMatchId, gastSel, emptyVals(), [0, 0, 0, 0, 0])
+			});
+		} catch {
+			// proceed even if backend clear fails
+		}
+		origHeimSel = [...heimSel];
+		origGastSel = [...gastSel];
+		schuetzenAendernLoeschenLoading = false;
+		schuetzenAendernModalOpen = false;
+		proceedToEingabe();
+	}
+
+	// Option "Übernehmen": heimVals/gastVals bleiben unverändert - sie sind bereits
+	// positional (schuetzeIdx), nicht per Schützen-ID indiziert, daher landen die
+	// vorhandenen Pfeilwerte beim Speichern automatisch beim jeweils neuen Schützen
+	// derselben Position (Issue #139).
+	function onSchuetzenAendernUebernehmen() {
+		origHeimSel = [...heimSel];
+		origGastSel = [...gastSel];
+		schuetzenAendernModalOpen = false;
+		proceedToEingabe();
+	}
+
+	function onSchuetzenAendernAbbrechen() {
+		schuetzenAendernModalOpen = false;
 	}
 
 	// ── keyboard input ────────────────────────────────────────────────────────
@@ -712,8 +748,7 @@
 
 		<p class="text-muted small mb-3">
 			<Icon name="keyboard" class="me-1" />Numpad: <kbd>0</kbd>–<kbd>9</kbd> · <kbd>+</kbd> für 10 ·
-			<kbd>Backspace</kbd> löschen · <kbd>-</kbd> zum anderen Schusszettel · Klick auf Zelle springt
-			Cursor
+			<kbd>Backspace</kbd> löschen · <kbd>-</kbd> zum anderen Schusszettel · Klick auf Zelle springt Cursor
 		</p>
 
 		<!-- Heim Tabelle -->
@@ -1010,6 +1045,21 @@
 		</div>
 	{/if}
 </Container>
+
+<ConfirmModal
+	open={schuetzenAendernModalOpen}
+	title={$_('schusszettel.schuetzen_aendern_title')}
+	message={$_('schusszettel.schuetzen_aendern_message')}
+	confirmLabel={$_('schusszettel.schuetzen_aendern_loeschen')}
+	confirmColor="danger"
+	secondaryLabel={$_('schusszettel.schuetzen_aendern_uebernehmen')}
+	secondaryColor="primary"
+	secondaryIcon="arrow-repeat"
+	loading={schuetzenAendernLoeschenLoading}
+	onConfirm={onSchuetzenAendernLoeschen}
+	onSecondary={onSchuetzenAendernUebernehmen}
+	onCancel={onSchuetzenAendernAbbrechen}
+/>
 
 <style>
 	:global(.cell-active) {

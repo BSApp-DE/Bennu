@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import DataTable from '$lib/components/DataTable.svelte';
 import type { Column } from '$lib/components/DataTable.svelte';
 
@@ -114,5 +114,50 @@ describe('DataTable', () => {
 		await user.click(nextBtn);
 		expect(screen.getByText('Eintrag 10')).toBeInTheDocument();
 		expect(screen.queryByText('Eintrag 00')).not.toBeInTheDocument();
+	});
+
+	describe('persistKey (Issue #146)', () => {
+		const manyRows = Array.from({ length: 15 }, (_, i) => ({
+			id: i,
+			name: `Eintrag ${String(i).padStart(2, '0')}`,
+			city: 'X'
+		}));
+
+		beforeEach(() => {
+			sessionStorage.clear();
+		});
+
+		it('remembers the current page across remounts when persistKey is set', async () => {
+			const user = userEvent.setup();
+			const { unmount } = render(DataTable<Row>, {
+				data: manyRows,
+				columns,
+				pageSize: 10,
+				persistKey: 'test-table'
+			});
+			await user.click(screen.getByRole('button', { name: '›' }));
+			expect(screen.getByText('Eintrag 10')).toBeInTheDocument();
+			unmount();
+
+			render(DataTable<Row>, {
+				data: manyRows,
+				columns,
+				pageSize: 10,
+				persistKey: 'test-table'
+			});
+			expect(screen.getByText('Eintrag 10')).toBeInTheDocument();
+			expect(screen.queryByText('Eintrag 00')).not.toBeInTheDocument();
+		});
+
+		it('does not persist or restore page when persistKey is not set', async () => {
+			const user = userEvent.setup();
+			const { unmount } = render(DataTable<Row>, { data: manyRows, columns, pageSize: 10 });
+			await user.click(screen.getByRole('button', { name: '›' }));
+			expect(screen.getByText('Eintrag 10')).toBeInTheDocument();
+			unmount();
+
+			render(DataTable<Row>, { data: manyRows, columns, pageSize: 10 });
+			expect(screen.getByText('Eintrag 00')).toBeInTheDocument();
+		});
 	});
 });

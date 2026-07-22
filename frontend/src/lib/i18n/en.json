@@ -2,7 +2,8 @@
 	"common": {
 		"close": "Close",
 		"aufklappen": "Expand",
-		"zuklappen": "Collapse"
+		"zuklappen": "Collapse",
+		"username_hint": "Uppercase letters or spaces are not allowed in usernames – it was adjusted automatically."
 	},
 	"nav": {
 		"logout": "Logout",
@@ -191,6 +192,7 @@
 		"loading": "Logging in…",
 		"submit": "Login",
 		"no_account": "No account yet?",
+		"forgot_password": "Forgot password?",
 		"mfa_title": "Two-Factor Authentication",
 		"mfa_totp_hint": "Enter the 6-digit code from your authenticator app.",
 		"mfa_mail_hint": "A 6-digit code has been sent to your email address.",
@@ -216,6 +218,27 @@
 		"submit": "Register",
 		"success": "Account created! Redirecting to login…",
 		"have_account": "Already have an account?"
+	},
+	"passwort_vergessen": {
+		"title": "Forgot password",
+		"email": "Email address",
+		"email_placeholder": "you@example.com",
+		"submit": "Request link",
+		"loading": "Sending…",
+		"success": "If an account with this email address exists, a reset link has been sent.",
+		"back_to_login": "Back to login"
+	},
+	"passwort_zuruecksetzen": {
+		"title": "Set new password",
+		"password": "New password",
+		"password_confirm": "Repeat password",
+		"submit": "Set password",
+		"loading": "Saving…",
+		"error_mismatch": "Passwords do not match.",
+		"token_invalid_title": "Invalid link",
+		"token_invalid_text": "This link is invalid, expired, or has already been used.",
+		"request_new_link": "Request a new link",
+		"success_toast": "Password changed successfully. Please log in again."
 	},
 	"profile": {
 		"title": "Profile",
@@ -296,7 +319,10 @@
 		"intervall_stuendlich": "Hourly",
 		"intervall_taeglich": "Daily",
 		"intervall_woechentlich": "Weekly",
-		"intervall_gespeichert": "Notification setting saved."
+		"intervall_gespeichert": "Notification setting saved.",
+		"rolle_ligaleiter": "League director",
+		"rolle_ausrichter": "Organizer",
+		"rolle_sportleiter": "Club official"
 	},
 	"admin": {
 		"title": "Administration",
@@ -725,6 +751,10 @@
 		"no_mitglieder": "No team members yet. Please add members to the team first.",
 		"auswahl_weiter": "Proceed to entry",
 		"zurueck_auswahl": "Change archers",
+		"schuetzen_aendern_title": "Archer selection changed",
+		"schuetzen_aendern_message": "The archer selection has changed. Should any already entered arrow scores be re-entered, or carried over by position (values for position 1/2/3 are kept and apply to whichever archer is now on that position)?",
+		"schuetzen_aendern_loeschen": "Re-enter",
+		"schuetzen_aendern_uebernehmen": "Carry over",
 		"satz": "Set",
 		"pfeil": "Arrow",
 		"error_load": "Failed to load score sheet.",

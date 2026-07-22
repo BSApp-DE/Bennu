@@ -14,14 +14,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Der `main`-Branch ist geschützt.** Direkte Commits oder Pushes auf `main` sind verboten — alle Änderungen laufen ausschließlich über Pull Requests.
 
+**`DEV` ist der Zwischen-Branch.** Er liegt zwischen Feature-Arbeit und `main` und dient als Sammel-/Integrationsbranch, bevor eine produktive Version in `main` gemerged wird.
+
+**Zwingend erforderlich:** Jede Änderung muss entweder direkt in `DEV` geschrieben werden, oder auf einem eigenen Feature-Branch entstehen und per Pull Request nach `DEV` gemerged werden. Niemals direkt gegen `main` arbeiten oder PRs, die an `main` vorbeigehen.
+
 **Vor jeder Arbeit prüfen:**
 1. `git branch --show-current` ausführen — bin ich auf `main`?
-2. Falls ja: **sofort stoppen** und einen neuen Feature-Branch erstellen (`git checkout -b feature/<beschreibung>`).
+2. Falls ja: **sofort stoppen** und auf `DEV` wechseln (`git checkout DEV`) bzw. einen neuen Feature-Branch von `DEV` erstellen (`git checkout -b feature/<beschreibung>`).
 3. Niemals `git push origin main` oder `git commit` auf `main` ausführen.
 
 **Ablauf:**
-- Feature-Branch von `main` abspalten → dort committen → PR erstellen → Review → Merge.
-- Nach dem Merge: lokalen Branch aufräumen, `main` pullen.
+- Feature-Branch von `DEV` abspalten → dort committen → PR gegen `DEV` erstellen → Review → Merge nach `DEV`.
+- `DEV` sammelt Features, bis eine produktive Version fertig ist → dann PR von `DEV` nach `main` → Review → Merge.
+- Nach jedem Merge: lokalen Feature-Branch aufräumen, betroffenen Branch (`DEV` bzw. `main`) pullen.
 
 ## Fachliche Domänenlogik
 
