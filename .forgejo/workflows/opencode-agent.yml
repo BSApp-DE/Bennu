@@ -122,15 +122,67 @@ jobs:
                    ALLOW_REGISTRATION=False \
                    EMAIL_BACKEND=django.core.mail.backends.locmem.EmailBackend \
                    python manage.py test accounts wettkampf vereinsverwaltung user_management einstellungen homepage --verbosity=2
-            ) > /tmp/test_output.log 2>&1
+            ) > /tmp/test_output_backend.log 2>&1
             backend_status=$?
 
             (
-              cd frontend && npm run check && npm test
-            ) >> /tmp/test_output.log 2>&1
+              cd frontend && npm run check
+            ) > /tmp/test_output_check.log 2>&1
+            check_status=$?
+
+            (
+              cd frontend && npm test
+            ) > /tmp/test_output_frontend.log 2>&1
             frontend_status=$?
 
-            [ "$backend_status" -eq 0 ] && [ "$frontend_status" -eq 0 ]
+            # Kombiniertes Log nur noch als Gesamtübersicht fürs Artifact/Debugging,
+            # NICHT mehr als alleinige Quelle für den Fehlerausschnitt im Kommentar
+            # (siehe extract_failures() weiter unten - ein blinder `tail -c N` auf dieses
+            # kombinierte Log konnte den eigentlichen Fehler abschneiden, wenn er weiter
+            # vorne stand als die letzten N Zeichen).
+            cat /tmp/test_output_backend.log /tmp/test_output_check.log /tmp/test_output_frontend.log > /tmp/test_output.log 2>/dev/null
+
+            [ "$backend_status" -eq 0 ] && [ "$check_status" -eq 0 ] && [ "$frontend_status" -eq 0 ]
+          }
+
+          # Extrahiert gezielt die fehlschlagenden Abschnitte aus den Test-Logs, statt
+          # blind die letzten N Zeichen zu nehmen (das hat zuvor bei langen grünen
+          # Nachläufen den eigentlichen Fehler regelmäßig abgeschnitten - siehe #143).
+          extract_failures() {
+            local found=""
+            for label_file in "Backend:/tmp/test_output_backend.log" "TypeCheck:/tmp/test_output_check.log" "Frontend:/tmp/test_output_frontend.log"; do
+              label="${label_file%%:*}"
+              file="${label_file#*:}"
+              [ -f "$file" ] || continue
+              excerpt=$(grep -B2 -A30 -iE "FAIL|Error:|AssertionError|FAILED \(|Traceback" "$file" 2>/dev/null | tail -c 3500)
+              if [ -n "$excerpt" ]; then
+                found="${found}--- $label ---
+          $excerpt
+
+          "
+              fi
+            done
+            if [ -z "$found" ]; then
+              # Fallback: kein erkanntes Fehlermuster gefunden (z.B. Crash/Timeout ohne
+              # Marker) - dann bleibt der Tail als letzte Rettung, aber deutlich markiert.
+              found="(Kein FAIL/Error-Muster gefunden, zeige letzte Zeilen des Gesamtlogs zur Diagnose)
+
+          $(tail -c 3500 /tmp/test_output.log 2>/dev/null)"
+            fi
+            printf '%s' "$found" | tail -c 8000
+          }
+
+          # Menschenlesbare Liste der fehlgeschlagenen Suite(n), z.B. "Frontend" oder
+          # "Backend, TypeCheck" - hilft sowohl dem Agenten (Prompt) als auch dem
+          # Menschen (Kommentar) sofort zu sehen, wo tatsächlich das Problem liegt.
+          failed_suites() {
+            local suites=""
+            [ "${backend_status:-0}" -ne 0 ] && suites="${suites}Backend, "
+            [ "${check_status:-0}" -ne 0 ] && suites="${suites}TypeCheck, "
+            [ "${frontend_status:-0}" -ne 0 ] && suites="${suites}Frontend, "
+            suites="${suites%, }"
+            [ -z "$suites" ] && suites="unbekannt"
+            printf '%s' "$suites"
           }
 
           # ---- Implementierungs-/Fix-Schleife -----------------------------------------
@@ -155,9 +207,9 @@ jobs:
             else
               PROMPT="$TERSE_INSTRUCTION
 
-          Die folgenden Tests schlagen nach deiner letzten Änderung fehl:
+          Die folgenden Tests schlagen nach deiner letzten Änderung fehl (fehlgeschlagene Suite(n): $(failed_suites)):
 
-          $(tail -c 8000 /tmp/test_output.log)
+          $(extract_failures)
 
           Behebe die Ursache im Produktionscode. Bestehende Testdateien sind grundsätzlich schreibgeschützt,
           AUSSER im ursprünglichen Issue-Text steht unter der Überschrift 'Testanpassungen (freigegeben)' eine
@@ -173,7 +225,7 @@ jobs:
               SUCCESS=true
               break
             fi
-            echo "Versuch $attempt/$OPENCODE_MAX_ATTEMPTS: Unit-Tests schlagen weiterhin fehl."
+            echo "Versuch $attempt/$OPENCODE_MAX_ATTEMPTS: Unit-Tests schlagen weiterhin fehl (Suite(n): $(failed_suites))."
           done
 
           # ---- Ergebnis sichern (Code geht nie verloren) ------------------------------
@@ -195,10 +247,10 @@ jobs:
           Branch \`DEV\`, Commit \`$COMMIT_HASH\`. Bitte lokal/E2E testen und Security-Review anstoßen."
           else
             AGENT_TAIL=$(tail -c 4000 "$AGENT_LOG")
-            TEST_TAIL=$(tail -c 4000 /tmp/test_output.log)
-            post_comment "⚠️ **OpenCode Agent:** Nach $OPENCODE_MAX_ATTEMPTS Versuchen schlagen weiterhin Unit-Tests fehl. Die Änderungen wurden trotzdem nach \`DEV\` gepusht (Commit \`$COMMIT_HASH\`), damit nichts verloren geht.
+            TEST_TAIL=$(extract_failures)
+            post_comment "⚠️ **OpenCode Agent:** Nach $OPENCODE_MAX_ATTEMPTS Versuchen schlagen weiterhin Unit-Tests fehl (Suite(n): $(failed_suites)). Die Änderungen wurden trotzdem nach \`DEV\` gepusht (Commit \`$COMMIT_HASH\`), damit nichts verloren geht.
 
-          **Letzte Testausgabe:**
+          **Letzte Testausgabe (nur fehlschlagende Abschnitte, nicht die letzten N Zeichen des Gesamtlogs):**
           \`\`\`
           $TEST_TAIL
           \`\`\`
