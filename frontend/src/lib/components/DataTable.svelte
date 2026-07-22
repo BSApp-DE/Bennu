@@ -78,7 +78,9 @@
 	const filtered = $derived.by(() => {
 		if (!filterable || !filterText.trim()) return data;
 		const term = filterText.trim().toLowerCase();
-		return data.filter((row) => columns.some((col) => cellText(row, col).toLowerCase().includes(term)));
+		return data.filter((row) =>
+			columns.some((col) => cellText(row, col).toLowerCase().includes(term))
+		);
 	});
 
 	const sorted = $derived.by(() => {
@@ -244,11 +246,7 @@
 					</button>
 				</li>
 				<li class="page-item" class:disabled={page === 1}>
-					<button
-						class="page-link"
-						onclick={() => (currentPage = page - 1)}
-						disabled={page === 1}
-					>
+					<button class="page-link" onclick={() => (currentPage = page - 1)} disabled={page === 1}>
 						‹
 					</button>
 				</li>
