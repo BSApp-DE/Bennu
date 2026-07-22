@@ -319,7 +319,9 @@ export const publicApi = {
 		apiClient.get<PublicVeranstaltung[]>(`/public/veranstaltungen?liga_id=${ligaId}`),
 
 	listWettkampftage: (veranstaltungId: number) =>
-		apiClient.get<PublicWettkampftag[]>(`/public/wettkampftage?veranstaltung_id=${veranstaltungId}`),
+		apiClient.get<PublicWettkampftag[]>(
+			`/public/wettkampftage?veranstaltung_id=${veranstaltungId}`
+		),
 
 	getTabelle: (veranstaltungId: number, beforeTag?: number) =>
 		apiClient.get<TabellenEintrag[]>(
