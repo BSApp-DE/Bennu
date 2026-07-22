@@ -19,6 +19,10 @@ jobs:
   run-agent:
     if: ${{ github.event.label.name == 'AI-READY' }}
     runs-on: ubuntu-latest
+    # Vorgebautes Image (Node 24 + Python 3.14 + jq/curl/git + opencode-ai) statt bei
+    # jedem Lauf neu zu installieren - siehe docker/ci-agent/Dockerfile + build-ci-agent-image.yml.
+    container:
+      image: codeberg.org/bsapp/liga-ci-agent:latest
 
     steps:
       - name: Code auschecken (Branch DEV)
@@ -27,25 +31,19 @@ jobs:
           token: ${{ secrets.CODEBERG_TOKEN }}
           ref: DEV
 
-      - name: Node.js 22 einrichten
-        uses: actions/setup-node@v4
+      # Projekt-Abhängigkeiten sind bewusst NICHT im Image gebacken (ändern sich mit dem
+      # Code) - Cache ersetzt hier, was sonst setup-node/setup-python via `cache:` übernehmen.
+      - name: Pip-Cache
+        uses: actions/cache@v4
         with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
+          path: /root/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('backend/requirements.txt') }}
 
-      - name: Python 3.13 einrichten
-        uses: actions/setup-python@v5
+      - name: npm-Cache
+        uses: actions/cache@v4
         with:
-          python-version: '3.13'
-          cache: 'pip'
-          cache-dependency-path: backend/requirements.txt
-
-      - name: System-Tools + OpenCode CLI installieren
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y jq curl
-          npm install -g opencode-ai@latest
+          path: /root/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('frontend/package-lock.json') }}
 
       - name: Backend-Abhängigkeiten installieren
         run: pip install -r backend/requirements.txt
