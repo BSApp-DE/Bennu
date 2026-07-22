@@ -47,7 +47,7 @@
 		}
 		submitting = true;
 		try {
-			await authApi.resetPassword(token, password);
+			await authApi.resetPassword(token, password, passwordConfirm);
 			toasts.success($_('passwort_zuruecksetzen.success_toast'));
 			goto('/login');
 		} catch (err) {

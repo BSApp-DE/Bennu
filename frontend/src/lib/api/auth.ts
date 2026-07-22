@@ -60,6 +60,9 @@ export const authApi = {
 		apiClient.post<void>('/auth/passwort-vergessen', { email }),
 	validateResetToken: (token: string) =>
 		apiClient.get<{ valid: boolean }>(`/auth/passwort-zuruecksetzen/${token}`),
-	resetPassword: (token: string, newPassword: string) =>
-		apiClient.post<void>(`/auth/passwort-zuruecksetzen/${token}`, { new_password: newPassword })
+	resetPassword: (token: string, newPassword: string, newPasswordConfirm: string) =>
+		apiClient.post<void>(`/auth/passwort-zuruecksetzen/${token}`, {
+			new_password: newPassword,
+			new_password_confirm: newPasswordConfirm
+		})
 };

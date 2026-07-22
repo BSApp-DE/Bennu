@@ -70,7 +70,7 @@ describe('Passwort zurücksetzen Page', () => {
 		await user.click(screen.getByRole('button', { name: /passwort setzen/i }));
 
 		await waitFor(() =>
-			expect(mockAuthApi.resetPassword).toHaveBeenCalledWith('abc123', 'Sicher123!')
+			expect(mockAuthApi.resetPassword).toHaveBeenCalledWith('abc123', 'Sicher123!', 'Sicher123!')
 		);
 		expect(mockToasts.success).toHaveBeenCalled();
 		expect(goto).toHaveBeenCalledWith('/login');
