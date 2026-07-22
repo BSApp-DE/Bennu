@@ -173,7 +173,8 @@
       "Bash(SECRET_KEY=test python manage.py test vereinsverwaltung.tests.test_logo_content_spoofed wettkampf.tests.test_liga_logo_content_spoofed homepage.tests.test_titelbild_content_spoofed)",
       "Bash(SECRET_KEY=test python manage.py test vereinsverwaltung wettkampf homepage)",
       "Bash(SECRET_KEY=test python manage.py test backup_manager)",
-      "Bash(SECRET_KEY=test python *)"
+      "Bash(SECRET_KEY=test python *)",
+      "WebFetch(domain:opencode.ai)"
     ]
   }
 }
