@@ -5,7 +5,15 @@
 	import { goto } from '$app/navigation';
 	import { vereineApi } from '$lib/api/vereinsverwaltung';
 	import { APIError } from '$lib/api/client';
-	import { Container, Card, CardBody, CardHeader, Button, Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import {
+		Container,
+		Card,
+		CardBody,
+		CardHeader,
+		Button,
+		Spinner,
+		Icon
+	} from '@sveltestrap/sveltestrap';
 	import { normalizeUsername } from '$lib/utils/username';
 
 	const token = $derived($page.params.token ?? '');
@@ -54,13 +62,18 @@
 		}
 		submitting = true;
 		try {
-			await vereineApi.registerViaEinladung(token, { username, password, password_confirm: passwordConfirm });
+			await vereineApi.registerViaEinladung(token, {
+				username,
+				password,
+				password_confirm: passwordConfirm
+			});
 			success = true;
 		} catch (e) {
 			if (e instanceof APIError) {
-				errorMsg = typeof e.data === 'object' && e.data !== null && 'detail' in e.data
-					? String(e.data.detail)
-					: 'Registrierung fehlgeschlagen.';
+				errorMsg =
+					typeof e.data === 'object' && e.data !== null && 'detail' in e.data
+						? String(e.data.detail)
+						: 'Registrierung fehlgeschlagen.';
 			} else {
 				errorMsg = 'Registrierung fehlgeschlagen.';
 			}
@@ -112,7 +125,9 @@
 
 				<form onsubmit={submit}>
 					<div class="mb-3">
-						<label class="form-label" for="inv-username">{$_('vereine.einladung_page_username')}</label>
+						<label class="form-label" for="inv-username"
+							>{$_('vereine.einladung_page_username')}</label
+						>
 						<input
 							id="inv-username"
 							type="text"
@@ -126,7 +141,9 @@
 						{/if}
 					</div>
 					<div class="mb-3">
-						<label class="form-label" for="inv-password">{$_('vereine.einladung_page_password')}</label>
+						<label class="form-label" for="inv-password"
+							>{$_('vereine.einladung_page_password')}</label
+						>
 						<input
 							id="inv-password"
 							type="password"
@@ -137,7 +154,9 @@
 						/>
 					</div>
 					<div class="mb-4">
-						<label class="form-label" for="inv-confirm">{$_('vereine.einladung_page_confirm')}</label>
+						<label class="form-label" for="inv-confirm"
+							>{$_('vereine.einladung_page_confirm')}</label
+						>
 						<input
 							id="inv-confirm"
 							type="password"
@@ -147,7 +166,12 @@
 							autocomplete="new-password"
 						/>
 					</div>
-					<Button type="submit" color="success" class="w-100" disabled={submitting || !username || !password}>
+					<Button
+						type="submit"
+						color="success"
+						class="w-100"
+						disabled={submitting || !username || !password}
+					>
 						{#if submitting}
 							<Spinner size="sm" class="me-1" />{$_('vereine.einladung_page_submitting')}
 						{:else}
