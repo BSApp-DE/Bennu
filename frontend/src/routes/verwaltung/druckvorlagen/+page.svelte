@@ -143,7 +143,7 @@
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else}
-		<DataTable data={vorlagen} {columns}>
+		<DataTable data={vorlagen} {columns} persistKey="druckvorlagen">
 			{#snippet cell(row, key)}
 				{#if key === 'dokument_typ'}
 					{$_(`druckvorlagen.typ_${row.dokument_typ}`)}

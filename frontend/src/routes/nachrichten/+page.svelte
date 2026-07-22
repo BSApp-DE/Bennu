@@ -82,7 +82,7 @@
 	{:else if nachrichten.length === 0}
 		<p class="text-muted text-center py-4">{$_('nachrichten.leer')}</p>
 	{:else}
-		<DataTable data={nachrichten} {columns}>
+		<DataTable data={nachrichten} {columns} persistKey="nachrichten">
 			{#snippet cell(row, key)}
 				{#if key === 'kontakt'}
 					<span

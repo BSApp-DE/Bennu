@@ -147,7 +147,7 @@
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else}
-		<DataTable data={veranstaltungen} {columns}>
+		<DataTable data={veranstaltungen} {columns} persistKey="veranstaltungen">
 			{#snippet cell(row, key)}
 				{#if key === 'phase'}
 					<Badge color={PHASE_COLORS[row.phase] ?? 'secondary'}>{phaseLabel(row.phase)}</Badge>

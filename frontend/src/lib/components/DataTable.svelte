@@ -15,6 +15,7 @@
 	import type { Snippet } from 'svelte';
 	import { _ } from 'svelte-i18n';
 	import { Icon } from '@sveltestrap/sveltestrap';
+	import { browser } from '$app/environment';
 
 	let {
 		data,
@@ -23,6 +24,7 @@
 		filterable = true,
 		paginated = true,
 		pageSize: initialPageSize = 10,
+		persistKey,
 		cell,
 		actions,
 		actionsLabel
@@ -36,6 +38,11 @@
 		/** Paginierung an/aus */
 		paginated?: boolean;
 		pageSize?: number;
+		/** Wenn gesetzt: Seite + Seitengröße werden unter diesem Schlüssel in
+		 * sessionStorage gemerkt und beim erneuten Mounten wiederhergestellt
+		 * (z.B. nach Editieren + Zurücknavigieren). Muss pro Seite eindeutig
+		 * sein, falls mehrere DataTables auf derselben Route gerendert werden. */
+		persistKey?: string;
 		/** Snippet für custom Zellen-Rendering: (row, columnKey) */
 		cell?: Snippet<[T, string]>;
 		/** Snippet für die Actions-Spalte ganz rechts: (row) */
@@ -45,11 +52,23 @@
 
 	const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
+	function loadPersisted(): { page: number; pageSize: number } | null {
+		if (!persistKey || !browser) return null;
+		try {
+			const raw = sessionStorage.getItem(`datatable:${persistKey}`);
+			return raw ? JSON.parse(raw) : null;
+		} catch {
+			return null;
+		}
+	}
+
+	const persisted = loadPersisted();
+
 	let filterText = $state('');
 	let sortKey = $state('');
 	let sortDir = $state<'asc' | 'desc'>('asc');
-	let currentPage = $state(1);
-	let pageSize = $state(initialPageSize);
+	let currentPage = $state(persisted?.page ?? 1);
+	let pageSize = $state(persisted?.pageSize ?? initialPageSize);
 
 	function cellText(row: T, col: Column): string {
 		const val = (row as Record<string, unknown>)[col.key];
@@ -87,11 +106,27 @@
 	const showFrom = $derived(totalItems === 0 ? 0 : (page - 1) * pageSize + 1);
 	const showTo = $derived(Math.min(page * pageSize, totalItems));
 
-	// Seite zurücksetzen bei Filter- oder Größenänderung
+	// Seite zurücksetzen bei Filter- oder Größenänderung - nicht beim
+	// allerersten Lauf (Mount), sonst würde eine aus sessionStorage
+	// wiederhergestellte Seite sofort wieder auf 1 überschrieben.
+	let didSkipInitialReset = false;
 	$effect(() => {
 		filterText;
 		pageSize;
+		if (!didSkipInitialReset) {
+			didSkipInitialReset = true;
+			return;
+		}
 		currentPage = 1;
+	});
+
+	// Seite + Seitengröße merken, solange persistKey gesetzt ist.
+	$effect(() => {
+		if (!persistKey || !browser) return;
+		sessionStorage.setItem(
+			`datatable:${persistKey}`,
+			JSON.stringify({ page: currentPage, pageSize })
+		);
 	});
 
 	function toggleSort(key: string, colSortable: boolean | undefined) {
