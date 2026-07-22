@@ -1,6 +1,5 @@
 ---
-name: Implementation & Execution Agent
-description: Executes planned Forgejo issues strictly according to ticket specifications.
+description: Implementation & Execution Agent. Executes planned Forgejo issues strictly according to ticket specifications.
 mode: all
 model: openrouter/deepseek/deepseek-v4-pro
 temperature: 0.1
