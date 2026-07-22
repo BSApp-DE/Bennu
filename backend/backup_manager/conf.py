@@ -22,6 +22,11 @@ DEFAULTS = {
         "auth.permission",
         "admin.logentry",
         "sessions.session",
+        # Instanz-lokal: beschreibt, welche Backups AUF DIESER Instanz im
+        # konfigurierten Storage liegen. Darf nie mitrestauriert werden, sonst
+        # zeigt die Zielinstanz nach einem Restore Backup-Einträge an, deren
+        # ZIP-Dateien dort gar nicht existieren (nur auf der Quellinstanz).
+        "backup_manager",
     ],
     # Rotation: beide Regeln gelten kombiniert - ein Backup gilt als "alt",
     # sobald EINE der beiden Regeln zutrifft.
