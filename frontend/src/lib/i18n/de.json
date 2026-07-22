@@ -298,7 +298,10 @@
 		"intervall_stuendlich": "Stündlich",
 		"intervall_taeglich": "Täglich",
 		"intervall_woechentlich": "Wöchentlich",
-		"intervall_gespeichert": "Benachrichtigungseinstellung gespeichert."
+		"intervall_gespeichert": "Benachrichtigungseinstellung gespeichert.",
+		"rolle_ligaleiter": "Ligaleiter",
+		"rolle_ausrichter": "Ausrichter",
+		"rolle_sportleiter": "Sportleiter"
 	},
 	"admin": {
 		"title": "Administration",

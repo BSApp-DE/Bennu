@@ -42,9 +42,16 @@ export interface BroadcastResponse {
 	broadcast_gruppe: string;
 }
 
+export type EmpfaengerRolle = 'ligaleiter' | 'ausrichter' | 'sportleiter';
+
 export interface EmpfaengerOption {
 	id: number;
 	username: string;
+	// Issue #144 — für Anzeige "Username (Verein)" bzw. "Username (Ligaleiter)" und den
+	// Rollenfilter. Optional, damit bestehende Mocks ohne diese Felder (Tests) weiter
+	// typkompatibel bleiben.
+	vereine?: string[];
+	rolle?: EmpfaengerRolle | null;
 }
 
 export const nachrichtenApi = {

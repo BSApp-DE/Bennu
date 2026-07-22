@@ -80,6 +80,10 @@ class BroadcastResponseSchema(BaseModel):
 class EmpfaengerOptionSchema(BaseModel):
     id: int
     username: str
+    # Issue #144 — Vereinszuordnung + Rolle für die Empfängerauswahl im Frontend (Anzeige
+    # "Username (Verein)" bzw. "Username (Ligaleiter)", außerdem Basis für den Rollenfilter).
+    vereine: list[str] = []
+    rolle: Literal['ligaleiter', 'ausrichter', 'sportleiter'] | None = None
 
 
 class UngelesenAnzahlSchema(BaseModel):
