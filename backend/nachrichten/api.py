@@ -3,7 +3,7 @@ from typing import Literal
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
@@ -55,6 +55,27 @@ def _record_sent(user, key_prefix: str, window_seconds: int, count: int = 1) -> 
         cache.set(key, count, timeout=window_seconds)
 
 
+def _empfaenger_option_out(u) -> dict:
+    """Issue #144 — reichert eine Empfänger-Option um Vereinszuordnung und Rolle an, damit das
+    Frontend `Username (Verein)` bzw. `Username (Ligaleiter)` anzeigen und nach Rolle filtern
+    kann. Reihenfolge der Prüfung ist die Präzedenz, falls ein User mehrere Rollen-Permissions
+    gleichzeitig hätte (in der Praxis nicht vorgesehen, aber nicht ausgeschlossen)."""
+    if is_ligaleiter(u):
+        rolle = 'ligaleiter'
+    elif is_sportleiter(u):
+        rolle = 'sportleiter'
+    elif is_ausrichter(u):
+        rolle = 'ausrichter'
+    else:
+        rolle = None
+    return {
+        'id': u.id,
+        'username': u.username,
+        'vereine': [v.name for v in u.zugeordnete_vereine.all()],
+        'rolle': rolle,
+    }
+
+
 def _nachricht_out(n: Nachricht) -> dict:
     return {
         'id': n.id,
@@ -91,9 +112,9 @@ def _collect_thread(root: Nachricht) -> list[Nachricht]:
     )
 
 
-def _empfaenger_optionen_fuer_ligaleiter(user) -> list:
+def _empfaenger_optionen_fuer_ligaleiter(user) -> QuerySet:
     region_ids = ligaleiter_region_ids(user)
-    return list(
+    return (
         User.objects.filter(zugeordnete_vereine__region_id__in=region_ids)
         .filter(
             Q(groups__permissions__codename__in=['manage_own_verein', 'run_wettkampftag'])
@@ -146,7 +167,7 @@ class NachrichtController:
             qs = ligaleiter_optionen_fuer(user)
         else:
             qs = User.objects.none()
-        return [{'id': u.id, 'username': u.username} for u in qs]
+        return [_empfaenger_option_out(u) for u in qs.prefetch_related('zugeordnete_vereine')]
 
     @route.post('', response=NachrichtSchema)
     def create_nachricht(self, request, data: NachrichtCreateSchema):
@@ -247,7 +268,7 @@ class NachrichtController:
         qs = verein.mitarbeiter.filter(
             Q(groups__permissions__codename=codename) | Q(user_permissions__codename=codename)
         ).exclude(pk=sender.pk).distinct()
-        return [{'id': u.id, 'username': u.username} for u in qs]
+        return [_empfaenger_option_out(u) for u in qs.prefetch_related('zugeordnete_vereine')]
 
     @route.get('/{nachricht_id}', response=NachrichtDetailSchema)
     def get_nachricht(self, request, nachricht_id: int):

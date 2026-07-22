@@ -297,7 +297,10 @@
 		"intervall_stuendlich": "Hourly",
 		"intervall_taeglich": "Daily",
 		"intervall_woechentlich": "Weekly",
-		"intervall_gespeichert": "Notification setting saved."
+		"intervall_gespeichert": "Notification setting saved.",
+		"rolle_ligaleiter": "League director",
+		"rolle_ausrichter": "Organizer",
+		"rolle_sportleiter": "Club official"
 	},
 	"admin": {
 		"title": "Administration",

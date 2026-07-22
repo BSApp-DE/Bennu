@@ -1,10 +1,15 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { auth } from '$lib/stores/auth.svelte';
-	import { nachrichtenApi, type EmpfaengerOption } from '$lib/api/nachrichten';
+	import {
+		nachrichtenApi,
+		type EmpfaengerOption,
+		type EmpfaengerRolle
+	} from '$lib/api/nachrichten';
 	import { wettkampfApi, type Veranstaltung } from '$lib/api/wettkampf';
 	import { APIError } from '$lib/api/client';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
@@ -133,8 +138,41 @@
 		empfaengerChips = empfaengerChips.filter((c) => c.id !== id);
 	}
 
+	// Issue #144 — Verein bzw. Ligaleiter-Rolle in Klammern anzeigen, damit Empfänger mit
+	// gleichlautendem Username zugeordnet werden können.
+	function empfaengerLabel(o: EmpfaengerOption): string {
+		if (o.rolle === 'ligaleiter') return `${o.username} (${$_('nachrichten.rolle_ligaleiter')})`;
+		if (o.vereine && o.vereine.length > 0) return `${o.username} (${o.vereine.join(', ')})`;
+		return o.username;
+	}
+
+	// Issue #144 — Rollenfilter für die Empfänger-hinzufügen-Auswahl (Mehrfachempfänger). Leere
+	// Auswahl = kein Filter (alle Rollen). Bereits hinzugefügte Chips sind davon unberührt, da
+	// der Filter nur die Auswahl-Liste einschränkt, nicht empfaengerChips selbst.
+	const ALLE_ROLLEN: EmpfaengerRolle[] = ['ligaleiter', 'ausrichter', 'sportleiter'];
+	let aktiveRollenFilter = new SvelteSet<EmpfaengerRolle>();
+
+	function toggleRollenFilter(rolle: EmpfaengerRolle) {
+		if (aktiveRollenFilter.has(rolle)) {
+			aktiveRollenFilter.delete(rolle);
+		} else {
+			aktiveRollenFilter.add(rolle);
+		}
+	}
+
+	function matchtRollenFilter(o: EmpfaengerOption): boolean {
+		if (aktiveRollenFilter.size === 0) return true;
+		return !!o.rolle && aktiveRollenFilter.has(o.rolle);
+	}
+
+	const rollenImAngebot = $derived(
+		new Set(empfaengerOptionen.map((o) => o.rolle).filter((r): r is EmpfaengerRolle => !!r))
+	);
+
 	const chipAuswahlOptionen = $derived(
-		empfaengerOptionen.filter((o) => !empfaengerChips.some((c) => c.id === o.id))
+		empfaengerOptionen.filter(
+			(o) => !empfaengerChips.some((c) => c.id === o.id) && matchtRollenFilter(o)
+		)
 	);
 
 	const canSend = $derived(
@@ -229,6 +267,22 @@
 						{#if canMultiRecipient}
 							<FormGroup>
 								<Label for="empfaenger-hinzufuegen">{$_('nachrichten.empfaenger')}</Label>
+								{#if rollenImAngebot.size > 1}
+									<div class="btn-group btn-group-sm mb-2 d-block" role="group">
+										{#each ALLE_ROLLEN as rolle (rolle)}
+											{#if rollenImAngebot.has(rolle)}
+												<Button
+													type="button"
+													size="sm"
+													color={aktiveRollenFilter.has(rolle) ? 'primary' : 'outline-primary'}
+													onclick={() => toggleRollenFilter(rolle)}
+												>
+													{$_(`nachrichten.rolle_${rolle}`)}
+												</Button>
+											{/if}
+										{/each}
+									</div>
+								{/if}
 								{#if presetLeer}
 									<Alert color="info" class="py-2 small">{$_('nachrichten.preset_leer')}</Alert>
 								{/if}
@@ -238,7 +292,7 @@
 											<span
 												class="badge bg-primary-subtle text-primary-emphasis d-flex align-items-center gap-1 py-2 px-2"
 											>
-												{chip.username}
+												{empfaengerLabel(chip)}
 												<button
 													type="button"
 													class="btn-close btn-close-sm"
@@ -255,7 +309,7 @@
 								<select id="empfaenger-hinzufuegen" class="form-select" value="" onchange={addChip}>
 									<option value="">{$_('nachrichten.empfaenger_hinzufuegen_waehlen')}</option>
 									{#each chipAuswahlOptionen as o (o.id)}
-										<option value={o.id}>{o.username}</option>
+										<option value={o.id}>{empfaengerLabel(o)}</option>
 									{/each}
 								</select>
 							</FormGroup>
@@ -271,7 +325,7 @@
 								>
 									<option value="" disabled>{$_('nachrichten.empfaenger_waehlen')}</option>
 									{#each empfaengerOptionen as o (o.id)}
-										<option value={o.id}>{o.username}</option>
+										<option value={o.id}>{empfaengerLabel(o)}</option>
 									{/each}
 									<option value="admins">{$_('nachrichten.an_admins')}</option>
 								</select>
