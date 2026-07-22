@@ -35,7 +35,12 @@ async function request<T>(
 	if (token) headers['Authorization'] = `Bearer ${token}`;
 	Object.assign(headers, options.headers ?? {});
 
-	const res = await fetch(`${API_URL}${endpoint}`, { credentials: 'include', ...options, headers });
+	let res: Response;
+	try {
+		res = await fetch(`${API_URL}${endpoint}`, { credentials: 'include', ...options, headers });
+	} catch (err) {
+		throw new APIError(0, { detail: (err as Error).message || 'Netzwerkfehler' });
+	}
 
 	if (!res.ok) {
 		const shouldRefresh =
