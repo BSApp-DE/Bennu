@@ -1,0 +1,11 @@
+[run]
+concurrency = multiprocessing
+parallel = True
+source = .
+omit =
+    */migrations/*
+    */tests/*
+    manage.py
+    backend/wsgi.py
+    backend/asgi.py
+    */management/commands/seed_*.py

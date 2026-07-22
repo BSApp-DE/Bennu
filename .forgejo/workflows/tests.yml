@@ -30,18 +30,16 @@ jobs:
         env:
           SECRET_KEY: ci-test-secret-key-not-for-production
 
-      # --parallel-mode + manage.py test --parallel=auto: Django-Testrunner ist standardmäßig
-      # einzelprozessig (nutzt nur einen Core, egal wie viele die Maschine hat). --parallel=auto
-      # verteilt die 732 Tests über Multiprocessing auf alle verfügbaren Cores; coverage muss dafür
-      # im --parallel-mode laufen (schreibt pro Worker-Prozess eine eigene .coverage.*-Datei, siehe
-      # "Coverage-Daten zusammenführen" unten).
+      # manage.py test --parallel=auto: Django-Testrunner ist standardmäßig einzelprozessig
+      # (nutzt nur einen Core, egal wie viele die Maschine hat). --parallel=auto verteilt die
+      # 732 Tests über Multiprocessing-Kindprozesse auf alle verfügbaren Cores. coverage.py
+      # trackt Kindprozesse nur mit "concurrency = multiprocessing" in .coveragerc — ohne das
+      # wird nur der Hauptprozess gemessen (siehe backend/.coveragerc). Source/Omit/Parallel-Mode
+      # liegen dort in [run], nicht mehr als CLI-Flags.
       - name: Tests mit Coverage ausführen
         run: |
-          python -m coverage run \
-            --source=. \
-            --parallel-mode \
-            --omit="*/migrations/*,*/tests/*,manage.py,backend/wsgi.py,backend/asgi.py,*/management/commands/seed_*.py" \
-            manage.py test accounts wettkampf vereinsverwaltung user_management einstellungen homepage \
+          python -m coverage run manage.py test \
+            accounts wettkampf vereinsverwaltung user_management einstellungen homepage \
             --verbosity=2 --parallel=auto
         working-directory: backend
         env:
