@@ -361,6 +361,10 @@
 	}
 
 	function selectionChanged(): boolean {
+		// Frisches Match ohne jemals zugeordnete Schützen (beide Seiten ohne Passen geladen,
+		// siehe initTeamState) ist keine "Änderung", sondern die Erstauswahl — es gibt nichts
+		// zu verlieren, der Bestätigungsdialog (Issue #139) wäre hier nur Reibung ohne Nutzen.
+		if (origHeimSel.length === 0 && origGastSel.length === 0) return false;
 		if (heimSel.length !== origHeimSel.length || gastSel.length !== origGastSel.length) return true;
 		const origHeimIds = new Set(origHeimSel.map((s) => s.id));
 		const origGastIds = new Set(origGastSel.map((s) => s.id));
