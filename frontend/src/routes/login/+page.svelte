@@ -111,7 +111,12 @@
 				autocomplete="one-time-code"
 				icon="key"
 			/>
-			<Button type="submit" color="primary" class="w-100 mt-1" disabled={auth.loading || !mfaCode.trim()}>
+			<Button
+				type="submit"
+				color="primary"
+				class="w-100 mt-1"
+				disabled={auth.loading || !mfaCode.trim()}
+			>
 				{#if auth.loading}
 					<Spinner size="sm" class="me-2" />{$_('login.loading')}
 				{:else}
@@ -125,11 +130,7 @@
 				<Icon name="arrow-left" class="me-1" />{$_('login.mfa_back')}
 			</button>
 			{#if mfaMethod === 'mail'}
-				<button
-					class="btn btn-link btn-sm p-0"
-					onclick={resendMailOtp}
-					disabled={mfaResending}
-				>
+				<button class="btn btn-link btn-sm p-0" onclick={resendMailOtp} disabled={mfaResending}>
 					{#if mfaResending}<Spinner size="sm" class="me-1" />{/if}
 					{$_('login.mfa_resend')}
 				</button>
@@ -157,6 +158,11 @@
 				autocomplete="current-password"
 				icon="lock"
 			/>
+			<p class="text-end mb-2">
+				<a href="/passwort-vergessen" class="text-decoration-none small"
+					>{$_('login.forgot_password')}</a
+				>
+			</p>
 			<Button type="submit" color="primary" class="w-100 mt-1" disabled={auth.loading}>
 				{#if auth.loading}
 					<Spinner size="sm" class="me-2" />{$_('login.loading')}

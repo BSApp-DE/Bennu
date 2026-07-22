@@ -31,6 +31,14 @@ class RegisterSchema(BaseModel):
         return self
 
 
+class PasswortVergessenSchema(BaseModel):
+    email: str
+
+
+class PasswortResetSchema(BaseModel):
+    new_password: str
+
+
 class EinladungRegisterSchema(BaseModel):
     username: str
     password: str

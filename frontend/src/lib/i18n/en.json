@@ -192,6 +192,7 @@
 		"loading": "Logging in…",
 		"submit": "Login",
 		"no_account": "No account yet?",
+		"forgot_password": "Forgot password?",
 		"mfa_title": "Two-Factor Authentication",
 		"mfa_totp_hint": "Enter the 6-digit code from your authenticator app.",
 		"mfa_mail_hint": "A 6-digit code has been sent to your email address.",
@@ -217,6 +218,27 @@
 		"submit": "Register",
 		"success": "Account created! Redirecting to login…",
 		"have_account": "Already have an account?"
+	},
+	"passwort_vergessen": {
+		"title": "Forgot password",
+		"email": "Email address",
+		"email_placeholder": "you@example.com",
+		"submit": "Request link",
+		"loading": "Sending…",
+		"success": "If an account with this email address exists, a reset link has been sent.",
+		"back_to_login": "Back to login"
+	},
+	"passwort_zuruecksetzen": {
+		"title": "Set new password",
+		"password": "New password",
+		"password_confirm": "Repeat password",
+		"submit": "Set password",
+		"loading": "Saving…",
+		"error_mismatch": "Passwords do not match.",
+		"token_invalid_title": "Invalid link",
+		"token_invalid_text": "This link is invalid, expired, or has already been used.",
+		"request_new_link": "Request a new link",
+		"success_toast": "Password changed successfully. Please log in again."
 	},
 	"profile": {
 		"title": "Profile",

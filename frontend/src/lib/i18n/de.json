@@ -192,6 +192,7 @@
 		"loading": "Anmelden…",
 		"submit": "Anmelden",
 		"no_account": "Noch kein Konto?",
+		"forgot_password": "Passwort vergessen?",
 		"password_placeholder": "••••••••",
 		"mfa_title": "Zwei-Faktor-Authentifizierung",
 		"mfa_totp_hint": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
@@ -218,6 +219,27 @@
 		"submit": "Registrieren",
 		"success": "Konto erstellt! Weiterleitung zur Anmeldung…",
 		"have_account": "Bereits ein Konto?"
+	},
+	"passwort_vergessen": {
+		"title": "Passwort vergessen",
+		"email": "E-Mail-Adresse",
+		"email_placeholder": "du@beispiel.de",
+		"submit": "Link anfordern",
+		"loading": "Wird gesendet…",
+		"success": "Falls ein Konto mit dieser E-Mail-Adresse existiert, wurde ein Link zum Zurücksetzen gesendet.",
+		"back_to_login": "Zurück zur Anmeldung"
+	},
+	"passwort_zuruecksetzen": {
+		"title": "Neues Passwort setzen",
+		"password": "Neues Passwort",
+		"password_confirm": "Passwort wiederholen",
+		"submit": "Passwort setzen",
+		"loading": "Wird gespeichert…",
+		"error_mismatch": "Passwörter stimmen nicht überein.",
+		"token_invalid_title": "Link ungültig",
+		"token_invalid_text": "Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet.",
+		"request_new_link": "Neuen Link anfordern",
+		"success_toast": "Passwort erfolgreich geändert. Bitte melde dich neu an."
 	},
 	"profile": {
 		"title": "Profil",

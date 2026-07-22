@@ -16,8 +16,11 @@ from ninja_jwt.tokens import RefreshToken, TokenError
 
 from backend.request_utils import get_client_ip as _get_client_ip
 from nachrichten.models import Benachrichtigungseinstellung
-from .models import UserTOTP
-from .schemas import ChangePasswordSchema, EinladungRegisterSchema, RegisterSchema, UpdateProfileSchema, UserSchema
+from .models import PasswortResetToken, UserTOTP
+from .schemas import (
+    ChangePasswordSchema, EinladungRegisterSchema, PasswortResetSchema, PasswortVergessenSchema, RegisterSchema,
+    UpdateProfileSchema, UserSchema,
+)
 
 User = get_user_model()
 
@@ -102,6 +105,23 @@ def _record_register(request) -> None:
         cache.incr(key)
     except ValueError:
         cache.set(key, 1, timeout=_REGISTER_RATE_WINDOW)
+
+
+_PASSWORT_VERGESSEN_LIMIT = 5
+_PASSWORT_VERGESSEN_WINDOW = 3600  # 1 Stunde
+
+
+def _check_passwort_vergessen_rate_limit(request) -> None:
+    if cache.get(f'passwort_vergessen:{_get_client_ip(request)}', 0) >= _PASSWORT_VERGESSEN_LIMIT:
+        raise HttpError(429, 'Zu viele Anfragen. Bitte später erneut versuchen.')
+
+
+def _record_passwort_vergessen(request) -> None:
+    key = f'passwort_vergessen:{_get_client_ip(request)}'
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=_PASSWORT_VERGESSEN_WINDOW)
 
 
 # ── MFA Helpers ───────────────────────────────────────────────────────────────
@@ -196,6 +216,10 @@ class LoginSchema(Schema):
 
 class AccessTokenResponse(Schema):
     access: str
+
+
+class PasswortResetValidResponse(Schema):
+    valid: bool
 
 
 @api_controller('/auth', tags=['Auth'])
@@ -387,6 +411,74 @@ class AuthController:
         _record_register(request)
         return {'id': user.id, 'username': user.username, 'email': user.email,
                 'is_staff': user.is_staff, 'groups': [], 'permissions': []}
+
+    @route.post('/passwort-vergessen', response={204: None}, auth=None)
+    def passwort_vergessen(self, request, data: PasswortVergessenSchema):
+        from backend.mail_utils import send_branded_mail_rate_limited
+
+        _check_passwort_vergessen_rate_limit(request)
+        _record_passwort_vergessen(request)
+
+        # Enumeration-Schutz (Issue #121): unabhängig vom Ergebnis (E-Mail unbekannt, Admin,
+        # inaktiv, oder gültiger User) ist die Response immer identisch 204 ohne Body — die
+        # Verzweigung darf nach außen nie sichtbar werden.
+        user = User.objects.filter(email=data.email).first()
+        if user is not None and not user.is_staff and user.is_active:
+            PasswortResetToken.objects.filter(user=user, verwendet=False).delete()
+            reset_token = PasswortResetToken.objects.create(user=user)
+            send_branded_mail_rate_limited(
+                subject='Passwort zurücksetzen — BSApp-Liga',
+                template_name='emails/passwort_reset.html',
+                context={
+                    'username': user.username,
+                    'token': str(reset_token.token),
+                    'ablauf_stunden': 1,
+                },
+                recipient_list=[user.email],
+            )
+        return 204, None
+
+    @route.get('/passwort-zuruecksetzen/{token}', response=PasswortResetValidResponse, auth=None)
+    def passwort_reset_validieren(self, request, token: str):
+        import uuid
+        try:
+            reset_token = PasswortResetToken.objects.get(token=uuid.UUID(token))
+        except (PasswortResetToken.DoesNotExist, ValueError):
+            return {'valid': False}
+        return {'valid': reset_token.ist_gueltig()}
+
+    @route.post('/passwort-zuruecksetzen/{token}', response={204: None}, auth=None)
+    def passwort_reset_durchfuehren(self, request, token: str, data: PasswortResetSchema):
+        from ninja_jwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+
+        import uuid
+        try:
+            reset_token = PasswortResetToken.objects.select_related('user').get(token=uuid.UUID(token))
+        except (PasswortResetToken.DoesNotExist, ValueError):
+            raise HttpError(400, 'Link ungültig oder abgelaufen')
+        if not reset_token.ist_gueltig():
+            raise HttpError(400, 'Link ungültig oder abgelaufen')
+
+        try:
+            validate_password(data.new_password, user=reset_token.user)
+        except DjangoValidationError as e:
+            raise HttpError(400, ' '.join(e.messages))
+
+        user = reset_token.user
+        user.set_password(data.new_password)
+        user.save()
+
+        reset_token.verwendet = True
+        reset_token.save()
+
+        # Session-Kill (Issue #121): alle bestehenden Refresh-Tokens blacklisten, da ein
+        # Reset oft ausgelöst wird, weil der Account kompromittiert sein könnte. Der kurzlebige
+        # Access-Token (15 Min) bleibt bis zum natürlichen Ablauf gültig (dokumentiertes,
+        # akzeptiertes Restrisiko — siehe Ticket).
+        for outstanding in OutstandingToken.objects.filter(user=user):
+            BlacklistedToken.objects.get_or_create(token=outstanding)
+
+        return 204, None
 
     @route.get('/einladung/{token}', auth=None)
     def get_einladung(self, request, token: str):

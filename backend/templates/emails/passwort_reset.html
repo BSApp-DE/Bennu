@@ -1,0 +1,16 @@
+{% extends 'emails/base.html' %}
+{% block content %}
+<p style="margin:0 0 16px 0;">Hallo {{ username }},</p>
+<p style="margin:0 0 24px 0;">für deinen Account wurde ein Passwort-Reset angefordert.</p>
+<p style="margin:0 0 24px 0; text-align:center;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
+<tr>
+<td style="background-color:#487AF5; border-radius:4px;">
+<a href="{{ frontend_url }}/passwort-zuruecksetzen/{{ token }}" style="display:inline-block; padding:12px 28px; font-family:Poppins, Arial, Helvetica, sans-serif; font-size:15px; font-weight:600; color:#FFFFFF; text-decoration:none;">Neues Passwort setzen</a>
+</td>
+</tr>
+</table>
+</p>
+<p style="margin:0 0 8px 0; color:#212529;">Der Link ist {{ ablauf_stunden }} Stunde gültig.</p>
+<p style="margin:0; color:#888888; font-size:13px;">Falls du das nicht angefordert hast, ignoriere diese E-Mail — dein Passwort bleibt unverändert.</p>
+{% endblock %}
