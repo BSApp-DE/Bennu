@@ -38,14 +38,11 @@ export const authApi = {
 	mfaVerify: (mfa_token: string, code: string) =>
 		apiClient.post<{ access: string }>('/auth/mfa/verify', { mfa_token, code }),
 
-	mfaResend: (mfa_token: string) =>
-		apiClient.post<void>('/auth/mfa/resend', { mfa_token }),
+	mfaResend: (mfa_token: string) => apiClient.post<void>('/auth/mfa/resend', { mfa_token }),
 
-	cookieRefresh: () =>
-		apiClient.post<{ access: string }>('/auth/token-refresh', {}),
+	cookieRefresh: () => apiClient.post<{ access: string }>('/auth/token-refresh', {}),
 
-	cookieLogout: () =>
-		apiClient.post<void>('/auth/token-logout', {}),
+	cookieLogout: () => apiClient.post<void>('/auth/token-logout', {}),
 
 	register: (username: string, email: string, password: string, password_confirm: string) =>
 		apiClient.post<User>('/auth/register', { username, email, password, password_confirm }),
@@ -57,4 +54,12 @@ export const authApi = {
 	totpConfirm: (token: string, code: string) =>
 		apiClient.post<void>('/auth/mfa/totp/confirm', { code }, token),
 	totpDelete: (token: string) => apiClient.delete<void>('/auth/mfa/totp', token),
+
+	// Issue #121 — Self-Service-Passwort-Reset.
+	requestPasswordReset: (email: string) =>
+		apiClient.post<void>('/auth/passwort-vergessen', { email }),
+	validateResetToken: (token: string) =>
+		apiClient.get<{ valid: boolean }>(`/auth/passwort-zuruecksetzen/${token}`),
+	resetPassword: (token: string, newPassword: string) =>
+		apiClient.post<void>(`/auth/passwort-zuruecksetzen/${token}`, { new_password: newPassword })
 };
