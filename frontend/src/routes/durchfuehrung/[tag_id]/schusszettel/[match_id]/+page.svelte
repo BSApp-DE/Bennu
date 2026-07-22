@@ -744,8 +744,7 @@
 
 		<p class="text-muted small mb-3">
 			<Icon name="keyboard" class="me-1" />Numpad: <kbd>0</kbd>–<kbd>9</kbd> · <kbd>+</kbd> für 10 ·
-			<kbd>Backspace</kbd> löschen · <kbd>-</kbd> zum anderen Schusszettel · Klick auf Zelle springt
-			Cursor
+			<kbd>Backspace</kbd> löschen · <kbd>-</kbd> zum anderen Schusszettel · Klick auf Zelle springt Cursor
 		</p>
 
 		<!-- Heim Tabelle -->
