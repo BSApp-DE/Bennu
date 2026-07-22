@@ -59,12 +59,13 @@
 						</tr>
 					</thead>
 					<tbody>
-						{#each data.schuetzen as s (s.vereinsmitglied_id)}
+						{#each data.schuetzen as s (`${s.vereinsmitglied_id}-${s.disziplin_name}`)}
 							<tr>
 								<td class="fw-semibold">
 									<a href="/schuetzen/{s.vereinsmitglied_id}" class="text-decoration-none text-body">
 										{s.name}
 									</a>
+									<span class="badge bg-secondary ms-1">{s.disziplin_name}</span>
 								</td>
 								{#each data.sportjahre as sj (sj)}
 									<td class="text-center">{fmt(s.schnitte, sj)}</td>

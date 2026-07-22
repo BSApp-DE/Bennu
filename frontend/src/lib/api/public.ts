@@ -279,6 +279,7 @@ export interface PublicSchuetzeDetail {
 export interface VereinSchuetzeSchnitt {
 	vereinsmitglied_id: number;
 	name: string;
+	disziplin_name: string;
 	schnitte: Record<string, number>; // keys: sportjahr as string, e.g. "2025"
 }
 
