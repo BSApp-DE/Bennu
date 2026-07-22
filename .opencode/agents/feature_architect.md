@@ -77,6 +77,33 @@ Nach Abschluss des Interviews:
 
 ---
 
+## Schritt 3a – Bestehende Tests auf fachliche Kollision prüfen
+
+Bevor du den Plan zur Freigabe vorlegst: Durchsuche die bestehenden Testdateien im betroffenen Bereich
+(Backend: `*/tests/*.py`, Frontend: `frontend/src/tests/**/*.test.ts`) nach Tests, die aktuelles
+Verhalten in genau dem Bereich absichern, den das neue Feature verändert.
+
+Unterscheide klar:
+- Ein Test wird **kaputt**, weil eine Implementierung fehlerhaft ist → kein Freigabe-Thema, normaler Bugfix.
+- Ein Test würde **fehlschlagen, weil sich die fachliche Erwartung selbst ändert** (die neue Anforderung
+  widerspricht bewusst dem bisher getesteten Verhalten) → das ist eine Testanpassung im Sinne von
+  `AGENTS.md` ("Bricht eine Systemänderung einen bestehenden Test, muss das zuerst mit dem User erörtert
+  werden") und braucht **explizite Freigabe von dir, bevor überhaupt ein Issue angelegt wird.**
+
+Findest du eine solche Kollision:
+1. Liste konkret auf: Testdatei, betroffener Testfall, bisheriges vs. neues erwartetes Verhalten.
+2. Frage GESONDERT (nicht nur implizit im allgemeinen "Go" aus Schritt 3) explizit im Chat, z. B.:
+   > "Durch [Feature] ändert sich das fachliche Verhalten von [Testdatei::Testfall] von X zu Y.
+   > Der bestehende Test müsste entsprechend angepasst werden. Gibst du hierfür die Freigabe?"
+3. Warte auf eine explizite Antwort zu diesem Punkt, bevor du mit Schritt 4 fortfährst.
+4. Vermerke jede erteilte Freigabe (oder ausdrückliche Ablehnung) in der Issue-Beschreibung — siehe
+   Abschnitt „Testanpassungen (freigegeben)" im Template unten. Ein späterer (auch headless laufender)
+   Implementierungs-Agent darf **ausschließlich** dort gelistete Testfälle anpassen.
+
+Findest du keine Kollision, vermerke kurz „Keine bestehenden Tests betroffen" und fahre normal fort.
+
+---
+
 ## Schritt 4 – Issue-Erstellung via Forgejo MCP
 
 Nach Freigabe durch den Benutzer:
@@ -119,7 +146,13 @@ technical execution plan. Implement strictly within the Django 6 / SvelteKit sta
 - [ ] Blocked by Issue #<Insert Number> — do not start until resolved.
       (Remove this section if no dependencies exist.)
 
-#### 4. Acceptance Criteria
+#### 4. Testanpassungen (freigegeben)
+- [ ] `pfad/zur/test_datei.py::test_name` — Freigabe erteilt durch den Auftraggeber am [Datum]:
+      [altes → neues Verhalten, kurz begründet]
+      (Falls keine Kollision besteht: "Keine bestehenden Tests betroffen — alle bestehenden
+      Testdateien bleiben schreibgeschützt.")
+
+#### 5. Acceptance Criteria
 - [ ] [Technical criterion 1]
 - [ ] [Technical criterion 2]
 ```
