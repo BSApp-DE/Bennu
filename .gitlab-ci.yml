@@ -62,7 +62,7 @@ frontend-tests:
 
 e2e-tests:
   stage: e2e
-  image: docker:24
+  image: node:24
   services:
     - docker:24-dind
   needs:
@@ -76,12 +76,16 @@ e2e-tests:
     DOCKER_TLS_VERIFY: '1'
     DOCKER_CERT_PATH: '/certs/client'
   before_script:
-    - apk add --no-cache docker-cli-compose curl
-    # Alpine 3.20 (Basis-Image docker:24) liefert nur Node 20.15 — zu alt für eine
-    # Frontend-Abhängigkeit (benötigt ^20.19/^22.12/>=24, siehe npm error EBADENGINE).
-    # Node kommt daher aus Alpines "edge"-Rolling-Repo (offizielle Alpine-Pakete,
-    # kein Drittanbieter), das aktuell Node 24 liefert.
-    - apk add --no-cache --repository=https://dl-cdn.alpinelinux.org/alpine/edge/main --repository=https://dl-cdn.alpinelinux.org/alpine/edge/community nodejs npm
+    # node:24 (Debian) bringt kein Docker-CLI mit. Alpine-Pakete für Node aus dem
+    # "edge"-Repo (vorheriger Versuch) scheiterten mit einem ABI-Mismatch
+    # ("EVP_MD_CTX_get_size_ex: symbol not found") — Node aus edge war gegen eine
+    # neuere OpenSSL-ABI gelinkt als die auf v3.20 verbliebene libssl3. Daher hier
+    # der umgekehrte Weg: konsistente Debian/node:24-Basis (identisch zu
+    # frontend-tests) + offizielles Docker-Installskript für CLI + Compose-Plugin.
+    # Der Daemon selbst wird nicht benötigt (DOCKER_HOST zeigt auf den dind-Service);
+    # das Skript erkennt das fehlende systemd im Container und überspringt den
+    # Start des lokalen Daemons mit einer Warnung statt einem Fehler.
+    - curl -fsSL https://get.docker.com | sh
   script:
     - docker compose -f docker-compose.test.yml up -d --build --wait
     # Der Job-Container läuft im ÄUSSEREN Docker-Daemon des Runners, die per
