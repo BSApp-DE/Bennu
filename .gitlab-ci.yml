@@ -146,16 +146,25 @@ security-scan:
     - curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
   script:
     # Scannt Python-/npm-Abhängigkeiten (requirements.txt, package-lock.json) auf bekannte
-    # CVEs, das Dockerfile auf Fehlkonfigurationen (misconfig) und den Quellcode auf versehentlich
-    # committete Secrets. Bricht bei HIGH/CRITICAL Findings ab (exit-code 1).
+    # CVEs, das Dockerfile auf Fehlkonfigurationen (misconfig), den Quellcode auf versehentlich
+    # committete Secrets UND (license, --license-full) auf Lizenzverstöße. --license-full
+    # scannt nicht nur deklarierte Abhängigkeits-Lizenzen, sondern auch Volltext in eigenen
+    # Quelldateien — verhindert, dass KI-Agenten unbemerkt Codeschnipsel unter restriktiveren
+    # Lizenzen (z.B. GPL) einfügen, was mit der MIT-Veröffentlichung dieses Projekts kollidiert.
+    # Google-License-Classifier (von Trivy genutzt) ordnet GPL/LGPL "restricted" (→ HIGH) und
+    # AGPL/CC-BY-SA(-NC) "forbidden" (→ CRITICAL) zu — beide fallen unter den Severity-Filter
+    # unten. Bekannte Lücke: EUPL/SSPL sind im Classifier nicht kategorisiert (→ "unknown",
+    # nicht CRITICAL/HIGH) — in einem Django/SvelteKit-Stack aber unüblich.
     # --ignore-unfixed: Debian/Distro-CVEs ohne verfügbaren Patch (Status "affected"/
     # "will_not_fix"/"fix_deferred", Fixed Version leer) blockieren sonst die Pipeline
     # dauerhaft, ohne dass wir etwas reparieren könnten — sobald ein Fix erscheint, greift
-    # der Scan wieder.
-    - trivy fs --scanners vuln,secret,config --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 .
+    # der Scan wieder. Gilt nicht für license-Findings (kein Fix-Konzept), stört dort also nicht.
+    - trivy fs --scanners vuln,secret,config,license --license-full --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 .
     # Baut das Produktiv-Image lokal (kein Push) und scannt es — deckt Schwachstellen im
     # Base-Image und den per apt/pip/npm installierten Paketen ab, die ein reiner
-    # Dependency-Scan der Lockfiles nicht sieht.
+    # Dependency-Scan der Lockfiles nicht sieht. Kein Lizenz-Scan hier: würde nur die
+    # kompilierten/minifizierten Frontend-Bundles erneut (und wenig aussagekräftig) scannen —
+    # eigener Quellcode + Lockfiles sind über den fs-Scan oben bereits abgedeckt.
     - docker build --platform linux/amd64 -t liga:ci-scan .
     - trivy image --scanners vuln,secret --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 liga:ci-scan
 
