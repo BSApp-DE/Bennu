@@ -79,15 +79,17 @@ e2e-tests:
     - apk add --no-cache docker-cli-compose nodejs npm curl
   script:
     - docker compose -f docker-compose.test.yml up -d --build --wait
-    # Der e2e-Job-Container läuft (wie beim Docker-Executor üblich) NICHT im selben
-    # Netzwerk-Namespace wie die per docker-compose gestarteten Services — beide
-    # Container hängen im selben Docker-Daemon (dind-Service), aber in getrennten
-    # Netzwerken. Analog zum bisherigen Forgejo-Setup: Job-Container explizit dem
-    # Compose-Netzwerk beitreten lassen, danach ist die App per Compose-DNS unter
-    # ihrem gepunkteten Alias "app.e2e" erreichbar (siehe docker-compose.test.yml —
-    # der Punkt im Alias ist Pflicht, sonst hängt Chromiums "Intranet Redirect
-    # Detection" für ~15-30s, siehe CLAUDE.md).
-    - docker network connect liga_default "$(hostname)"
+    # Der Job-Container läuft im ÄUSSEREN Docker-Daemon des Runners, die per
+    # docker-compose gestarteten Services im INNEREN dind-Service-Daemon
+    # (DOCKER_HOST=tcp://docker:2376) — beide sind getrennte Docker-Instanzen.
+    # "docker network connect" gegen den dind-Daemon schlägt fehl, weil der
+    # Job-Container dort gar nicht existiert ("No such container: runner-...").
+    # Stattdessen nutzen wir, dass in docker-compose.test.yml veröffentlichte
+    # Ports (ports: 8000:8000) automatisch über den GitLab-Service-Alias "docker"
+    # erreichbar sind (offizielles dind-Pattern). Der gepunktete Alias "app.e2e"
+    # (Pflicht, sonst hängt Chromiums "Intranet Redirect Detection" für ~15-30s,
+    # siehe CLAUDE.md) wird per /etc/hosts auf die aufgelöste dind-IP gemappt.
+    - echo "$(getent hosts docker | awk '{print $1}') app.e2e" >> /etc/hosts
     - |
       for i in $(seq 1 15); do
         if curl -sf --max-time 3 http://app.e2e:8000/api/config > /dev/null; then
