@@ -452,6 +452,14 @@ lieber nachfragen als eine unsichere Implementierung vorschlagen.
 
 Nach jeder Implementierung: Rufe den @security Subagenten auf um die Änderungen zu prüfen. — frage nach, ob das Feature umgesetzt ist und jetzt die Security Analyse stattfinden soll.
 
+## Lizenz-Compliance
+
+Dieses Projekt wird unter der **MIT-Lizenz** veröffentlicht. Beim Schreiben von Code — auch beim Übernehmen von Vorschlägen aus Dokumentation, Stack Overflow, anderen Repos oder sonstigen externen Quellen — gilt:
+
+- **Keine Code-Snippets aus copyleft-lizenzierten Quellen** (GPL, LGPL, AGPL, SSPL, CC-BY-SA, EUPL) wörtlich oder nahezu wörtlich übernehmen — das kollidiert mit der MIT-Veröffentlichung.
+- Bei Unsicherheit über die Lizenz einer Quelle: eigenständig neu implementieren statt kopieren, oder nachfragen statt zu raten.
+- Der CI-Job `security-scan` (`trivy fs --scanners ...,license --license-full`) prüft das automatisch bei jedem MR — schlägt er wegen eines Lizenz-Fundes fehl, ist das ein Signal, den betroffenen Code zu ersetzen, nicht den Scan zu umgehen.
+
 ## Working with OpenCode
 
 - Whenever a conversation surfaces information useful for this file, update `AGENTS.md` immediately without waiting to be asked.
