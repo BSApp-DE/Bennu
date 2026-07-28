@@ -4,7 +4,8 @@
 <h1>Backup hochladen &amp; wiederherstellen</h1>
 <p style="color: #cc3333; font-weight: bold;">
   Achtung: Dies überschreibt bestehende Datenbank- und Media-Daten mit dem Inhalt
-  der hochgeladenen Datei.
+  der hochgeladenen Datei. Die Wiederherstellung läuft im Hintergrund (Huey-Worker) —
+  das Ergebnis siehst du in den Worker-Logs, nicht auf dieser Seite.
 </p>
 <form method="post" enctype="multipart/form-data">
   {% csrf_token %}
