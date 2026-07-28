@@ -116,9 +116,13 @@ def restore_media(source_dir: Path):
         return
     media_root = Path(settings.MEDIA_ROOT)
     if media_root.exists():
-        shutil.rmtree(media_root)
-    media_root.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(media_src, media_root)
+        for entry in media_root.iterdir():
+            if entry.is_dir() and not entry.is_symlink():
+                shutil.rmtree(entry)
+            else:
+                entry.unlink()
+    media_root.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(media_src, media_root, dirs_exist_ok=True)
 
 
 registry.register("database", dump_database, restore_database, required=True)
