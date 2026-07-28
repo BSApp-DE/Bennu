@@ -3,6 +3,7 @@ Kernlogik des Backup-Systems: Erstellen, Wiederherstellen, Rotieren.
 Backend-agnostisch (local/S3) durch storage.get_storage_backend().
 """
 import json
+import shutil
 import tempfile
 import zipfile
 from datetime import timedelta
@@ -77,14 +78,16 @@ def create_backup(note: str = "") -> BackupRecord:
     return record
 
 
-def restore_backup(filename: str = None, uploaded_file=None):
+def restore_backup(filename: str = None, uploaded_file=None, local_path=None):
     """
     Stellt ein Backup wieder her. Entweder per `filename` (wird aus dem
-    konfigurierten Storage geladen) oder per `uploaded_file`
-    (z.B. direkt aus einem Django-Upload-Formular, unabhängig vom Storage).
+    konfigurierten Storage geladen), per `uploaded_file` (z.B. direkt aus
+    einem Django-Upload-Formular, unabhängig vom Storage) oder per
+    `local_path` (bereits auf dem gemeinsamen Backup-Volume abgelegte Datei,
+    z.B. für den asynchronen Huey-Restore-Task, siehe tasks.py).
     """
-    if not filename and not uploaded_file:
-        raise ValueError("Entweder 'filename' oder 'uploaded_file' angeben.")
+    if not filename and not uploaded_file and not local_path:
+        raise ValueError("Entweder 'filename', 'uploaded_file' oder 'local_path' angeben.")
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
@@ -94,6 +97,8 @@ def restore_backup(filename: str = None, uploaded_file=None):
             with open(archive_path, "wb") as fh:
                 for chunk in uploaded_file.chunks():
                     fh.write(chunk)
+        elif local_path is not None:
+            shutil.copyfile(local_path, archive_path)
         else:
             backend = get_storage_backend()
             backend.download(filename, archive_path)

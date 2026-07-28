@@ -1,0 +1,18 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<h1>Aus Storage wiederherstellen</h1>
+<p style="color: #cc3333; font-weight: bold;">
+  Achtung: Dies überschreibt bestehende Datenbank- und Media-Daten mit dem Inhalt
+  der ausgewählten Datei.
+</p>
+{% if available %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <input type="submit" value="Wiederherstellen" class="default">
+</form>
+{% else %}
+<p>Keine Backups im konfigurierten Storage gefunden.</p>
+{% endif %}
+{% endblock %}

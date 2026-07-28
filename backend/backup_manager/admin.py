@@ -1,4 +1,5 @@
 import tempfile
+import uuid
 from pathlib import Path
 
 from django import forms
@@ -10,8 +11,9 @@ from django.urls import path, reverse
 
 from .conf import get_setting
 from .models import BackupRecord
-from .services import create_backup, restore_backup
-from .storage import get_storage_backend
+from .services import create_backup
+from .storage import LocalStorageBackend, get_storage_backend
+from .tasks import restore_backup_task
 
 
 def _require_backup_permission(request):
@@ -36,6 +38,18 @@ class RestoreUploadForm(forms.Form):
                 f"Datei zu groß (max. {get_setting('MAX_RESTORE_UPLOAD_MB', 2048)} MB)."
             )
         return f
+
+
+class RestoreFromStorageForm(forms.Form):
+    filename = forms.ChoiceField(label="Backup-Datei")
+    confirm = forms.BooleanField(
+        label="Ich bestätige, dass bestehende Daten überschrieben werden",
+        required=True,
+    )
+
+    def __init__(self, *args, available_files=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["filename"].choices = [(name, name) for name in available_files]
 
 
 @admin.register(BackupRecord)
@@ -74,6 +88,11 @@ class BackupRecordAdmin(admin.ModelAdmin):
                 self.admin_site.admin_view(self.restore_upload_view),
                 name="backup_manager_restore_upload",
             ),
+            path(
+                "restore-storage/",
+                self.admin_site.admin_view(self.restore_storage_view),
+                name="backup_manager_restore_storage",
+            ),
         ]
         return urls + super().get_urls()
 
@@ -93,11 +112,24 @@ class BackupRecordAdmin(admin.ModelAdmin):
         if request.method == "POST":
             form = RestoreUploadForm(request.POST, request.FILES)
             if form.is_valid():
-                try:
-                    restore_backup(uploaded_file=form.cleaned_data["backup_file"])
-                    messages.success(request, "Backup wurde erfolgreich wiederhergestellt.")
-                except Exception as exc:
-                    messages.error(request, f"Wiederherstellung fehlgeschlagen: {exc}")
+                # Upload wird auf dem Backup-Volume zwischengelagert (von app
+                # UND worker gemountet, siehe docker-compose.yml), damit der
+                # Huey-Worker unabhängig vom HTTP-Request-Lebenszyklus darauf
+                # zugreifen kann. Der lange loaddata-Lauf passiert dann dort,
+                # nicht mehr im Gunicorn-Worker (Timeout-Vorfall Juli 2026).
+                staging_dir = LocalStorageBackend().base_dir / "_restore_staging"
+                staging_dir.mkdir(parents=True, exist_ok=True)
+                staged_path = staging_dir / f"{uuid.uuid4().hex}.zip"
+                uploaded = form.cleaned_data["backup_file"]
+                with open(staged_path, "wb") as fh:
+                    for chunk in uploaded.chunks():
+                        fh.write(chunk)
+                restore_backup_task(staged_path=str(staged_path))
+                messages.info(
+                    request,
+                    "Wiederherstellung wurde in die Warteschlange gestellt und läuft im "
+                    "Hintergrund. Ergebnis in den Worker-Logs prüfen.",
+                )
                 return redirect("admin:backup_manager_backuprecord_changelist")
         else:
             form = RestoreUploadForm()
@@ -105,6 +137,33 @@ class BackupRecordAdmin(admin.ModelAdmin):
             request,
             "backup_manager/restore_upload.html",
             {"form": form, "opts": self.model._meta, "title": "Backup hochladen & wiederherstellen"},
+        )
+
+    def restore_storage_view(self, request):
+        _require_backup_permission(request)
+        available = get_storage_backend().list()
+        if request.method == "POST":
+            form = RestoreFromStorageForm(request.POST, available_files=available)
+            if form.is_valid():
+                filename = form.cleaned_data["filename"]
+                restore_backup_task(filename=filename)
+                messages.info(
+                    request,
+                    f"Wiederherstellung von '{filename}' wurde in die Warteschlange gestellt "
+                    "und läuft im Hintergrund. Ergebnis in den Worker-Logs prüfen.",
+                )
+                return redirect("admin:backup_manager_backuprecord_changelist")
+        else:
+            form = RestoreFromStorageForm(available_files=available)
+        return render(
+            request,
+            "backup_manager/restore_storage.html",
+            {
+                "form": form,
+                "available": available,
+                "opts": self.model._meta,
+                "title": "Aus Storage wiederherstellen",
+            },
         )
 
     def download_backup(self, request, queryset):
@@ -127,11 +186,13 @@ class BackupRecordAdmin(admin.ModelAdmin):
             )
             return
         record = queryset.first()
-        try:
-            restore_backup(filename=record.filename)
-            self.message_user(request, f"Backup '{record.filename}' wurde wiederhergestellt.", level=messages.SUCCESS)
-        except Exception as exc:
-            self.message_user(request, f"Wiederherstellung fehlgeschlagen: {exc}", level=messages.ERROR)
+        restore_backup_task(filename=record.filename)
+        self.message_user(
+            request,
+            f"Wiederherstellung von '{record.filename}' wurde in die Warteschlange gestellt "
+            "und läuft im Hintergrund. Ergebnis in den Worker-Logs prüfen.",
+            level=messages.INFO,
+        )
 
     restore_selected_backup.short_description = "Ausgewähltes Backup wiederherstellen"
 
@@ -139,4 +200,5 @@ class BackupRecordAdmin(admin.ModelAdmin):
         extra_context = extra_context or {}
         extra_context["backup_create_url"] = reverse("admin:backup_manager_create")
         extra_context["backup_restore_upload_url"] = reverse("admin:backup_manager_restore_upload")
+        extra_context["backup_restore_storage_url"] = reverse("admin:backup_manager_restore_storage")
         return super().changelist_view(request, extra_context=extra_context)
