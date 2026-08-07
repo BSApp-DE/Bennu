@@ -18,8 +18,8 @@ Digitale Ligaverwaltung für den Bogensport. Verwaltet Vereine, Mannschaften, Ve
 
 ### Voraussetzungen
 
-- Python 3.12+
-- Node.js 22+
+- Python 3.14+
+- Node.js 24+
 
 ### 1. Umgebungsvariablen
 
