@@ -12,7 +12,7 @@ export interface LigaDatei {
 	uploaded_at: string;
 }
 
-export interface LigaCoVerantwortlicher {
+export interface UserMini {
 	id: number;
 	email: string;
 }
@@ -28,7 +28,7 @@ export interface Liga {
 	uebergeordnete_liga_name: string | null;
 	verantwortlicher_id: number | null;
 	verantwortlicher_email: string | null;
-	co_verantwortliche: LigaCoVerantwortlicher[];
+	co_verantwortliche: UserMini[];
 	beschreibung: string;
 	logo_url: string | null;
 	dateien: LigaDatei[];
@@ -63,11 +63,6 @@ export interface StandardVorlage {
 	dokument_typ: string;
 	vorlage_id: number;
 	vorlage_name: string;
-}
-
-export interface UserMini {
-	id: number;
-	email: string;
 }
 
 export interface Veranstaltung {
