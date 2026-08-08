@@ -477,6 +477,7 @@
 		"sportjahr": "Sportjahr",
 		"liga": "Liga",
 		"ligaleiter": "Ligaleiter",
+		"ligaleiter_none": "— keiner —",
 		"meldedeadline": "Meldedeadline",
 		"groesse": "Mannschaftsgröße",
 		"groesse_hint": "Anzahl Mannschaften (4, 6 oder 8)",
