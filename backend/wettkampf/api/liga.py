@@ -7,7 +7,7 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.models import Region
-from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids
+from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids, verwaltete_liga_ids
 from ._helpers import _can, _sanitize_html, _svg_to_png, _verify_raster_image
 from ..models import Disziplin, Liga, LigaDatei, Veranstaltung
 from ..schemas import (
@@ -68,7 +68,9 @@ class LigaController:
             'region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher'
         ).prefetch_related('co_verantwortliche')
         if not request.user.is_staff and request.user.has_perm('wettkampf.change_liga'):
-            qs = qs.filter(verantwortlicher=request.user)
+            # Vormals nur `verantwortlicher=request.user` — ließ Co-Ligaleiter (#7) leer
+            # ausgehen, da sie kein primärer Verantwortlicher sind.
+            qs = qs.filter(id__in=verwaltete_liga_ids(request.user))
         return [_liga_out(l) for l in qs]
 
     @route.get('/{liga_id}', response=LigaSchema)

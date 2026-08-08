@@ -143,3 +143,24 @@ class VeranstaltungScopingDurchCoLigaleiterTests(BaseAPITestCase):
         ids = [v['id'] for v in r.json()]
         self.assertIn(self.veranstaltung.id, ids)
         self.assertNotIn(self.andere_veranstaltung.id, ids)
+
+
+class ListLigenCoLigaleiterScopingTests(BaseAPITestCase):
+    """Regression: GET /api/ligen filterte bislang nur auf Liga.verantwortlicher — ein
+    Co-Ligaleiter (nur in co_verantwortliche, nicht primärer verantwortlicher) sah dadurch
+    weder die eigene Liga in der Übersicht noch im 'übergeordnete Liga'-Dropdown des
+    Liga-Formulars."""
+
+    def setUp(self):
+        super().setUp()
+        self.co = self.grant(self.make_user('co_list'), 'view_liga', 'change_liga')
+        self.liga = self.make_liga(name='Eigene Liga')
+        self.liga.co_verantwortliche.add(self.co)
+        self.fremde_liga = self.make_liga(name='Fremde Liga')
+
+    def test_co_ligaleiter_sieht_eigene_liga_in_liste(self):
+        r = self.get(LIGEN_URL, user=self.co)
+        self.assertEqual(r.status_code, 200)
+        ids = [l['id'] for l in r.json()]
+        self.assertIn(self.liga.id, ids)
+        self.assertNotIn(self.fremde_liga.id, ids)
