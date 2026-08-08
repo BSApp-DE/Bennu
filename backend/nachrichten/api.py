@@ -10,7 +10,9 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.models import Verein
-from vereinsverwaltung.utils import is_ausrichter, is_ligaleiter, is_sportleiter, ligaleiter_region_ids
+from vereinsverwaltung.utils import (
+    is_ausrichter, is_ligaleiter, is_sportleiter, ligaleiter_region_ids, verwaltete_liga_ids,
+)
 from wettkampf.models import Veranstaltung
 from .models import Nachricht
 from .schemas import (
@@ -244,7 +246,7 @@ class NachrichtController:
         veranstaltung = get_object_or_404(Veranstaltung, id=data.veranstaltung_id)
         if not is_ligaleiter(sender) and not sender.is_staff:
             raise HttpError(403, 'Forbidden')
-        liga_ids = set(sender.verwaltete_ligen.values_list('id', flat=True))
+        liga_ids = verwaltete_liga_ids(sender)
         if not sender.is_staff and veranstaltung.liga_id not in liga_ids:
             raise HttpError(403, 'Forbidden')
 

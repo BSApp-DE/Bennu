@@ -11,7 +11,7 @@ from ninja_jwt.authentication import JWTAuth
 from vereinsverwaltung.models import Verein, Vereinsmitglied
 from vereinsverwaltung.utils import (
     ausrichter_verein_ids, is_ausrichter, is_ligaleiter, is_sportleiter,
-    ligaleiter_region_ids, sportleiter_verein_ids,
+    ligaleiter_region_ids, sportleiter_verein_ids, verwaltete_liga_ids,
 )
 from ._constants import _PDFME_DOKUMENTE
 from ._helpers import _can
@@ -187,7 +187,7 @@ class MannschaftController:
             mitglieder_count=Count('mitglieder')
         )
         if is_ligaleiter(request.user):
-            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            liga_ids = list(verwaltete_liga_ids(request.user))
             qs = qs.filter(veranstaltung__liga_id__in=liga_ids)
         elif is_sportleiter(request.user):
             qs = qs.filter(verein_id__in=sportleiter_verein_ids(request.user))

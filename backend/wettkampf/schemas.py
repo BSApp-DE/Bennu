@@ -23,6 +23,11 @@ class LigaDateiSchema(Schema):
     uploaded_at: datetime
 
 
+class LigaCoVerantwortlicherSchema(Schema):
+    id: int
+    email: str
+
+
 class LigaSchema(Schema):
     id: int
     name: str
@@ -34,6 +39,7 @@ class LigaSchema(Schema):
     uebergeordnete_liga_name: Optional[str] = None
     verantwortlicher_id: Optional[int] = None
     verantwortlicher_email: Optional[str] = None
+    co_verantwortliche: list[LigaCoVerantwortlicherSchema] = []
     beschreibung: str
     logo_url: Optional[str] = None
     dateien: list[LigaDateiSchema] = []
@@ -64,6 +70,7 @@ class UpdateLigaSchema(Schema):
     disziplin_id: Optional[int] = None
     uebergeordnete_liga_id: Optional[int] = None
     verantwortlicher_id: Optional[int] = None
+    co_verantwortliche_ids: Optional[list[int]] = None
     beschreibung: Optional[str] = None
     modus: Optional[int] = None
 

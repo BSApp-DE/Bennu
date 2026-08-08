@@ -6,7 +6,7 @@ from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
-from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids
+from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids, verwaltete_liga_ids
 from ._constants import _PDFME_DOKUMENTE, _SPIELPLAENE
 from ._helpers import _can
 from .druckvorlage import _visible_queryset
@@ -104,7 +104,7 @@ class VeranstaltungController:
         if sportjahr:
             qs = qs.filter(sportjahr=sportjahr)
         if is_ligaleiter(request.user):
-            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            liga_ids = list(verwaltete_liga_ids(request.user))
             qs = qs.filter(liga_id__in=liga_ids)
         return [_veranstaltung_out(v) for v in qs]
 
@@ -116,7 +116,7 @@ class VeranstaltungController:
         if not include_abgeschlossen:
             qs = qs.exclude(phase=Veranstaltung.Phase.ABGESCHLOSSEN)
         if is_ligaleiter(request.user):
-            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            liga_ids = list(verwaltete_liga_ids(request.user))
             qs = qs.filter(liga_id__in=liga_ids)
         # order_by() vor distinct() zwingend: Veranstaltung.Meta.ordering =
         # ['-sportjahr', 'name'] würde sonst als zusätzliche DISTINCT-Spalte
@@ -133,7 +133,7 @@ class VeranstaltungController:
             raise HttpError(403, 'Forbidden')
         qs = Veranstaltung.objects.select_related('liga', 'ligaleiter')
         if is_ligaleiter(request.user):
-            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            liga_ids = list(verwaltete_liga_ids(request.user))
             qs = qs.filter(liga_id__in=liga_ids)
         v = get_object_or_404(qs, id=veranstaltung_id)
         return _veranstaltung_out(v)
@@ -379,7 +379,7 @@ class VeranstaltungController:
             Veranstaltung.objects.select_related('liga__disziplin'), id=veranstaltung_id
         )
         if not request.user.is_staff:
-            liga_ids = set(request.user.verwaltete_ligen.values_list('id', flat=True))
+            liga_ids = verwaltete_liga_ids(request.user)
             if not is_ligaleiter(request.user) or v.liga_id not in liga_ids:
                 raise HttpError(403, 'Forbidden')
 

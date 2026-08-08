@@ -7,7 +7,7 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.models import Verein
-from vereinsverwaltung.utils import is_ausrichter, is_ligaleiter, ausrichter_verein_ids
+from vereinsverwaltung.utils import ausrichter_verein_ids, is_ausrichter, is_ligaleiter, verwaltete_liga_ids
 from ._helpers import _can
 from .scoring import _advance_bracket_round, _is_ko_wettkampftag
 from ..models import Liga, Match, Veranstaltung, Wettkampftag, WettkampftagToken
@@ -54,7 +54,7 @@ class WettkampftagController:
         if veranstaltung_id is not None:
             qs = qs.filter(veranstaltung_id=veranstaltung_id)
         elif is_ligaleiter(request.user):
-            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            liga_ids = list(verwaltete_liga_ids(request.user))
             qs = qs.filter(veranstaltung__liga_id__in=liga_ids)
         elif is_ausrichter(request.user):
             qs = qs.filter(ausrichter_id__in=ausrichter_verein_ids(request.user))
@@ -70,7 +70,7 @@ class WettkampftagController:
             raise HttpError(403, 'Forbidden')
         qs = Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter')
         if is_ligaleiter(request.user):
-            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            liga_ids = list(verwaltete_liga_ids(request.user))
             qs = qs.filter(veranstaltung__liga_id__in=liga_ids)
         elif is_ausrichter(request.user):
             qs = qs.filter(ausrichter_id__in=ausrichter_verein_ids(request.user))

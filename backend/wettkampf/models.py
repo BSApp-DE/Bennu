@@ -35,6 +35,11 @@ class Liga(models.Model):
         on_delete=models.SET_NULL,
         related_name='verwaltete_ligen',
     )
+    co_verantwortliche = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name='co_verwaltete_ligen',
+    )
     beschreibung = models.TextField(blank=True, default='')
     logo = models.ImageField(upload_to='liga_logos/', null=True, blank=True)
     modus = models.IntegerField(choices=Modus.choices, default=Modus.SATZSYSTEM)

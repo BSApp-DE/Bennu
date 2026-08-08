@@ -40,6 +40,7 @@ def _liga_out(l: Liga) -> dict:
         'uebergeordnete_liga_name': l.uebergeordnete_liga.name if l.uebergeordnete_liga else None,
         'verantwortlicher_id': l.verantwortlicher_id,
         'verantwortlicher_email': l.verantwortlicher.email if l.verantwortlicher else None,
+        'co_verantwortliche': [{'id': u.id, 'email': u.email} for u in l.co_verantwortliche.all()],
         'beschreibung': l.beschreibung,
         'logo_url': l.logo.url if l.logo else None,
         'dateien': dateien,
@@ -65,7 +66,7 @@ class LigaController:
             raise HttpError(403, 'Forbidden')
         qs = Liga.objects.select_related(
             'region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher'
-        )
+        ).prefetch_related('co_verantwortliche')
         if not request.user.is_staff and request.user.has_perm('wettkampf.change_liga'):
             qs = qs.filter(verantwortlicher=request.user)
         return [_liga_out(l) for l in qs]
@@ -76,7 +77,7 @@ class LigaController:
             raise HttpError(403, 'Forbidden')
         l = get_object_or_404(
             Liga.objects.select_related('region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher')
-            .prefetch_related('dateien'),
+            .prefetch_related('dateien', 'co_verantwortliche'),
             id=liga_id,
         )
         return _liga_out(l)
@@ -113,7 +114,7 @@ class LigaController:
         l.refresh_from_db()
         return _liga_out(Liga.objects.select_related(
             'region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher'
-        ).get(id=l.id))
+        ).prefetch_related('co_verantwortliche').get(id=l.id))
 
     @route.patch('/{liga_id}', response=LigaSchema)
     def update_liga(self, request, liga_id: int, data: UpdateLigaSchema):
@@ -151,9 +152,23 @@ class LigaController:
                 )
             l.modus = data.modus
         l.save()
+        if data.co_verantwortliche_ids is not None:
+            bereits_zustaendig = (
+                request.user.is_staff
+                or request.user.id == l.verantwortlicher_id
+                or l.co_verantwortliche.filter(id=request.user.id).exists()
+            )
+            if not bereits_zustaendig:
+                raise HttpError(403, 'Forbidden')
+            ziel_nutzer = list(User.objects.filter(id__in=data.co_verantwortliche_ids))
+            if not request.user.is_staff:
+                for u in ziel_nutzer:
+                    if not u.has_perm('wettkampf.change_liga'):
+                        raise HttpError(400, 'Nutzer ist kein Ligaleiter')
+            l.co_verantwortliche.set(ziel_nutzer)
         return _liga_out(Liga.objects.select_related(
             'region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher'
-        ).get(id=l.id))
+        ).prefetch_related('co_verantwortliche').get(id=l.id))
 
     @route.delete('/{liga_id}', response={204: None})
     def delete_liga(self, request, liga_id: int):
