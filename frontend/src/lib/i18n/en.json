@@ -482,6 +482,7 @@
 		"sportjahr": "Sports year",
 		"liga": "League",
 		"ligaleiter": "League director",
+		"ligaleiter_none": "— none —",
 		"meldedeadline": "Registration deadline",
 		"groesse": "Team count",
 		"groesse_hint": "Number of teams (4, 6 or 8)",

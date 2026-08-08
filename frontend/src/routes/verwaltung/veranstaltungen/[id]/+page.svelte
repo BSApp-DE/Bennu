@@ -14,7 +14,6 @@
 		type VorjahresMannschaftenResponse,
 		type EinsatzMitglied
 	} from '$lib/api/wettkampf';
-	import { adminApi, type AdminUser } from '$lib/api/admin';
 	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
 	import { druckvorlagenApi, type DruckVorlage, type DokumentTyp } from '$lib/api/druckvorlagen';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
@@ -80,7 +79,6 @@
 	let name = $state('');
 	let sportjahr = $state<number>(new Date().getFullYear());
 	let ligaId = $state<number | null>(null);
-	let ligaleiterId = $state<number | null>(null);
 	let meldedeadline = $state('');
 	let groesse = $state<4 | 6 | 8>(8);
 	let phase = $state<1 | 2 | 3>(1);
@@ -88,7 +86,6 @@
 	// ── reference data ────────────────────────────────────────────────────────
 
 	let ligen = $state<{ id: number; name: string }[]>([]);
-	let users = $state<AdminUser[]>([]);
 
 	// ── wettkampftage ─────────────────────────────────────────────────────────
 
@@ -207,7 +204,7 @@
 	let saving = $state(false);
 
 	const isLocked = $derived(phase === 3);
-	const canSave = $derived(!!(name && ligaId && ligaleiterId && meldedeadline && groesse));
+	const canSave = $derived(!!(name && ligaId && meldedeadline && groesse));
 
 	onMount(async () => {
 		if (!auth.initialized) return;
@@ -222,18 +219,11 @@
 		loading = true;
 		resetTemplateState();
 		try {
-			// Ligaleiter darf nur sich selbst als Ligaleiter eintragen (Issue #115) — für sie
-			// wird die Nutzerliste erst gar nicht geladen, der bestehende Fallback-Zweig
-			// (deaktiviertes Feld) greift dann automatisch.
-			const [l, u, v] = await Promise.all([
+			const [l, v] = await Promise.all([
 				wettkampfApi.listLigen(auth.accessToken!),
-				auth.user?.is_staff
-					? adminApi.listUsers(auth.accessToken!).catch(() => [] as AdminUser[])
-					: Promise.resolve([] as AdminUser[]),
 				vereineApi.listVereine(auth.accessToken!)
 			]);
 			ligen = l;
-			users = u;
 			vereine = v;
 
 			if (!isNew && veranstaltungId) {
@@ -245,7 +235,6 @@
 				name = va.name;
 				sportjahr = va.sportjahr;
 				ligaId = va.liga_id;
-				ligaleiterId = auth.user?.is_staff ? va.ligaleiter_id : (auth.user?.id ?? null);
 				meldedeadline = va.meldedeadline;
 				groesse = va.groesse as 4 | 6 | 8;
 				phase = va.phase;
@@ -261,9 +250,6 @@
 					templateRows = tmpl.rows;
 					isCustomTemplate = tmpl.is_custom;
 				}
-			} else {
-				// pre-fill ligaleiter with current user
-				ligaleiterId = auth.user?.id ?? null;
 			}
 		} catch (e) {
 			toastFromError(e);
@@ -281,7 +267,6 @@
 				name,
 				sportjahr,
 				liga_id: ligaId!,
-				ligaleiter_id: ligaleiterId!,
 				meldedeadline,
 				groesse: groesse as 4 | 6 | 8
 			};
@@ -751,29 +736,20 @@
 						</div>
 					</div>
 
-					<FormGroup class="mb-4">
-						<Label for="ligaleiter">{$_('veranstaltungen.ligaleiter')}</Label>
-						{#if users.length > 0}
-							<select
-								id="ligaleiter"
-								class="form-select"
-								bind:value={ligaleiterId}
-								required
-								disabled={isLocked}
-							>
-								<option value={null} disabled>— Ligaleiter wählen —</option>
-								{#each users as u (u.id)}
-									<option value={u.id}>{u.username} ({u.email})</option>
-								{/each}
-							</select>
-						{:else}
-							<input
-								class="form-control"
-								value={veranstaltung?.ligaleiter_email ?? auth.user?.email ?? '—'}
-								disabled
-							/>
-						{/if}
-					</FormGroup>
+					{#if !isNew}
+						<FormGroup class="mb-4">
+							<Label>{$_('veranstaltungen.ligaleiter')}</Label>
+							<div>
+								{#if veranstaltung?.ligaleiter?.length}
+									{#each veranstaltung.ligaleiter as l (l.id)}
+										<Badge color="secondary" class="me-1">{l.email}</Badge>
+									{/each}
+								{:else}
+									<span class="text-muted small">{$_('veranstaltungen.ligaleiter_none')}</span>
+								{/if}
+							</div>
+						</FormGroup>
+					{/if}
 
 					{#if !isLocked}
 						<FormFooter
