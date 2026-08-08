@@ -1,6 +1,6 @@
 ---
 description: >
-  Ticket-gesteuertes Arbeiten. Holt alle Infos zu einem Codeberg-Issue, analysiert den
+  Ticket-gesteuertes Arbeiten. Holt alle Infos zu einem GitLab-Issue, analysiert den
   betroffenen Code, erstellt einen Implementierungsplan, schreibt einen "In Arbeit"-
   Kommentar ins Ticket und begleitet die Umsetzung bis zum Abschluss-Kommentar.
 argument-hint: <issue-nummer>
@@ -12,8 +12,8 @@ Ich möchte an Issue #$1 arbeiten. Führe folgenden Ablauf durch:
 
 ## Phase 1 — Issue laden
 
-1. `git remote get-url origin` → Repo-Owner und Repo-Name ermitteln
-2. Über `mcp__codeberg-issues__get_issue` und `mcp__codeberg-issues__list_issue_comments`:
+1. `git remote get-url origin` → GitLab-Projektpfad ermitteln (`project_id`, z.B. `bsapp/score-systems/liga`)
+2. Über `mcp__gitlab__get_issue` und `mcp__gitlab__list_issue_discussions`:
    Issue #$1 vollständig laden
    - Titel, Beschreibung, alle Kommentare, Labels, zugewiesene Person
 3. Alle vorhandenen Kommentare lesen — besonders auf bereits diskutierte
@@ -73,7 +73,7 @@ Ich möchte an Issue #$1 arbeiten. Führe folgenden Ablauf durch:
 
 ## Phase 4 — "In Arbeit"-Kommentar ins Ticket schreiben
 
-9. Über `mcp__codeberg-issues__comment_issue` folgenden Kommentar zu Issue #$1
+9. Über `mcp__gitlab__create_issue_note` folgenden Kommentar zu Issue #$1
    hinzufügen:
 
 ```
@@ -116,7 +116,7 @@ Erst nach ausdrücklicher Bestätigung mit der Implementierung beginnen.
 ## Phase 7 — Abschluss-Kommentar ins Ticket
 
 14. Nach erfolgreicher Implementierung und bestandenen Tests über
-    `mcp__codeberg-issues__comment_issue` folgenden Kommentar zu Issue #$1 hinzufügen:
+    `mcp__gitlab__create_issue_note` folgenden Kommentar zu Issue #$1 hinzufügen:
 
 ```
 ## ✅ Implementierung abgeschlossen

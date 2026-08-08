@@ -1,6 +1,6 @@
 ---
 description: >
-  Ticket-gesteuertes Arbeiten. Holt alle Infos zu einem Codeberg-Issue, analysiert den
+  Ticket-gesteuertes Arbeiten. Holt alle Infos zu einem GitLab-Issue, analysiert den
   betroffenen Code, erstellt einen Implementierungsplan, schreibt einen "In Arbeit"-
   Kommentar ins Ticket und begleitet die Umsetzung bis zum Abschluss-Kommentar.
 argument-hint: <issue-nummer>
@@ -12,8 +12,8 @@ Ich möchte an Issue #$ARGUMENTS arbeiten. Führe folgenden Ablauf durch:
 
 ## Phase 1 — Issue laden
 
-1. `git remote get-url origin` → Repo-Owner und Repo-Name ermitteln
-2. Über den forgejo MCP-Server: Issue #$ARGUMENTS vollständig laden
+1. `git remote get-url origin` → GitLab-Projektpfad ermitteln
+2. Über den GitLab MCP-Server: Issue #$ARGUMENTS vollständig laden
    - Titel, Beschreibung, alle Kommentare, Labels, zugewiesene Person
 3. Alle vorhandenen Kommentare lesen — besonders auf bereits diskutierte
    Lösungsansätze oder Hinweise achten
@@ -72,7 +72,7 @@ Ich möchte an Issue #$ARGUMENTS arbeiten. Führe folgenden Ablauf durch:
 
 ## Phase 4 — "In Arbeit"-Kommentar ins Ticket schreiben
 
-9. Über den forgejo MCP-Server folgenden Kommentar zu Issue #$ARGUMENTS
+9. Über den GitLab MCP-Server folgenden Kommentar zu Issue #$ARGUMENTS
    hinzufügen:
 
 ```
@@ -115,7 +115,7 @@ Erst nach ausdrücklicher Bestätigung mit der Implementierung beginnen.
 ## Phase 7 — Abschluss-Kommentar ins Ticket
 
 14. Nach erfolgreicher Implementierung und bestandenen Tests über den
-    forgejo MCP-Server folgenden Kommentar zu Issue #$ARGUMENTS hinzufügen:
+    GitLab MCP-Server folgenden Kommentar zu Issue #$ARGUMENTS hinzufügen:
 
 ```
 ## ✅ Implementierung abgeschlossen
