@@ -43,6 +43,12 @@
 	let disziplinId = $state<number | null>(null);
 	let uebergeordneteLigaId = $state<number | null>(null);
 	let verantwortlicherId = $state<number | null>(null);
+	// Roher Wert direkt von der API — anders als verantwortlicherId (das für Nicht-Staff
+	// unten immer auf "sich selbst" überschrieben wird, s. loadAll) wird dieser Wert für
+	// die Co-Ligaleiter-Berechtigungsprüfung gebraucht und darf nicht verfälscht sein.
+	let ligaVerantwortlicherIdRaw = $state<number | null>(null);
+	let coVerantwortlicheIds = $state<number[]>([]);
+	let coVerantwortlicheOriginal = $state<{ id: number; email: string }[]>([]);
 	let beschreibung = $state('');
 	let modus = $state(1);
 	let hatVeranstaltungen = $state(false);
@@ -139,6 +145,24 @@
 
 	const canSave = $derived(!!(name && regionId && disziplinId));
 
+	// Self-Service-Regel aus #7: primärer Ligaleiter, bestehende Co-Ligaleiter dieser Liga
+	// und Admins dürfen das Co-Ligaleiter-Feld bearbeiten. Nur bei bestehender Liga relevant
+	// (Backend-Create unterstützt co_verantwortliche_ids nicht, s. #7).
+	const canEditCoVerantwortliche = $derived(
+		!isNew &&
+			!!(
+				auth.user?.is_staff ||
+				ligaVerantwortlicherIdRaw === auth.user?.id ||
+				coVerantwortlicheOriginal.some((u) => u.id === auth.user?.id)
+			)
+	);
+
+	function toggleCoVerantwortlicher(id: number) {
+		coVerantwortlicheIds = coVerantwortlicheIds.includes(id)
+			? coVerantwortlicheIds.filter((x) => x !== id)
+			: [...coVerantwortlicheIds, id];
+	}
+
 	onMount(async () => {
 		if (!auth.initialized) return;
 		await loadAll();
@@ -187,6 +211,9 @@
 				verantwortlicherId = auth.user?.is_staff
 					? liga.verantwortlicher_id
 					: (auth.user?.id ?? null);
+				ligaVerantwortlicherIdRaw = liga.verantwortlicher_id;
+				coVerantwortlicheOriginal = liga.co_verantwortliche ?? [];
+				coVerantwortlicheIds = coVerantwortlicheOriginal.map((u) => u.id);
 				beschreibung = liga.beschreibung;
 				modus = liga.modus;
 				hatVeranstaltungen = liga.hat_veranstaltungen;
@@ -220,7 +247,12 @@
 			if (isNew) {
 				await wettkampfApi.createLiga(auth.accessToken!, payload);
 			} else {
-				await wettkampfApi.updateLiga(auth.accessToken!, ligaId!, payload);
+				await wettkampfApi.updateLiga(auth.accessToken!, ligaId!, {
+					...payload,
+					// Nur mitschicken, wenn tatsächlich editierbar — sonst würde ein leeres/
+					// veraltetes lokales Array fremde Co-Ligaleiter-Zuordnungen überschreiben.
+					...(canEditCoVerantwortliche ? { co_verantwortliche_ids: coVerantwortlicheIds } : {})
+				});
 			}
 			goto('/verwaltung/ligen');
 		} catch (e) {
@@ -308,6 +340,58 @@
 					<input class="form-control" value={auth.user?.username ?? '—'} disabled />
 				{/if}
 			</FormGroup>
+
+			{#if !isNew}
+				<FormGroup class="mb-3">
+					<Label for="co-verantwortliche-select">{$_('ligen.co_verantwortliche')}</Label>
+					{#if users.length > 0 && canEditCoVerantwortliche}
+						{#if coVerantwortlicheIds.length > 0}
+							<div class="d-flex flex-wrap gap-2 mb-2">
+								{#each coVerantwortlicheIds as id (id)}
+									{@const u = users.find((x) => x.id === id)}
+									{#if u}
+										<span
+											class="badge rounded-pill bg-primary-subtle text-primary-emphasis d-inline-flex align-items-center gap-2 py-2 px-3 fw-normal"
+										>
+											{u.username} ({u.email})
+											<button
+												type="button"
+												class="btn-close btn-close-sm"
+												aria-label={$_('ligen.co_verantwortliche_remove')}
+												onclick={() => toggleCoVerantwortlicher(id)}
+											></button>
+										</span>
+									{/if}
+								{/each}
+							</div>
+						{/if}
+						<select
+							id="co-verantwortliche-select"
+							class="form-select"
+							value=""
+							onchange={(e) => {
+								const id = Number((e.target as HTMLSelectElement).value);
+								if (id) toggleCoVerantwortlicher(id);
+								(e.target as HTMLSelectElement).value = '';
+							}}
+						>
+							<option value="">{$_('ligen.co_verantwortliche_add')}</option>
+							{#each users.filter((u) => !coVerantwortlicheIds.includes(u.id)) as u (u.id)}
+								<option value={u.id}>{u.username} ({u.email})</option>
+							{/each}
+						</select>
+						<div class="form-text">{$_('ligen.co_verantwortliche_hint')}</div>
+					{:else if coVerantwortlicheOriginal.length > 0}
+						<div class="text-muted small">
+							{coVerantwortlicheOriginal.map((u) => u.email).join(', ')}
+						</div>
+						<div class="form-text">{$_('ligen.co_verantwortliche_hint_readonly')}</div>
+					{:else}
+						<div class="text-muted small">{$_('ligen.co_verantwortliche_none')}</div>
+						<div class="form-text">{$_('ligen.co_verantwortliche_hint_readonly')}</div>
+					{/if}
+				</FormGroup>
+			{/if}
 
 			<FormGroup class="mb-4">
 				<Label for="beschreibung">{$_('ligen.beschreibung')}</Label>

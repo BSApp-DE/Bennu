@@ -12,6 +12,11 @@ export interface LigaDatei {
 	uploaded_at: string;
 }
 
+export interface LigaCoVerantwortlicher {
+	id: number;
+	email: string;
+}
+
 export interface Liga {
 	id: number;
 	name: string;
@@ -23,6 +28,7 @@ export interface Liga {
 	uebergeordnete_liga_name: string | null;
 	verantwortlicher_id: number | null;
 	verantwortlicher_email: string | null;
+	co_verantwortliche: LigaCoVerantwortlicher[];
 	beschreibung: string;
 	logo_url: string | null;
 	dateien: LigaDatei[];
@@ -48,6 +54,7 @@ export interface UpdateLigaData {
 	disziplin_id?: number;
 	uebergeordnete_liga_id?: number | null;
 	verantwortlicher_id?: number | null;
+	co_verantwortliche_ids?: number[];
 	beschreibung?: string;
 	modus?: number;
 }
