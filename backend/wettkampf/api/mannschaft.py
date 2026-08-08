@@ -293,7 +293,7 @@ class MannschaftController:
             id=mannschaft_id,
         )
         v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=data.veranstaltung_id)
-        is_own = v.ligaleiter_id == request.user.id
+        is_own = v.liga_id in verwaltete_liga_ids(request.user)
         if not request.user.is_staff and not request.user.has_perm('wettkampf.change_mannschaft') and not is_own:
             raise HttpError(403, 'Forbidden')
         if v.phase != Veranstaltung.Phase.GEPLANT:
@@ -349,7 +349,7 @@ class MannschaftController:
             id=mannschaft_id,
         )
         if m.veranstaltung:
-            is_own = m.veranstaltung.ligaleiter_id == request.user.id
+            is_own = m.veranstaltung.liga_id in verwaltete_liga_ids(request.user)
             if not request.user.is_staff and not request.user.has_perm('wettkampf.change_mannschaft') and not is_own:
                 raise HttpError(403, 'Forbidden')
             if m.veranstaltung.phase != Veranstaltung.Phase.GEPLANT:

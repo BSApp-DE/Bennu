@@ -89,8 +89,8 @@ class AdvanceBracketPermissionTests(BaseAPITestCase):
         """Der Ligaleiter der Veranstaltung (ligaleiter_id == user.id, kein Staff) darf fortschalten."""
         ligaleiter = self.make_user('ligaleiter')
         self.grant(ligaleiter, 'change_liga')
-        self.veranstaltung.ligaleiter = ligaleiter
-        self.veranstaltung.save()
+        self.veranstaltung.liga.verantwortlicher = ligaleiter
+        self.veranstaltung.liga.save()
 
         r = self.post_json(f'/api/wettkampftage/{self.wettkampftag.id}/advance-bracket', {}, user=ligaleiter)
         self.assertEqual(r.status_code, 200)

@@ -73,11 +73,6 @@ class Veranstaltung(models.Model):
     name = models.CharField(max_length=200)
     sportjahr = models.PositiveIntegerField()
     liga = models.ForeignKey(Liga, on_delete=models.PROTECT, related_name='veranstaltungen')
-    ligaleiter = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        related_name='geleitete_veranstaltungen',
-    )
     meldedeadline = models.DateField()
     groesse = models.IntegerField(choices=[(4, '4'), (6, '6'), (8, '8')])
     phase = models.IntegerField(choices=Phase.choices, default=Phase.GEPLANT)

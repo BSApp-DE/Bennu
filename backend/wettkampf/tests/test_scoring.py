@@ -28,12 +28,10 @@ class ScoringSetup(BaseAPITestCase):
         self.v1 = self.make_verein(region=self.region, name='V1', identifier='v1')
         self.v2 = self.make_verein(region=self.region, name='V2', identifier='v2')
         self.liga = self.make_liga(region=self.region)
-        self.ligaleiter = self.make_staff('ll_scoring')
         self.veranstaltung = Veranstaltung.objects.create(
             name='Liga 2025',
             sportjahr=2025,
             liga=self.liga,
-            ligaleiter=self.ligaleiter,
             meldedeadline=datetime.date(2025, 6, 1),
             groesse=4,
             phase=Veranstaltung.Phase.LAUFEND,
@@ -213,9 +211,8 @@ class TabelleTests(BaseAPITestCase):
         self.region = self.make_region()
         vereine = [self.make_verein(region=self.region, name=f'TV{i}', identifier=f'tv{i}') for i in range(1, 5)]
         self.liga = self.make_liga(region=self.region)
-        self.ligaleiter = self.make_staff('ll_tabelle')
         self.veranstaltung = Veranstaltung.objects.create(
-            name='Liga', sportjahr=2025, liga=self.liga, ligaleiter=self.ligaleiter,
+            name='Liga', sportjahr=2025, liga=self.liga,
             meldedeadline=datetime.date(2025, 6, 1), groesse=4,
             phase=Veranstaltung.Phase.LAUFEND,
         )
