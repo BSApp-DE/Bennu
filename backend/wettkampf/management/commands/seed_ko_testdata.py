@@ -139,7 +139,6 @@ class Command(BaseCommand):
             sportjahr=sportjahr,
             defaults={
                 "name": cup_name,
-                "ligaleiter": ligaleiter,
                 "meldedeadline": date(sportjahr, 1, 1),
                 "groesse": groesse,
                 "phase": phase,

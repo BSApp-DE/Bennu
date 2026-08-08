@@ -779,12 +779,6 @@ class Command(BaseCommand):
             if liga_id is not None and saison_id is not None:
                 active_combos.add((liga_id, saison_id))
 
-        # Get a fallback staff user for ligaleiter
-        ligaleiter = User.objects.filter(is_staff=True).first()
-        if not ligaleiter:
-            self.stdout.write(self.style.WARNING("   ⚠ Kein Staff-User gefunden — nutze ersten User"))
-            ligaleiter = User.objects.first()
-
         # Parse saison name → sportjahr
         saison_map = {}
         for row in saison_rows:
@@ -842,7 +836,6 @@ class Command(BaseCommand):
                 name=f"{liga.name} {saison_name}",
                 sportjahr=sportjahr,
                 liga=liga,
-                ligaleiter=ligaleiter,
                 meldedeadline=date(sportjahr, 9, 1),
                 groesse=8,
                 phase=Veranstaltung.Phase.ABGESCHLOSSEN,

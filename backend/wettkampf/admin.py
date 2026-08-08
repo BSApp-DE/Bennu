@@ -26,10 +26,9 @@ class LigaAdmin(admin.ModelAdmin):
 
 @admin.register(Veranstaltung)
 class VeranstaltungAdmin(admin.ModelAdmin):
-    list_display = ('name', 'sportjahr', 'liga', 'phase', 'meldedeadline', 'groesse', 'ligaleiter')
+    list_display = ('name', 'sportjahr', 'liga', 'phase', 'meldedeadline', 'groesse')
     list_filter = ('sportjahr', 'phase', 'liga__disziplin')
     search_fields = ('name',)
-    raw_id_fields = ('ligaleiter',)
     inlines = [WettkampftagInline]
 
 

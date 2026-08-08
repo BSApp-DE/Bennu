@@ -63,4 +63,6 @@ def ligaleiter_optionen_fuer(user) -> QuerySet:
         Mannschaft.objects.filter(verein_id__in=verein_ids, veranstaltung__isnull=False)
         .values_list('veranstaltung__liga_id', flat=True).distinct()
     )
-    return User.objects.filter(verwaltete_ligen__id__in=liga_ids).distinct()
+    return User.objects.filter(
+        Q(verwaltete_ligen__id__in=liga_ids) | Q(co_verwaltete_ligen__id__in=liga_ids)
+    ).distinct()
