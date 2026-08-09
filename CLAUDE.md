@@ -465,6 +465,8 @@ Dieses Projekt wird unter der **MIT-Lizenz** veröffentlicht. Beim Schreiben von
 - Bei Unsicherheit über die Lizenz einer Quelle: eigenständig neu implementieren statt kopieren, oder nachfragen statt zu raten.
 - Der CI-Job `security-scan` (`trivy fs --scanners ...,license --license-full`) prüft das automatisch bei jedem MR — schlägt er wegen eines Lizenz-Fundes fehl, ist das ein Signal, den betroffenen Code zu ersetzen, nicht den Scan zu umgehen.
 
+**`.trivyignore` (Repo-Root):** Enthält befristete Ausnahmen (`exp:`-Datum) für CVEs, die nicht aus `requirements.txt`/`package-lock.json` stammen, sondern aus dem Docker-Basisimage selbst (z.B. `python:3.14-slim` bringt veraltetes `setuptools` + pip-vendortes `msgpack` mit — Stand 2026-08-09 auch nach `pip install --upgrade pip setuptools` im Dockerfile nicht behoben). Ausnahmen dort **nur** für Fälle eintragen, die im eigenen Code/Lockfile nicht fixbar sind — niemals als Abkürzung für einen echten Fund in eigenen Dependencies. Nach Ablauf des `exp:`-Datums schlägt die Pipeline wieder an; dann neu bewerten (Basisimage aktualisiert? Workaround gefunden?) statt Datum nur zu verlängern.
+
 ## Working with OpenCode
 
 - Whenever a conversation surfaces information useful for this file, update `AGENTS.md` immediately without waiting to be asked.
