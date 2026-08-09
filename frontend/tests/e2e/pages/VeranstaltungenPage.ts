@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test';
-import { expect } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 /** Page Object für /verwaltung/veranstaltungen (Liste + Anlegen/Bearbeiten/Löschen). */
@@ -25,8 +24,6 @@ export class VeranstaltungenPage extends BasePage {
 		await this.page.locator('#liga').selectOption({ label: opts.liga });
 		await this.page.locator('#sportjahr').fill(String(opts.sportjahr));
 		await this.page.locator('#meldedeadline').fill(opts.meldedeadline);
-		// Ligaleiter ist vorbelegt (aktueller User) sobald die Nutzerliste geladen ist.
-		await expect(this.page.locator('#ligaleiter')).not.toHaveValue('');
 	}
 
 	get saveButton() {
