@@ -493,7 +493,6 @@ class Command(BaseCommand):
             sportjahr=sportjahr,
             defaults={
                 "name": f"Testliga Recurve {sportjahr}",
-                "ligaleiter": ligaleiter,
                 "meldedeadline": date(sportjahr, 9, 1),
                 "groesse": 8,
                 "phase": phase,
@@ -744,7 +743,6 @@ class Command(BaseCommand):
             sportjahr=sportjahr,
             defaults={
                 'name': f'{liga.name} {sportjahr}',
-                'ligaleiter': ligaleiter,
                 'meldedeadline': date(sportjahr, 9, 1),
                 'groesse': 4,
                 'phase': phase,
@@ -910,7 +908,6 @@ class Command(BaseCommand):
             sportjahr=sportjahr,
             defaults={
                 'name': f'{liga.name} {sportjahr}',
-                'ligaleiter': ligaleiter,
                 'meldedeadline': date(sportjahr, 9, 1),
                 'groesse': 4,
                 'phase': Veranstaltung.Phase.LAUFEND,
