@@ -57,6 +57,9 @@ ROLES: dict[str, list[str] | str] = {
     # Verwaltet eine oder mehrere Ligen in seiner Region: Vereine, Mitglieder,
     # Mannschaften, Veranstaltungen, Wettkampftage, Phasenwechsel, Durchführung.
     # Alle schreibenden Zugriffe sind im Backend auf seine Region(en) beschränkt.
+    # Co-Ligaleiter (Liga.co_verantwortliche, Issue #7) reiten auf derselben Gruppe/
+    # denselben Permissions — kein eigenes Permission-Codename nötig, das Scoping
+    # (welche konkrete(n) Liga(en)) läuft über vereinsverwaltung.utils.verwaltete_liga_ids().
     'Ligaleiter': [
         # Vereine in seiner Region vollständig verwalten (Anlegen/Bearbeiten, kein Löschen)
         'vereinsverwaltung.view_verein',

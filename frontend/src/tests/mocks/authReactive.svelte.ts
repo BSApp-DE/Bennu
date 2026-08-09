@@ -12,12 +12,20 @@ class ReactiveAuthMock {
 	initialized = $state(true);
 	accessToken = $state('token');
 	user = $state<{
+		id: number;
 		is_staff: boolean;
 		username: string;
 		email: string;
 		groups: string[];
 		permissions: string[];
-	} | null>({ is_staff: true, username: 'staff', email: 'a@b.de', groups: [], permissions: [] });
+	} | null>({
+		id: 1,
+		is_staff: true,
+		username: 'staff',
+		email: 'a@b.de',
+		groups: [],
+		permissions: []
+	});
 	hasPermission = vi.fn(() => true);
 	hasGroup = vi.fn(() => false);
 }

@@ -12,6 +12,11 @@ export interface LigaDatei {
 	uploaded_at: string;
 }
 
+export interface UserMini {
+	id: number;
+	email: string;
+}
+
 export interface Liga {
 	id: number;
 	name: string;
@@ -23,6 +28,7 @@ export interface Liga {
 	uebergeordnete_liga_name: string | null;
 	verantwortlicher_id: number | null;
 	verantwortlicher_email: string | null;
+	co_verantwortliche: UserMini[];
 	beschreibung: string;
 	logo_url: string | null;
 	dateien: LigaDatei[];
@@ -48,6 +54,7 @@ export interface UpdateLigaData {
 	disziplin_id?: number;
 	uebergeordnete_liga_id?: number | null;
 	verantwortlicher_id?: number | null;
+	co_verantwortliche_ids?: number[];
 	beschreibung?: string;
 	modus?: number;
 }
@@ -64,8 +71,9 @@ export interface Veranstaltung {
 	sportjahr: number;
 	liga_id: number;
 	liga_name: string;
-	ligaleiter_id: number;
-	ligaleiter_email: string;
+	// Abgeleitet aus Liga.verantwortlicher + Liga.co_verantwortliche (Issue #7/#8) —
+	// kein eigenes Veranstaltungsfeld mehr, kann mehrere Personen enthalten.
+	ligaleiter: UserMini[];
 	meldedeadline: string;
 	groesse: number;
 	phase: 1 | 2 | 3;
@@ -91,7 +99,6 @@ export interface CreateVeranstaltungData {
 	name: string;
 	sportjahr: number;
 	liga_id: number;
-	ligaleiter_id: number;
 	meldedeadline: string;
 	groesse: 4 | 6 | 8;
 }
@@ -100,7 +107,6 @@ export interface UpdateVeranstaltungData {
 	name?: string;
 	sportjahr?: number;
 	liga_id?: number;
-	ligaleiter_id?: number;
 	meldedeadline?: string;
 	groesse?: 4 | 6 | 8;
 	phase?: 1 | 2 | 3;

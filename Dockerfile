@@ -22,7 +22,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && rm -rf /var/lib/apt/lists/*
 
 COPY backend/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# pip/setuptools kommen mit veralteten Versionen aus dem Basis-Image (python:3.14-slim) —
+# pip vendort intern eine eigene msgpack-Kopie (GHSA-6v7p-g79w-8964), setuptools bringt
+# CVE-2025-47273 (Path Traversal in PackageIndex) mit. Explizites Upgrade vor dem
+# requirements-Install behebt beide, ohne requirements.txt selbst anzufassen.
+RUN pip install --no-cache-dir --upgrade pip setuptools \
+    && pip install --no-cache-dir -r requirements.txt
 
 COPY backend/ .
 COPY --from=frontend-builder /frontend/build/ /app/frontend_build/

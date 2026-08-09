@@ -131,7 +131,7 @@ Basis für alle Tests. Stellt bereit:
 
 ### Konventionen
 
-- **`setUp()` vermeidet User-Kollisionen:** Wenn `setUp()` bereits `self.staff = self.make_staff()` anlegt, muss `make_veranstaltung` mit `ligaleiter=self.staff` aufgerufen werden — sonst versucht der Helper einen zweiten User namens 'staff' anzulegen → IntegrityError.
+- **`make_veranstaltung(ligaleiter=...)` ist ein No-Op:** Seit Issue #8 existiert `Veranstaltung.ligaleiter` nicht mehr — Zuständigkeit läuft ausschließlich über `Liga.verantwortlicher`/`Liga.co_verantwortliche`. Der `ligaleiter`-Parameter bleibt aus Abwärtskompatibilität in der Signatur, wird aber ignoriert. Für Scoping-Tests stattdessen `liga.verantwortlicher = user; liga.save()` bzw. `liga.co_verantwortliche.add(user)` verwenden.
 - **Jeder neue Controller braucht Tests** für: Happy-Path (200/204), Forbidden (403), Not Found (404), Duplikat-Validierungen (409/400), Unauthenticated (401).
 - **Scoring-Logik** direkt über `_calc_und_speichere_punkte`, `_get_tabelle`, `_validate_spielplan_template` testen (Unit-Tests ohne HTTP).
 - **File-Uploads** via `encode_multipart(BOUNDARY, {'logo': SimpleUploadedFile(...)})` + `content_type=MULTIPART_CONTENT` (Django Test-Client PATCH/POST).
@@ -255,7 +255,8 @@ Alle Scoping-Hilfsfunktionen in `vereinsverwaltung/utils.py`:
 is_ligaleiter(user)          # nicht staff, hat change_liga
 is_sportleiter(user)         # nicht staff, hat manage_own_verein
 is_ausrichter(user)          # nicht staff, hat run_wettkampftag
-ligaleiter_region_ids(user)  # set[int] — BFS über verwaltete_ligen
+verwaltete_liga_ids(user)    # set[int] — Union aus verwaltete_ligen (Liga.verantwortlicher) + co_verwaltete_ligen (Liga.co_verantwortliche, Issue #7)
+ligaleiter_region_ids(user)  # set[int] — BFS über verwaltete_liga_ids(user)
 sportleiter_verein_ids(user) # set[int] — user.zugeordnete_vereine
 ausrichter_verein_ids(user)  # set[int] — user.zugeordnete_vereine
 ```
@@ -263,19 +264,23 @@ ausrichter_verein_ids(user)  # set[int] — user.zugeordnete_vereine
 Die Zuordnung läuft immer über `Verein.mitarbeiter` (ManyToMany `zugeordnete_vereine`), nicht über `vereinsmitglied.verein`.
 
 ### Ligaleiter-Filter-Muster
-`Veranstaltung.ligaleiter` (FK) und `Liga.verantwortlicher` (FK) sind **zwei verschiedene Felder**. Für die Frage „Welche Veranstaltungen/Wettkampftage gehören zu einem Ligaleiter?" immer `verwaltete_ligen` nutzen, nie `veranstaltung.ligaleiter`:
+Zuständigkeit für eine Veranstaltung/einen Wettkampftag ergibt sich **ausschließlich** aus der
+Zuständigkeit für ihre `Liga` (`Liga.verantwortlicher` + `Liga.co_verantwortliche`) — ein eigenes
+`Veranstaltung.ligaleiter`-Feld gibt es seit Issue #8 nicht mehr (wurde entfernt, war zuvor ein
+redundanter, potenziell auseinanderlaufender zweiter Autorisierungs-Mechanismus). Immer
+`verwaltete_liga_ids()` nutzen:
 
 ```python
-# FALSCH — filtert auf das explizit gesetzte Formularfeld:
-qs = qs.filter(ligaleiter=request.user)
-
 # RICHTIG — filtert auf die tatsächliche organisatorische Zuständigkeit:
 if is_ligaleiter(request.user):
-    liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+    liga_ids = verwaltete_liga_ids(request.user)
     qs = qs.filter(liga_id__in=liga_ids)  # oder veranstaltung__liga_id__in=...
+
+# Self-Service-Check bei Einzelobjekt-Zugriff (is_own):
+is_own = v.liga_id in verwaltete_liga_ids(request.user)  # oder w.veranstaltung.liga_id / m.veranstaltung.liga_id
 ```
 
-`is_ligaleiter()` und `ligaleiter_region_ids()` kommen aus `vereinsverwaltung/utils.py`.
+`is_ligaleiter()`, `verwaltete_liga_ids()` und `ligaleiter_region_ids()` kommen aus `vereinsverwaltung/utils.py`.
 
 ### Backend
 - Permissions haben das Format `app_label.codename` (z.B. `accounts.view_report`)
@@ -459,6 +464,8 @@ Dieses Projekt wird unter der **MIT-Lizenz** veröffentlicht. Beim Schreiben von
 - **Keine Code-Snippets aus copyleft-lizenzierten Quellen** (GPL, LGPL, AGPL, SSPL, CC-BY-SA, EUPL) wörtlich oder nahezu wörtlich übernehmen — das kollidiert mit der MIT-Veröffentlichung.
 - Bei Unsicherheit über die Lizenz einer Quelle: eigenständig neu implementieren statt kopieren, oder nachfragen statt zu raten.
 - Der CI-Job `security-scan` (`trivy fs --scanners ...,license --license-full`) prüft das automatisch bei jedem MR — schlägt er wegen eines Lizenz-Fundes fehl, ist das ein Signal, den betroffenen Code zu ersetzen, nicht den Scan zu umgehen.
+
+**`.trivyignore` (Repo-Root):** Enthält befristete Ausnahmen (`exp:`-Datum) für CVEs, die nicht aus `requirements.txt`/`package-lock.json` stammen, sondern aus dem Docker-Basisimage selbst (z.B. `python:3.14-slim` bringt veraltetes `setuptools` + pip-vendortes `msgpack` mit — Stand 2026-08-09 auch nach `pip install --upgrade pip setuptools` im Dockerfile nicht behoben). Ausnahmen dort **nur** für Fälle eintragen, die im eigenen Code/Lockfile nicht fixbar sind — niemals als Abkürzung für einen echten Fund in eigenen Dependencies. Nach Ablauf des `exp:`-Datums schlägt die Pipeline wieder an; dann neu bewerten (Basisimage aktualisiert? Workaround gefunden?) statt Datum nur zu verlängern.
 
 ## Working with OpenCode
 

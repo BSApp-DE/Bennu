@@ -6,7 +6,7 @@ from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
-from vereinsverwaltung.utils import ausrichter_verein_ids, is_ausrichter, is_ligaleiter
+from vereinsverwaltung.utils import ausrichter_verein_ids, is_ausrichter, is_ligaleiter, verwaltete_liga_ids
 from ..models import Mannschaft, MannschaftVorteil, Wettkampftag
 from ..schemas import VorteilCreateSchema
 
@@ -15,7 +15,7 @@ def _check_vorteil_permission(request, wtag: Wettkampftag) -> None:
     if request.user.is_staff:
         return
     if is_ligaleiter(request.user):
-        liga_ids = set(request.user.verwaltete_ligen.values_list('id', flat=True))
+        liga_ids = verwaltete_liga_ids(request.user)
         if wtag.veranstaltung.liga_id in liga_ids:
             return
     if is_ausrichter(request.user):

@@ -29,7 +29,7 @@ services:
       start_period: 5s
 
   app:
-    image: codeberg.org/bsapp/liga:latest
+    image: registry.gitlab.gras-it.de/bsapp/score-systems/liga:latest
     restart: unless-stopped
     ports:
       - "${PORT:-8000}:8000"
@@ -94,7 +94,7 @@ services:
       - backup_data:/app/backups
 
   worker:
-    image: codeberg.org/bsapp/liga:latest
+    image: registry.gitlab.gras-it.de/bsapp/score-systems/liga:latest
     restart: unless-stopped
     entrypoint: ["python", "manage.py", "run_huey"]
     depends_on:

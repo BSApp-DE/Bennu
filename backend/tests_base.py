@@ -112,13 +112,15 @@ class BaseAPITestCase(TestCase):
 
     def make_veranstaltung(self, name='Testveranstaltung', liga=None, ligaleiter=None, groesse=4, sportjahr=2025,
                            phase=None):
+        """`ligaleiter` bleibt als Parameter erhalten (Abwärtskompatibilität für alle
+        aufrufenden Testdateien), wird aber seit Issue #8 nicht mehr durchgereicht —
+        Veranstaltung.ligaleiter existiert nicht mehr, Zuständigkeit läuft nur noch über
+        Liga.verantwortlicher/co_verantwortliche."""
         liga = liga or self.make_liga()
-        ligaleiter = ligaleiter or self.make_staff()
         kwargs = {
             'name': name,
             'sportjahr': sportjahr,
             'liga': liga,
-            'ligaleiter': ligaleiter,
             'meldedeadline': datetime.date(2025, 6, 1),
             'groesse': groesse,
         }

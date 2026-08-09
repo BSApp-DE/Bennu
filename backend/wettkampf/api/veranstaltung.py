@@ -6,7 +6,7 @@ from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
-from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids
+from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids, verwaltete_liga_ids
 from ._constants import _PDFME_DOKUMENTE, _SPIELPLAENE
 from ._helpers import _can
 from .druckvorlage import _visible_queryset
@@ -27,6 +27,24 @@ def _is_valid_custom_spielplan(v: Veranstaltung) -> bool:
     return expected_pairs == stored_pairs
 
 
+def _veranstaltung_qs():
+    """Queryset-Basis für Endpoints, die _veranstaltung_out() aufrufen — lädt die Liga
+    inkl. Verantwortlicher/Co-Verantwortliche für die abgeleitete Ligaleiter-Liste vor."""
+    return Veranstaltung.objects.select_related('liga__verantwortlicher').prefetch_related(
+        'liga__co_verantwortliche'
+    )
+
+
+def _ligaleiter_out(liga: Liga) -> list[dict]:
+    """Ligaleiter einer Veranstaltung wird dynamisch aus ihrer Liga abgeleitet
+    (Liga.verantwortlicher + alle Liga.co_verantwortliche, Issue #7/#8)."""
+    result = []
+    if liga.verantwortlicher_id:
+        result.append({'id': liga.verantwortlicher_id, 'email': liga.verantwortlicher.email})
+    result.extend({'id': u.id, 'email': u.email} for u in liga.co_verantwortliche.all())
+    return result
+
+
 def _veranstaltung_out(v: Veranstaltung) -> dict:
     return {
         'id': v.id,
@@ -35,8 +53,7 @@ def _veranstaltung_out(v: Veranstaltung) -> dict:
         'liga_id': v.liga_id,
         'liga_name': v.liga.name,
         'liga_modus': v.liga.modus,
-        'ligaleiter_id': v.ligaleiter_id,
-        'ligaleiter_email': v.ligaleiter.email,
+        'ligaleiter': _ligaleiter_out(v.liga),
         'meldedeadline': v.meldedeadline,
         'groesse': v.groesse,
         'phase': v.phase,
@@ -98,13 +115,13 @@ class VeranstaltungController:
     ):
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
             raise HttpError(403, 'Forbidden')
-        qs = Veranstaltung.objects.select_related('liga', 'ligaleiter')
+        qs = _veranstaltung_qs()
         if not include_abgeschlossen:
             qs = qs.exclude(phase=Veranstaltung.Phase.ABGESCHLOSSEN)
         if sportjahr:
             qs = qs.filter(sportjahr=sportjahr)
         if is_ligaleiter(request.user):
-            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            liga_ids = list(verwaltete_liga_ids(request.user))
             qs = qs.filter(liga_id__in=liga_ids)
         return [_veranstaltung_out(v) for v in qs]
 
@@ -116,7 +133,7 @@ class VeranstaltungController:
         if not include_abgeschlossen:
             qs = qs.exclude(phase=Veranstaltung.Phase.ABGESCHLOSSEN)
         if is_ligaleiter(request.user):
-            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            liga_ids = list(verwaltete_liga_ids(request.user))
             qs = qs.filter(liga_id__in=liga_ids)
         # order_by() vor distinct() zwingend: Veranstaltung.Meta.ordering =
         # ['-sportjahr', 'name'] würde sonst als zusätzliche DISTINCT-Spalte
@@ -131,43 +148,37 @@ class VeranstaltungController:
     def get_veranstaltung(self, request, veranstaltung_id: int):
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
             raise HttpError(403, 'Forbidden')
-        qs = Veranstaltung.objects.select_related('liga', 'ligaleiter')
+        qs = _veranstaltung_qs()
         if is_ligaleiter(request.user):
-            liga_ids = list(request.user.verwaltete_ligen.values_list('id', flat=True))
+            liga_ids = list(verwaltete_liga_ids(request.user))
             qs = qs.filter(liga_id__in=liga_ids)
         v = get_object_or_404(qs, id=veranstaltung_id)
         return _veranstaltung_out(v)
 
     @route.post('', response=VeranstaltungSchema)
     def create_veranstaltung(self, request, data: CreateVeranstaltungSchema):
-        from django.contrib.auth import get_user_model
-        User = get_user_model()
         if not _can(request.user, 'wettkampf.add_veranstaltung'):
             raise HttpError(403, 'Forbidden')
-        if is_ligaleiter(request.user) and data.ligaleiter_id != request.user.id:
-            raise HttpError(403, 'Als Ligaleiter darfst du nur dich selbst als Ligaleiter eintragen')
+        if is_ligaleiter(request.user) and data.liga_id not in verwaltete_liga_ids(request.user):
+            raise HttpError(403, 'Liga nicht zugewiesen')
         liga = get_object_or_404(Liga, id=data.liga_id)
-        ligaleiter = get_object_or_404(User, id=data.ligaleiter_id)
         if Veranstaltung.objects.filter(liga=liga, sportjahr=data.sportjahr).exists():
             raise HttpError(409, 'Diese Liga hat bereits eine Veranstaltung in diesem Sportjahr')
         v = Veranstaltung.objects.create(
             name=data.name,
             sportjahr=data.sportjahr,
             liga=liga,
-            ligaleiter=ligaleiter,
             meldedeadline=data.meldedeadline,
             groesse=data.groesse,
         )
         return _veranstaltung_out(
-            Veranstaltung.objects.select_related('liga', 'ligaleiter').get(id=v.id)
+            _veranstaltung_qs().get(id=v.id)
         )
 
     @route.patch('/{veranstaltung_id}', response=VeranstaltungSchema)
     def update_veranstaltung(self, request, veranstaltung_id: int, data: UpdateVeranstaltungSchema):
-        from django.contrib.auth import get_user_model
-        User = get_user_model()
-        v = get_object_or_404(Veranstaltung.objects.select_related('liga', 'ligaleiter'), id=veranstaltung_id)
-        is_own = v.ligaleiter_id == request.user.id
+        v = get_object_or_404(_veranstaltung_qs(), id=veranstaltung_id)
+        is_own = v.liga_id in verwaltete_liga_ids(request.user)
         if not request.user.is_staff and not request.user.has_perm('wettkampf.change_veranstaltung') and not is_own:
             raise HttpError(403, 'Forbidden')
         if v.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
@@ -178,10 +189,6 @@ class VeranstaltungController:
             v.sportjahr = data.sportjahr
         if data.liga_id is not None:
             v.liga = get_object_or_404(Liga, id=data.liga_id)
-        if data.ligaleiter_id is not None:
-            if is_ligaleiter(request.user) and data.ligaleiter_id != request.user.id:
-                raise HttpError(403, 'Als Ligaleiter darfst du nur dich selbst als Ligaleiter eintragen')
-            v.ligaleiter = get_object_or_404(User, id=data.ligaleiter_id)
         if data.meldedeadline is not None:
             v.meldedeadline = data.meldedeadline
         if data.groesse is not None:
@@ -192,7 +199,7 @@ class VeranstaltungController:
         if data.standard_vorlagen is not None:
             _apply_standard_vorlagen(v, request.user, data.standard_vorlagen)
         return _veranstaltung_out(
-            Veranstaltung.objects.select_related('liga', 'ligaleiter').get(id=v.id)
+            _veranstaltung_qs().get(id=v.id)
         )
 
     @route.delete('/{veranstaltung_id}', response={204: None})
@@ -212,7 +219,7 @@ class VeranstaltungController:
         v = get_object_or_404(
             Veranstaltung.objects.select_related('liga__region'), id=veranstaltung_id
         )
-        is_own = v.ligaleiter_id == request.user.id
+        is_own = v.liga_id in verwaltete_liga_ids(request.user)
         if not request.user.is_staff and not _can(request.user, 'wettkampf.change_veranstaltung') and not is_own:
             raise HttpError(403, 'Forbidden')
         if v.phase != Veranstaltung.Phase.GEPLANT:
@@ -286,7 +293,7 @@ class VeranstaltungController:
     @route.patch('/{veranstaltung_id}/spielplan-template', response=SpielplanTemplateOut)
     def set_spielplan_template(self, request, veranstaltung_id: int, data: SpielplanTemplateIn):
         v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=veranstaltung_id)
-        is_own = v.ligaleiter_id == request.user.id
+        is_own = v.liga_id in verwaltete_liga_ids(request.user)
         if not request.user.is_staff and not _can(request.user, 'wettkampf.change_veranstaltung') and not is_own:
             raise HttpError(403, 'Forbidden')
         _validate_spielplan_template(data.rows, v.groesse)
@@ -297,7 +304,7 @@ class VeranstaltungController:
     @route.delete('/{veranstaltung_id}/spielplan-template', response={204: None})
     def reset_spielplan_template(self, request, veranstaltung_id: int):
         v = get_object_or_404(Veranstaltung, id=veranstaltung_id)
-        is_own = v.ligaleiter_id == request.user.id
+        is_own = v.liga_id in verwaltete_liga_ids(request.user)
         if not request.user.is_staff and not _can(request.user, 'wettkampf.change_veranstaltung') and not is_own:
             raise HttpError(403, 'Forbidden')
         v.custom_spielplan = None
@@ -307,7 +314,7 @@ class VeranstaltungController:
     @route.get('/{veranstaltung_id}/vorjahres-mannschaften', response=VorjahresMannschaftenResponse)
     def get_vorjahres_mannschaften(self, request, veranstaltung_id: int, gleiches_jahr: bool = False):
         v = get_object_or_404(Veranstaltung.objects.select_related('liga__uebergeordnete_liga'), id=veranstaltung_id)
-        is_own = v.ligaleiter_id == request.user.id
+        is_own = v.liga_id in verwaltete_liga_ids(request.user)
         if not request.user.is_staff and not _can(request.user, 'wettkampf.change_veranstaltung') and not is_own:
             raise HttpError(403, 'Forbidden')
 
@@ -379,7 +386,7 @@ class VeranstaltungController:
             Veranstaltung.objects.select_related('liga__disziplin'), id=veranstaltung_id
         )
         if not request.user.is_staff:
-            liga_ids = set(request.user.verwaltete_ligen.values_list('id', flat=True))
+            liga_ids = verwaltete_liga_ids(request.user)
             if not is_ligaleiter(request.user) or v.liga_id not in liga_ids:
                 raise HttpError(403, 'Forbidden')
 

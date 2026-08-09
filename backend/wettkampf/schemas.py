@@ -23,6 +23,11 @@ class LigaDateiSchema(Schema):
     uploaded_at: datetime
 
 
+class UserMiniSchema(Schema):
+    id: int
+    email: str
+
+
 class LigaSchema(Schema):
     id: int
     name: str
@@ -34,6 +39,7 @@ class LigaSchema(Schema):
     uebergeordnete_liga_name: Optional[str] = None
     verantwortlicher_id: Optional[int] = None
     verantwortlicher_email: Optional[str] = None
+    co_verantwortliche: list[UserMiniSchema] = []
     beschreibung: str
     logo_url: Optional[str] = None
     dateien: list[LigaDateiSchema] = []
@@ -64,6 +70,7 @@ class UpdateLigaSchema(Schema):
     disziplin_id: Optional[int] = None
     uebergeordnete_liga_id: Optional[int] = None
     verantwortlicher_id: Optional[int] = None
+    co_verantwortliche_ids: Optional[list[int]] = None
     beschreibung: Optional[str] = None
     modus: Optional[int] = None
 
@@ -91,8 +98,7 @@ class VeranstaltungSchema(Schema):
     liga_id: int
     liga_name: str
     liga_modus: int
-    ligaleiter_id: int
-    ligaleiter_email: str
+    ligaleiter: list[UserMiniSchema] = []
     meldedeadline: date
     groesse: int
     phase: int
@@ -120,7 +126,6 @@ class CreateVeranstaltungSchema(Schema):
     name: str
     sportjahr: int
     liga_id: int
-    ligaleiter_id: int
     meldedeadline: date
     groesse: int
 
@@ -136,7 +141,6 @@ class UpdateVeranstaltungSchema(Schema):
     name: Optional[str] = None
     sportjahr: Optional[int] = None
     liga_id: Optional[int] = None
-    ligaleiter_id: Optional[int] = None
     meldedeadline: Optional[date] = None
     groesse: Optional[int] = None
     phase: Optional[int] = None

@@ -1,0 +1,17 @@
+# Temporäre Ausnahmen für den `security-scan`-Job (trivy image liga:ci-scan).
+# Beide CVEs stammen NICHT aus backend/requirements.txt oder package-lock.json, sondern
+# aus dem Basis-Image python:3.14-slim selbst (pip-vendortes msgpack + vorinstalliertes
+# setuptools). Ein `pip install --upgrade pip setuptools` vor dem requirements-Install
+# im Dockerfile hat das Problem NICHT behoben (getestet 2026-08-09) — vermutlich weil
+# Trivy die von pip intern vendorte msgpack-Kopie unabhängig von der pip-Version meldet.
+# Entfernen, sobald python:3.14-slim ein Update mit gefixtem msgpack/setuptools shipt,
+# oder eine andere Lösung (z.B. anderes Base-Image, explizites `pip uninstall setuptools`
+# nach Install) gefunden ist.
+
+# msgpack (pip-vendored): Out-of-bounds read / crash on Unpacker reuse
+# https://github.com/advisories/GHSA-6v7p-g79w-8964 — fixed in 1.2.1
+GHSA-6v7p-g79w-8964 exp:2026-10-01
+
+# setuptools (Basis-Image, nicht requirements.txt): Path Traversal in PackageIndex
+# https://avd.aquasec.com/nvd/cve-2025-47273 — fixed in 78.1.1
+CVE-2025-47273 exp:2026-10-01

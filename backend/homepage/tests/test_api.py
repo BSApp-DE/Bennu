@@ -73,7 +73,6 @@ class NaechsteWettkampftageTests(BaseAPITestCase):
             name='Testveranstaltung',
             sportjahr=sportjahr,
             liga=liga,
-            ligaleiter=self.staff,
             meldedeadline=datetime.date(2025, 6, 1),
             groesse=4,
             phase=phase,
