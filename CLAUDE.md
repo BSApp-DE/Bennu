@@ -14,19 +14,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Der `main`-Branch ist geschützt.** Direkte Commits oder Pushes auf `main` sind verboten — alle Änderungen laufen ausschließlich über Pull Requests.
 
-**`DEV` ist der Zwischen-Branch.** Er liegt zwischen Feature-Arbeit und `main` und dient als Sammel-/Integrationsbranch, bevor eine produktive Version in `main` gemerged wird.
-
-**Zwingend erforderlich:** Jede Änderung muss entweder direkt in `DEV` geschrieben werden, oder auf einem eigenen Feature-Branch entstehen und per Pull Request nach `DEV` gemerged werden. Niemals direkt gegen `main` arbeiten oder PRs, die an `main` vorbeigehen.
+**`DEV` ist der Zwischen-Branch.** Er liegt zwischen Feature-Arbeit und `main` und dient als Sammel-/Integrationsbranch, bevor eine produktive Version in `main` gemerged wird. Direkte Commits auf `DEV` sind erlaubt — kein PR-Zwang wie bei `main`.
 
 **Vor jeder Arbeit prüfen:**
 1. `git branch --show-current` ausführen — bin ich auf `main`?
-2. Falls ja: **sofort stoppen** und auf `DEV` wechseln (`git checkout DEV`) bzw. einen neuen Feature-Branch von `DEV` erstellen (`git checkout -b feature/<beschreibung>`).
+2. Falls ja: **sofort stoppen** und auf `DEV` wechseln (`git checkout DEV`).
 3. Niemals `git push origin main` oder `git commit` auf `main` ausführen.
 
 **Ablauf:**
-- Feature-Branch von `DEV` abspalten → dort committen → PR gegen `DEV` erstellen → Review → Merge nach `DEV`.
-- `DEV` sammelt Features, bis eine produktive Version fertig ist → dann PR von `DEV` nach `main` → Review → Merge.
-- Nach jedem Merge: lokalen Feature-Branch aufräumen, betroffenen Branch (`DEV` bzw. `main`) pullen.
+- **Standardfall — auf `DEV`:** direkt weiterarbeiten, committen, pushen. Kein eigener Feature-Branch nötig, keine Rückfrage erforderlich.
+- **Einen neuen Feature-Branch nur nach expliziter Rückfrage beim User anlegen** — nicht eigenständig entscheiden, auch nicht bei größeren oder riskanteren Änderungen. Erst nach Zustimmung `git checkout -b feature/<beschreibung>` von `DEV` abspalten.
+- Läuft die Arbeit auf einem Feature-Branch: dort committen → PR gegen `DEV` erstellen → Review → Merge nach `DEV`.
+- `DEV` sammelt Änderungen, bis eine produktive Version fertig ist → dann PR von `DEV` nach `main` → Review → Merge (hier zwingend PR, kein direkter Merge).
+- Nach jedem Feature-Branch-Merge: lokalen Feature-Branch aufräumen, betroffenen Branch (`DEV` bzw. `main`) pullen.
 
 ## Fachliche Domänenlogik
 
