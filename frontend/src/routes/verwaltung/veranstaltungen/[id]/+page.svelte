@@ -1205,8 +1205,8 @@
 					{#if showPoolSelect && !isLocked}
 						<div class="p-3 border-bottom bg-light d-flex gap-2 align-items-end flex-wrap">
 							<div class="flex-grow-1">
-								<Label class="small">{$_('mannschaften.select_pool_team')}</Label>
-								<select class="form-select form-select-sm" bind:value={selectedPoolId}>
+								<Label class="small" for="pool-select">{$_('mannschaften.select_pool_team')}</Label>
+								<select id="pool-select" class="form-select form-select-sm" bind:value={selectedPoolId}>
 									<option value={null} disabled>— {$_('mannschaften.select_pool_team')} —</option>
 									{#each poolMannschaften as pm (pm.id)}
 										<option value={pm.id}>{pm.verein_name} {pm.nummer}</option>
@@ -1217,6 +1217,7 @@
 								{/if}
 							</div>
 							<Button
+								id="pool-select-confirm"
 								color="success"
 								size="sm"
 								disabled={!selectedPoolId || assigningId !== null}
