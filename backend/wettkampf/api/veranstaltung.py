@@ -6,11 +6,15 @@ from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
-from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids, verwaltete_liga_ids
+from vereinsverwaltung.utils import (
+    ausrichter_verein_ids, is_ausrichter, is_ligaleiter, ligaleiter_region_ids, verwaltete_liga_ids,
+)
 from ._constants import _PDFME_DOKUMENTE, _SPIELPLAENE
 from ._helpers import _can
-from .druckvorlage import _visible_queryset
-from ..models import Liga, Mannschaft, Mannschaftsmitglied, Passe, Veranstaltung, VeranstaltungDruckVorlage
+from .druckvorlage import _mannschaftsschild_druckdaten, _visible_queryset
+from ..models import (
+    Liga, Mannschaft, Mannschaftsmitglied, Passe, Veranstaltung, VeranstaltungDruckVorlage, Wettkampftag,
+)
 from ..schemas import (
     CreateVeranstaltungSchema, EinsatzMitgliedSchema, EinsatzVeranstaltungSchema, MannschaftSchema,
     SpielplanTemplateIn, SpielplanTemplateOut, SpielplanTemplateRow, UpdateVeranstaltungSchema,
@@ -159,15 +163,26 @@ class VeranstaltungController:
     def get_veranstaltung_druckdaten(self, request, veranstaltung_id: int, dokument_typ: str):
         """Generischer PDFme-Merge-Daten-Endpoint, veranstaltungs-scoped (Gegenstück zu
         DruckdatenScaffoldController/get_mannschaft_druckdaten für veranstaltungsweite Dokumente,
-        z.B. Abrechnung/Mannschaftsschilder). Nur Ligaleiter (eigene Liga) + Admin — Sportleiter/
-        Ausrichter haben keinen Zugriff auf diesen Scope."""
+        z.B. Abrechnung/Mannschaftsschilder). Standardmäßig nur Ligaleiter (eigene Liga) + Admin —
+        Sportleiter haben keinen Zugriff auf diesen Scope. Ausnahme 'mannschaftsschild' (Issue #15):
+        zusätzlich Ausrichter, die mindestens einen Wettkampftag dieser Veranstaltung ausrichten
+        (analog zur Ausrichter-Scoping-Konvention in `advance_bracket`) — die Schilder werden für
+        die reale Aufstellung am Wettkampftag gebraucht, nicht nur für die Ligaleiter-Verwaltung."""
         if dokument_typ not in _PDFME_DOKUMENTE:
             raise HttpError(400, f'Dokumenttyp noch nicht migriert. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')
         v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=veranstaltung_id)
         is_own = v.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not is_own:
+        is_own_ausrichter_mannschaftsschild = (
+            dokument_typ == 'mannschaftsschild' and is_ausrichter(request.user)
+            and Wettkampftag.objects.filter(
+                veranstaltung=v, ausrichter_id__in=ausrichter_verein_ids(request.user),
+            ).exists()
+        )
+        if not request.user.is_staff and not is_own and not is_own_ausrichter_mannschaftsschild:
             raise HttpError(403, 'Forbidden')
-        # WP2+ (#14/#15) ergänzen hier je einen Dispatch-Zweig (z.B. 'abrechnung', 'mannschaftsschild').
+        if dokument_typ == 'mannschaftsschild':
+            return _mannschaftsschild_druckdaten(v)
+        # WP2 (#14) ergänzt hier einen weiteren Dispatch-Zweig ('abrechnung').
         raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')
 
     @route.post('', response=VeranstaltungSchema)

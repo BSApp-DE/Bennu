@@ -51,7 +51,8 @@
 		'bogenkontrollliste',
 		'meldezettel',
 		'schusszettel',
-		'urkunde'
+		'urkunde',
+		'mannschaftsschild'
 	];
 
 	const isNew = $derived($page.params.id === 'neu');
