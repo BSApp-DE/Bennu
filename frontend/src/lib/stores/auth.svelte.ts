@@ -2,11 +2,57 @@ import { goto } from '$app/navigation';
 import { authApi, type User } from '$lib/api/auth';
 import { setTokenRefresher, clearTokenRefresher } from '$lib/api/client';
 
+// Issue #16 — Multi-Tab-Race beim rotierenden Refresh-Token: NINJA_JWT rotiert bei jedem
+// Refresh den Cookie und blacklisted den alten (backend/backend/settings.py, bewusst so
+// belassen — Schutz gegen Token-Replay). Der Cookie ist browser-/origin-weit, nicht pro Tab.
+// Ohne Koordination können zwei Tabs, die fast gleichzeitig refreshen, sich gegenseitig
+// aussperren: der zweite Request ist mit dem inzwischen vom ersten Tab bereits rotierten
+// (jetzt blacklisted) Token unterwegs → 401, Tab erscheint fälschlich ausgeloggt.
+//
+// Fix rein clientseitig (Backend-Rotation/Blacklist bleibt unangetastet):
+// - `navigator.locks` serialisiert den eigentlichen Refresh-Call tab-übergreifend, sodass
+//   zu jedem Zeitpunkt nur ein Tab tatsächlich den Cookie rotiert.
+// - `BroadcastChannel` verteilt den frischen Access-Token an wartende Geschwister-Tabs,
+//   die dann selbst keinen weiteren (redundanten) Refresh-Call mehr auslösen müssen.
+//
+// Beides mit Feature-Detection: `navigator.locks` existiert nur in Secure Contexts
+// (HTTPS oder `localhost`) — im e2e-Docker-Stack läuft die App unter dem Hostnamen `app.e2e`
+// (kein Secure Context, siehe docker-compose.test.yml), dort greift automatisch der Fallback
+// (heutiges Verhalten, kein Rückschritt). In Produktion (HTTPS) wirkt der Fix vollständig.
+// `navigator.locks` kann in manchen Umgebungen (z.B. happy-dom in Vitest) als Property
+// existieren, aber `null` sein — daher Truthy-Check statt `'locks' in navigator`.
+const _authChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('auth-sync') : null;
+
 class AuthStore {
 	accessToken = $state<string | null>(null);
 	user = $state<User | null>(null);
 	loading = $state(false);
 	initialized = $state(false);
+
+	// Von einem anderen Tab per BroadcastChannel geteilter, frisch rotierter Access-Token —
+	// wird beim nächsten eigenen Refresh-Versuch statt eines weiteren Netzwerk-Roundtrips
+	// verwendet, falls er noch aktuell genug ist (siehe _recentBroadcastToken()).
+	private _sharedToken: string | null = null;
+	private _sharedTokenAt = 0;
+	private static readonly _SHARED_TOKEN_TTL_MS = 5000;
+
+	constructor() {
+		_authChannel?.addEventListener('message', (e: MessageEvent) => {
+			if (e.data?.type === 'token' && typeof e.data.access === 'string') {
+				this._sharedToken = e.data.access;
+				this._sharedTokenAt = Date.now();
+			}
+		});
+	}
+
+	private _recentBroadcastToken(): string | null {
+		if (!this._sharedToken || Date.now() - this._sharedTokenAt > AuthStore._SHARED_TOKEN_TTL_MS) {
+			return null;
+		}
+		const token = this._sharedToken;
+		this._sharedToken = null;
+		return token;
+	}
 
 	get isAuthenticated() {
 		return this.accessToken !== null;
@@ -44,13 +90,37 @@ class AuthStore {
 
 	async tryRefresh(): Promise<boolean> {
 		try {
-			const { access } = await authApi.cookieRefresh();
+			const access = await this._refreshWithLock();
 			this.accessToken = access;
 			this.user = await authApi.me(access);
 			return true;
 		} catch {
 			return false;
 		}
+	}
+
+	// Issue #16: der eigentliche Cookie-Refresh läuft — wenn verfügbar — innerhalb eines
+	// tab-übergreifenden Locks, damit nicht zwei Tabs gleichzeitig den rotierenden Refresh-
+	// Token-Cookie erneuern und sich dabei gegenseitig aussperren (der zweite Request wäre
+	// sonst mit dem vom ersten Tab bereits rotierten, jetzt blacklisted Token unterwegs).
+	private async _refreshWithLock(): Promise<string> {
+		if (typeof navigator === 'undefined' || !navigator.locks) {
+			// Kein Secure Context (z.B. e2e-Docker-Stack unter app.e2e ohne HTTPS) oder
+			// Browser ohne Web-Locks-Unterstützung — unverändertes bisheriges Verhalten.
+			const { access } = await authApi.cookieRefresh();
+			_authChannel?.postMessage({ type: 'token', access });
+			return access;
+		}
+		return navigator.locks.request('auth-token-refresh', async () => {
+			// Zwischen dem Warten auf den Lock und dessen Erhalt könnte ein anderer Tab
+			// bereits erfolgreich rotiert und das Ergebnis geteilt haben — dann diesen
+			// Token wiederverwenden statt ein zweites Mal (unnötig) zu rotieren.
+			const shared = this._recentBroadcastToken();
+			if (shared) return shared;
+			const { access } = await authApi.cookieRefresh();
+			_authChannel?.postMessage({ type: 'token', access });
+			return access;
+		});
 	}
 
 	/**
