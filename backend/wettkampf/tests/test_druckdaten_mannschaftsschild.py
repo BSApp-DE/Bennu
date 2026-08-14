@@ -1,6 +1,9 @@
 """Tests für Issue #15: Mannschaftsschilder-Druckdaten (veranstaltungs-scoped, Dispatch-Zweig
 'mannschaftsschild' im Endpoint aus Issue #13)."""
+import datetime
+
 from tests_base import BaseAPITestCase
+from wettkampf.models import Wettkampftag
 
 VERANSTALTUNGEN_URL = '/api/veranstaltungen'
 
@@ -72,7 +75,33 @@ class MannschaftsschildDruckdatenTests(BaseAPITestCase):
         r = self.get(self.url, user=self.sportleiter)
         self.assertEqual(r.status_code, 403)
 
-    def test_ausrichter_forbidden(self):
+    def test_ausrichter_ohne_wettkampftag_dieser_veranstaltung_forbidden(self):
+        r = self.get(self.url, user=self.ausrichter)
+        self.assertEqual(r.status_code, 403)
+
+    def test_ausrichter_mit_wettkampftag_dieser_veranstaltung_erlaubt(self):
+        ausrichter_verein = self.make_verein(name='Ausrichter-Verein', identifier='av-schild')
+        self.ausrichter.zugeordnete_vereine.add(ausrichter_verein)
+        Wettkampftag.objects.create(
+            veranstaltung=self.veranstaltung, tag=1, datum=datetime.date(2025, 9, 1),
+            ausrichter=ausrichter_verein,
+        )
+        self.make_mannschaft(veranstaltung=self.veranstaltung)
+
+        r = self.get(self.url, user=self.ausrichter)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(len(r.json()), 1)
+
+    def test_ausrichter_fremder_wettkampftag_forbidden(self):
+        """Ausrichter eines Wettkampftags einer ANDEREN Veranstaltung darf hier nicht mitlesen."""
+        ausrichter_verein = self.make_verein(name='Ausrichter-Verein', identifier='av-fremd')
+        self.ausrichter.zugeordnete_vereine.add(ausrichter_verein)
+        andere_veranstaltung = self.make_veranstaltung(liga=self.make_liga(), sportjahr=2025)
+        Wettkampftag.objects.create(
+            veranstaltung=andere_veranstaltung, tag=1, datum=datetime.date(2025, 9, 1),
+            ausrichter=ausrichter_verein,
+        )
+
         r = self.get(self.url, user=self.ausrichter)
         self.assertEqual(r.status_code, 403)
 

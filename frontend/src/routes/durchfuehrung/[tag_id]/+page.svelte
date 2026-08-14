@@ -133,6 +133,16 @@
 		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.view_druckvorlage'))
 	);
 
+	// Mannschaftsschilder drucken: Ligaleiter/Admin/Ausrichter, nicht Sportleiter (Issue #15) —
+	// spiegelt exakt das Backend-Gate in `veranstaltung.py` (change_liga ODER run_wettkampftag).
+	const canPrintMannschaftsschilder = $derived(
+		!!(
+			auth.user?.is_staff ||
+			auth.hasPermission('wettkampf.change_liga') ||
+			auth.hasPermission('wettkampf.run_wettkampftag')
+		)
+	);
+
 	// Nachmeldung: Ligaleiter/Staff immer; Ausrichter nur ±1 Tag um den Wettkampftag
 	const canNachmelden = $derived(() => {
 		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag')) return true;
@@ -692,6 +702,16 @@
 							{$_('durchfuehrung.dok_urkunde')}
 						</Button>
 					{/if}
+					{#if canPrintMannschaftsschilder}
+						<Button
+							color="outline-primary"
+							size="sm"
+							onclick={() => (druckModalDokumentTyp = 'mannschaftsschild')}
+						>
+							<Icon name="card-heading" class="me-1" />
+							{$_('durchfuehrung.dok_mannschaftsschild')}
+						</Button>
+					{/if}
 				</div>
 			</CardBody>
 		</Card>
@@ -821,11 +841,13 @@
 	/>
 {/if}
 
-{#if druckModalDokumentTyp}
+{#if druckModalDokumentTyp && veranstaltung}
 	<DruckModal
 		open={true}
 		dokumentTyp={druckModalDokumentTyp}
-		scope={{ type: 'wettkampftag', id: wettkampftagId }}
+		scope={druckModalDokumentTyp === 'mannschaftsschild'
+			? { type: 'veranstaltung', id: veranstaltung.id }
+			: { type: 'wettkampftag', id: wettkampftagId }}
 		filename="{druckModalDokumentTyp}.pdf"
 		onClose={() => (druckModalDokumentTyp = null)}
 	/>

@@ -2,9 +2,8 @@ import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readable } from 'svelte/store';
-import VeranstaltungPage from '../../routes/verwaltung/veranstaltungen/[id]/+page.svelte';
-import type { Veranstaltung, Liga, Mannschaft } from '$lib/api/wettkampf';
-import type { Verein } from '$lib/api/vereinsverwaltung';
+import DurchfuehrungTagPage from '../../routes/durchfuehrung/[tag_id]/+page.svelte';
+import type { Veranstaltung, Wettkampftag } from '$lib/api/wettkampf';
 import type { DruckVorlage } from '$lib/api/druckvorlagen';
 
 const mockAuth = vi.hoisted(() => ({
@@ -17,14 +16,14 @@ const mockAuth = vi.hoisted(() => ({
 
 vi.mock('$lib/stores/auth.svelte', () => ({ auth: mockAuth }));
 vi.mock('$lib/stores/toast.svelte', () => ({
-	toasts: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+	toasts: { success: vi.fn(), error: vi.fn() },
 	toastFromError: vi.fn()
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/stores', () => ({
 	page: readable({
 		url: new URL('http://localhost/'),
-		params: { id: '1' },
+		params: { tag_id: '1' },
 		data: {},
 		route: { id: null },
 		status: 200,
@@ -37,15 +36,17 @@ vi.mock('$app/stores', () => ({
 }));
 vi.mock('$lib/api/wettkampf', () => ({
 	wettkampfApi: {
-		listLigen: vi.fn(),
+		getWettkampftag: vi.fn(),
+		getSpielplan: vi.fn(),
 		getVeranstaltung: vi.fn(),
+		getTabelle: vi.fn(),
 		listWettkampftage: vi.fn(),
-		getSpielplanTemplate: vi.fn(),
-		listMannschaften: vi.fn()
+		getWettkampftagToken: vi.fn(),
+		advanceBracket: vi.fn(),
+		createSpielplan: vi.fn(),
+		deleteSpielplan: vi.fn(),
+		setStartaufstellung: vi.fn()
 	}
-}));
-vi.mock('$lib/api/vereinsverwaltung', () => ({
-	vereineApi: { listVereine: vi.fn() }
 }));
 vi.mock('$lib/api/druckvorlagen', () => ({
 	druckvorlagenApi: { list: vi.fn() }
@@ -57,48 +58,31 @@ vi.mock('$lib/pdf/print', () => ({
 }));
 
 import { wettkampfApi } from '$lib/api/wettkampf';
-import { vereineApi } from '$lib/api/vereinsverwaltung';
 import { druckvorlagenApi } from '$lib/api/druckvorlagen';
 import { fetchDruckdaten, generatePdfBytes } from '$lib/pdf/print';
 
-const liga: Liga = {
+const wettkampftag: Wettkampftag = {
 	id: 1,
-	name: 'Testliga',
-	region_id: 1,
-	region_name: 'Testregion',
-	disziplin_id: 1,
-	disziplin_name: 'Recurve',
-	uebergeordnete_liga_id: null,
-	uebergeordnete_liga_name: null,
-	verantwortlicher_id: 1,
-	verantwortlicher_email: 'liga@example.com',
-	co_verantwortliche: [],
-	beschreibung: '',
-	logo_url: null,
-	dateien: [],
+	veranstaltung_id: 1,
+	veranstaltung_name: 'Testliga',
+	veranstaltung_phase: 2,
+	tag: 1,
+	datum: '2026-06-15',
+	strasse: '',
+	plz: '',
+	ortsname: '',
+	ortsinfo: '',
+	beginn: '10:00',
+	ausrichter_id: null,
+	ausrichter_name: null,
 	total_matches: 0,
 	scored_matches: 0,
-	modus: 1,
-	hat_veranstaltungen: true
-};
-
-const verein: Verein = {
-	id: 1,
-	name: 'SV Adler',
-	identifier: 'sva',
-	region_id: 1,
-	region_name: 'Testregion',
-	region_kuerzel_volles: 'TR',
-	website: '',
-	description: '',
-	email: '',
-	gegruendet: null,
-	logo_url: null
+	liga_modus: 1
 };
 
 const veranstaltung: Veranstaltung = {
 	id: 1,
-	name: 'Testveranstaltung',
+	name: 'Testliga',
 	sportjahr: 2026,
 	liga_id: 1,
 	liga_name: 'Testliga',
@@ -106,27 +90,7 @@ const veranstaltung: Veranstaltung = {
 	meldedeadline: '2026-01-01',
 	groesse: 4,
 	phase: 2,
-	has_custom_spielplan: false,
-	standard_vorlagen: []
-};
-
-const mannschaft: Mannschaft = {
-	id: 1,
-	verein_id: 1,
-	verein_name: 'SV Adler',
-	sportjahr: 2026,
-	nummer: 1,
-	veranstaltung_id: 1,
-	veranstaltung_name: 'Testveranstaltung',
-	veranstaltung_phase: 2,
-	liga_id: 1,
-	liga_name: 'Testliga',
-	mitglieder_count: 3,
-	nummer_fixiert: false,
-	nummer_doppelt: false,
-	startposition: 1,
-	beschreibung: '',
-	foto_url: null
+	has_custom_spielplan: false
 };
 
 const standardVorlage: DruckVorlage = {
@@ -141,35 +105,31 @@ const standardVorlage: DruckVorlage = {
 	aktualisiert_am: '2026-01-01T00:00:00Z'
 };
 
-describe('Veranstaltungs-Detailseite — Mannschaftsschilder-Druck-Button', () => {
+describe('Durchführung Wettkampftag-Detail — Mannschaftsschilder-Button', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mockAuth.hasPermission.mockReturnValue(true);
 		mockAuth.user.is_staff = true;
-		(wettkampfApi.listLigen as ReturnType<typeof vi.fn>).mockResolvedValue([liga]);
-		(vereineApi.listVereine as ReturnType<typeof vi.fn>).mockResolvedValue([verein]);
+		(wettkampfApi.getWettkampftag as ReturnType<typeof vi.fn>).mockResolvedValue(wettkampftag);
 		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(veranstaltung);
-		(wettkampfApi.listWettkampftage as ReturnType<typeof vi.fn>).mockResolvedValue([]);
-		(wettkampfApi.getSpielplanTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
-			rows: [],
-			is_custom: false
-		});
-		(wettkampfApi.listMannschaften as ReturnType<typeof vi.fn>).mockResolvedValue([mannschaft]);
+		(wettkampfApi.getTabelle as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+		(wettkampfApi.getSpielplan as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+		(wettkampfApi.getWettkampftagToken as ReturnType<typeof vi.fn>).mockRejectedValue(
+			new Error('not found')
+		);
 		(druckvorlagenApi.list as ReturnType<typeof vi.fn>).mockResolvedValue([standardVorlage]);
 		(fetchDruckdaten as ReturnType<typeof vi.fn>).mockResolvedValue([
-			{ mannschaft_bezeichnung: 'SV Adler', veranstaltung_name: 'Testveranstaltung' }
+			{ mannschaft_bezeichnung: 'SV Adler', veranstaltung_name: 'Testliga' }
 		]);
 		(generatePdfBytes as ReturnType<typeof vi.fn>).mockResolvedValue(new Uint8Array([1, 2, 3]));
 		global.URL.createObjectURL = vi.fn(() => '');
 		global.URL.revokeObjectURL = vi.fn();
 	});
 
-	it('opens the PDF-Vorschau for Mannschaftsschilder (veranstaltung-scoped) for Admin', async () => {
+	it('opens the PDF-Vorschau for Mannschaftsschilder (veranstaltung-scoped, nicht wettkampftag) for Admin', async () => {
 		const user = userEvent.setup();
-		render(VeranstaltungPage);
-		await waitFor(() =>
-			expect(screen.getByRole('button', { name: /Mannschaftsschilder/ })).toBeInTheDocument()
-		);
+		render(DurchfuehrungTagPage);
+		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
 		await user.click(screen.getByRole('button', { name: /Mannschaftsschilder/ }));
 
@@ -186,11 +146,22 @@ describe('Veranstaltungs-Detailseite — Mannschaftsschilder-Druck-Button', () =
 		);
 	});
 
-	it('hides the Mannschaftsschilder-Button for Sportleiter/Ausrichter (kein change_liga)', async () => {
+	it('shows the Mannschaftsschilder-Button for Ausrichter (run_wettkampftag)', async () => {
 		mockAuth.user.is_staff = false;
-		mockAuth.hasPermission.mockImplementation((perm: string) => perm !== 'wettkampf.change_liga');
-		render(VeranstaltungPage);
-		await waitFor(() => expect(wettkampfApi.getVeranstaltung).toHaveBeenCalled());
+		mockAuth.hasPermission.mockImplementation(
+			(perm: string) => perm === 'wettkampf.run_wettkampftag'
+		);
+		render(DurchfuehrungTagPage);
+		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+
+		expect(screen.getByRole('button', { name: /Mannschaftsschilder/ })).toBeInTheDocument();
+	});
+
+	it('hides the Mannschaftsschilder-Button for Sportleiter (kein change_liga/run_wettkampftag)', async () => {
+		mockAuth.user.is_staff = false;
+		mockAuth.hasPermission.mockReturnValue(false);
+		render(DurchfuehrungTagPage);
+		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
 		expect(screen.queryByRole('button', { name: /Mannschaftsschilder/ })).not.toBeInTheDocument();
 	});

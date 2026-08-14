@@ -35,7 +35,6 @@
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import VorjahrModal from '$lib/components/VorjahrModal.svelte';
 	import EinsatzuebersichtModal from '$lib/components/EinsatzuebersichtModal.svelte';
-	import DruckModal from '$lib/components/DruckModal.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import FormField from '$lib/components/FormField.svelte';
 	import FormFooter from '$lib/components/FormFooter.svelte';
@@ -70,10 +69,6 @@
 	const canViewEinsatzuebersicht = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga'))
 	);
-
-	// Mannschaftsschilder: nur Ligaleiter (eigene Liga) + Admin (Issue #15) — Sportleiter/
-	// Ausrichter sehen dieses Dokument nicht.
-	let druckModalDokumentTyp = $state<DokumentTyp | null>(null);
 
 	$effect(() => {
 		if (auth.initialized && !canEdit) goto('/verwaltung/veranstaltungen');
@@ -1155,13 +1150,6 @@
 									)}
 								</Button>
 							{/if}
-							<Button
-								color="outline-primary"
-								size="sm"
-								onclick={() => (druckModalDokumentTyp = 'mannschaftsschild')}
-							>
-								<Icon name="card-heading" class="me-1" />{$_('durchfuehrung.dok_mannschaftsschild')}
-							</Button>
 						{/if}
 					</div>
 				</CardHeader>
@@ -1485,16 +1473,6 @@
 	mannschaftsOptionen={mannschaften.map((m) => `${m.verein_name} ${m.nummer}`)}
 	onCancel={() => (showEinsatzModal = false)}
 />
-
-{#if druckModalDokumentTyp && veranstaltungId}
-	<DruckModal
-		open={true}
-		dokumentTyp={druckModalDokumentTyp}
-		scope={{ type: 'veranstaltung', id: veranstaltungId }}
-		filename="{druckModalDokumentTyp}.pdf"
-		onClose={() => (druckModalDokumentTyp = null)}
-	/>
-{/if}
 
 <ConfirmModal
 	open={resetTemplateConfirmOpen}
