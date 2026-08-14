@@ -155,6 +155,21 @@ class VeranstaltungController:
         v = get_object_or_404(qs, id=veranstaltung_id)
         return _veranstaltung_out(v)
 
+    @route.get('/{veranstaltung_id}/druckdaten/{dokument_typ}', response=list[dict])
+    def get_veranstaltung_druckdaten(self, request, veranstaltung_id: int, dokument_typ: str):
+        """Generischer PDFme-Merge-Daten-Endpoint, veranstaltungs-scoped (Gegenstück zu
+        DruckdatenScaffoldController/get_mannschaft_druckdaten für veranstaltungsweite Dokumente,
+        z.B. Abrechnung/Mannschaftsschilder). Nur Ligaleiter (eigene Liga) + Admin — Sportleiter/
+        Ausrichter haben keinen Zugriff auf diesen Scope."""
+        if dokument_typ not in _PDFME_DOKUMENTE:
+            raise HttpError(400, f'Dokumenttyp noch nicht migriert. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')
+        v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=veranstaltung_id)
+        is_own = v.liga_id in verwaltete_liga_ids(request.user)
+        if not request.user.is_staff and not is_own:
+            raise HttpError(403, 'Forbidden')
+        # WP2+ (#14/#15) ergänzen hier je einen Dispatch-Zweig (z.B. 'abrechnung', 'mannschaftsschild').
+        raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')
+
     @route.post('', response=VeranstaltungSchema)
     def create_veranstaltung(self, request, data: CreateVeranstaltungSchema):
         if not _can(request.user, 'wettkampf.add_veranstaltung'):

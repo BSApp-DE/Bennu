@@ -46,7 +46,7 @@ export interface UpdateDruckVorlageData {
 // veranstaltungsbezogene Standardvorlage auf (Issue #95), statt die volle Liste zu liefern.
 // Strukturell identisch zu `DruckScope` aus `$lib/pdf/print.ts` (bewusst nicht von dort
 // importiert, da print.ts umgekehrt diese Datei importiert — Zirkelbezug vermeiden).
-export type VorlagenScope = { type: 'mannschaft' | 'wettkampftag'; id: number };
+export type VorlagenScope = { type: 'mannschaft' | 'wettkampftag' | 'veranstaltung'; id: number };
 
 export const druckvorlagenApi = {
 	list: (token: string, dokumentTyp?: DokumentTyp, scope?: VorlagenScope) => {

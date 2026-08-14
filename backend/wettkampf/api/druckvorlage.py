@@ -13,11 +13,11 @@ from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
-from vereinsverwaltung.utils import is_sportleiter, sportleiter_verein_ids
+from vereinsverwaltung.utils import is_sportleiter, sportleiter_verein_ids, verwaltete_liga_ids
 from ._constants import _PDFME_DOKUMENTE
 from ._helpers import _can
 from .. import print_views
-from ..models import DruckVorlage, Mannschaft, VeranstaltungDruckVorlage, Wettkampftag
+from ..models import DruckVorlage, Mannschaft, Veranstaltung, VeranstaltungDruckVorlage, Wettkampftag
 from ..schemas import CreateDruckVorlageSchema, DruckVorlageSchema, UpdateDruckVorlageSchema
 
 
@@ -40,6 +40,11 @@ def _resolve_scope_veranstaltung(request, scope_type: str, scope_id: int):
             raise HttpError(403, 'Forbidden')
         wtag = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=scope_id)
         return wtag.veranstaltung
+    if scope_type == 'veranstaltung':
+        v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=scope_id)
+        if not request.user.is_staff and v.liga_id not in verwaltete_liga_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        return v
     raise HttpError(400, 'Ungültiger scope_type')
 
 
@@ -55,6 +60,8 @@ def _veranstaltung_from_scope_unchecked(scope_type: str, scope_id: int):
     if scope_type == 'wettkampftag':
         wtag = Wettkampftag.objects.select_related('veranstaltung').filter(id=scope_id).first()
         return wtag.veranstaltung if wtag else None
+    if scope_type == 'veranstaltung':
+        return Veranstaltung.objects.filter(id=scope_id).first()
     return None
 
 
