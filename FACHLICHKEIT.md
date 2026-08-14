@@ -255,7 +255,7 @@ Die Externe App ist eine eigenständige Anwendung (z.B. Smartphone-App) zur digi
 Seit Epic #70 (Issue #74-#83) läuft die PDF-Erzeugung vollständig clientseitig über **PDFme** statt serverseitig über WeasyPrint (WeasyPrint wurde komplett entfernt). Das Backend liefert nur noch Merge-Daten (JSON), das Frontend rendert das PDF im Browser (in einem Web Worker, um den Main-Thread nicht zu blockieren) aus einer Vorlage (`DruckVorlage`) + diesen Daten.
 
 ### DruckVorlage-Modell
-- `dokument_typ` — einer von `rueckennummern`, `lizenzen`, `setzliste`, `bogenkontrollliste`, `meldezettel`, `ergebnisliste`, `schusszettel`, `urkunde`
+- `dokument_typ` — einer von `rueckennummern`, `lizenzen`, `setzliste`, `bogenkontrollliste`, `meldezettel`, `ergebnisliste`, `schusszettel`, `urkunde`, `mannschaftsschild`
 - `sichtbarkeit` — `privat` (nur Ersteller) oder `oeffentlich` (alle Ligaleiter + Admins)
 - `ist_standard` — vom System geseedete Vorlagen (nicht editierbar/löschbar, per „Duplizieren" als privater Ausgangspunkt kopierbar)
 - Verwaltung (Erstellen/Bearbeiten/Löschen der Vorlagen selbst): nur Ligaleiter + Admin, über die „Druckvorlagen"-Kachel im Vorlagen-Editor (PDFme-Designer)
@@ -263,6 +263,7 @@ Seit Epic #70 (Issue #74-#83) läuft die PDF-Erzeugung vollständig clientseitig
 ### Merge-Daten-Endpoints
 - `GET /api/wettkampftage/{id}/druckdaten/{dokument_typ}` — wettkampftag-weite Dokumente (alle Typen außer `ergebnisliste`, die ist öffentlich, siehe unten)
 - `GET /api/mannschaften/{id}/druckdaten/{dokument_typ}` — mannschafts-scoped, aktuell nur `rueckennummern` und `lizenzen` (kein Wettkampftag-Kontext nötig). Gedacht für Sportleiter, die ihre Mannschafts-Unterlagen drucken wollen. Buttons erscheinen in der Verein-Detailseite (`/verwaltung/vereine/[id]`) für Mannschaften mit Veranstaltungszuordnung.
+- `GET /api/veranstaltungen/{id}/druckdaten/{dokument_typ}` — veranstaltungs-weite Dokumente (Issue #13, Fundament für Mannschaftsschilder/Abrechnung). Zugriff nur Ligaleiter (eigene Liga) + Admin — kein Sportleiter/Ausrichter-Zugriff auf diesen Scope. Aktuell nur `mannschaftsschild` (Issue #15) angeschlossen.
 - `GET /api/public/ergebnisliste/{wettkampftag_id}` — einziges öffentliches (unauthentifiziertes) Druckdokument, da die Ergebnisliste für Zuschauer ohne Login gedacht ist
 
 Zugriff auf die wettkampftag-weiten Endpoints standardmäßig über `wettkampf.view_wettkampftag` (Ligaleiter, Ausrichter, Admin, **auch Sportleiter**). Die Urkunde (`urkunde`) war in Issue #82 ursprünglich enger eingeschränkt (nur Ligaleiter/Admin/Ausrichter, kein Sportleiter). **Seit Issue #94/#95 ist das bewusst gelockert:** Sportleiter haben mittlerweile ebenfalls `wettkampf.view_druckvorlage` (für die Vorlagen-Auswahl bei Rückennummern/Lizenzen) und können darüber auch Urkunden sehen — das ist die aktuell gewollte Fachlichkeit, **kein Sicherheits-Bug** (im Security-Review nach #96/#98-#104 als False Positive eingestuft und geklärt).
@@ -279,6 +280,9 @@ Sportleiter und Ausrichter dürfen selbst **keine** Druckvorlage mehr auswählen
 
 ### Urkunde
 Anders als alle anderen Dokumente hat die Urkunde **keinen** WeasyPrint-Vorgänger — jeder Verein druckt auf sein eigenes Briefpapier, daher ist die Standard-Vorlage bewusst minimal (nur Text-Platzhalter für Mannschaft/Saison/Liga/Platzierung, kein Logo/Rahmen/Unterschriften). Alle Mannschaften der Veranstaltung bekommen automatisch eine Urkunde (keine manuelle Auswahl, keine Beschränkung auf Top-N); Platzierung/Matchpunkte/Satzpunkte kommen aus der bestehenden Tabellen-Berechnung (`_get_tabelle`).
+
+### Mannschaftsschild (Issue #15)
+Ein A4-**Querformat**-Dokument pro Veranstaltung (nicht pro Wettkampftag), eine Seite pro Mannschaft — analog zu Setzliste/Rückennummern werden alle Mannschaftsschilder einer Veranstaltung gesammelt in einem PDF gedruckt, nicht einzeln. **Platzhalter-Mannschaften werden eingeschlossen** (bekommen ebenfalls ein Schild) — anders als bei der Startgeld-Abrechnung (Issue #14), da hier kein Geld involviert ist und die Schilder für die reale Aufstellung am Wettkampftag gebraucht werden. `mannschaft_bezeichnung` ist der Vereinsname, ergänzt um die Mannschaftsnummer nur wenn der Verein mehr als eine Mannschaft in dieser Veranstaltung hat (sonst reine Redundanz). Zugriff wie alle veranstaltungs-weiten Druckdokumente: nur Ligaleiter (eigene Liga) + Admin.
 
 ## Schussreihenfolge in der Schützenauswahl
 

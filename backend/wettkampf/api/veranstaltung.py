@@ -9,7 +9,7 @@ from ninja_jwt.authentication import JWTAuth
 from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids, verwaltete_liga_ids
 from ._constants import _PDFME_DOKUMENTE, _SPIELPLAENE
 from ._helpers import _can
-from .druckvorlage import _visible_queryset
+from .druckvorlage import _mannschaftsschild_druckdaten, _visible_queryset
 from ..models import Liga, Mannschaft, Mannschaftsmitglied, Passe, Veranstaltung, VeranstaltungDruckVorlage
 from ..schemas import (
     CreateVeranstaltungSchema, EinsatzMitgliedSchema, EinsatzVeranstaltungSchema, MannschaftSchema,
@@ -167,7 +167,9 @@ class VeranstaltungController:
         is_own = v.liga_id in verwaltete_liga_ids(request.user)
         if not request.user.is_staff and not is_own:
             raise HttpError(403, 'Forbidden')
-        # WP2+ (#14/#15) ergänzen hier je einen Dispatch-Zweig (z.B. 'abrechnung', 'mannschaftsschild').
+        if dokument_typ == 'mannschaftsschild':
+            return _mannschaftsschild_druckdaten(v)
+        # WP2 (#14) ergänzt hier einen weiteren Dispatch-Zweig ('abrechnung').
         raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')
 
     @route.post('', response=VeranstaltungSchema)

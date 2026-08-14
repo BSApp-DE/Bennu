@@ -766,6 +766,34 @@ def _urkunde_druckdaten(wtag: Wettkampftag) -> list[dict]:
     ]
 
 
+def _mannschaftsschild_druckdaten(v: Veranstaltung) -> list[dict]:
+    """PDFme-Merge-Daten für die Mannschaftsschilder (Issue #15): ein Dict pro Mannschaft der
+    GESAMTEN Veranstaltung, **inklusive Platzhalter-Mannschaften** (anders als bei der
+    Startgeld-Abrechnung, Issue #14 — hier ist kein Geld involviert, die Schilder werden für die
+    reale Aufstellung am Wettkampftag gebraucht). Platzhalter sind normale `Mannschaft`-
+    Datensätze (siehe `add_platzhalter`), daher kein gesonderter Ausschluss/Einschluss nötig.
+
+    `mannschaft_bezeichnung` ist der Vereinsname, ergänzt um die Mannschaftsnummer nur wenn der
+    Verein mehr als eine Mannschaft in dieser Veranstaltung hat (sonst wäre die Nummer für die
+    Aufstellung am Wettkampftag reine Redundanz).
+    """
+    mannschaften = list(
+        Mannschaft.objects.filter(veranstaltung=v).select_related('verein').order_by('verein__name', 'nummer')
+    )
+    counts: dict[int, int] = defaultdict(int)
+    for mann in mannschaften:
+        counts[mann.verein_id] += 1
+    return [
+        {
+            'mannschaft_bezeichnung': (
+                f'{mann.verein.name} {mann.nummer}' if counts[mann.verein_id] > 1 else mann.verein.name
+            ),
+            'veranstaltung_name': v.name,
+        }
+        for mann in mannschaften
+    ]
+
+
 @api_controller('/druckvorlagen', auth=JWTAuth(), tags=['Druckvorlagen'])
 class DruckvorlageController:
 

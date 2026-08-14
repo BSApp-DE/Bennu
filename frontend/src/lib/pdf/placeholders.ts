@@ -207,5 +207,14 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 			kind: 'text'
 		},
 		{ name: 'liga_logo_b64', beschreibung: 'Liga-Logo', kind: 'image' }
+	],
+	mannschaftsschild: [
+		{
+			name: 'mannschaft_bezeichnung',
+			beschreibung:
+				'Vereinsname (+ Mannschaftsnummer, wenn der Verein mehrere Mannschaften in der Veranstaltung hat)',
+			kind: 'text'
+		},
+		{ name: 'veranstaltung_name', beschreibung: 'Name der Veranstaltung', kind: 'text' }
 	]
 };

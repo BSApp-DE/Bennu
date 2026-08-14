@@ -344,6 +344,7 @@ class DruckVorlage(models.Model):
         ERGEBNISLISTE = 'ergebnisliste', 'Ergebnisliste'
         SCHUSSZETTEL = 'schusszettel', 'Schusszettel'
         URKUNDE = 'urkunde', 'Urkunde'
+        MANNSCHAFTSSCHILD = 'mannschaftsschild', 'Mannschaftsschild'
 
     class Sichtbarkeit(models.TextChoices):
         PRIVAT = 'privat', 'Privat'

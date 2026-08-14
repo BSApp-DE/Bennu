@@ -1148,6 +1148,36 @@ def _urkunde_template() -> dict:
     }
 
 
+def _mannschaftsschild_template() -> dict:
+    """Vorlage für das Mannschaftsschild (Issue #15): A4 **Querformat**, Mannschaftsbezeichnung
+    groß zentriert (dominiert die Seite — muss am Wettkampftag über eine gewisse Distanz lesbar
+    sein), darunter der Veranstaltungsname kleiner zentriert. Kein WeasyPrint-Vorgänger, daher
+    bewusst minimal wie die Urkunde (`_urkunde_template`) — Layout kann von Ligaleitern über den
+    Designer weiter verfeinert werden.
+
+    `basePdf` im Objektformat (analog `_setzliste_template`) statt eingebettetem PDF-Byte-String
+    — für ein reines Zweifeld-Layout ohne dynamische Tabellen ist das nicht zwingend nötig, hält
+    sich aber an das für Querformat-Vorlagen etablierte Muster in dieser Datei.
+    """
+    return {
+        'basePdf': {'width': 297, 'height': 210, 'padding': [0, 0, 0, 0]},
+        'schemas': [[
+            {
+                'name': 'mannschaft_bezeichnung', 'type': 'text', 'content': '{mannschaft_bezeichnung}',
+                'readOnly': True,
+                'position': {'x': 10, 'y': 60}, 'width': 277, 'height': 60,
+                'fontSize': 60, 'alignment': 'center', 'verticalAlignment': 'middle',
+            },
+            {
+                'name': 'veranstaltung_name', 'type': 'text', 'content': '{veranstaltung_name}',
+                'readOnly': True,
+                'position': {'x': 10, 'y': 130}, 'width': 277, 'height': 15,
+                'fontSize': 20, 'alignment': 'center', 'fontColor': '#555555',
+            },
+        ]],
+    }
+
+
 DOKUMENTE: dict[str, Callable[[], dict]] = {
     'rueckennummern': _rueckennummern_template,
     'lizenzen': _lizenzen_template,
@@ -1157,6 +1187,7 @@ DOKUMENTE: dict[str, Callable[[], dict]] = {
     'ergebnisliste': _ergebnisliste_template,
     'schusszettel': _schusszettel_template,
     'urkunde': _urkunde_template,
+    'mannschaftsschild': _mannschaftsschild_template,
 }
 
 

@@ -8,7 +8,8 @@ export type DokumentTyp =
 	| 'meldezettel'
 	| 'ergebnisliste'
 	| 'schusszettel'
-	| 'urkunde';
+	| 'urkunde'
+	| 'mannschaftsschild';
 
 export type Sichtbarkeit = 'privat' | 'oeffentlich';
 
