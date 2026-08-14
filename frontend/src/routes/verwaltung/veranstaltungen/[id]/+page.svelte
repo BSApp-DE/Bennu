@@ -38,6 +38,7 @@
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import FormField from '$lib/components/FormField.svelte';
 	import FormFooter from '$lib/components/FormFooter.svelte';
+	import DruckModal from '$lib/components/DruckModal.svelte';
 
 	const PHASE_COLORS: Record<number, string> = { 1: 'secondary', 2: 'primary', 3: 'success' };
 	const GROESSE_OPTIONS = [4, 6, 8];
@@ -51,7 +52,8 @@
 		'bogenkontrollliste',
 		'meldezettel',
 		'schusszettel',
-		'urkunde'
+		'urkunde',
+		'mannschaftsschild'
 	];
 
 	const isNew = $derived($page.params.id === 'neu');
@@ -82,6 +84,10 @@
 	let meldedeadline = $state('');
 	let groesse = $state<4 | 6 | 8>(8);
 	let phase = $state<1 | 2 | 3>(1);
+	let startgeld = $state<number>(0);
+
+	// ── Abrechnung (Startgeld-Druck, Issue #14) ──────────────────────────────
+	let druckModalAbrechnungOpen = $state(false);
 
 	// ── reference data ────────────────────────────────────────────────────────
 
@@ -238,6 +244,7 @@
 				meldedeadline = va.meldedeadline;
 				groesse = va.groesse as 4 | 6 | 8;
 				phase = va.phase;
+				startgeld = Number(va.startgeld ?? 0);
 				wettkampftage = tage;
 				newTag.tag = tage.length + 1;
 				// Spielplan-Template, Mannschaften und Standardvorlagen parallel laden
@@ -268,7 +275,8 @@
 				sportjahr,
 				liga_id: ligaId!,
 				meldedeadline,
-				groesse: groesse as 4 | 6 | 8
+				groesse: groesse as 4 | 6 | 8,
+				startgeld
 			};
 			if (isNew) {
 				await wettkampfApi.createVeranstaltung(auth.accessToken!, payload);
@@ -736,6 +744,26 @@
 						</div>
 					</div>
 
+					<div class="row g-3 mb-3">
+						<div class="col-sm-6">
+							<FormGroup>
+								<Label for="startgeld">{$_('veranstaltungen.startgeld')}</Label>
+								<div class="input-group">
+									<span class="input-group-text"><Icon name="cash-coin" /></span>
+									<Input
+										id="startgeld"
+										type="number"
+										bind:value={startgeld}
+										min={0}
+										step={0.01}
+										disabled={isLocked}
+									/>
+								</div>
+								<div class="form-text">{$_('veranstaltungen.startgeld_hint')}</div>
+							</FormGroup>
+						</div>
+					</div>
+
 					{#if !isNew}
 						<FormGroup class="mb-4">
 							<Label>{$_('veranstaltungen.ligaleiter')}</Label>
@@ -790,6 +818,26 @@
 					</span>
 				</CardBody>
 			</Card>
+
+			<!-- ── Abrechnung (Issue #14) — nur Ligaleiter (eigene Liga) + Admin ── -->
+			{#if canViewEinsatzuebersicht}
+				<Card class="mb-4 shadow-sm border-0">
+					<CardHeader class="bg-transparent fw-semibold">
+						{$_('veranstaltungen.abrechnung')}
+					</CardHeader>
+					<CardBody>
+						<p class="text-muted small mb-3">{$_('veranstaltungen.abrechnung_hint')}</p>
+						<Button
+							color="primary"
+							size="sm"
+							onclick={() => (druckModalAbrechnungOpen = true)}
+						>
+							<Icon name="receipt" class="me-1" />
+							{$_('veranstaltungen.abrechnung_drucken')}
+						</Button>
+					</CardBody>
+				</Card>
+			{/if}
 
 			<!-- ── Standardvorlagen ──────────────────────────────────────── -->
 			<Card class="mb-4 shadow-sm border-0">
@@ -1472,6 +1520,16 @@
 	mannschaftsOptionen={mannschaften.map((m) => `${m.verein_name} ${m.nummer}`)}
 	onCancel={() => (showEinsatzModal = false)}
 />
+
+{#if druckModalAbrechnungOpen && veranstaltungId}
+	<DruckModal
+		open={true}
+		dokumentTyp="abrechnung"
+		scope={{ type: 'veranstaltung', id: veranstaltungId }}
+		filename="abrechnung.pdf"
+		onClose={() => (druckModalAbrechnungOpen = false)}
+	/>
+{/if}
 
 <ConfirmModal
 	open={resetTemplateConfirmOpen}

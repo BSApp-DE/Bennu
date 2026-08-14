@@ -3,6 +3,7 @@ import base64
 import io
 import json
 from collections import defaultdict
+from datetime import date
 from typing import Any
 
 import qrcode
@@ -13,11 +14,11 @@ from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
-from vereinsverwaltung.utils import is_sportleiter, sportleiter_verein_ids
+from vereinsverwaltung.utils import is_sportleiter, sportleiter_verein_ids, verwaltete_liga_ids
 from ._constants import _PDFME_DOKUMENTE
 from ._helpers import _can
 from .. import print_views
-from ..models import DruckVorlage, Mannschaft, VeranstaltungDruckVorlage, Wettkampftag
+from ..models import DruckVorlage, Mannschaft, Veranstaltung, VeranstaltungDruckVorlage, Wettkampftag
 from ..schemas import CreateDruckVorlageSchema, DruckVorlageSchema, UpdateDruckVorlageSchema
 
 
@@ -40,6 +41,11 @@ def _resolve_scope_veranstaltung(request, scope_type: str, scope_id: int):
             raise HttpError(403, 'Forbidden')
         wtag = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=scope_id)
         return wtag.veranstaltung
+    if scope_type == 'veranstaltung':
+        v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=scope_id)
+        if not request.user.is_staff and v.liga_id not in verwaltete_liga_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        return v
     raise HttpError(400, 'Ungültiger scope_type')
 
 
@@ -55,6 +61,8 @@ def _veranstaltung_from_scope_unchecked(scope_type: str, scope_id: int):
     if scope_type == 'wettkampftag':
         wtag = Wettkampftag.objects.select_related('veranstaltung').filter(id=scope_id).first()
         return wtag.veranstaltung if wtag else None
+    if scope_type == 'veranstaltung':
+        return Veranstaltung.objects.filter(id=scope_id).first()
     return None
 
 
@@ -757,6 +765,86 @@ def _urkunde_druckdaten(wtag: Wettkampftag) -> list[dict]:
         }
         for row in rows
     ]
+
+
+def _mannschaftsschild_druckdaten(v: Veranstaltung) -> list[dict]:
+    """PDFme-Merge-Daten für die Mannschaftsschilder (Issue #15): ein Dict pro Mannschaft der
+    GESAMTEN Veranstaltung, **inklusive Platzhalter-Mannschaften** (anders als bei der
+    Startgeld-Abrechnung, Issue #14 — hier ist kein Geld involviert, die Schilder werden für die
+    reale Aufstellung am Wettkampftag gebraucht). Platzhalter sind normale `Mannschaft`-
+    Datensätze (siehe `add_platzhalter`), daher kein gesonderter Ausschluss/Einschluss nötig.
+
+    `mannschaft_bezeichnung` ist der Vereinsname, ergänzt um die Mannschaftsnummer nur wenn der
+    Verein mehr als eine Mannschaft in dieser Veranstaltung hat (sonst wäre die Nummer für die
+    Aufstellung am Wettkampftag reine Redundanz).
+    """
+    mannschaften = list(
+        Mannschaft.objects.filter(veranstaltung=v).select_related('verein').order_by('verein__name', 'nummer')
+    )
+    counts: dict[int, int] = defaultdict(int)
+    for mann in mannschaften:
+        counts[mann.verein_id] += 1
+    return [
+        {
+            'mannschaft_bezeichnung': (
+                f'{mann.verein.name} {mann.nummer}' if counts[mann.verein_id] > 1 else mann.verein.name
+            ),
+            'veranstaltung_name': v.name,
+        }
+        for mann in mannschaften
+    ]
+
+
+def _abrechnung_druckdaten(v: Veranstaltung) -> list[dict]:
+    """PDFme-Merge-Daten für die Startgeld-Abrechnung (Issue #14): ein einziger Datensatz (eine
+    flache Tabelle), analog `_setzliste_druckdaten` — die Abrechnung ist kein Dokument pro
+    Mannschaft, sondern eine einzelne Vereinsnummer/Verein/Mannschaft-Übersicht für die gesamte
+    Veranstaltung. Spaltenauswahl orientiert sich an der bisherigen, vom Ligaleiter manuell
+    gepflegten Referenz-Abrechnung (Excel/Word-Vorgänger).
+
+    Eine Zeile pro echter Mannschaft, sortiert nach Vereinsname. Platzhalter-Mannschaften
+    (Verein-`identifier` beginnt mit `PLATZ-R`, siehe `add_platzhalter`) werden ausgeschlossen —
+    kein echter Verein zum Abrechnen (anders als bei den Mannschaftsschildern, Issue #15, wo kein
+    Geld involviert ist).
+
+    Berechnung erfolgt für ALLE Wettkampftage der Veranstaltung (`veranstaltung.wettkampftage.
+    count()`), unabhängig von tatsächlicher Teilnahme (keine Berücksichtigung von Nachmeldungen/
+    Absagen — fachliche Entscheidung aus dem Planungsgespräch zu #14).
+    """
+    anzahl_wettkampftage = v.wettkampftage.count()
+    mannschaften = list(
+        Mannschaft.objects.filter(veranstaltung=v)
+        .exclude(verein__identifier__startswith='PLATZ-R')
+        .select_related('verein')
+        .order_by('verein__name', 'nummer')
+    )
+    counts: dict[int, int] = defaultdict(int)
+    for mann in mannschaften:
+        counts[mann.verein_id] += 1
+    gesamt_pro_mannschaft = v.startgeld * anzahl_wettkampftage
+    tabelle = [
+        [
+            mann.verein.identifier,
+            mann.verein.name,
+            f'{mann.verein.name} {mann.nummer}' if counts[mann.verein_id] > 1 else mann.verein.name,
+            str(anzahl_wettkampftage),
+            f'{v.startgeld:.2f} €',
+            f'{gesamt_pro_mannschaft:.2f} €',
+        ]
+        for mann in mannschaften
+    ]
+    gesamtsumme = gesamt_pro_mannschaft * len(mannschaften)
+    ligaleiter = v.liga.verantwortlicher
+    ligaleiter_name = (ligaleiter.get_full_name() or ligaleiter.email) if ligaleiter else ''
+    return [{
+        'veranstaltung_name': v.name,
+        'liga_name': v.liga.name,
+        'sportjahr': str(v.sportjahr),
+        'print_date': date.today().strftime('%d.%m.%Y'),
+        'ligaleiter_name': ligaleiter_name,
+        'gesamtsumme': f'{gesamtsumme:.2f} €',
+        'tabelle': json.dumps(tabelle),
+    }]
 
 
 @api_controller('/druckvorlagen', auth=JWTAuth(), tags=['Druckvorlagen'])

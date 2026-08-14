@@ -1,12 +1,20 @@
 import { druckvorlagenApi, type DokumentTyp } from '$lib/api/druckvorlagen';
 import { apiClient as client } from '$lib/api/client';
 
-/** Wettkampftag-weite oder mannschafts-scoped Merge-Daten — beide Endpoints liefern dieselbe Form. */
-export type DruckScope = { type: 'wettkampftag'; id: number } | { type: 'mannschaft'; id: number };
+/** Wettkampftag-weite, mannschafts- oder veranstaltungs-scoped Merge-Daten — alle Endpoints liefern dieselbe Form. */
+export type DruckScope =
+	| { type: 'wettkampftag'; id: number }
+	| { type: 'mannschaft'; id: number }
+	| { type: 'veranstaltung'; id: number };
+
+const DRUCKDATEN_BASE_PATHS: Record<DruckScope['type'], string> = {
+	wettkampftag: 'wettkampftage',
+	mannschaft: 'mannschaften',
+	veranstaltung: 'veranstaltungen'
+};
 
 function druckdatenUrl(dokumentTyp: DokumentTyp, scope: DruckScope): string {
-	const basePath = scope.type === 'wettkampftag' ? 'wettkampftage' : 'mannschaften';
-	return `/${basePath}/${scope.id}/druckdaten/${dokumentTyp}`;
+	return `/${DRUCKDATEN_BASE_PATHS[scope.type]}/${scope.id}/druckdaten/${dokumentTyp}`;
 }
 
 export async function fetchDruckdaten(

@@ -79,6 +79,10 @@ export interface Veranstaltung {
 	phase: 1 | 2 | 3;
 	has_custom_spielplan: boolean;
 	// Optional, da bestehende Test-Fixtures (schreibgeschützt) dieses Feld nicht kennen —
+	// Backend liefert es real immer (Default 0.00). Als JSON-String (Pydantic-Default-
+	// Serialisierung für Decimal-Felder), siehe Issue #14.
+	startgeld?: string;
+	// Optional, da bestehende Test-Fixtures (schreibgeschützt) dieses Feld nicht kennen —
 	// Backend liefert es real immer (Default []).
 	standard_vorlagen?: StandardVorlage[];
 }
@@ -101,6 +105,7 @@ export interface CreateVeranstaltungData {
 	liga_id: number;
 	meldedeadline: string;
 	groesse: 4 | 6 | 8;
+	startgeld?: number;
 }
 
 export interface UpdateVeranstaltungData {
@@ -110,6 +115,7 @@ export interface UpdateVeranstaltungData {
 	meldedeadline?: string;
 	groesse?: 4 | 6 | 8;
 	phase?: 1 | 2 | 3;
+	startgeld?: number;
 	// dokument_typ -> vorlage_id (null entfernt einen bestehenden Override wieder)
 	standard_vorlagen?: Record<string, number | null>;
 }

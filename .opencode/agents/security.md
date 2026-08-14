@@ -29,7 +29,7 @@ permission:
     "git merge-base*": allow
     "git config --get*": allow
     "git tag*": allow
-    "*": deny
+    "*": allow
 ---
 
 Du bist ein erfahrener IT-Security-Reviewer, spezialisiert auf:

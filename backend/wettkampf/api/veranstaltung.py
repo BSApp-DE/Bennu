@@ -1,4 +1,5 @@
 from collections import defaultdict
+from decimal import Decimal
 
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
@@ -6,11 +7,15 @@ from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
-from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids, verwaltete_liga_ids
+from vereinsverwaltung.utils import (
+    ausrichter_verein_ids, is_ausrichter, is_ligaleiter, ligaleiter_region_ids, verwaltete_liga_ids,
+)
 from ._constants import _PDFME_DOKUMENTE, _SPIELPLAENE
 from ._helpers import _can
-from .druckvorlage import _visible_queryset
-from ..models import Liga, Mannschaft, Mannschaftsmitglied, Passe, Veranstaltung, VeranstaltungDruckVorlage
+from .druckvorlage import _abrechnung_druckdaten, _mannschaftsschild_druckdaten, _visible_queryset
+from ..models import (
+    Liga, Mannschaft, Mannschaftsmitglied, Passe, Veranstaltung, VeranstaltungDruckVorlage, Wettkampftag,
+)
 from ..schemas import (
     CreateVeranstaltungSchema, EinsatzMitgliedSchema, EinsatzVeranstaltungSchema, MannschaftSchema,
     SpielplanTemplateIn, SpielplanTemplateOut, SpielplanTemplateRow, UpdateVeranstaltungSchema,
@@ -58,6 +63,7 @@ def _veranstaltung_out(v: Veranstaltung) -> dict:
         'groesse': v.groesse,
         'phase': v.phase,
         'has_custom_spielplan': _is_valid_custom_spielplan(v),
+        'startgeld': v.startgeld,
         'standard_vorlagen': [
             {'dokument_typ': sv.dokument_typ, 'vorlage_id': sv.vorlage_id, 'vorlage_name': sv.vorlage.name}
             for sv in v.standard_vorlagen.select_related('vorlage').all()
@@ -155,6 +161,35 @@ class VeranstaltungController:
         v = get_object_or_404(qs, id=veranstaltung_id)
         return _veranstaltung_out(v)
 
+    @route.get('/{veranstaltung_id}/druckdaten/{dokument_typ}', response=list[dict])
+    def get_veranstaltung_druckdaten(self, request, veranstaltung_id: int, dokument_typ: str):
+        """Generischer PDFme-Merge-Daten-Endpoint, veranstaltungs-scoped (Gegenstück zu
+        DruckdatenScaffoldController/get_mannschaft_druckdaten für veranstaltungsweite Dokumente,
+        z.B. Abrechnung/Mannschaftsschilder). Standardmäßig nur Ligaleiter (eigene Liga) + Admin —
+        Sportleiter haben keinen Zugriff auf diesen Scope. Ausnahme 'mannschaftsschild' (Issue #15):
+        zusätzlich Ausrichter, die mindestens einen Wettkampftag dieser Veranstaltung ausrichten
+        (analog zur Ausrichter-Scoping-Konvention in `advance_bracket`) — die Schilder werden für
+        die reale Aufstellung am Wettkampftag gebraucht, nicht nur für die Ligaleiter-Verwaltung."""
+        if dokument_typ not in _PDFME_DOKUMENTE:
+            raise HttpError(400, f'Dokumenttyp noch nicht migriert. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')
+        v = get_object_or_404(
+            Veranstaltung.objects.select_related('liga__verantwortlicher'), id=veranstaltung_id
+        )
+        is_own = v.liga_id in verwaltete_liga_ids(request.user)
+        is_own_ausrichter_mannschaftsschild = (
+            dokument_typ == 'mannschaftsschild' and is_ausrichter(request.user)
+            and Wettkampftag.objects.filter(
+                veranstaltung=v, ausrichter_id__in=ausrichter_verein_ids(request.user),
+            ).exists()
+        )
+        if not request.user.is_staff and not is_own and not is_own_ausrichter_mannschaftsschild:
+            raise HttpError(403, 'Forbidden')
+        if dokument_typ == 'mannschaftsschild':
+            return _mannschaftsschild_druckdaten(v)
+        if dokument_typ == 'abrechnung':
+            return _abrechnung_druckdaten(v)
+        raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')
+
     @route.post('', response=VeranstaltungSchema)
     def create_veranstaltung(self, request, data: CreateVeranstaltungSchema):
         if not _can(request.user, 'wettkampf.add_veranstaltung'):
@@ -170,6 +205,7 @@ class VeranstaltungController:
             liga=liga,
             meldedeadline=data.meldedeadline,
             groesse=data.groesse,
+            startgeld=data.startgeld if data.startgeld is not None else Decimal('0.00'),
         )
         return _veranstaltung_out(
             _veranstaltung_qs().get(id=v.id)
@@ -195,6 +231,8 @@ class VeranstaltungController:
             v.groesse = data.groesse
         if data.phase is not None:
             v.phase = data.phase
+        if data.startgeld is not None:
+            v.startgeld = data.startgeld
         v.save()
         if data.standard_vorlagen is not None:
             _apply_standard_vorlagen(v, request.user, data.standard_vorlagen)

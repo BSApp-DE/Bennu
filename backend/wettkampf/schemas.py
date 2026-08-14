@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any, Optional
 
 import nh3
@@ -103,6 +104,7 @@ class VeranstaltungSchema(Schema):
     groesse: int
     phase: int
     has_custom_spielplan: bool
+    startgeld: Decimal
     standard_vorlagen: list[StandardVorlageSchema] = []
 
 
@@ -128,6 +130,7 @@ class CreateVeranstaltungSchema(Schema):
     liga_id: int
     meldedeadline: date
     groesse: int
+    startgeld: Optional[Decimal] = None
 
     @field_validator('groesse')
     @classmethod
@@ -144,6 +147,7 @@ class UpdateVeranstaltungSchema(Schema):
     meldedeadline: Optional[date] = None
     groesse: Optional[int] = None
     phase: Optional[int] = None
+    startgeld: Optional[Decimal] = None
     # dokument_typ -> vorlage_id (oder None, um einen bestehenden Override wieder zu entfernen).
     # Nur übergebene Keys werden verändert — fehlende dokument_typ-Keys bleiben unangetastet.
     standard_vorlagen: Optional[dict[str, Optional[int]]] = None
