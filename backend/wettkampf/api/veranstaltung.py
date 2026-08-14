@@ -1,4 +1,5 @@
 from collections import defaultdict
+from decimal import Decimal
 
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
@@ -11,7 +12,7 @@ from vereinsverwaltung.utils import (
 )
 from ._constants import _PDFME_DOKUMENTE, _SPIELPLAENE
 from ._helpers import _can
-from .druckvorlage import _mannschaftsschild_druckdaten, _visible_queryset
+from .druckvorlage import _abrechnung_druckdaten, _mannschaftsschild_druckdaten, _visible_queryset
 from ..models import (
     Liga, Mannschaft, Mannschaftsmitglied, Passe, Veranstaltung, VeranstaltungDruckVorlage, Wettkampftag,
 )
@@ -62,6 +63,7 @@ def _veranstaltung_out(v: Veranstaltung) -> dict:
         'groesse': v.groesse,
         'phase': v.phase,
         'has_custom_spielplan': _is_valid_custom_spielplan(v),
+        'startgeld': v.startgeld,
         'standard_vorlagen': [
             {'dokument_typ': sv.dokument_typ, 'vorlage_id': sv.vorlage_id, 'vorlage_name': sv.vorlage.name}
             for sv in v.standard_vorlagen.select_related('vorlage').all()
@@ -170,7 +172,9 @@ class VeranstaltungController:
         die reale Aufstellung am Wettkampftag gebraucht, nicht nur für die Ligaleiter-Verwaltung."""
         if dokument_typ not in _PDFME_DOKUMENTE:
             raise HttpError(400, f'Dokumenttyp noch nicht migriert. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')
-        v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=veranstaltung_id)
+        v = get_object_or_404(
+            Veranstaltung.objects.select_related('liga__verantwortlicher'), id=veranstaltung_id
+        )
         is_own = v.liga_id in verwaltete_liga_ids(request.user)
         is_own_ausrichter_mannschaftsschild = (
             dokument_typ == 'mannschaftsschild' and is_ausrichter(request.user)
@@ -182,7 +186,8 @@ class VeranstaltungController:
             raise HttpError(403, 'Forbidden')
         if dokument_typ == 'mannschaftsschild':
             return _mannschaftsschild_druckdaten(v)
-        # WP2 (#14) ergänzt hier einen weiteren Dispatch-Zweig ('abrechnung').
+        if dokument_typ == 'abrechnung':
+            return _abrechnung_druckdaten(v)
         raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')
 
     @route.post('', response=VeranstaltungSchema)
@@ -200,6 +205,7 @@ class VeranstaltungController:
             liga=liga,
             meldedeadline=data.meldedeadline,
             groesse=data.groesse,
+            startgeld=data.startgeld if data.startgeld is not None else Decimal('0.00'),
         )
         return _veranstaltung_out(
             _veranstaltung_qs().get(id=v.id)
@@ -225,6 +231,8 @@ class VeranstaltungController:
             v.groesse = data.groesse
         if data.phase is not None:
             v.phase = data.phase
+        if data.startgeld is not None:
+            v.startgeld = data.startgeld
         v.save()
         if data.standard_vorlagen is not None:
             _apply_standard_vorlagen(v, request.user, data.standard_vorlagen)

@@ -3,6 +3,7 @@ import base64
 import io
 import json
 from collections import defaultdict
+from datetime import date
 from typing import Any
 
 import qrcode
@@ -792,6 +793,58 @@ def _mannschaftsschild_druckdaten(v: Veranstaltung) -> list[dict]:
         }
         for mann in mannschaften
     ]
+
+
+def _abrechnung_druckdaten(v: Veranstaltung) -> list[dict]:
+    """PDFme-Merge-Daten für die Startgeld-Abrechnung (Issue #14): ein einziger Datensatz (eine
+    flache Tabelle), analog `_setzliste_druckdaten` — die Abrechnung ist kein Dokument pro
+    Mannschaft, sondern eine einzelne Vereinsnummer/Verein/Mannschaft-Übersicht für die gesamte
+    Veranstaltung. Spaltenauswahl orientiert sich an der bisherigen, vom Ligaleiter manuell
+    gepflegten Referenz-Abrechnung (Excel/Word-Vorgänger).
+
+    Eine Zeile pro echter Mannschaft, sortiert nach Vereinsname. Platzhalter-Mannschaften
+    (Verein-`identifier` beginnt mit `PLATZ-R`, siehe `add_platzhalter`) werden ausgeschlossen —
+    kein echter Verein zum Abrechnen (anders als bei den Mannschaftsschildern, Issue #15, wo kein
+    Geld involviert ist).
+
+    Berechnung erfolgt für ALLE Wettkampftage der Veranstaltung (`veranstaltung.wettkampftage.
+    count()`), unabhängig von tatsächlicher Teilnahme (keine Berücksichtigung von Nachmeldungen/
+    Absagen — fachliche Entscheidung aus dem Planungsgespräch zu #14).
+    """
+    anzahl_wettkampftage = v.wettkampftage.count()
+    mannschaften = list(
+        Mannschaft.objects.filter(veranstaltung=v)
+        .exclude(verein__identifier__startswith='PLATZ-R')
+        .select_related('verein')
+        .order_by('verein__name', 'nummer')
+    )
+    counts: dict[int, int] = defaultdict(int)
+    for mann in mannschaften:
+        counts[mann.verein_id] += 1
+    gesamt_pro_mannschaft = v.startgeld * anzahl_wettkampftage
+    tabelle = [
+        [
+            mann.verein.identifier,
+            mann.verein.name,
+            f'{mann.verein.name} {mann.nummer}' if counts[mann.verein_id] > 1 else mann.verein.name,
+            str(anzahl_wettkampftage),
+            f'{v.startgeld:.2f} €',
+            f'{gesamt_pro_mannschaft:.2f} €',
+        ]
+        for mann in mannschaften
+    ]
+    gesamtsumme = gesamt_pro_mannschaft * len(mannschaften)
+    ligaleiter = v.liga.verantwortlicher
+    ligaleiter_name = (ligaleiter.get_full_name() or ligaleiter.email) if ligaleiter else ''
+    return [{
+        'veranstaltung_name': v.name,
+        'liga_name': v.liga.name,
+        'sportjahr': str(v.sportjahr),
+        'print_date': date.today().strftime('%d.%m.%Y'),
+        'ligaleiter_name': ligaleiter_name,
+        'gesamtsumme': f'{gesamtsumme:.2f} €',
+        'tabelle': json.dumps(tabelle),
+    }]
 
 
 @api_controller('/druckvorlagen', auth=JWTAuth(), tags=['Druckvorlagen'])

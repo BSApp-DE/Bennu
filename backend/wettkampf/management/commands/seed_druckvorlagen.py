@@ -1178,6 +1178,115 @@ def _mannschaftsschild_template() -> dict:
     }
 
 
+def _abrechnung_template() -> dict:
+    """Vorlage für die Startgeld-Abrechnung (Issue #14): A4 Hochformat, angelehnt an die bisherige,
+    vom Ligaleiter manuell gepflegte Referenz-Abrechnung (kompakte Vereinsnummer/Verein/Mannschaft-
+    Tabelle, Datum, Grußformel) — kein Pixel-perfektes Abbild, kann von Ligaleitern über den
+    Designer weiter verfeinert werden (z.B. eigener Briefkopf mit Absender-/Empfängeradresse, die
+    dieses System nicht verwaltet).
+
+    Tabellen-Styling bewusst kompakt (kleine Schrift, wenig Padding, keine Zellrahmen) statt der
+    sonst in diesem Modul üblichen dunklen Kopfzeile mit dicken Rahmen. `bodyStyles`/`headStyles`
+    müssen dabei **alle** von pdfme erwarteten Style-Keys explizit setzen (auch leere Strings wie
+    `backgroundColor: ''`/`alternateBackgroundColor: ''`/`characterSpacing: 0`) — fehlen sie, fällt
+    pdfme intern auf eine falsche Zeilenhöhen-Schätzung zurück (beobachtet: ~5mm-Zeilen wurden zu
+    ~25mm, eine 32-Zeilen-Tabelle sprengte 7 Seiten statt 1). Siehe `_setzliste_template` für das
+    vollständige Set an Pflicht-Keys.
+
+    Tabellenhöhe (55mm) und die Fußzeile (Gesamtsumme/Grußformel) direkt danach sind auf die
+    tatsächliche Obergrenze ausgelegt: `Veranstaltung.groesse` ist auf 4/6/8 Mannschaften gedeckelt
+    (siehe Model), die Abrechnung hat also **nie** mehr als 8 Zeilen. Anders als bei Lizenzen/
+    Setzliste (Fußzeile bewusst weit unten, da dort ohnehin Platz übrig bleibt) würde eine an den
+    Seitenrand gepinnte Fußzeile hier bei kleinen Ligen fast eine ganze leere Seite erzeugen.
+
+    `basePdf` im Objektformat (nicht `_BASE_A4_PDF`) ist trotz der niedrigen Zeilenzahl weiterhin
+    Konvention für Tabellen-Schemas (pdfme dynamic reflow, siehe ausführlicher Kommentar in
+    `_lizenzen_template`) — falls doch mehr Mannschaften auftauchen als das System heute erlaubt,
+    bricht die Tabelle sauber um statt abgeschnitten zu werden.
+    """
+    return {
+        'basePdf': {'width': 210, 'height': 297, 'padding': [0, 0, 0, 0]},
+        'schemas': [[
+            {
+                'name': 'titel', 'type': 'text', 'content': 'Startgelder für die Ligamannschaften',
+                'readOnly': True,
+                'position': {'x': 15, 'y': 12}, 'width': 140, 'height': 8,
+                'fontSize': 15,
+            },
+            {
+                'name': 'meta_datum', 'type': 'text', 'content': '{print_date}', 'readOnly': True,
+                'position': {'x': 155, 'y': 13}, 'width': 40, 'height': 6,
+                'fontSize': 9, 'alignment': 'right', 'fontColor': '#555555',
+            },
+            {
+                'name': 'untertitel', 'type': 'text',
+                'content': '{veranstaltung_name} · {liga_name} · Sportjahr {sportjahr}',
+                'readOnly': True,
+                'position': {'x': 15, 'y': 20}, 'width': 180, 'height': 5,
+                'fontSize': 10, 'fontColor': '#555555',
+            },
+            {
+                'name': 'intro', 'type': 'text',
+                'content': 'Bitte die Startgelder gemäß Aufstellung bei den Vereinen einziehen.',
+                'readOnly': True,
+                'position': {'x': 15, 'y': 25.5}, 'width': 180, 'height': 5,
+                'fontSize': 9, 'fontColor': '#777777',
+            },
+            {
+                'name': 'kopf_trennlinie', 'type': 'line', 'readOnly': True, 'color': '#333333',
+                'position': {'x': 15, 'y': 31.5}, 'width': 180, 'height': 0.4,
+            },
+            {
+                'name': 'tabelle', 'type': 'table',
+                'position': {'x': 15, 'y': 35}, 'width': 180, 'height': 55,
+                'content': json.dumps([
+                    ['7115', 'BSC Laupheim', 'BSC Laupheim', '4', '50,00 €', '200,00 €'],
+                    ['5506', 'BSC Stuttgart', 'BSC Stuttgart', '4', '50,00 €', '200,00 €'],
+                ]),
+                'showHead': True,
+                'head': ['Vereinsnr.', 'Verein', 'Mannschaft', 'Wettk.', 'Startgeld/Wettk.', 'Gesamt'],
+                'headWidthPercentages': [12, 25, 25, 10, 14, 14],
+                'columnStyles': {},
+                'tableStyles': {'borderColor': '#cccccc', 'borderWidth': 0},
+                'headStyles': {
+                    'alignment': 'left', 'verticalAlignment': 'middle',
+                    'fontSize': 8.5, 'lineHeight': 1, 'characterSpacing': 0.2,
+                    'fontColor': '#111111', 'backgroundColor': '#eeeeee',
+                    'alternateBackgroundColor': '',
+                    'borderColor': '#333333',
+                    'borderWidth': {'top': 0, 'right': 0, 'bottom': 0.4, 'left': 0},
+                    'padding': {'top': 1.5, 'right': 2, 'bottom': 1.5, 'left': 2},
+                },
+                'bodyStyles': {
+                    'alignment': 'left', 'verticalAlignment': 'middle',
+                    'fontSize': 8.5, 'lineHeight': 1, 'characterSpacing': 0,
+                    'fontColor': '#111111', 'backgroundColor': '', 'alternateBackgroundColor': '',
+                    'borderColor': '#dddddd',
+                    'borderWidth': {'top': 0, 'right': 0, 'bottom': 0.2, 'left': 0},
+                    'padding': {'top': 1.3, 'right': 2, 'bottom': 1.3, 'left': 2},
+                },
+            },
+            {
+                'name': 'gesamtsumme', 'type': 'text',
+                'content': 'Gesamtsumme Veranstaltung: {gesamtsumme}', 'readOnly': True,
+                'position': {'x': 15, 'y': 98}, 'width': 180, 'height': 7,
+                'fontSize': 11, 'alignment': 'right',
+            },
+            {
+                'name': 'gruss', 'type': 'text', 'content': 'Mit sportlichen Grüßen', 'readOnly': True,
+                'position': {'x': 15, 'y': 112}, 'width': 180, 'height': 6,
+                'fontSize': 10,
+            },
+            {
+                'name': 'ligaleiter_name', 'type': 'text', 'content': '{ligaleiter_name}',
+                'readOnly': True,
+                'position': {'x': 15, 'y': 118}, 'width': 180, 'height': 6,
+                'fontSize': 10,
+            },
+        ]],
+    }
+
+
 DOKUMENTE: dict[str, Callable[[], dict]] = {
     'rueckennummern': _rueckennummern_template,
     'lizenzen': _lizenzen_template,
@@ -1188,6 +1297,7 @@ DOKUMENTE: dict[str, Callable[[], dict]] = {
     'schusszettel': _schusszettel_template,
     'urkunde': _urkunde_template,
     'mannschaftsschild': _mannschaftsschild_template,
+    'abrechnung': _abrechnung_template,
 }
 
 

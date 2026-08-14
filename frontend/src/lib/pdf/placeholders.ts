@@ -216,5 +216,23 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 			kind: 'text'
 		},
 		{ name: 'veranstaltung_name', beschreibung: 'Name der Veranstaltung', kind: 'text' }
+	],
+	abrechnung: [
+		{ name: 'veranstaltung_name', beschreibung: 'Name der Veranstaltung', kind: 'text' },
+		{ name: 'liga_name', beschreibung: 'Name der Liga', kind: 'text' },
+		{ name: 'sportjahr', beschreibung: 'Sportjahr der Veranstaltung', kind: 'text' },
+		{ name: 'print_date', beschreibung: 'Datum der PDF-Erstellung', kind: 'text' },
+		{
+			name: 'ligaleiter_name',
+			beschreibung: 'Name (oder E-Mail) des verantwortlichen Ligaleiters, leer falls keiner gesetzt',
+			kind: 'text'
+		},
+		{ name: 'gesamtsumme', beschreibung: 'Gesamtsumme über alle Mannschaften der Veranstaltung', kind: 'text' },
+		{
+			name: 'tabelle',
+			beschreibung:
+				'Vereinsnummer/Verein/Mannschaft-Tabelle: eine Zeile pro Mannschaft (Vereinsnr., Verein, Mannschaft, Wettkampftage, Startgeld/Tag, Gesamt), Platzhalter-Mannschaften ausgeschlossen',
+			kind: 'table'
+		}
 	]
 };

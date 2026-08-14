@@ -1,5 +1,6 @@
 import datetime
 import secrets
+from decimal import Decimal
 
 from django.conf import settings
 from django.db import models
@@ -80,6 +81,10 @@ class Veranstaltung(models.Model):
         null=True, blank=True, default=None,
         help_text='Abweichendes Spielplan-Template als [[nr, beg, home_pos, away_pos], ...]'
     )
+    # Issue #14: Grundlage für die Startgeld-Abrechnung. Optional mit Default 0 — bestehende
+    # Veranstaltungen funktionieren ohne Migrationsfehler weiter, der Ligaleiter trägt den
+    # Betrag nachträglich ein. Gesamtbetrag pro Mannschaft = startgeld * Anzahl Wettkampftage.
+    startgeld = models.DecimalField(max_digits=7, decimal_places=2, default=Decimal('0.00'))
 
     class Meta:
         ordering = ['-sportjahr', 'name']
@@ -345,6 +350,7 @@ class DruckVorlage(models.Model):
         SCHUSSZETTEL = 'schusszettel', 'Schusszettel'
         URKUNDE = 'urkunde', 'Urkunde'
         MANNSCHAFTSSCHILD = 'mannschaftsschild', 'Mannschaftsschild'
+        ABRECHNUNG = 'abrechnung', 'Abrechnung'
 
     class Sichtbarkeit(models.TextChoices):
         PRIVAT = 'privat', 'Privat'
