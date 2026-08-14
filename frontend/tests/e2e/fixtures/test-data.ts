@@ -12,6 +12,19 @@ export const E2E_USER = {
 	password: 'e2e-test-password'
 };
 
+// MFA-Test-User (Issue #1), angelegt von seed_e2e_user.py. Der aktuell gültige Code wird
+// zur Laufzeit über GET /api/auth/mfa/debug-code geholt (siehe fixtures/mfa.ts) — kein
+// Secret/Code hier hartcodiert, damit Test und Backend nie auseinanderlaufen können.
+export const E2E_USER_TOTP = {
+	username: 'e2e_user_totp',
+	password: 'e2e-test-password'
+};
+
+export const E2E_USER_MAIL = {
+	username: 'e2e_user_mail',
+	password: 'e2e-test-password'
+};
+
 // Von seed_testdata per Default angelegter Ligaleiter/Superuser (--admin-username
 // default 'admin') — dient in den Nachrichten-Tests als zweiter, garantiert
 // vorhandener Empfänger für e2e_user (der als Staff alle User als Empfänger sieht).
