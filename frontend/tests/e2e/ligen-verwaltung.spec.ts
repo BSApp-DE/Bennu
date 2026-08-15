@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from './fixtures/auth';
-import { LigenPage } from './pages/LigenPage';
+import { LigenVerwaltungPage } from './pages/LigenVerwaltungPage';
 
 const SUFFIX = Date.now().toString().slice(-6);
 const NAME = `E2E Testliga ${SUFFIX}`;
@@ -8,7 +8,7 @@ const NAME_BEARBEITET = `${NAME} (bearbeitet)`;
 
 test.describe('Ligen (Verwaltung CRUD)', () => {
 	test('Liga anlegen, bearbeiten, Logo/Datei hochladen und löschen', async ({ authedPage }) => {
-		const ligen = new LigenPage(authedPage);
+		const ligen = new LigenVerwaltungPage(authedPage);
 
 		// Aufräumen von evtl. fehlgeschlagenen Vorläufen.
 		await ligen.goto();
