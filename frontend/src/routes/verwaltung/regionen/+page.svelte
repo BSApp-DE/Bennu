@@ -40,6 +40,7 @@
 	// ── State ─────────────────────────────────────────────────────────────────
 	let regionen = $state<Region[]>([]);
 	let loading = $state(true);
+	let loaded = $state(false);
 
 	// Per-Region upload/delete state
 	let uploading = $state<Record<number, boolean>>({});
@@ -48,14 +49,25 @@
 
 	// ── Load ──────────────────────────────────────────────────────────────────
 	onMount(async () => {
+		if (!auth.initialized) return;
+		await loadRegionen();
+	});
+
+	$effect(() => {
+		if (auth.initialized && canAccess && !loaded) loadRegionen();
+	});
+
+	async function loadRegionen() {
+		loading = true;
 		try {
 			regionen = await vereineApi.listRegionen(auth.accessToken!);
+			loaded = true;
 		} catch (e) {
 			toastFromError(e);
 		} finally {
 			loading = false;
 		}
-	});
+	}
 
 	// ── Logo Actions ──────────────────────────────────────────────────────────
 	async function onLogoFileSelected(e: Event, regionId: number) {
@@ -94,7 +106,15 @@
 	}
 
 	// ── Create/Edit Modal ────────────────────────────────────────────────────
-	let regionModalOpen = $state(false);
+	// Zwei getrennte Modal-Instanzen statt einer wiederverwendeten (Issue #18):
+	// Sveltestraps Modal setzt seine interne _isMounted-Flag beim outroend-Event
+	// unbedingt zurück auf false, ohne zu prüfen ob isOpen inzwischen (durch
+	// schnelles Wiederöffnen derselben Instanz) bereits wieder true ist. Bei
+	// Anlegen->sofort-Bearbeiten derselben Modal-Instanz blieb der Dialog-Inhalt
+	// dadurch dauerhaft unsichtbar, während der Backdrop (folgt isOpen direkt)
+	// sichtbar blieb.
+	let createRegionModalOpen = $state(false);
+	let editRegionModalOpen = $state(false);
 	let editingRegion = $state<Region | null>(null);
 	let formName = $state('');
 	let formKuerzel = $state('');
@@ -134,7 +154,7 @@
 		formKuerzel = '';
 		formTyp = '';
 		formUebergeordnet = null;
-		regionModalOpen = true;
+		createRegionModalOpen = true;
 	}
 
 	function openEditRegion(region: Region) {
@@ -143,7 +163,7 @@
 		formKuerzel = region.region_kuerzel;
 		formTyp = region.region_typ;
 		formUebergeordnet = region.region_uebergeordnet;
-		regionModalOpen = true;
+		editRegionModalOpen = true;
 	}
 
 	async function saveRegion() {
@@ -171,7 +191,8 @@
 				);
 			}
 			toasts.success($_(editingRegion ? 'regionen.updated' : 'regionen.created'));
-			regionModalOpen = false;
+			createRegionModalOpen = false;
+			editRegionModalOpen = false;
 		} catch (e) {
 			toastFromError(e);
 		} finally {
@@ -322,58 +343,79 @@
 	{/if}
 </Container>
 
-<!-- Create/Edit Region Modal -->
-<Modal isOpen={regionModalOpen} toggle={() => (regionModalOpen = !regionModalOpen)}>
-	<ModalHeader toggle={() => (regionModalOpen = false)}>
-		{editingRegion ? $_('regionen.edit_region') : $_('regionen.create_region')}
+{#snippet regionFormBody()}
+	<FormGroup class="mb-3">
+		<Label for="region-name">{$_('regionen.name')}</Label>
+		<Input id="region-name" bind:value={formName} maxlength={200} required />
+	</FormGroup>
+	<FormGroup class="mb-3">
+		<Label for="region-kuerzel">{$_('regionen.kuerzel')}</Label>
+		<Input id="region-kuerzel" bind:value={formKuerzel} maxlength={10} required />
+	</FormGroup>
+	<FormGroup class="mb-3">
+		<Label for="region-typ">{$_('regionen.typ')}</Label>
+		<Input id="region-typ" bind:value={formTyp} list="region-typ-options" maxlength={50} required />
+		<datalist id="region-typ-options">
+			{#each regionTypOptions as typ (typ)}
+				<option value={typ}></option>
+			{/each}
+		</datalist>
+	</FormGroup>
+	<FormGroup>
+		<Label for="region-uebergeordnet">{$_('regionen.uebergeordnet')}</Label>
+		<Input id="region-uebergeordnet" type="select" bind:value={formUebergeordnet}>
+			<option value={null}>{$_('regionen.uebergeordnet_none')}</option>
+			{#each parentOptions as r (r.id)}
+				<option value={r.id}>{r.region_name}</option>
+			{/each}
+		</Input>
+	</FormGroup>
+{/snippet}
+
+{#snippet regionFormFooter()}
+	<Button
+		color="success"
+		onclick={saveRegion}
+		disabled={saving || !formName.trim() || !formKuerzel.trim() || !formTyp.trim()}
+	>
+		{#if saving}
+			<Spinner size="sm" class="me-2" />{$_('regionen.saving')}
+		{:else}
+			{$_('regionen.save')}
+		{/if}
+	</Button>
+{/snippet}
+
+<!-- Create Region Modal -->
+<Modal
+	isOpen={createRegionModalOpen}
+	toggle={() => (createRegionModalOpen = !createRegionModalOpen)}
+>
+	<ModalHeader toggle={() => (createRegionModalOpen = false)}>
+		{$_('regionen.create_region')}
 	</ModalHeader>
 	<ModalBody>
-		<FormGroup class="mb-3">
-			<Label for="region-name">{$_('regionen.name')}</Label>
-			<Input id="region-name" bind:value={formName} maxlength={200} required />
-		</FormGroup>
-		<FormGroup class="mb-3">
-			<Label for="region-kuerzel">{$_('regionen.kuerzel')}</Label>
-			<Input id="region-kuerzel" bind:value={formKuerzel} maxlength={10} required />
-		</FormGroup>
-		<FormGroup class="mb-3">
-			<Label for="region-typ">{$_('regionen.typ')}</Label>
-			<Input
-				id="region-typ"
-				bind:value={formTyp}
-				list="region-typ-options"
-				maxlength={50}
-				required
-			/>
-			<datalist id="region-typ-options">
-				{#each regionTypOptions as typ (typ)}
-					<option value={typ}></option>
-				{/each}
-			</datalist>
-		</FormGroup>
-		<FormGroup>
-			<Label for="region-uebergeordnet">{$_('regionen.uebergeordnet')}</Label>
-			<Input id="region-uebergeordnet" type="select" bind:value={formUebergeordnet}>
-				<option value={null}>{$_('regionen.uebergeordnet_none')}</option>
-				{#each parentOptions as r (r.id)}
-					<option value={r.id}>{r.region_name}</option>
-				{/each}
-			</Input>
-		</FormGroup>
+		{@render regionFormBody()}
 	</ModalBody>
 	<ModalFooter>
-		<Button
-			color="success"
-			onclick={saveRegion}
-			disabled={saving || !formName.trim() || !formKuerzel.trim() || !formTyp.trim()}
+		{@render regionFormFooter()}
+		<Button color="secondary" onclick={() => (createRegionModalOpen = false)}
+			>{$_('regionen.cancel')}</Button
 		>
-			{#if saving}
-				<Spinner size="sm" class="me-2" />{$_('regionen.saving')}
-			{:else}
-				{$_('regionen.save')}
-			{/if}
-		</Button>
-		<Button color="secondary" onclick={() => (regionModalOpen = false)}
+	</ModalFooter>
+</Modal>
+
+<!-- Edit Region Modal -->
+<Modal isOpen={editRegionModalOpen} toggle={() => (editRegionModalOpen = !editRegionModalOpen)}>
+	<ModalHeader toggle={() => (editRegionModalOpen = false)}>
+		{$_('regionen.edit_region')}
+	</ModalHeader>
+	<ModalBody>
+		{@render regionFormBody()}
+	</ModalBody>
+	<ModalFooter>
+		{@render regionFormFooter()}
+		<Button color="secondary" onclick={() => (editRegionModalOpen = false)}
 			>{$_('regionen.cancel')}</Button
 		>
 	</ModalFooter>

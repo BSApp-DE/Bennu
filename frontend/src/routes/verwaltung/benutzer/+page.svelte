@@ -174,7 +174,14 @@
 
 	// ── role modal (create + edit) ────────────────────────────────────────────────
 
-	let roleModalOpen = $state(false);
+	// Zwei getrennte Modal-Instanzen statt einer wiederverwendeten (Issue #18):
+	// Sveltestraps Modal setzt seine interne _isMounted-Flag beim outroend-Event
+	// unbedingt zurück auf false, ohne zu prüfen ob isOpen inzwischen (durch
+	// schnelles Wiederöffnen derselben Instanz) bereits wieder true ist. Bei
+	// Anlegen->sofort-Bearbeiten derselben Modal-Instanz blieb der Dialog-Inhalt
+	// dadurch dauerhaft unsichtbar, während der Backdrop sichtbar blieb.
+	let createRoleModalOpen = $state(false);
+	let editRoleModalOpen = $state(false);
 	let editingRole = $state<AdminRole | null>(null);
 	let roleName = $state('');
 	let rolePermIds = $state<number[]>([]);
@@ -192,11 +199,7 @@
 		)
 	);
 
-	async function openRoleModal(role: AdminRole | null = null) {
-		editingRole = role;
-		roleName = role?.name ?? '';
-		rolePermIds = role?.permissions.map((p) => p.id) ?? [];
-
+	async function loadPermissionsIfNeeded() {
 		if (permissions.length === 0) {
 			loadingPerms = true;
 			try {
@@ -207,8 +210,22 @@
 				loadingPerms = false;
 			}
 		}
+	}
 
-		roleModalOpen = true;
+	async function openCreateRoleModal() {
+		editingRole = null;
+		roleName = '';
+		rolePermIds = [];
+		await loadPermissionsIfNeeded();
+		createRoleModalOpen = true;
+	}
+
+	async function openEditRoleModal(role: AdminRole) {
+		editingRole = role;
+		roleName = role.name;
+		rolePermIds = role.permissions.map((p) => p.id);
+		await loadPermissionsIfNeeded();
+		editRoleModalOpen = true;
 	}
 
 	function togglePerm(id: number) {
@@ -234,7 +251,8 @@
 				roles = [...roles, created].sort((a, b) => a.name.localeCompare(b.name));
 			}
 			toasts.success($_('admin.role_saved'));
-			roleModalOpen = false;
+			createRoleModalOpen = false;
+			editRoleModalOpen = false;
 		} catch (e) {
 			toastFromError(e);
 		} finally {
@@ -437,7 +455,7 @@
 	{:else}
 		{#if canManageRoles}
 			<div class="d-flex justify-content-end mb-3">
-				<Button color="success" size="sm" onclick={() => openRoleModal(null)}>
+				<Button color="success" size="sm" onclick={openCreateRoleModal}>
 					<Icon name="shield-plus" class="me-1" />{$_('admin.new_role')}
 				</Button>
 			</div>
@@ -462,7 +480,7 @@
 			{#snippet actions(row)}
 				<div class="d-flex gap-1 justify-content-end">
 					{#if canManageRoles}
-						<Button color="outline-primary" size="sm" onclick={() => openRoleModal(row)}>
+						<Button color="outline-primary" size="sm" onclick={() => openEditRoleModal(row)}>
 							<Icon name="pencil" class="me-1" />{$_('admin.edit')}
 						</Button>
 					{/if}
@@ -605,57 +623,87 @@
 	</ModalFooter>
 </Modal>
 
-<!-- Role Modal (create + edit) -->
-<Modal isOpen={roleModalOpen} toggle={() => (roleModalOpen = !roleModalOpen)} size="lg">
-	<ModalHeader toggle={() => (roleModalOpen = false)}>
-		{editingRole ? $_('admin.edit_role') : $_('admin.create_role')}
+{#snippet roleFormBody()}
+	<FormGroup class="mb-4">
+		<Label for="role-name">{$_('admin.role_name')}</Label>
+		<Input id="role-name" bind:value={roleName} required />
+	</FormGroup>
+	<FormGroup>
+		<Label>{$_('admin.permissions')}</Label>
+		{#if loadingPerms}
+			<div class="text-center py-3"><Spinner size="sm" /></div>
+		{:else if Object.keys(permsByApp).length === 0}
+			<p class="text-muted small">{$_('admin.no_permissions')}</p>
+		{:else}
+			<div class="border rounded p-3" style="max-height: 320px; overflow-y: auto;">
+				{#each Object.entries(permsByApp) as [appLabel, perms] (appLabel)}
+					<div class="mb-3">
+						<p class="text-muted text-uppercase small fw-semibold mb-1">{appLabel}</p>
+						<div class="d-flex flex-wrap gap-x-3">
+							{#each perms as perm (perm.id)}
+								<div class="form-check w-100">
+									<input
+										class="form-check-input"
+										type="checkbox"
+										id="perm-{perm.id}"
+										checked={rolePermIds.includes(perm.id)}
+										onchange={() => togglePerm(perm.id)}
+									/>
+									<label class="form-check-label" for="perm-{perm.id}">{perm.name}</label>
+								</div>
+							{/each}
+						</div>
+					</div>
+				{/each}
+			</div>
+		{/if}
+	</FormGroup>
+{/snippet}
+
+{#snippet roleFormSaveButton()}
+	<Button color="success" onclick={saveRole} disabled={savingRole || !roleName}>
+		{#if savingRole}
+			<Spinner size="sm" class="me-2" />{$_('admin.saving')}
+		{:else}
+			{$_('admin.save')}
+		{/if}
+	</Button>
+{/snippet}
+
+<!-- Create Role Modal -->
+<Modal
+	isOpen={createRoleModalOpen}
+	toggle={() => (createRoleModalOpen = !createRoleModalOpen)}
+	size="lg"
+>
+	<ModalHeader toggle={() => (createRoleModalOpen = false)}>
+		{$_('admin.create_role')}
+	</ModalHeader>
+	<ModalBody>
+		{@render roleFormBody()}
+	</ModalBody>
+	<ModalFooter>
+		{@render roleFormSaveButton()}
+		<Button color="secondary" onclick={() => (createRoleModalOpen = false)}
+			>{$_('admin.cancel')}</Button
+		>
+	</ModalFooter>
+</Modal>
+
+<!-- Edit Role Modal -->
+<Modal isOpen={editRoleModalOpen} toggle={() => (editRoleModalOpen = !editRoleModalOpen)} size="lg">
+	<ModalHeader toggle={() => (editRoleModalOpen = false)}>
+		{$_('admin.edit_role')}
 		{#if editingRole}: <strong>{editingRole.name}</strong>{/if}
 	</ModalHeader>
 	<ModalBody>
-		<FormGroup class="mb-4">
-			<Label for="role-name">{$_('admin.role_name')}</Label>
-			<Input id="role-name" bind:value={roleName} required />
-		</FormGroup>
-		<FormGroup>
-			<Label>{$_('admin.permissions')}</Label>
-			{#if loadingPerms}
-				<div class="text-center py-3"><Spinner size="sm" /></div>
-			{:else if Object.keys(permsByApp).length === 0}
-				<p class="text-muted small">{$_('admin.no_permissions')}</p>
-			{:else}
-				<div class="border rounded p-3" style="max-height: 320px; overflow-y: auto;">
-					{#each Object.entries(permsByApp) as [appLabel, perms] (appLabel)}
-						<div class="mb-3">
-							<p class="text-muted text-uppercase small fw-semibold mb-1">{appLabel}</p>
-							<div class="d-flex flex-wrap gap-x-3">
-								{#each perms as perm (perm.id)}
-									<div class="form-check w-100">
-										<input
-											class="form-check-input"
-											type="checkbox"
-											id="perm-{perm.id}"
-											checked={rolePermIds.includes(perm.id)}
-											onchange={() => togglePerm(perm.id)}
-										/>
-										<label class="form-check-label" for="perm-{perm.id}">{perm.name}</label>
-									</div>
-								{/each}
-							</div>
-						</div>
-					{/each}
-				</div>
-			{/if}
-		</FormGroup>
+		{@render roleFormBody()}
 	</ModalBody>
 	<ModalFooter>
-		<Button color="success" onclick={saveRole} disabled={savingRole || !roleName}>
-			{#if savingRole}
-				<Spinner size="sm" class="me-2" />{$_('admin.saving')}
-			{:else}
-				{$_('admin.save')}
-			{/if}
-		</Button>
-		<Button color="secondary" onclick={() => (roleModalOpen = false)}>{$_('admin.cancel')}</Button>
+		{@render roleFormSaveButton()}
+		<Button color="secondary" onclick={() => (editRoleModalOpen = false)}
+			>{$_('admin.cancel')}</Button
+		>
 	</ModalFooter>
 </Modal>
 
