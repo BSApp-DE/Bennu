@@ -74,10 +74,7 @@ export class VereinePage extends BasePage {
 
 	/** Ermittelt die ID der (einzigen) Pool-Mannschaft über den "Zur Mannschaft"-Link. */
 	async ersteMannschaftId(): Promise<number> {
-		const href = await this.page
-			.locator('a[id^="zur-mannschaft-"]')
-			.first()
-			.getAttribute('href');
+		const href = await this.page.locator('a[id^="zur-mannschaft-"]').first().getAttribute('href');
 		const match = href?.match(/\/verwaltung\/mannschaften\/(\d+)/);
 		if (!match) throw new Error('Mannschafts-Link nicht gefunden');
 		return Number(match[1]);

@@ -44,9 +44,7 @@ export class BenutzerPage extends BasePage {
 	}
 
 	async openEditUser(username: string) {
-		await this.rowByText(username)
-			.getByRole('button', { name: 'Bearbeiten' })
-			.click();
+		await this.rowByText(username).getByRole('button', { name: 'Bearbeiten' }).click();
 	}
 
 	get editActiveSwitch() {
@@ -87,9 +85,7 @@ export class BenutzerPage extends BasePage {
 	}
 
 	async openEditRole(roleName: string) {
-		await this.rowByText(roleName)
-			.getByRole('button', { name: 'Bearbeiten' })
-			.click();
+		await this.rowByText(roleName).getByRole('button', { name: 'Bearbeiten' }).click();
 	}
 
 	async deleteRole(roleName: string) {

@@ -40,8 +40,4 @@ export class HomepagePage extends BasePage {
 	get saveButton() {
 		return this.page.getByRole('button', { name: /\bSpeichern$/ });
 	}
-
-	deleteButtonForCard(card: ReturnType<HomepagePage['lastWidgetCard']>) {
-		return card.locator('button[id^="widget-delete-"]');
-	}
 }

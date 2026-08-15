@@ -39,7 +39,10 @@ test.describe('Homepage-Verwaltung', () => {
 		await expect(authedPage.locator('.card', { hasText: TITEL })).toBeVisible();
 
 		// ── Aufräumen: beide Test-Widgets wieder entfernen ──────────────────
-		await authedPage.locator('.card', { hasText: TITEL }).locator('button[id^="widget-delete-"]').click();
+		await authedPage
+			.locator('.card', { hasText: TITEL })
+			.locator('button[id^="widget-delete-"]')
+			.click();
 		await homepage.lastWidgetCard.locator('button[id^="widget-delete-"]').click();
 		await expect(homepage.widgetCards).toHaveCount(initialCount);
 		await homepage.saveButton.click();
