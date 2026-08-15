@@ -80,6 +80,19 @@ export class VereinePage extends BasePage {
 		return Number(match[1]);
 	}
 
+	// ── Druck (Mannschaft-scoped, Issue #4) ───────────────────────────────────
+	// Nur sichtbar, wenn die (im Jahres-Selector aktive) Mannschaft einer Veranstaltung
+	// zugeordnet ist (nicht Pool) — bei den seed_testdata-Vereinen für das aktuelle
+	// Sportjahr der Fall (Testliga Recurve 2025). Erste passende Mannschaftszeile reicht.
+
+	get dlLizenzenButton() {
+		return this.page.locator('button[id^="dl-lizenzen-"]').first();
+	}
+
+	get dlRueckennummernButton() {
+		return this.page.locator('button[id^="dl-rueckennummern-"]').first();
+	}
+
 	// ── Logo (nur bei bestehendem Verein) ────────────────────────────────────
 
 	get logoUploadInput() {

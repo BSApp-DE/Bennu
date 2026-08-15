@@ -101,4 +101,10 @@ export class VeranstaltungenPage extends BasePage {
 	get vorjahrUebernehmenButton() {
 		return this.page.getByRole('dialog').getByRole('button', { name: 'Übernehmen' });
 	}
+
+	// ── Abrechnung (Startgeld-Druck, Issue #4) ────────────────────────────────
+
+	get abrechnungDruckenButton() {
+		return this.page.getByRole('button', { name: 'Abrechnung drucken' });
+	}
 }

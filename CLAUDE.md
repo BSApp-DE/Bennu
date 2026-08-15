@@ -124,6 +124,7 @@ frontend/tests/e2e/
 - Locale fix auf `de-DE` (App-Default ist EN, alle Selektoren nutzen aber deutsche i18n-Strings — siehe Kommentar in `playwright.config.ts`)
 - `npm run test:e2e` (headless) / `npm run test:e2e:ui` (Playwright UI-Runner) — Dev-Server muss vorher laufen (`npm run dev`, Backend `python manage.py runserver`)
 - **Ein Feature, das einen bestehenden User-Flow ändert (neue Pflichtfelder, geänderte Navigation, neue/entfernte Buttons in einem abgedeckten Flow), muss den betroffenen E2E-Test mitziehen** — nicht nur Unit-/API-Tests. Gleiche Read-Only-Regel wie unten in „Teststrategie" beschrieben: bestehende Specs nur nach Rückfrage anfassen, neue Specs/Schritte für neue Features frei ergänzen.
+- **`getByRole('button', {name, exact: true})` — Vorsicht bei Icon+Text auf getrennten Template-Zeilen:** Steht `<Icon .../>` und der i18n-Text im Svelte-Template auf zwei Zeilen (statt `<Icon .../>{label}` auf einer Zeile), kompiliert Svelte den Zeilenumbruch dazwischen zu einem echten führenden Leerzeichen-Textknoten (`<button> Text</button>`, nicht `<button>Text</button>`). `exact: true` vergleicht das wörtlich und matcht dann **nie** — Playwright wartet dann bis zum Timeout ohne Fehlermeldung, sieht wie ein Hänger/Performance-Problem aus, ist aber ein reiner Matching-Fehler. Erkennbar über `locator.ariaSnapshot()` (zeigt den führenden Space) oder einfach `exact: true` weglassen (Substring-Match reicht i.d.R., da Labels page-weit eindeutig sind).
 
 ## Backend Testing
 
