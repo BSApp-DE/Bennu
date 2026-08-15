@@ -358,7 +358,10 @@
 		"error_load": "Failed to load data.",
 		"error_save": "Failed to save changes.",
 		"error_create": "Failed to create.",
-		"error_delete": "Failed to delete."
+		"error_delete": "Failed to delete.",
+		"user_created": "User was created.",
+		"user_saved": "User was saved.",
+		"role_saved": "Role was saved."
 	},
 	"vereine": {
 		"title": "Clubs",
