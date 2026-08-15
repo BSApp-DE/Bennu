@@ -63,6 +63,26 @@ export class VereinePage extends BasePage {
 		await link.click();
 	}
 
+	// ── Mannschaften (auf der Detailseite, nur bei bestehendem Verein) ───────
+	// Wird u. a. für den DSGVO-Anonymisierungstest in mitglieder-verwaltung.spec.ts
+	// gebraucht: ein Vereinsmitglied muss einer Mannschaft zugeordnet sein, damit
+	// das Löschen serverseitig in eine Anonymisierung statt Löschung übergeht.
+
+	get neueMannschaftButton() {
+		return this.page.getByRole('button', { name: 'Neue Mannschaft' });
+	}
+
+	/** Ermittelt die ID der (einzigen) Pool-Mannschaft über den "Zur Mannschaft"-Link. */
+	async ersteMannschaftId(): Promise<number> {
+		const href = await this.page
+			.locator('a[id^="zur-mannschaft-"]')
+			.first()
+			.getAttribute('href');
+		const match = href?.match(/\/verwaltung\/mannschaften\/(\d+)/);
+		if (!match) throw new Error('Mannschafts-Link nicht gefunden');
+		return Number(match[1]);
+	}
+
 	// ── Logo (nur bei bestehendem Verein) ────────────────────────────────────
 
 	get logoUploadInput() {
