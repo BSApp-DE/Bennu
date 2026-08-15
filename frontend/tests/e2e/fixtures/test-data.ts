@@ -41,6 +41,11 @@ export const TESTLIGA = {
 	ersteDreiRueckennummern: [1, 2, 3]
 };
 
+// Für öffentliche Profilseiten-Tests (Issue #5): Rückennummer 1 von VEREIN_NAMEN[0],
+// schießt in jeder Saison (2023/2024/2025) mit — liefert eine nicht-leere
+// Statistiken-Tabelle auf der Schützen-Profilseite (/schuetzen/[id]).
+export const TEST_SCHUETZE_NAME = 'Anna Müller';
+
 export const VEREIN_NAMEN = [
 	'SV Adler Testheim',
 	'BSC Blauer Pfeil',
