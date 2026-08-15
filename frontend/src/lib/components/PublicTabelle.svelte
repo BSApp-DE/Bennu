@@ -7,7 +7,7 @@
 		type PublicWettkampftag,
 		type TabellenEintrag
 	} from '$lib/api/public';
-	import { Spinner, Icon, Tooltip } from '@sveltestrap/sveltestrap';
+	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	const PHASE_LABELS: Record<number, string> = { 1: 'Geplant', 2: 'Laufend', 3: 'Abgeschlossen' };
@@ -225,10 +225,8 @@
 												id="vorteil-badge-{eintrag.mannschaft_id}"
 												name="star-fill"
 												class="text-warning ms-1"
+												title={$_('tabelle.vorteil_badge_tooltip')}
 											/>
-											<Tooltip target="vorteil-badge-{eintrag.mannschaft_id}" delay={500}>
-												{$_('tabelle.vorteil_badge_tooltip')}
-											</Tooltip>
 										{/if}
 									</td>
 									<td class="text-end fw-semibold text-nowrap">

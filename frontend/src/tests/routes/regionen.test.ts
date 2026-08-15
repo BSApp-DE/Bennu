@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import RegionenPage from '../../routes/verwaltung/regionen/+page.svelte';
@@ -171,7 +171,10 @@ describe('Regionen-Verwaltung', () => {
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
 		await user.click(document.getElementById('delete-region-2')!);
-		await user.click(screen.getByRole('button', { name: /^löschen$/i }));
+		// Gescoped auf den Dialog: der auslösende Zeilen-Button trägt seit der title-Fallback-
+		// Accessible-Name-Änderung (Tooltip → title, Issue #17) selbst ebenfalls den Namen
+		// "Löschen" und bliebe sonst im DOM als zweiter Treffer bestehen.
+		await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^löschen$/i }));
 
 		await waitFor(() => expect(vereineApi.deleteRegion).toHaveBeenCalledWith('token', 2));
 		await waitFor(() => expect(screen.queryByText('Bayern')).not.toBeInTheDocument());
@@ -190,7 +193,10 @@ describe('Regionen-Verwaltung', () => {
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
 		await user.click(document.getElementById('delete-region-2')!);
-		await user.click(screen.getByRole('button', { name: /^löschen$/i }));
+		// Gescoped auf den Dialog: der auslösende Zeilen-Button trägt seit der title-Fallback-
+		// Accessible-Name-Änderung (Tooltip → title, Issue #17) selbst ebenfalls den Namen
+		// "Löschen" und bliebe sonst im DOM als zweiter Treffer bestehen.
+		await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^löschen$/i }));
 
 		await waitFor(() => expect(toastFromError).toHaveBeenCalled());
 		expect(screen.getByText('Bayern')).toBeInTheDocument();

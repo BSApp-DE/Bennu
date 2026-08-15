@@ -22,8 +22,7 @@
 		DropdownToggle,
 		DropdownMenu,
 		DropdownItem,
-		Icon,
-		Tooltip
+		Icon
 	} from '@sveltestrap/sveltestrap';
 	import ToastContainer from '$lib/components/ToastContainer.svelte';
 
@@ -128,10 +127,14 @@
 				{/if}
 				{#if ungelesenAnzahl > 0}
 					<NavItem>
-						<NavLink id="nachrichten-neu-link" href="/nachrichten" onclick={closeNav}>
+						<NavLink
+							id="nachrichten-neu-link"
+							href="/nachrichten"
+							onclick={closeNav}
+							title={$_('nav.nachrichten')}
+						>
 							<Icon name="envelope-fill" class="text-primary" style="font-size:1.25rem" />
 						</NavLink>
-						<Tooltip target="nachrichten-neu-link" delay={500}>{$_('nav.nachrichten')}</Tooltip>
 					</NavItem>
 				{/if}
 				<NavItem>

@@ -20,8 +20,7 @@
 		ModalFooter,
 		FormGroup,
 		Label,
-		Input,
-		Tooltip
+		Input
 	} from '@sveltestrap/sveltestrap';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
@@ -262,23 +261,19 @@
 											color="outline-primary"
 											size="sm"
 											onclick={() => openEditRegion(region)}
+											title={$_('regionen.edit')}
 										>
 											<Icon name="pencil" />
 										</Button>
-										<Tooltip target="edit-region-{region.id}" delay={500}
-											>{$_('regionen.edit')}</Tooltip
-										>
 										<Button
 											id="delete-region-{region.id}"
 											color="outline-danger"
 											size="sm"
 											onclick={() => openDeleteRegion(region)}
+											title={$_('regionen.delete')}
 										>
 											<Icon name="trash" />
 										</Button>
-										<Tooltip target="delete-region-{region.id}" delay={500}
-											>{$_('regionen.delete')}</Tooltip
-										>
 									</div>
 								{/if}
 							</div>

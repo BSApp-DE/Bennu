@@ -2,7 +2,7 @@
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
 	import { wettkampfApi, type TabellenEintrag, type Wettkampftag } from '$lib/api/wettkampf';
-	import { Spinner, Card, CardBody, CardHeader, Icon, Tooltip } from '@sveltestrap/sveltestrap';
+	import { Spinner, Card, CardBody, CardHeader, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	interface Props {
@@ -156,10 +156,8 @@
 											id="vorteil-badge-{eintrag.mannschaft_id}"
 											name="star-fill"
 											class="text-warning ms-1"
+											title={$_('tabelle.vorteil_badge_tooltip')}
 										/>
-										<Tooltip target="vorteil-badge-{eintrag.mannschaft_id}" delay={500}>
-											{$_('tabelle.vorteil_badge_tooltip')}
-										</Tooltip>
 									{/if}
 								</td>
 								<td class="text-end text-nowrap">
@@ -182,17 +180,15 @@
 												class="btn btn-sm py-0 px-1 border-0 bg-transparent"
 												disabled={togglingId === eintrag.mannschaft_id}
 												onclick={() => toggleVorteil(eintrag)}
+												title={eintrag.hat_vorteil
+													? $_('tabelle.vorteil_entfernen')
+													: $_('tabelle.vorteil_setzen')}
 											>
 												<Icon
 													name={eintrag.hat_vorteil ? 'star-fill' : 'star'}
 													class={eintrag.hat_vorteil ? 'text-warning' : 'text-muted'}
 												/>
 											</button>
-											<Tooltip target="vorteil-toggle-{eintrag.mannschaft_id}" delay={500}>
-												{eintrag.hat_vorteil
-													? $_('tabelle.vorteil_entfernen')
-													: $_('tabelle.vorteil_setzen')}
-											</Tooltip>
 										{/if}
 									</td>
 								{/if}

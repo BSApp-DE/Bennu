@@ -7,7 +7,7 @@
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
-	import { Container, Button, Spinner, Icon, Badge, Tooltip } from '@sveltestrap/sveltestrap';
+	import { Container, Button, Spinner, Icon, Badge } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 
@@ -113,22 +113,20 @@
 					size="sm"
 					href="/verwaltung/mitglieder/{row.id}"
 					class="me-1"
+					title={$_('mitglieder.edit_title')}
 				>
 					<Icon name="pencil" />
 				</Button>
-				<Tooltip target="edit-mitglied-{row.id}" delay={500}>{$_('mitglieder.edit_title')}</Tooltip>
 				{#if canDelete}
 					<Button
 						id="delete-mitglied-{row.id}"
 						color="outline-danger"
 						size="sm"
 						onclick={() => (deleteTarget = row)}
+						title={$_('mitglieder.confirm_delete_title')}
 					>
 						<Icon name="trash" />
 					</Button>
-					<Tooltip target="delete-mitglied-{row.id}" delay={500}
-						>{$_('mitglieder.confirm_delete_title')}</Tooltip
-					>
 				{/if}
 			{/snippet}
 		</DataTable>

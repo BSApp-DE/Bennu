@@ -2,7 +2,6 @@
 	import { _ } from 'svelte-i18n';
 	import type { PublicRegion } from '$lib/api/public';
 	import { onMount } from 'svelte';
-	import { Tooltip } from '@sveltestrap/sveltestrap';
 	import RegionTreeNode from './RegionTreeNode.svelte';
 
 	interface RegionNode extends PublicRegion {
@@ -36,12 +35,10 @@
 				class="btn btn-link btn-sm p-0 text-secondary expand-btn"
 				onclick={() => (expanded = !expanded)}
 				aria-label={expanded ? $_('common.zuklappen') : $_('common.aufklappen')}
+				title={expanded ? $_('common.zuklappen') : $_('common.aufklappen')}
 			>
 				<span class="chevron" class:rotated={expanded}>›</span>
 			</button>
-			<Tooltip target="region-expand-{node.id}" delay={500}>
-				{expanded ? $_('common.zuklappen') : $_('common.aufklappen')}
-			</Tooltip>
 		{:else}
 			<span style="width: 20px; display: inline-block;"></span>
 		{/if}

@@ -23,8 +23,7 @@
 		Input,
 		Button,
 		Spinner,
-		Icon,
-		Tooltip
+		Icon
 	} from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import DruckModal from '$lib/components/DruckModal.svelte';
@@ -586,12 +585,10 @@
 												size="sm"
 												href="/verwaltung/mannschaften/{m.id}"
 												class="me-1"
+												title={$_('mannschaften.zur_mannschaft_title')}
 											>
 												<Icon name="people" />
 											</Button>
-											<Tooltip target="zur-mannschaft-{m.id}" delay={500}
-												>{$_('mannschaften.zur_mannschaft_title')}</Tooltip
-											>
 											{#if canDownloadMannschaftPdf && m.veranstaltung_id}
 												<Button
 													id="dl-lizenzen-{m.id}"
@@ -600,12 +597,10 @@
 													class="me-1"
 													onclick={() =>
 														(druckModalMannschaft = { id: m.id, dokumentTyp: 'lizenzen' })}
+													title={$_('durchfuehrung.dok_lizenzen')}
 												>
 													<Icon name="patch-check" />
 												</Button>
-												<Tooltip target="dl-lizenzen-{m.id}" delay={500}
-													>{$_('durchfuehrung.dok_lizenzen')}</Tooltip
-												>
 												<Button
 													id="dl-rueckennummern-{m.id}"
 													color="outline-secondary"
@@ -616,12 +611,10 @@
 															id: m.id,
 															dokumentTyp: 'rueckennummern'
 														})}
+													title={$_('durchfuehrung.dok_rueckennummern')}
 												>
 													<Icon name="tag" />
 												</Button>
-												<Tooltip target="dl-rueckennummern-{m.id}" delay={500}
-													>{$_('durchfuehrung.dok_rueckennummern')}</Tooltip
-												>
 											{/if}
 											{#if canManageMannschaften}
 												<Button
@@ -629,12 +622,10 @@
 													color="outline-danger"
 													size="sm"
 													onclick={() => (deleteMannschaftTarget = m)}
+													title={$_('mannschaften.confirm_delete_title')}
 												>
 													<Icon name="trash" />
 												</Button>
-												<Tooltip target="delete-mannschaft-{m.id}" delay={500}
-													>{$_('mannschaften.confirm_delete_title')}</Tooltip
-												>
 											{/if}
 										</td>
 									</tr>
@@ -701,6 +692,7 @@
 										size="sm"
 										disabled={removingBenutzerId === u.id}
 										onclick={() => removeBenutzer(u.id)}
+										title={$_('vereine.benutzer_remove')}
 									>
 										{#if removingBenutzerId === u.id}
 											<Spinner size="sm" />
@@ -708,9 +700,6 @@
 											<Icon name="x-lg" />
 										{/if}
 									</Button>
-									<Tooltip target="remove-benutzer-{u.id}" delay={500}
-										>{$_('vereine.benutzer_remove')}</Tooltip
-									>
 								</li>
 							{/each}
 						</ul>

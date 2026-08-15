@@ -15,8 +15,7 @@
 		Form,
 		FormGroup,
 		Label,
-		Icon,
-		Tooltip
+		Icon
 	} from '@sveltestrap/sveltestrap';
 	import FormField from '$lib/components/FormField.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
@@ -483,6 +482,7 @@
 										size="sm"
 										disabled={deletingDateiId === d.id}
 										onclick={() => removeDatei(d.id)}
+										title={$_('ligen.datei_delete_title')}
 									>
 										{#if deletingDateiId === d.id}
 											<Spinner size="sm" />
@@ -490,9 +490,6 @@
 											<Icon name="trash" />
 										{/if}
 									</Button>
-									<Tooltip target="delete-datei-{d.id}" delay={500}
-										>{$_('ligen.datei_delete_title')}</Tooltip
-									>
 								</li>
 							{/each}
 						</ul>
