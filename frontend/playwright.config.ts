@@ -9,6 +9,12 @@ export default defineConfig({
 	forbidOnly: isCI,
 	retries: isCI ? 2 : 0,
 	workers: isCI ? 1 : undefined,
+	// CI-Runner sind spürbar langsamer als lokal (Aug 2026: homepage-verwaltung,
+	// kernprozess, mannschaftsverwaltung liefen lokal reproduzierbar grün, scheiterten
+	// in der Pipeline am globalen 30s-Test-Timeout / Default-Expect-Timeout). Kein
+	// App-Bug gefunden — daher hier per isCI aufgeweitet statt Testcode anzufassen.
+	timeout: isCI ? 60_000 : 30_000,
+	expect: { timeout: isCI ? 10_000 : 5_000 },
 	reporter: [
 		['html', { outputFolder: 'playwright-report', open: 'never' }],
 		['junit', { outputFile: 'playwright-report/junit.xml' }],
