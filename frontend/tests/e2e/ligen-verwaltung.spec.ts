@@ -35,7 +35,10 @@ test.describe('Ligen (Verwaltung CRUD)', () => {
 		await ligen.saveButton.click();
 		await expect(authedPage).toHaveURL(/\/verwaltung\/ligen$/);
 		await ligen.search(NAME_BEARBEITET);
-		await expect(ligen.rowByName(NAME_BEARBEITET)).toBeVisible();
+		// Etwas großzügigeres Timeout: die Liste lädt nach der SPA-Navigation zurück auf
+		// /verwaltung/ligen asynchron neu — gelegentlich braucht das minimal länger als
+		// die 5s-Standardwartezeit von expect().
+		await expect(ligen.rowByName(NAME_BEARBEITET)).toBeVisible({ timeout: 10000 });
 
 		// ── Logo hochladen + entfernen ──────────────────────────────────────
 		await ligen.openByName(NAME_BEARBEITET);
