@@ -31,7 +31,10 @@ test.describe('PDF-Erzeugung (DruckModal, Issue #4)', () => {
 
 		// ── Schusszettel: viele Seiten → Web-Worker-Pfad ────────────────────
 		await durchfuehrung.druckButton('Schusszettel').click();
-		await druckModal.waitUntilReady();
+		// waitUntilReady()s Default-Timeout (30s) reicht bei 28 Seiten auf langsameren
+		// CI-Runnern nicht aus (lokal bereits ~28s) — expliziter Timeout innerhalb des oben
+		// gesetzten 60s-Test-Budgets, Rest bleibt für Download + Assertions.
+		await druckModal.waitUntilReady(55000);
 		const schusszettelDownload = await druckModal.download();
 		const schusszettelPath = await schusszettelDownload.path();
 		expect(schusszettelPath).not.toBeNull();
