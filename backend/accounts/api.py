@@ -200,6 +200,10 @@ class MFAResendSchema(Schema):
     mfa_token: str
 
 
+class DebugCodeResponse(Schema):
+    code: str | None = None
+
+
 class TOTPStatusResponse(Schema):
     is_active: bool
 
@@ -321,6 +325,29 @@ class AuthController:
         _send_mail_otp(user, data.mfa_token)
         _record_mfa_resend(data.mfa_token)
         return 204, None
+
+    @route.get('/mfa/debug-code', response=DebugCodeResponse, auth=None)
+    def mfa_debug_code(self, request, username: str):
+        """Nur für Playwright-E2E-Tests (Issue #1) — liefert den aktuell gültigen MFA-Code für
+        einen Test-User, damit der Login-Flow ohne echten Authenticator/Mail-Postfach
+        durchgespielt werden kann. Exakt wie `seed_e2e_user.py` hart auf DEBUG=True gegatet:
+        in Produktion (DEBUG=False) 404, kein MFA-Bypass außerhalb von Test-Umgebungen.
+        TOTP-Code wird live via `pyotp` aus dem Secret berechnet (kein Cache-Zustand nötig),
+        Mail-OTP-Code kommt aus dem ohnehin bestehenden `_mfa_mail_key`-Cache-Eintrag.
+        """
+        if not settings.DEBUG:
+            raise HttpError(404, 'Not Found')
+        try:
+            user = User.objects.get(username=username)
+        except User.DoesNotExist:
+            raise HttpError(404, 'User nicht gefunden')
+        try:
+            if user.totp.is_active:
+                return {'code': pyotp.TOTP(user.totp.secret).now()}
+        except UserTOTP.DoesNotExist:
+            pass
+        mail_data = cache.get(_mfa_mail_key(user.id))
+        return {'code': mail_data['code'] if mail_data else None}
 
     @route.get('/mfa/totp', response=TOTPStatusResponse, auth=JWTAuth())
     def totp_status(self, request):

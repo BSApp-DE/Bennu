@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { Button, Spinner, Icon, Tooltip } from '@sveltestrap/sveltestrap';
+	import { Button, Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import type { EinsatzMitglied } from '$lib/api/wettkampf';
 
 	interface Props {
@@ -53,8 +53,8 @@
 						class="btn-close"
 						onclick={onCancel}
 						aria-label={$_('common.close')}
+						title={$_('common.close')}
 					></button>
-					<Tooltip target="einsatzuebersicht-modal-close" delay={500}>{$_('common.close')}</Tooltip>
 				</div>
 
 				<div class="modal-body">

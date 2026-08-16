@@ -9,6 +9,17 @@ export default defineConfig({
 	forbidOnly: isCI,
 	retries: isCI ? 2 : 0,
 	workers: isCI ? 1 : undefined,
+	// CI-Runner sind spürbar langsamer als lokal (Aug 2026: homepage-verwaltung,
+	// kernprozess, mannschaftsverwaltung liefen lokal reproduzierbar grün, scheiterten
+	// in der Pipeline am globalen 30s-Test-Timeout / Default-Expect-Timeout). Kein
+	// App-Bug gefunden — daher hier per isCI aufgeweitet statt Testcode anzufassen.
+	// 60s reichte ebenfalls wiederholt nicht (16.08.2026: navigation.spec.ts scheiterte
+	// am 60s-Timeout, lokal — auch gegen den Production-Build über eine per-se-insecure
+	// LAN-IP, identisch zum CI-Hostnamen app.e2e ohne HTTPS — 5/5 reproduzierbar grün in
+	// 3,4-3,5s, kein App-Bug im Netzwerk-Trace gefunden). Statt pro Test einzeln
+	// hochzupatchen (siehe pdf-druck.spec.ts) globales Timeout systemisch angehoben.
+	timeout: isCI ? 120_000 : 30_000,
+	expect: { timeout: isCI ? 15_000 : 5_000 },
 	reporter: [
 		['html', { outputFolder: 'playwright-report', open: 'never' }],
 		['junit', { outputFile: 'playwright-report/junit.xml' }],
@@ -27,7 +38,14 @@ export default defineConfig({
 		{
 			name: 'chromium',
 			use: { ...devices['Desktop Chrome'] }
+		},
+		{
+			name: 'firefox',
+			use: { ...devices['Desktop Firefox'] }
+		},
+		{
+			name: 'webkit',
+			use: { ...devices['Desktop Safari'] }
 		}
-		// Firefox/WebKit optional als separate Projekte — siehe Folge-Issue zu #21
 	]
 });

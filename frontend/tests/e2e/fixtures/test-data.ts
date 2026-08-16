@@ -12,6 +12,19 @@ export const E2E_USER = {
 	password: 'e2e-test-password'
 };
 
+// MFA-Test-User (Issue #1), angelegt von seed_e2e_user.py. Der aktuell gültige Code wird
+// zur Laufzeit über GET /api/auth/mfa/debug-code geholt (siehe fixtures/mfa.ts) — kein
+// Secret/Code hier hartcodiert, damit Test und Backend nie auseinanderlaufen können.
+export const E2E_USER_TOTP = {
+	username: 'e2e_user_totp',
+	password: 'e2e-test-password'
+};
+
+export const E2E_USER_MAIL = {
+	username: 'e2e_user_mail',
+	password: 'e2e-test-password'
+};
+
 // Von seed_testdata per Default angelegter Ligaleiter/Superuser (--admin-username
 // default 'admin') — dient in den Nachrichten-Tests als zweiter, garantiert
 // vorhandener Empfänger für e2e_user (der als Staff alle User als Empfänger sieht).
@@ -27,6 +40,11 @@ export const TESTLIGA = {
 	// Jede Mannschaft hat 5 Mannschaftsmitglieder mit Rückennummern 1–5.
 	ersteDreiRueckennummern: [1, 2, 3]
 };
+
+// Für öffentliche Profilseiten-Tests (Issue #5): Rückennummer 1 von VEREIN_NAMEN[0],
+// schießt in jeder Saison (2023/2024/2025) mit — liefert eine nicht-leere
+// Statistiken-Tabelle auf der Schützen-Profilseite (/schuetzen/[id]).
+export const TEST_SCHUETZE_NAME = 'Anna Müller';
 
 export const VEREIN_NAMEN = [
 	'SV Adler Testheim',

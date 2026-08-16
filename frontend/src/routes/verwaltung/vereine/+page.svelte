@@ -8,7 +8,7 @@
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
-	import { Container, Button, Spinner, Icon, Tooltip } from '@sveltestrap/sveltestrap';
+	import { Container, Button, Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 
 	const canView = $derived(
@@ -111,22 +111,20 @@
 					size="sm"
 					href="/verwaltung/vereine/{row.id}"
 					class="me-1"
+					title={$_('vereine.edit_title')}
 				>
 					<Icon name="pencil" />
 				</Button>
-				<Tooltip target="edit-verein-{row.id}" delay={500}>{$_('vereine.edit_title')}</Tooltip>
 				{#if canDelete}
 					<Button
 						id="delete-verein-{row.id}"
 						color="outline-danger"
 						size="sm"
 						onclick={() => (deleteTarget = row)}
+						title={$_('vereine.confirm_delete_title')}
 					>
 						<Icon name="trash" />
 					</Button>
-					<Tooltip target="delete-verein-{row.id}" delay={500}
-						>{$_('vereine.confirm_delete_title')}</Tooltip
-					>
 				{/if}
 			{/snippet}
 		</DataTable>

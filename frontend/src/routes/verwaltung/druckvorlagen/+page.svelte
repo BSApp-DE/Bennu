@@ -12,7 +12,6 @@
 		Button,
 		Spinner,
 		Icon,
-		Tooltip,
 		Input,
 		FormGroup,
 		Label
@@ -164,12 +163,10 @@
 						size="sm"
 						href="/verwaltung/druckvorlagen/{row.id}"
 						class="me-1"
+						title={$_('druckvorlagen.edit_title')}
 					>
 						<Icon name="pencil" />
 					</Button>
-					<Tooltip target="edit-druckvorlage-{row.id}" delay={500}
-						>{$_('druckvorlagen.edit_title')}</Tooltip
-					>
 				{/if}
 				<Button
 					id="duplizieren-druckvorlage-{row.id}"
@@ -177,24 +174,20 @@
 					size="sm"
 					class="me-1"
 					onclick={() => duplizieren(row)}
+					title={$_('druckvorlagen.duplizieren')}
 				>
 					<Icon name="files" />
 				</Button>
-				<Tooltip target="duplizieren-druckvorlage-{row.id}" delay={500}
-					>{$_('druckvorlagen.duplizieren')}</Tooltip
-				>
 				{#if isOwn(row) && !row.ist_standard}
 					<Button
 						id="delete-druckvorlage-{row.id}"
 						color="outline-danger"
 						size="sm"
 						onclick={() => (deleteTarget = row)}
+						title={$_('druckvorlagen.confirm_delete_title')}
 					>
 						<Icon name="trash" />
 					</Button>
-					<Tooltip target="delete-druckvorlage-{row.id}" delay={500}
-						>{$_('druckvorlagen.confirm_delete_title')}</Tooltip
-					>
 				{/if}
 			{/snippet}
 		</DataTable>

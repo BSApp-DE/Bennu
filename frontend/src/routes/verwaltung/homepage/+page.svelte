@@ -12,8 +12,7 @@
 		Card,
 		CardBody,
 		CardHeader,
-		Icon,
-		Tooltip
+		Icon
 	} from '@sveltestrap/sveltestrap';
 	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
@@ -44,9 +43,23 @@
 	let editingId = $state<string | null>(null);
 	let addType = $state<WidgetType | ''>('');
 
+	// crypto.randomUUID() erfordert einen Secure Context (HTTPS oder localhost) — fehlt z.B.
+	// in der CI-Pipeline, die die App unter http://app.e2e:8000 (kein HTTPS, kein localhost)
+	// erreicht. Dort ist die Methode schlicht nicht vorhanden, der Aufruf wirft synchron eine
+	// TypeError und das Widget-Hinzufügen bricht lautlos vor dem State-Update ab. Fallback via
+	// crypto.getRandomValues(), die (anders als randomUUID()) in jedem Context verfügbar ist.
+	function generateId(): string {
+		if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+		const bytes = crypto.getRandomValues(new Uint8Array(16));
+		bytes[6] = (bytes[6] & 0x0f) | 0x40;
+		bytes[8] = (bytes[8] & 0x3f) | 0x80;
+		const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+		return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+	}
+
 	function normalize(w: Record<string, unknown>): EditWidget {
 		return {
-			id: String(w.id ?? crypto.randomUUID()),
+			id: String(w.id ?? generateId()),
 			type: (w.type as WidgetType) ?? 'text_block',
 			title: String(w.title ?? ''),
 			content: String(w.content ?? ''),
@@ -122,7 +135,7 @@
 
 	function addWidget() {
 		if (!addType) return;
-		const w = normalize({ id: crypto.randomUUID(), type: addType });
+		const w = normalize({ id: generateId(), type: addType });
 		widgets = [...widgets, w];
 		editingId = w.id;
 		addType = '';
@@ -202,48 +215,40 @@
 									size="sm"
 									disabled={idx === 0}
 									onclick={() => moveUp(idx)}
+									title={$_('homepage.widget_up')}
 								>
 									<Icon name="arrow-up" />
 								</Button>
-								<Tooltip target="widget-up-{widget.id}" delay={500}
-									>{$_('homepage.widget_up')}</Tooltip
-								>
 								<Button
 									id="widget-down-{widget.id}"
 									color="outline-secondary"
 									size="sm"
 									disabled={idx === widgets.length - 1}
 									onclick={() => moveDown(idx)}
+									title={$_('homepage.widget_down')}
 								>
 									<Icon name="arrow-down" />
 								</Button>
-								<Tooltip target="widget-down-{widget.id}" delay={500}
-									>{$_('homepage.widget_down')}</Tooltip
-								>
 								<Button
 									id="widget-toggle-{widget.id}"
 									color="outline-primary"
 									size="sm"
 									onclick={() => (editingId = editingId === widget.id ? null : widget.id)}
+									title={editingId === widget.id
+										? $_('homepage.widget_done')
+										: $_('homepage.widget_edit_title')}
 								>
 									<Icon name={editingId === widget.id ? 'chevron-up' : 'pencil'} />
 								</Button>
-								<Tooltip target="widget-toggle-{widget.id}" delay={500}>
-									{editingId === widget.id
-										? $_('homepage.widget_done')
-										: $_('homepage.widget_edit_title')}
-								</Tooltip>
 								<Button
 									id="widget-delete-{widget.id}"
 									color="outline-danger"
 									size="sm"
 									onclick={() => deleteWidget(widget.id)}
+									title={$_('homepage.widget_delete_title')}
 								>
 									<Icon name="trash" />
 								</Button>
-								<Tooltip target="widget-delete-{widget.id}" delay={500}
-									>{$_('homepage.widget_delete_title')}</Tooltip
-								>
 							</div>
 						</CardHeader>
 

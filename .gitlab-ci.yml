@@ -116,7 +116,7 @@ e2e-tests:
     - docker compose -f docker-compose.test.yml exec -T app python manage.py seed_e2e_user
     - cd frontend
     - npm ci
-    - npx playwright install --with-deps chromium
+    - npx playwright install --with-deps
     - PLAYWRIGHT_BASE_URL=http://app.e2e:8000 CI=true npx playwright test
   after_script:
     - docker compose -f docker-compose.test.yml logs app || true

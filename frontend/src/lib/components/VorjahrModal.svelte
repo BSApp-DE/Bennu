@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { Button, Spinner, Icon, Tooltip, Input, FormGroup } from '@sveltestrap/sveltestrap';
+	import { Button, Spinner, Icon, Input, FormGroup } from '@sveltestrap/sveltestrap';
 	import type { VorjahresMannschaftenResponse, VorjahresMannschaftInfo } from '$lib/api/wettkampf';
 
 	interface Props {
@@ -104,8 +104,8 @@
 						class="btn-close"
 						onclick={onCancel}
 						aria-label={$_('common.close')}
+						title={$_('common.close')}
 					></button>
-					<Tooltip target="vorjahr-modal-close" delay={500}>{$_('common.close')}</Tooltip>
 				</div>
 
 				<div class="modal-body">

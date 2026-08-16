@@ -73,6 +73,8 @@ npm run format     # Auto-format
 npm test                 # Alle Tests einmalig (CI/CD)
 npm run test:watch       # Tests im Watch-Mode
 npm run test:coverage    # Tests mit Coverage-Report
+npm run test:e2e         # Playwright E2E-Tests (Dev-Server muss laufen)
+npm run test:e2e:ui      # Playwright UI-Runner
 ```
 
 API docs (Swagger UI): `http://localhost:8000/api/docs`
@@ -100,6 +102,29 @@ frontend/src/tests/
 - Tests prüfen echte DE i18n-Strings (kein Key-Matching)
 - `waitFor()` für asynchrone Lade-States (Spinner verschwindet)
 - Jede neue Seite/Komponente bekommt Tests: Happy-Path + wichtige Edge-Cases
+
+## E2E Testing (Playwright)
+
+**Stack:** Playwright, Config `frontend/playwright.config.ts` — läuft gegen echten Dev-Server (`baseURL`, Default `http://localhost:5173`), kein Mocking wie bei Vitest.
+
+**Struktur:**
+```
+frontend/tests/e2e/
+  auth.spec.ts
+  kernprozess.spec.ts           ← Kern-Workflow durch mehrere Seiten/Rollen hinweg
+  nachrichten.spec.ts
+  navigation.spec.ts
+  public-read-path.spec.ts
+  veranstaltung-crud.spec.ts
+  fixtures/                     ← Test-Setup/Helper (z.B. Login, Seed-Daten)
+  pages/                        ← Page-Object-Helper
+```
+
+**Konventionen:**
+- Locale fix auf `de-DE` (App-Default ist EN, alle Selektoren nutzen aber deutsche i18n-Strings — siehe Kommentar in `playwright.config.ts`)
+- `npm run test:e2e` (headless) / `npm run test:e2e:ui` (Playwright UI-Runner) — Dev-Server muss vorher laufen (`npm run dev`, Backend `python manage.py runserver`)
+- **Ein Feature, das einen bestehenden User-Flow ändert (neue Pflichtfelder, geänderte Navigation, neue/entfernte Buttons in einem abgedeckten Flow), muss den betroffenen E2E-Test mitziehen** — nicht nur Unit-/API-Tests. Gleiche Read-Only-Regel wie unten in „Teststrategie" beschrieben: bestehende Specs nur nach Rückfrage anfassen, neue Specs/Schritte für neue Features frei ergänzen.
+- **`getByRole('button', {name, exact: true})` — Vorsicht bei Icon+Text auf getrennten Template-Zeilen:** Steht `<Icon .../>` und der i18n-Text im Svelte-Template auf zwei Zeilen (statt `<Icon .../>{label}` auf einer Zeile), kompiliert Svelte den Zeilenumbruch dazwischen zu einem echten führenden Leerzeichen-Textknoten (`<button> Text</button>`, nicht `<button>Text</button>`). `exact: true` vergleicht das wörtlich und matcht dann **nie** — Playwright wartet dann bis zum Timeout ohne Fehlermeldung, sieht wie ein Hänger/Performance-Problem aus, ist aber ein reiner Matching-Fehler. Erkennbar über `locator.ariaSnapshot()` (zeigt den führenden Space) oder einfach `exact: true` weglassen (Substring-Match reicht i.d.R., da Labels page-weit eindeutig sind).
 
 ## Backend Testing
 
@@ -478,11 +503,12 @@ Dieses Projekt wird unter der **MIT-Lizenz** veröffentlicht. Beim Schreiben von
 
 ## Teststrategie & Umgang mit Tests
 
-Bestehende Test-Dateien (Backend **und** Frontend) sind **schreibgeschützt** und dürfen nicht eigenständig verändert werden.
+Bestehende Test-Dateien (Backend, Frontend-Unit **und** E2E/Playwright) sind **schreibgeschützt** und dürfen nicht eigenständig verändert werden.
 
-- **Bricht eine Systemänderung einen bestehenden Test**, muss das zuerst mit dem User erörtert und eine Genehmigung eingeholt werden — bevor der Test angefasst wird.
+- **Bricht eine Systemänderung einen bestehenden Test**, muss das zuerst mit dem User erörtert und eine Genehmigung eingeholt werden — bevor der Test angefasst wird. Gilt gleichermaßen für Backend-, Frontend-Unit- und E2E-Tests.
 - **Niemals um einen Test herumarbeiten**, um ihn grün zu halten (z.B. Rückgabeformat still anpassen, Funktion umbenennen ohne inhaltliche Notwendigkeit). Ein brechender Test ist ein Signal, kein Hindernis.
 - **Neue Tests für neue Features** sind erwünscht und dürfen ohne Rückfrage erstellt werden.
+- **Ändert ein Feature einen bestehenden User-Flow** (neue/geänderte Formularfelder, andere Navigation, neue Buttons in einer bereits per E2E abgedeckten Seite), **muss der betroffene E2E-Test mit angepasst werden** — nicht nur Backend-/Unit-Tests. Für bestehende Specs gilt dieselbe Genehmigungspflicht wie oben; neue Specs bzw. neue Schritte in neuen Flows dürfen ohne Rückfrage ergänzt werden.
 - Ist eine Umstrukturierung sinnvoll, die einen Test veralten lässt → lieber erörtern als einen Workaround bauen.
 
 ## Internationalisierung (i18n)

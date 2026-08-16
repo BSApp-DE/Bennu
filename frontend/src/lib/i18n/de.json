@@ -359,7 +359,10 @@
 		"error_load": "Daten konnten nicht geladen werden.",
 		"error_save": "Änderungen konnten nicht gespeichert werden.",
 		"error_create": "Anlegen fehlgeschlagen.",
-		"error_delete": "Löschen fehlgeschlagen."
+		"error_delete": "Löschen fehlgeschlagen.",
+		"user_created": "Benutzer wurde angelegt.",
+		"user_saved": "Benutzer wurde gespeichert.",
+		"role_saved": "Rolle wurde gespeichert."
 	},
 	"vereine": {
 		"title": "Vereine",

@@ -512,6 +512,24 @@ class MannschaftTests(BaseAPITestCase):
         r = self.delete(f'{MANNSCHAFTEN_URL}/{m.id}', user=self.staff)
         self.assertEqual(r.status_code, 409)
 
+    def test_delete_mannschaft_sportleiter_fremder_verein_forbidden(self):
+        """Issue #20 — Sportleiter darf nur Mannschaften des eigenen Vereins löschen (IDOR)."""
+        sportleiter = self.make_user('sportleiter')
+        self.grant(sportleiter, 'manage_own_verein', 'delete_mannschaft')
+        fremder_verein = self.make_verein(region=self.region, name='Fremd', identifier='fremd1')
+        m = self.make_mannschaft(verein=fremder_verein, sportjahr=2025)
+        r = self.delete(f'{MANNSCHAFTEN_URL}/{m.id}', user=sportleiter)
+        self.assertEqual(r.status_code, 403)
+        self.assertTrue(Mannschaft.objects.filter(id=m.id).exists())
+
+    def test_delete_mannschaft_sportleiter_eigener_verein_erlaubt(self):
+        sportleiter = self.make_user('sportleiter')
+        self.grant(sportleiter, 'manage_own_verein', 'delete_mannschaft')
+        self.verein.mitarbeiter.add(sportleiter)
+        m = self.make_mannschaft(verein=self.verein, sportjahr=2025)
+        r = self.delete(f'{MANNSCHAFTEN_URL}/{m.id}', user=sportleiter)
+        self.assertEqual(r.status_code, 204)
+
 
 class SpielplanTests(BaseAPITestCase):
     """Tests für Spielplan-Erstellung und Schusszettel."""

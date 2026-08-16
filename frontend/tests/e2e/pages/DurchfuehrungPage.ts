@@ -68,4 +68,27 @@ export class DurchfuehrungPage extends BasePage {
 			.first()
 			.click();
 	}
+
+	// ── Druckdaten (DruckModal-Trigger, Issue #4) ─────────────────────────────
+	// Buttons sind reine `<button>` (kein href) — anders als der gleichnamige
+	// "Schusszettel"-Link je Begegnung (role=link), daher genügt role=button zur
+	// eindeutigen Unterscheidung, ohne die Karte extra scopen zu müssen.
+	// KEIN exact:true — das Icon steht im Template auf einer eigenen Zeile vor dem
+	// i18n-Text, Svelte kompiliert den Zeilenumbruch dazwischen zu einem echten
+	// führenden Leerzeichen-Textknoten ("<button> Schusszettel"). exact:true vergleicht
+	// das wörtlich und matcht dann NIE — die Locator-Suche wartet dann ergebnislos bis
+	// zum Timeout, ohne dass Playwright einen Fehler meldet (sieht wie ein Hänger aus).
+	druckButton(
+		label:
+			| 'Schusszettel'
+			| 'Setzliste'
+			| 'Bogenkontrollliste'
+			| 'Meldezettel'
+			| 'Lizenzen'
+			| 'Rückennummern'
+			| 'Urkunden'
+			| 'Mannschaftsschilder'
+	) {
+		return this.page.getByRole('button', { name: label });
+	}
 }

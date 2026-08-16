@@ -4,7 +4,7 @@
 	import { page } from '$app/stores';
 	import { publicApi, type PublicSchuetzeDetail } from '$lib/api/public';
 	import { APIError } from '$lib/api/client';
-	import { Container, Spinner, Icon, Modal, ModalBody, Tooltip } from '@sveltestrap/sveltestrap';
+	import { Container, Spinner, Icon, Modal, ModalBody } from '@sveltestrap/sveltestrap';
 	import DOMPurify from 'dompurify';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
@@ -69,6 +69,7 @@
 					onclick={() => (lightboxOpen = true)}
 					style="cursor:zoom-in"
 					aria-label={$_('schuetze.foto_vergroessern')}
+					title={$_('schuetze.foto_vergroessern')}
 				>
 					<img
 						src={schuetze.foto_url}
@@ -77,8 +78,6 @@
 						style="width:120px;height:120px;object-fit:cover;"
 					/>
 				</button>
-				<Tooltip target="foto-lightbox-open" delay={500}>{$_('schuetze.foto_vergroessern')}</Tooltip
-				>
 			{:else}
 				<Icon name="person-circle" class="text-secondary flex-shrink-0" style="font-size:7rem;" />
 			{/if}
@@ -145,6 +144,7 @@
 				onclick={() => (lightboxOpen = false)}
 				style="cursor:zoom-out"
 				aria-label={$_('common.close')}
+				title={$_('common.close')}
 			>
 				<img
 					src={schuetze.foto_url}
@@ -153,7 +153,6 @@
 					style="max-height:90vh;"
 				/>
 			</button>
-			<Tooltip target="foto-lightbox-close" delay={500}>{$_('common.close')}</Tooltip>
 		</ModalBody>
 	</Modal>
 {/if}
