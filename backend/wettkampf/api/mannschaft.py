@@ -279,6 +279,8 @@ class MannschaftController:
         m = get_object_or_404(Mannschaft.objects.select_related('veranstaltung', 'verein'), id=mannschaft_id)
         if is_ligaleiter(request.user) and m.verein.region_id not in ligaleiter_region_ids(request.user):
             raise HttpError(403, 'Forbidden')
+        if is_sportleiter(request.user) and m.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
         if m.veranstaltung and m.veranstaltung.phase != Veranstaltung.Phase.GEPLANT:
             raise HttpError(409, 'Nur in Phase Geplant löschbar')
         verein_id, sportjahr = m.verein_id, m.sportjahr
