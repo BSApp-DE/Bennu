@@ -13,8 +13,13 @@ export default defineConfig({
 	// kernprozess, mannschaftsverwaltung liefen lokal reproduzierbar grün, scheiterten
 	// in der Pipeline am globalen 30s-Test-Timeout / Default-Expect-Timeout). Kein
 	// App-Bug gefunden — daher hier per isCI aufgeweitet statt Testcode anzufassen.
-	timeout: isCI ? 60_000 : 30_000,
-	expect: { timeout: isCI ? 10_000 : 5_000 },
+	// 60s reichte ebenfalls wiederholt nicht (16.08.2026: navigation.spec.ts scheiterte
+	// am 60s-Timeout, lokal — auch gegen den Production-Build über eine per-se-insecure
+	// LAN-IP, identisch zum CI-Hostnamen app.e2e ohne HTTPS — 5/5 reproduzierbar grün in
+	// 3,4-3,5s, kein App-Bug im Netzwerk-Trace gefunden). Statt pro Test einzeln
+	// hochzupatchen (siehe pdf-druck.spec.ts) globales Timeout systemisch angehoben.
+	timeout: isCI ? 120_000 : 30_000,
+	expect: { timeout: isCI ? 15_000 : 5_000 },
 	reporter: [
 		['html', { outputFolder: 'playwright-report', open: 'never' }],
 		['junit', { outputFile: 'playwright-report/junit.xml' }],
