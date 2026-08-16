@@ -54,6 +54,29 @@ class AuthStore {
 		return token;
 	}
 
+	// Wartet kurz auf die nächste per BroadcastChannel eintreffende Token-Nachricht eines
+	// Geschwister-Tabs (statt nur auf einen bereits vorliegenden `_sharedToken` zu prüfen).
+	// Genutzt vom Non-Lock-Fallback in `_refreshWithLock()`, wenn der eigene Refresh-Call
+	// verliert (401 durch bereits rotierten/blacklisted Token) — der gewinnende Tab
+	// broadcastet seinen frischen Token typischerweise innerhalb von Millisekunden.
+	private _waitForBroadcastToken(timeoutMs: number): Promise<string | null> {
+		if (!_authChannel) return Promise.resolve(null);
+		return new Promise((resolve) => {
+			const handler = (e: MessageEvent) => {
+				if (e.data?.type === 'token' && typeof e.data.access === 'string') {
+					clearTimeout(timer);
+					_authChannel?.removeEventListener('message', handler);
+					resolve(e.data.access);
+				}
+			};
+			const timer = setTimeout(() => {
+				_authChannel?.removeEventListener('message', handler);
+				resolve(null);
+			}, timeoutMs);
+			_authChannel.addEventListener('message', handler);
+		});
+	}
+
 	get isAuthenticated() {
 		return this.accessToken !== null;
 	}
@@ -106,10 +129,21 @@ class AuthStore {
 	private async _refreshWithLock(): Promise<string> {
 		if (typeof navigator === 'undefined' || !navigator.locks) {
 			// Kein Secure Context (z.B. e2e-Docker-Stack unter app.e2e ohne HTTPS) oder
-			// Browser ohne Web-Locks-Unterstützung — unverändertes bisheriges Verhalten.
-			const { access } = await authApi.cookieRefresh();
-			_authChannel?.postMessage({ type: 'token', access });
-			return access;
+			// Browser ohne Web-Locks-Unterstützung — kein serialisierender Lock möglich, der
+			// Race aus Issue #16 kann hier weiterhin auftreten (zwei Tabs schicken den Refresh
+			// nahezu gleichzeitig, einer verliert mit 401 gegen den bereits rotierten/
+			// blacklisted Token). Statt den Verlierer-Tab sofort auszuloggen: kurz auf den
+			// Broadcast des Gewinner-Tabs warten (der postet seinen frischen Token binnen
+			// Millisekunden) und dessen Token übernehmen.
+			try {
+				const { access } = await authApi.cookieRefresh();
+				_authChannel?.postMessage({ type: 'token', access });
+				return access;
+			} catch (err) {
+				const fromSibling = this._recentBroadcastToken() ?? (await this._waitForBroadcastToken(2000));
+				if (fromSibling) return fromSibling;
+				throw err;
+			}
 		}
 		return navigator.locks.request('auth-token-refresh', async () => {
 			// Zwischen dem Warten auf den Lock und dessen Erhalt könnte ein anderer Tab

@@ -14,8 +14,10 @@ test.describe('PDF-Erzeugung (DruckModal, Issue #4)', () => {
 	}) => {
 		// Erhöhtes Test-Timeout (Standard 30s): Spielplan-Erstellung für eine 8er-Liga
 		// (28 Begegnungen) + PDF-Generierung mit bis zu 28 Seiten im Web-Worker kann das
-		// überschreiten.
-		test.setTimeout(60000);
+		// überschreiten. 60s war auf langsameren CI-Runnern zu knapp (waitUntilReady(55000)
+		// ließ nur 5s Puffer für Download + Assertions — in der Pipeline am 15.08.2026 exakt
+		// bei 55000ms gescheitert, Generierung allein brauchte dort länger).
+		test.setTimeout(120000);
 		const durchfuehrung = new DurchfuehrungPage(authedPage);
 		const druckModal = new DruckModalPage(authedPage);
 
@@ -33,8 +35,8 @@ test.describe('PDF-Erzeugung (DruckModal, Issue #4)', () => {
 		await durchfuehrung.druckButton('Schusszettel').click();
 		// waitUntilReady()s Default-Timeout (30s) reicht bei 28 Seiten auf langsameren
 		// CI-Runnern nicht aus (lokal bereits ~28s) — expliziter Timeout innerhalb des oben
-		// gesetzten 60s-Test-Budgets, Rest bleibt für Download + Assertions.
-		await druckModal.waitUntilReady(55000);
+		// gesetzten 120s-Test-Budgets, Rest bleibt für Download + Assertions.
+		await druckModal.waitUntilReady(110000);
 		const schusszettelDownload = await druckModal.download();
 		const schusszettelPath = await schusszettelDownload.path();
 		expect(schusszettelPath).not.toBeNull();

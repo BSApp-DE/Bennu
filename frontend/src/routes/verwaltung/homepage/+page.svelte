@@ -43,9 +43,23 @@
 	let editingId = $state<string | null>(null);
 	let addType = $state<WidgetType | ''>('');
 
+	// crypto.randomUUID() erfordert einen Secure Context (HTTPS oder localhost) — fehlt z.B.
+	// in der CI-Pipeline, die die App unter http://app.e2e:8000 (kein HTTPS, kein localhost)
+	// erreicht. Dort ist die Methode schlicht nicht vorhanden, der Aufruf wirft synchron eine
+	// TypeError und das Widget-Hinzufügen bricht lautlos vor dem State-Update ab. Fallback via
+	// crypto.getRandomValues(), die (anders als randomUUID()) in jedem Context verfügbar ist.
+	function generateId(): string {
+		if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+		const bytes = crypto.getRandomValues(new Uint8Array(16));
+		bytes[6] = (bytes[6] & 0x0f) | 0x40;
+		bytes[8] = (bytes[8] & 0x3f) | 0x80;
+		const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+		return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+	}
+
 	function normalize(w: Record<string, unknown>): EditWidget {
 		return {
-			id: String(w.id ?? crypto.randomUUID()),
+			id: String(w.id ?? generateId()),
 			type: (w.type as WidgetType) ?? 'text_block',
 			title: String(w.title ?? ''),
 			content: String(w.content ?? ''),
@@ -121,7 +135,7 @@
 
 	function addWidget() {
 		if (!addType) return;
-		const w = normalize({ id: crypto.randomUUID(), type: addType });
+		const w = normalize({ id: generateId(), type: addType });
 		widgets = [...widgets, w];
 		editingId = w.id;
 		addType = '';
