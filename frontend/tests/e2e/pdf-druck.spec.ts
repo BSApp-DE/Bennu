@@ -16,8 +16,11 @@ test.describe('PDF-Erzeugung (DruckModal, Issue #4)', () => {
 		// (28 Begegnungen) + PDF-Generierung mit bis zu 28 Seiten im Web-Worker kann das
 		// überschreiten. 60s war auf langsameren CI-Runnern zu knapp (waitUntilReady(55000)
 		// ließ nur 5s Puffer für Download + Assertions — in der Pipeline am 15.08.2026 exakt
-		// bei 55000ms gescheitert, Generierung allein brauchte dort länger).
-		test.setTimeout(120000);
+		// bei 55000ms gescheitert, Generierung allein brauchte dort länger). 120s reichte auf
+		// Chromium/WebKit, aber nicht auf Firefox (16.08.2026: exakt bei 110000ms gescheitert,
+		// 193× "disabled" gepollt — Firefox generiert die 28-Seiten-PDF im Web-Worker dort
+		// spürbar langsamer als die anderen beiden Browser-Projekte).
+		test.setTimeout(180000);
 		const durchfuehrung = new DurchfuehrungPage(authedPage);
 		const druckModal = new DruckModalPage(authedPage);
 
@@ -35,8 +38,8 @@ test.describe('PDF-Erzeugung (DruckModal, Issue #4)', () => {
 		await durchfuehrung.druckButton('Schusszettel').click();
 		// waitUntilReady()s Default-Timeout (30s) reicht bei 28 Seiten auf langsameren
 		// CI-Runnern nicht aus (lokal bereits ~28s) — expliziter Timeout innerhalb des oben
-		// gesetzten 120s-Test-Budgets, Rest bleibt für Download + Assertions.
-		await druckModal.waitUntilReady(110000);
+		// gesetzten 180s-Test-Budgets, Rest bleibt für Download + Assertions.
+		await druckModal.waitUntilReady(170000);
 		const schusszettelDownload = await druckModal.download();
 		const schusszettelPath = await schusszettelDownload.path();
 		expect(schusszettelPath).not.toBeNull();
