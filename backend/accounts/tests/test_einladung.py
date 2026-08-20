@@ -57,6 +57,32 @@ class EinladenTests(BaseAPITestCase):
         self.assertEqual(VereinsEinladung.objects.filter(email='dup@example.de').count(), 1)
         self.assertEqual(len(mail.outbox), 2)
 
+    def test_einladung_erneut_erneuert_abgelaufenen_token(self):
+        """Regressionstest: Re-Invite nach Ablauf des ersten Links muss einen neuen,
+        gültigen Token erzeugen — nicht denselben abgelaufenen Token erneut verschicken."""
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        self._einladen('abgelaufen@example.de')
+        alte_einladung = VereinsEinladung.objects.get(email='abgelaufen@example.de')
+        alter_token = alte_einladung.token
+        alte_einladung.erstellt_am = timezone.now() - timedelta(days=8)
+        alte_einladung.save(update_fields=['erstellt_am'])
+
+        self._einladen('abgelaufen@example.de')
+
+        neue_einladung = VereinsEinladung.objects.get(email='abgelaufen@example.de')
+        self.assertNotEqual(neue_einladung.token, alter_token)
+        self.assertTrue(neue_einladung.ist_abgelaufen() is False)
+
+        r = self.get(f'/api/auth/einladung/{neue_einladung.token}')
+        self.assertEqual(r.status_code, 200)
+
+        # Alter Token darf nicht mehr existieren (Zeile wurde ersetzt, nicht dupliziert):
+        r_alt = self.get(f'/api/auth/einladung/{alter_token}')
+        self.assertEqual(r_alt.status_code, 404)
+
     # ── Bestehende Benutzer ───────────────────────────────────────────────────
 
     def test_einladen_bestehender_user_ordnet_zu(self):
@@ -209,6 +235,15 @@ class RegistrierenViaEinladungTests(BaseAPITestCase):
         self.make_user('newuser')
         r = self._registrieren(self.einladung.token)
         self.assertEqual(r.status_code, 400)
+
+    def test_registrieren_username_taken_case_insensitive(self):
+        self.make_user('NewUser')
+        r = self._registrieren(self.einladung.token, username='newuser')
+        self.assertEqual(r.status_code, 400)
+
+    def test_registrieren_username_mit_leerzeichen_abgelehnt(self):
+        r = self._registrieren(self.einladung.token, username='new user')
+        self.assertEqual(r.status_code, 422)
 
     def test_registrieren_passwoerter_ungleich(self):
         r = self.post_json(
