@@ -3,7 +3,8 @@
 		"close": "Schließen",
 		"aufklappen": "Aufklappen",
 		"zuklappen": "Zuklappen",
-		"username_hint": "Keine Großbuchstaben oder Leerzeichen im Benutzernamen erlaubt – wurde automatisch angepasst."
+		"username_hint": "Keine Großbuchstaben oder Leerzeichen im Benutzernamen erlaubt – wurde automatisch angepasst.",
+		"username_invalid_chars": "Benutzername darf nur Buchstaben, Ziffern und @/./+/-/_ enthalten (keine Leerzeichen)."
 	},
 	"nav": {
 		"logout": "Abmelden",

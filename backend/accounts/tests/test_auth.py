@@ -43,6 +43,16 @@ class LoginTests(BaseAPITestCase):
         r = self.post_json(LOGIN_URL, {'username': 'nobody', 'password': 'Testpass123!'})
         self.assertEqual(r.status_code, 401)
 
+    def test_login_case_insensitive_username(self):
+        # loginuser existiert klein — Login mit abweichender Groß-/Kleinschreibung muss trotzdem
+        # funktionieren (Issue: Benutzername war bisher case-sensitiv beim Login).
+        noemail = User.objects.create_user('CaseUser', email='', password='Testpass123!')
+        r = self.post_json(LOGIN_URL, {'username': 'caseuser', 'password': 'Testpass123!'})
+        self.assertEqual(r.status_code, 200)
+        r2 = self.post_json(LOGIN_URL, {'username': 'CASEUSER', 'password': 'Testpass123!'})
+        self.assertEqual(r2.status_code, 200)
+        noemail.delete()
+
     def test_login_inactive_user(self):
         self.user.is_active = False
         self.user.save()
@@ -120,6 +130,28 @@ class RegisterTests(BaseAPITestCase):
             'password_confirm': 'ValidPass123!',
         })
         self.assertEqual(r.status_code, 400)
+
+    def test_register_duplicate_username_case_insensitive(self):
+        # "existing" ist vergeben — "Existing" muss trotz anderer Groß-/Kleinschreibung
+        # als Duplikat gelten (case-insensitive Uniqueness).
+        self.make_user('existing', 'Testpass123!')
+        r = self.post_json(REGISTER_URL, {
+            'username': 'Existing',
+            'email': 'other@test.de',
+            'password': 'ValidPass123!',
+            'password_confirm': 'ValidPass123!',
+        })
+        self.assertEqual(r.status_code, 400)
+
+    def test_register_username_mit_leerzeichen_abgelehnt(self):
+        r = self.post_json(REGISTER_URL, {
+            'username': 'user name',
+            'email': 'spacey@test.de',
+            'password': 'ValidPass123!',
+            'password_confirm': 'ValidPass123!',
+        })
+        self.assertEqual(r.status_code, 422)
+        self.assertFalse(User.objects.filter(username='user name').exists())
 
     def test_register_duplicate_email(self):
         self.make_user('user1', 'Testpass123!', email='same@test.de')

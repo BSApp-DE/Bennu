@@ -1,4 +1,6 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+
+from accounts.schemas import _validate_username
 
 
 class PermissionSchema(BaseModel):
@@ -37,6 +39,11 @@ class CreateUserSchema(BaseModel):
     is_staff: bool = False
     is_active: bool = True
     groups: list[int] = []
+
+    @field_validator('username')
+    @classmethod
+    def username_valid(cls, v: str) -> str:
+        return _validate_username(v)
 
 
 class CreateGroupSchema(BaseModel):
