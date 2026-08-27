@@ -199,7 +199,7 @@ class LigaController:
         if logo.content_type == 'image/svg+xml':
             logo = _svg_to_png(logo)
         else:
-            _verify_raster_image(logo)
+            logo = _verify_raster_image(logo)
         if l.logo:
             l.logo.delete(save=False)
         l.logo = logo

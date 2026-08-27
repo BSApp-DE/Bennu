@@ -233,7 +233,7 @@ class RegionController:
         if logo.content_type == 'image/svg+xml':
             logo = _svg_to_png(logo)
         else:
-            _verify_raster_image(logo)
+            logo = _verify_raster_image(logo)
         if region.logo:
             region.logo.delete(save=False)
         region.logo = logo
@@ -377,7 +377,7 @@ class VereinController:
         if logo.content_type == 'image/svg+xml':
             logo = _svg_to_png(logo)
         else:
-            _verify_raster_image(logo)
+            logo = _verify_raster_image(logo)
         if verein.logo:
             verein.logo.delete(save=False)
         verein.logo = logo
