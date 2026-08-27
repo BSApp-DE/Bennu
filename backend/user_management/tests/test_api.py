@@ -77,6 +77,32 @@ class UserCreateTests(BaseAPITestCase):
         }, user=staff)
         self.assertEqual(r.status_code, 400)
 
+    def test_create_user_duplicate_username_case_insensitive(self):
+        staff = self.make_staff()
+        self.make_user('Duplicate')
+        r = self.post_json(USERS_URL, {
+            'username': 'duplicate',
+            'email': 'dup2@test.de',
+            'password': 'ValidPass123!',
+            'is_staff': False,
+            'is_active': True,
+            'groups': [],
+        }, user=staff)
+        self.assertEqual(r.status_code, 400)
+
+    def test_create_user_username_mit_leerzeichen_abgelehnt(self):
+        staff = self.make_staff()
+        r = self.post_json(USERS_URL, {
+            'username': 'neuer benutzer',
+            'email': 'space@test.de',
+            'password': 'ValidPass123!',
+            'is_staff': False,
+            'is_active': True,
+            'groups': [],
+        }, user=staff)
+        self.assertEqual(r.status_code, 422)
+        self.assertFalse(User.objects.filter(username='neuer benutzer').exists())
+
     def test_create_user_forbidden(self):
         user = self.make_user('noright')
         r = self.post_json(USERS_URL, {

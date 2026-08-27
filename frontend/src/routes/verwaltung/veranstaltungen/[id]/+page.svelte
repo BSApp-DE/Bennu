@@ -79,6 +79,10 @@
 	let veranstaltung = $state<Veranstaltung | null>(null);
 	let name = $state('');
 	let sportjahr = $state<number>(new Date().getFullYear());
+	// ── Saison-Anzeige unter dem Sportjahr-Feld (gleiches Label wie verwaltung/einstellungen) ──
+	let saisonLabel = $derived(
+		sportjahr && sportjahr >= 1900 && sportjahr <= 2100 ? `${sportjahr}/${sportjahr + 1}` : null
+	);
 	let ligaId = $state<number | null>(null);
 	let meldedeadline = $state('');
 	let groesse = $state<4 | 6 | 8>(8);
@@ -707,6 +711,11 @@
 									required
 									disabled={isLocked || phase === 2}
 								/>
+								{#if saisonLabel}
+									<div class="form-text fw-semibold text-primary">
+										<Icon name="calendar3" class="me-1" />Saison: {saisonLabel}
+									</div>
+								{/if}
 							</FormGroup>
 						</div>
 					</div>

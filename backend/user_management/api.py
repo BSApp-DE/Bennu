@@ -69,7 +69,7 @@ class UserController:
     def create_user(self, request, data: CreateUserSchema):
         if not (request.user.is_staff or request.user.has_perm('auth.add_user')):
             raise HttpError(403, 'Forbidden')
-        if User.objects.filter(username=data.username).exists():
+        if User.objects.filter(username__iexact=data.username).exists():
             raise HttpError(400, 'Username already taken')
         user = User.objects.create_user(
             username=data.username,

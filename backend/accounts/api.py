@@ -252,7 +252,17 @@ class AuthController:
     @route.post('/login', response=LoginResponse, auth=None)
     def login(self, request, data: LoginSchema, response: HttpResponse):
         _check_login_rate_limit(request)
-        user = authenticate(request, username=data.username, password=data.password)
+        # Login case-insensitiv: eingegebenen Namen auf die tatsächlich gespeicherte
+        # Schreibweise auflösen, bevor authenticate() den exakten Vergleich macht.
+        # Kein Treffer → Original-Eingabe durchreichen, authenticate() liefert dann
+        # regulär None (inkl. Djangos eingebautem Dummy-Hasher-Timing-Schutz).
+        resolved_username = (
+            User.objects.filter(username__iexact=data.username)
+            .values_list('username', flat=True)
+            .first()
+            or data.username
+        )
+        user = authenticate(request, username=resolved_username, password=data.password)
         if user is None or not user.is_active:
             _record_login_failure(request)
             raise HttpError(401, 'Ungültige Anmeldedaten')
@@ -439,7 +449,9 @@ class AuthController:
 
         _check_register_rate_limit(request)
 
-        if User.objects.filter(username=data.username).exists():
+        # Case-insensitiv prüfen — "Gero" und "gero" gelten als derselbe Benutzername
+        # (Original-Schreibweise bleibt beim Speichern trotzdem erhalten).
+        if User.objects.filter(username__iexact=data.username).exists():
             raise HttpError(400, 'Username already taken')
 
         if User.objects.filter(email=data.email).exists():
@@ -559,7 +571,7 @@ class AuthController:
         if einladung.ist_abgelaufen():
             raise HttpError(410, 'Diese Einladung ist abgelaufen')
 
-        if User.objects.filter(username=data.username).exists():
+        if User.objects.filter(username__iexact=data.username).exists():
             raise HttpError(400, 'Username already taken')
         if User.objects.filter(email=einladung.email).exists():
             raise HttpError(400, 'Email already in use')

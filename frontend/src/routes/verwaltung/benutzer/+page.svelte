@@ -5,6 +5,7 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { adminApi, type AdminPermission, type AdminRole, type AdminUser } from '$lib/api/admin';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
+	import { isValidUsername } from '$lib/utils/username';
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import {
@@ -152,6 +153,10 @@
 	}
 
 	async function createUser() {
+		if (!isValidUsername(newUsername)) {
+			toasts.error($_('common.username_invalid_chars'));
+			return;
+		}
 		creatingUser = true;
 		try {
 			const created = await adminApi.createUser(auth.accessToken!, {
@@ -563,6 +568,7 @@
 		<FormGroup class="mb-3">
 			<Label for="new-username">{$_('admin.username')}</Label>
 			<Input id="new-username" bind:value={newUsername} required />
+			<p class="form-text text-muted mb-0">{$_('common.username_invalid_chars')}</p>
 		</FormGroup>
 		<FormGroup class="mb-3">
 			<Label for="new-email">{$_('admin.email')}</Label>

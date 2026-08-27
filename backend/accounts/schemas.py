@@ -1,4 +1,19 @@
-from pydantic import BaseModel, model_validator
+import re
+
+from pydantic import BaseModel, field_validator, model_validator
+
+# Deckt sich mit Djangos UnicodeUsernameValidator (Standardregel für den User-Model-Username) —
+# ORM-Validatoren greifen aber nur bei full_clean()/Formularen, nicht bei create_user(), daher
+# hier explizit auf Pydantic-Ebene erzwungen (u.a. keine Leerzeichen möglich).
+_USERNAME_RE = re.compile(r'^[\w.@+-]+$')
+
+
+def _validate_username(v: str) -> str:
+    if not _USERNAME_RE.match(v):
+        raise ValueError(
+            'Benutzername darf nur Buchstaben, Ziffern und @/./+/-/_ enthalten (keine Leerzeichen).'
+        )
+    return v
 
 
 class UpdateProfileSchema(BaseModel):
@@ -23,6 +38,11 @@ class RegisterSchema(BaseModel):
     email: str
     password: str
     password_confirm: str
+
+    @field_validator('username')
+    @classmethod
+    def username_valid(cls, v: str) -> str:
+        return _validate_username(v)
 
     @model_validator(mode='after')
     def passwords_match(self) -> 'RegisterSchema':
@@ -50,6 +70,11 @@ class EinladungRegisterSchema(BaseModel):
     username: str
     password: str
     password_confirm: str
+
+    @field_validator('username')
+    @classmethod
+    def username_valid(cls, v: str) -> str:
+        return _validate_username(v)
 
     @model_validator(mode='after')
     def passwords_match(self) -> 'EinladungRegisterSchema':

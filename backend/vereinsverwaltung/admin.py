@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Region, Verein, Vereinsmitglied
+from .models import Region, Verein, VereinsEinladung, Vereinsmitglied
 
 
 @admin.register(Region)
@@ -27,3 +27,13 @@ class VereinsmitgliedAdmin(admin.ModelAdmin):
     list_display = ('nachname', 'vorname', 'mitgliedsnummer', 'verein', 'beitrittsdatum')
     list_filter = ('verein', 'nationalitaet')
     search_fields = ('vorname', 'nachname', 'mitgliedsnummer')
+
+
+@admin.register(VereinsEinladung)
+class VereinsEinladungAdmin(admin.ModelAdmin):
+    # token bewusst nicht anzeigen — Klartext-Token wäre ein gültiger Registrierungslink.
+    list_display = ('email', 'verein', 'rolle', 'eingeladen_von', 'erstellt_am')
+    list_filter = ('rolle', 'verein')
+    search_fields = ('email', 'verein__name')
+    exclude = ('token',)
+    readonly_fields = ('erstellt_am',)

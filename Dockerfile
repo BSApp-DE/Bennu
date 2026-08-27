@@ -10,7 +10,11 @@ RUN npm run build
 FROM python:3.14-slim
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# apt-get upgrade holt Debian-Security-Patches fürs Basis-Image (z.B. util-linux
+# CVE-2026-53612/53613/53614/53615, fixed in 2.41.5-0+deb13u1) — ohne das würde jeder
+# Trivy-Scan die im Basis-Image vorinstallierten Pakete als verwundbar melden, obwohl
+# ein Fix bereits im Debian-Security-Repo verfügbar ist.
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     libcairo2 \
     libpango-1.0-0 \
     libpangoft2-1.0-0 \

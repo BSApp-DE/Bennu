@@ -3,7 +3,8 @@
 		"close": "Close",
 		"aufklappen": "Expand",
 		"zuklappen": "Collapse",
-		"username_hint": "Uppercase letters or spaces are not allowed in usernames – it was adjusted automatically."
+		"username_hint": "Uppercase letters or spaces are not allowed in usernames – it was adjusted automatically.",
+		"username_invalid_chars": "Username may only contain letters, digits and @/./+/-/_ (no spaces)."
 	},
 	"nav": {
 		"logout": "Logout",

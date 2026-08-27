@@ -475,10 +475,16 @@ class VereinController:
                 'message': f'{existing_user.username} wurde dem Verein zugeordnet und erhält die Rolle {data.rolle}.',
             }
 
-        einladung, _ = VereinsEinladung.objects.update_or_create(
+        # Alte Einladung löschen statt update_or_create: token (default=uuid4) und
+        # erstellt_am (auto_now_add) werden nur bei create() neu gesetzt — mit
+        # update_or_create würde bei erneuter Einladung derselbe (ggf. bereits
+        # abgelaufene) Token samt altem erstellt_am erneut verschickt.
+        VereinsEinladung.objects.filter(verein=verein, email=email).delete()
+        einladung = VereinsEinladung.objects.create(
             verein=verein,
             email=email,
-            defaults={'rolle': data.rolle, 'eingeladen_von': request.user},
+            rolle=data.rolle,
+            eingeladen_von=request.user,
         )
 
         send_branded_mail_rate_limited(
