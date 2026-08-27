@@ -4,7 +4,7 @@ description:
   Prüft ALLE Codeänderungen seit dem letzten Security-Review (nicht nur den letzten Commit)
   auf Sicherheitslücken. Macht KEINE Code-Änderungen — nur Analyse, Duplikatprüfung,
   Issue-Verwaltung via Forgejo MCP. Alle nutzerseitigen Ausgaben auf Deutsch.
-model: openrouter/z-ai/glm-5.2
+model: openrouter/z-ai/glm-5.3-flash
 temperature: 0.1
 modelOptions:
   reasoningEffort: high
