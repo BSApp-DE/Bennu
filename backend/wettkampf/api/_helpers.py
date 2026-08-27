@@ -28,6 +28,11 @@ def _verify_raster_image(upload: 'UploadedFile') -> 'UploadedFile':
       Animation, spart Speicherplatz).
     - Alle anderen Raster-Formate werden auf max. _RASTER_MAX_DIMENSION längste Seite
       herunterskaliert, falls sie größer sind — kein Hochskalieren kleinerer Bilder.
+    - Speicherplatz-Optimierung: JPEG bleibt JPEG (bereits verlustbehaftet komprimiert,
+      kein Zusatznutzen), alles andere (PNG, statisches GIF, BMP, ...) wird nach WebP
+      konvertiert — deutlich kleiner als PNG, im Gegensatz zu JPEG aber mit erhaltenem
+      Alpha-Kanal (wichtig für Logos mit transparentem Hintergrund). Ein bereits als
+      WebP hochgeladenes Bild bleibt WebP.
 
     Gibt den (ggf. neu erzeugten) Upload zurück; der Aufrufer muss den Rückgabewert
     verwenden.
@@ -47,36 +52,59 @@ def _verify_raster_image(upload: 'UploadedFile') -> 'UploadedFile':
         return _first_frame_only(img, upload)
 
     width, height = img.size
-    if max(width, height) <= _RASTER_MAX_DIMENSION:
+    target_format = _target_raster_format(img.format)
+    if max(width, height) <= _RASTER_MAX_DIMENSION and img.format == target_format:
         upload.file.seek(0)
         return upload
-    return _resize_raster(img, upload)
+    return _resize_raster(img, upload, target_format)
+
+
+def _target_raster_format(original_format: str | None) -> str:
+    """JPEG/WebP bleiben wie sie sind, alles andere wird nach WebP konvertiert
+    (kleiner als PNG, anders als JPEG aber mit Alpha-Kanal — Issue #24)."""
+    if original_format in ('JPEG', 'WEBP'):
+        return original_format
+    return 'WEBP'
+
+
+_FORMAT_EXT = {'JPEG': '.jpg', 'WEBP': '.webp', 'GIF': '.gif'}
+_FORMAT_CONTENT_TYPE = {'JPEG': 'image/jpeg', 'WEBP': 'image/webp', 'GIF': 'image/gif'}
+
+
+def _save_as(img: 'Image.Image', upload: 'UploadedFile', target_format: str) -> 'InMemoryUploadedFile':
+    buf = io.BytesIO()
+    save_kwargs = {'quality': 90, 'method': 6} if target_format == 'WEBP' else {}
+    if target_format == 'JPEG' and img.mode in ('RGBA', 'P'):
+        img = img.convert('RGB')
+    img.save(buf, format=target_format, **save_kwargs)
+    content = buf.getvalue()
+    base_name = upload.name.rsplit('.', 1)[0] if '.' in upload.name else upload.name
+    name = f'{base_name}{_FORMAT_EXT[target_format]}'
+    return InMemoryUploadedFile(
+        buf, 'logo', name, _FORMAT_CONTENT_TYPE[target_format], len(content), None,
+    )
 
 
 def _first_frame_only(img: 'Image.Image', upload: 'UploadedFile') -> 'InMemoryUploadedFile':
-    """Reduziert ein animiertes Bild (GIF) auf sein erstes Frame, re-encodiert als GIF."""
-    frame = img.convert('RGBA') if img.mode not in ('RGB', 'RGBA', 'P') else img.copy()
+    """Reduziert ein animiertes Bild (GIF) auf sein erstes Frame und konvertiert es
+    nach WebP (Alpha-Kanal bleibt erhalten, deutlich kleiner als GIF)."""
+    from PIL import Image as PILImage
+    frame = img.convert('RGBA') if img.mode not in ('RGB', 'RGBA') else img.copy()
     if max(frame.size) > _RASTER_MAX_DIMENSION:
-        frame.thumbnail((_RASTER_MAX_DIMENSION, _RASTER_MAX_DIMENSION), Image.LANCZOS)
-    buf = io.BytesIO()
-    frame.save(buf, format='GIF')
-    content = buf.getvalue()
-    return InMemoryUploadedFile(buf, 'logo', upload.name, 'image/gif', len(content), None)
+        frame.thumbnail((_RASTER_MAX_DIMENSION, _RASTER_MAX_DIMENSION), PILImage.LANCZOS)
+    return _save_as(frame, upload, 'WEBP')
 
 
-def _resize_raster(img: 'Image.Image', upload: 'UploadedFile') -> 'InMemoryUploadedFile':
-    """Skaliert ein Raster-Bild auf max. _RASTER_MAX_DIMENSION längste Seite herunter."""
+def _resize_raster(
+    img: 'Image.Image', upload: 'UploadedFile', target_format: str,
+) -> 'InMemoryUploadedFile':
+    """Skaliert ein Raster-Bild bei Bedarf auf max. _RASTER_MAX_DIMENSION längste Seite
+    herunter und speichert es im ermittelten Zielformat (siehe _target_raster_format)."""
     from PIL import Image as PILImage
     resized = img.copy()
-    resized.thumbnail((_RASTER_MAX_DIMENSION, _RASTER_MAX_DIMENSION), PILImage.LANCZOS)
-    fmt = img.format or 'PNG'
-    buf = io.BytesIO()
-    save_kwargs = {}
-    if fmt == 'JPEG' and resized.mode in ('RGBA', 'P'):
-        resized = resized.convert('RGB')
-    resized.save(buf, format=fmt, **save_kwargs)
-    content = buf.getvalue()
-    return InMemoryUploadedFile(buf, 'logo', upload.name, upload.content_type, len(content), None)
+    if max(resized.size) > _RASTER_MAX_DIMENSION:
+        resized.thumbnail((_RASTER_MAX_DIMENSION, _RASTER_MAX_DIMENSION), PILImage.LANCZOS)
+    return _save_as(resized, upload, target_format)
 
 
 def _svg_to_png(upload: 'UploadedFile') -> 'InMemoryUploadedFile':
