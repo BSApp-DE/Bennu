@@ -19,6 +19,9 @@
 		geburtsdatum = $bindable(),
 		nationalitaet = $bindable(),
 		mitgliedsnummerSuffix = $bindable(),
+		// Präfix-Anzeige entfernt (Issue #22) — Prop bleibt Teil der API, da Aufrufer
+		// (Mitglieder-Formular, NachmeldungModal) ihn weiterhin übergeben.
+		// eslint-disable-next-line @typescript-eslint/no-unused-vars
 		mitgliedsnummerPrefix,
 		beitrittsdatum = $bindable()
 	}: Props = $props();
@@ -78,22 +81,17 @@
 
 <FormGroup>
 	<Label for="mitgliedsnummer">{$_('mitglieder.mitgliedsnummer')} *</Label>
-	<div class="input-group">
-		<span class="input-group-text font-monospace fw-semibold text-primary">
-			{mitgliedsnummerPrefix || '…'}
-		</span>
-		<Input
-			id="mitgliedsnummer"
-			type="text"
-			value={mitgliedsnummerSuffix}
-			oninput={onMitgliedsnummerInput}
-			placeholder={$_('mitglieder.mitgliedsnummer_placeholder')}
-			required
-			pattern="(?=.*[0-9])[A-Za-z0-9\-_]{'{1,50}'}"
-			maxlength={50}
-			style="font-family: monospace"
-		/>
-	</div>
+	<Input
+		id="mitgliedsnummer"
+		type="text"
+		value={mitgliedsnummerSuffix}
+		oninput={onMitgliedsnummerInput}
+		placeholder={$_('mitglieder.mitgliedsnummer_placeholder')}
+		required
+		pattern="(?=.*[0-9])[A-Za-z0-9\-_]{'{1,50}'}"
+		maxlength={50}
+		style="font-family: monospace"
+	/>
 	<FormText>{$_('mitglieder.mitgliedsnummer_hint')}</FormText>
 </FormGroup>
 

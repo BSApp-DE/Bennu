@@ -372,7 +372,7 @@
 		"name_placeholder": "z. B. Schützenverein Musterstadt",
 		"identifier": "Vereinsnummer",
 		"identifier_placeholder": "z. B. 12345",
-		"identifier_hint": "Eigener Teil (Großbuchstaben und Ziffern) – wird mit dem Regionskürzel kombiniert",
+		"identifier_hint": "Großbuchstaben und Ziffern, max. 20 Zeichen",
 		"region": "Region",
 		"website": "Webseite",
 		"website_placeholder": "https://mein-verein.de",

@@ -371,7 +371,7 @@
 		"name_placeholder": "e.g. Archery Club Example",
 		"identifier": "Club number",
 		"identifier_placeholder": "e.g. 12345",
-		"identifier_hint": "Own part (uppercase letters and digits) – combined with region prefix",
+		"identifier_hint": "Uppercase letters and digits, max. 20 characters",
 		"region": "Region",
 		"website": "Website",
 		"website_placeholder": "https://my-club.com",

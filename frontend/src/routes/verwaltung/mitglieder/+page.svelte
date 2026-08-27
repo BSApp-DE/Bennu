@@ -42,7 +42,6 @@
 	const columns: Column[] = $derived([
 		{ key: 'nachname', label: $_('mitglieder.nachname') },
 		{ key: 'vorname', label: $_('mitglieder.vorname') },
-		{ key: 'mitgliedsnummer', label: $_('mitglieder.mitgliedsnummer') },
 		{ key: 'verein_name', label: $_('mitglieder.verein') },
 		{ key: 'nationalitaet', label: $_('mitglieder.nationalitaet') },
 		{ key: 'beitrittsdatum', label: $_('mitglieder.beitrittsdatum') }
@@ -120,9 +119,7 @@
 	{:else}
 		<DataTable data={visibleMitglieder} {columns} persistKey="mitglieder">
 			{#snippet cell(row, key)}
-				{#if key === 'mitgliedsnummer'}
-					<code>{row.mitgliedsnummer}</code>
-				{:else if key === 'nationalitaet'}
+				{#if key === 'nationalitaet'}
 					<Badge color="secondary">{row.nationalitaet}</Badge>
 				{:else}
 					{(row as unknown as Record<string, unknown>)[key] ?? ''}
