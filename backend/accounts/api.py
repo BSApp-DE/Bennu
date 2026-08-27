@@ -94,6 +94,23 @@ def _record_mfa_resend(mfa_token: str) -> None:
         cache.set(key, 1, timeout=_MFA_TTL)
 
 
+_MFA_DEBUG_RATE_LIMIT = 10
+_MFA_DEBUG_RATE_WINDOW = 900  # 15 Minuten
+
+
+def _check_mfa_debug_rate_limit(request) -> None:
+    if cache.get(f'mfa_debug:{_get_client_ip(request)}', 0) >= _MFA_DEBUG_RATE_LIMIT:
+        raise HttpError(429, 'Zu viele Versuche. Bitte später erneut versuchen.')
+
+
+def _record_mfa_debug_attempt(request) -> None:
+    key = f'mfa_debug:{_get_client_ip(request)}'
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=_MFA_DEBUG_RATE_WINDOW)
+
+
 def _check_register_rate_limit(request) -> None:
     if cache.get(f'register:{_get_client_ip(request)}', 0) >= _REGISTER_RATE_LIMIT:
         raise HttpError(429, 'Zu viele Registrierungsversuche. Bitte später erneut versuchen.')
@@ -344,9 +361,17 @@ class AuthController:
         in Produktion (DEBUG=False) 404, kein MFA-Bypass außerhalb von Test-Umgebungen.
         TOTP-Code wird live via `pyotp` aus dem Secret berechnet (kein Cache-Zustand nötig),
         Mail-OTP-Code kommt aus dem ohnehin bestehenden `_mfa_mail_key`-Cache-Eintrag.
+
+        Zusätzlich hart auf `e2e_`-Präfix gegatet + Rate-Limit (Issue #19): ohne diese
+        Einschränkung wäre der Endpoint in DEBUG-Umgebungen mit produktionsnahen Daten
+        (Staging mit echten Usern) ein unauthentifiziertes MFA-Bypass-Oracle für beliebige
+        Accounts. Alle echten E2E-Test-User heißen `e2e_*` (siehe seed_e2e_user.py), daher
+        bleibt der Endpoint für seinen eigentlichen Zweck voll funktionsfähig.
         """
-        if not settings.DEBUG:
+        if not settings.DEBUG or not username.startswith('e2e_'):
             raise HttpError(404, 'Not Found')
+        _check_mfa_debug_rate_limit(request)
+        _record_mfa_debug_attempt(request)
         try:
             user = User.objects.get(username=username)
         except User.DoesNotExist:

@@ -233,7 +233,7 @@ class RegionController:
         if logo.content_type == 'image/svg+xml':
             logo = _svg_to_png(logo)
         else:
-            _verify_raster_image(logo)
+            logo = _verify_raster_image(logo)
         if region.logo:
             region.logo.delete(save=False)
         region.logo = logo
@@ -377,7 +377,7 @@ class VereinController:
         if logo.content_type == 'image/svg+xml':
             logo = _svg_to_png(logo)
         else:
-            _verify_raster_image(logo)
+            logo = _verify_raster_image(logo)
         if verein.logo:
             verein.logo.delete(save=False)
         verein.logo = logo
@@ -698,13 +698,10 @@ class VereinsmigliedController:
             raise HttpError(400, 'Nur JPG, PNG oder WebP erlaubt.')
         if foto.size > 2 * 1024 * 1024:
             raise HttpError(400, 'Foto zu groß (max. 2 MB).')
-        try:
-            from PIL import Image
-            img = Image.open(foto.file)
-            img.verify()
-            foto.file.seek(0)
-        except Exception:
-            raise HttpError(400, 'Datei ist kein gültiges Bild.')
+        # Issue #25: gemeinsamer Verify+Endungs-Normalisierungs-Helper statt reinem
+        # PIL-Verify — verhindert, dass eine als Bild getarnte Datei unter ihrer
+        # Original-Endung (z.B. .html) gespeichert wird.
+        foto = _verify_raster_image(foto)
         if mitglied.foto:
             mitglied.foto.delete(save=False)
         mitglied.foto = foto

@@ -14,7 +14,7 @@ from vereinsverwaltung.utils import (
     ligaleiter_region_ids, sportleiter_verein_ids, verwaltete_liga_ids,
 )
 from ._constants import _PDFME_DOKUMENTE
-from ._helpers import _can
+from ._helpers import _can, _verify_raster_image
 from .druckvorlage import _lizenzen_druckdaten, _rueckennummern_druckdaten
 from ..models import Liga, Mannschaft, Mannschaftsmitglied, Veranstaltung, Wettkampftag
 from ..schemas import (
@@ -390,13 +390,10 @@ class MannschaftController:
             raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: JPG, PNG, WebP')
         if foto.size > 2 * 1024 * 1024:
             raise HttpError(400, 'Foto darf maximal 2 MB groß sein')
-        try:
-            from PIL import Image
-            img = Image.open(foto.file)
-            img.verify()
-            foto.file.seek(0)
-        except Exception:
-            raise HttpError(400, 'Datei ist kein gültiges Bild.')
+        # Issue #25: gemeinsamer Verify+Endungs-Normalisierungs-Helper statt reinem
+        # PIL-Verify — verhindert, dass eine als Bild getarnte Datei unter ihrer
+        # Original-Endung (z.B. .html) gespeichert wird.
+        foto = _verify_raster_image(foto)
         if m.foto:
             m.foto.delete(save=False)
         m.foto = foto

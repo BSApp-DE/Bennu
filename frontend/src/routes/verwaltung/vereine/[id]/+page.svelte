@@ -379,21 +379,16 @@
 
 					<FormGroup>
 						<Label for="identifier">{$_('vereine.identifier')} *</Label>
-						<div class="input-group">
-							<span class="input-group-text font-monospace fw-semibold text-primary">
-								{identifierPrefix || '…'}
-							</span>
-							<Input
-								id="identifier"
-								type="text"
-								bind:value={identifierSuffix}
-								placeholder={$_('vereine.identifier_placeholder')}
-								required
-								pattern="[A-Z0-9]{'{1,20}'}"
-								maxlength={20}
-								style="font-family: monospace"
-							/>
-						</div>
+						<Input
+							id="identifier"
+							type="text"
+							bind:value={identifierSuffix}
+							placeholder={$_('vereine.identifier_placeholder')}
+							required
+							pattern="[A-Z0-9]{'{1,20}'}"
+							maxlength={20}
+							style="font-family: monospace"
+						/>
 						<div class="form-text text-muted">{$_('vereine.identifier_hint')}</div>
 					</FormGroup>
 

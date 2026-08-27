@@ -170,6 +170,10 @@
 								<option value="ergebnisliste">{$_('druckvorlagen.typ_ergebnisliste')}</option>
 								<option value="schusszettel">{$_('druckvorlagen.typ_schusszettel')}</option>
 								<option value="urkunde">{$_('druckvorlagen.typ_urkunde')}</option>
+								<option value="mannschaftsschild"
+									>{$_('druckvorlagen.typ_mannschaftsschild')}</option
+								>
+								<option value="abrechnung">{$_('druckvorlagen.typ_abrechnung')}</option>
 							</Input>
 						</FormGroup>
 					</div>

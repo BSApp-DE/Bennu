@@ -8,7 +8,7 @@ export interface Disziplin {
 export interface LigaDatei {
 	id: number;
 	name: string;
-	url: string;
+	is_pdf: boolean;
 	uploaded_at: string;
 }
 

@@ -27,7 +27,9 @@
 		'meldezettel',
 		'ergebnisliste',
 		'schusszettel',
-		'urkunde'
+		'urkunde',
+		'mannschaftsschild',
+		'abrechnung'
 	];
 
 	// Verwaltungsseite ist zum Anlegen/Bearbeiten/Löschen von Vorlagen gedacht — Drucken selbst

@@ -32,7 +32,6 @@
 
 	const columns: Column[] = $derived([
 		{ key: 'name', label: $_('vereine.name') },
-		{ key: 'identifier', label: $_('vereine.identifier') },
 		{ key: 'region_name', label: $_('vereine.region') },
 		{ key: 'website', label: $_('vereine.website') }
 	]);
@@ -88,9 +87,7 @@
 	{:else}
 		<DataTable data={vereine} {columns} persistKey="vereine">
 			{#snippet cell(row, key)}
-				{#if key === 'identifier'}
-					<code>{row.identifier}</code>
-				{:else if key === 'website'}
+				{#if key === 'website'}
 					{#if row.website}
 						<a
 							href={row.website}
