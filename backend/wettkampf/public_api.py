@@ -57,7 +57,7 @@ class PublicVeranstaltungDetailSchema(Schema):
 class PublicLigaDateiSchema(Schema):
     id: int
     name: str
-    url: str
+    is_pdf: bool
 
 
 class PublicLigaDetailSchema(Schema):
@@ -424,7 +424,12 @@ class PublicController:
             'uebergeordnete_liga_id': l.uebergeordnete_liga_id,
             'uebergeordnete_liga_name': l.uebergeordnete_liga.name if l.uebergeordnete_liga else None,
             'logo_url': l.logo.url if l.logo else None,
-            'dateien': [{'id': d.id, 'name': d.name, 'url': d.datei.url} for d in l.dateien.all()],
+            # Issue #25: nie die rohe /media/-URL exponieren, Downloads laufen über
+            # /api/ligen/{id}/dateien/{id}/download (siehe wettkampf/api/liga.py).
+            'dateien': [
+                {'id': d.id, 'name': d.name, 'is_pdf': d.datei.name.lower().endswith('.pdf')}
+                for d in l.dateien.all()
+            ],
             'aktuelle_veranstaltung': aktuelle_veranstaltung,
             'modus': l.modus,
         }

@@ -86,7 +86,7 @@ class HomepageController:
         if titelbild.content_type == 'image/svg+xml':
             titelbild = _svg_to_png(titelbild)
         else:
-            _verify_raster_image(titelbild)
+            titelbild = _verify_raster_image(titelbild)
         obj, _created = HomepageWidgetBild.objects.get_or_create(widget_id=widget_id)
         if obj.bild:
             obj.bild.delete(save=False)

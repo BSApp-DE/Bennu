@@ -8,7 +8,9 @@ from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.models import Region
 from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids, verwaltete_liga_ids
-from ._helpers import _can, _sanitize_html, _svg_to_png, _verify_raster_image
+from ._helpers import (
+    _can, _sanitize_html, _svg_to_png, _verify_generic_image, _verify_pdf, _verify_raster_image,
+)
 from ..models import Disziplin, Liga, LigaDatei, Veranstaltung
 from ..schemas import (
     CreateLigaSchema, DisziplinSchema, LigaSchema, LigaDateiSchema, UpdateLigaSchema,
@@ -19,7 +21,11 @@ def _datei_out(d: LigaDatei) -> dict:
     return {
         'id': d.id,
         'name': d.name,
-        'url': d.datei.url,
+        # Issue #25: nie die rohe /media/-URL exponieren — Downloads laufen ausschließlich
+        # über den geschützten /download-Endpoint (siehe download_datei unten), der auch
+        # den Content-Disposition-Header setzt. is_pdf wird aus der tatsächlichen,
+        # serverseitig verifizierten Endung ermittelt (siehe upload_datei).
+        'is_pdf': d.datei.name.lower().endswith('.pdf'),
         'uploaded_at': d.uploaded_at,
     }
 
@@ -227,6 +233,14 @@ class LigaController:
             raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: PDF, JPG, PNG, WebP, GIF')
         if datei.size > 10 * 1024 * 1024:
             raise HttpError(400, 'Datei darf maximal 10 MB groß sein')
+        # Issue #25: content_type ist client-kontrolliert und darf nicht als alleiniger
+        # Nachweis gelten — Magic-Bytes-Verify (PDF) bzw. Pillow-Decode + Endungs-
+        # Normalisierung (Bilder) verhindern, dass eine als PDF/Bild getarnte Datei
+        # (z.B. HTML mit gefälschtem content_type) unter ihrer Original-Endung landet.
+        if datei.content_type == 'application/pdf':
+            datei = _verify_pdf(datei)
+        else:
+            datei = _verify_generic_image(datei)
         d = LigaDatei.objects.create(liga=l, name=name, datei=datei)
         return _datei_out(d)
 

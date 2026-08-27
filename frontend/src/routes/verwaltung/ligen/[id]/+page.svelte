@@ -469,7 +469,7 @@
 							{#each dateien as d (d.id)}
 								<li class="list-group-item d-flex align-items-center gap-2 px-0">
 									<Icon
-										name={d.url.endsWith('.pdf') ? 'file-earmark-pdf' : 'file-earmark-image'}
+										name={d.is_pdf ? 'file-earmark-pdf' : 'file-earmark-image'}
 										class="text-muted flex-shrink-0"
 									/>
 									<a

@@ -254,7 +254,7 @@
 									href={`/api/ligen/${ligaId}/dateien/${d.id}/download`}
 									class="btn btn-outline-primary btn-sm"
 								>
-									<Icon name={d.url.endsWith('.pdf') ? 'file-earmark-pdf' : 'file-earmark-image'} class="me-1" />
+									<Icon name={d.is_pdf ? 'file-earmark-pdf' : 'file-earmark-image'} class="me-1" />
 									{d.name}
 								</a>
 							{/each}

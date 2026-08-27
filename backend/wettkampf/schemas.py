@@ -20,7 +20,7 @@ class DisziplinSchema(Schema):
 class LigaDateiSchema(Schema):
     id: int
     name: str
-    url: str
+    is_pdf: bool
     uploaded_at: datetime
 
 

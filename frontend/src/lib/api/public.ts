@@ -34,7 +34,7 @@ export interface PublicVeranstaltungDetail {
 export interface PublicLigaDatei {
 	id: number;
 	name: string;
-	url: string;
+	is_pdf: boolean;
 }
 
 export interface PublicLigaDetail {

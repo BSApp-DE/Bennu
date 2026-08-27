@@ -54,7 +54,11 @@ def _verify_raster_image(upload: 'UploadedFile') -> 'UploadedFile':
     width, height = img.size
     target_format = _target_raster_format(img.format)
     if max(width, height) <= _RASTER_MAX_DIMENSION and img.format == target_format:
+        # Kein Resize/Format-Wechsel nötig — trotzdem die Endung normalisieren (Issue #25):
+        # sonst würde der client-gesendete Dateiname (z.B. "evil.html" bei gültigen,
+        # nur zufällig kleinen JPEG-Bytes) unverändert für den Storage-Pfad übernommen.
         upload.file.seek(0)
+        _rename_to_verified_format(upload, target_format)
         return upload
     return _resize_raster(img, upload, target_format)
 
@@ -67,8 +71,20 @@ def _target_raster_format(original_format: str | None) -> str:
     return 'WEBP'
 
 
-_FORMAT_EXT = {'JPEG': '.jpg', 'WEBP': '.webp', 'GIF': '.gif'}
-_FORMAT_CONTENT_TYPE = {'JPEG': 'image/jpeg', 'WEBP': 'image/webp', 'GIF': 'image/gif'}
+_FORMAT_EXT = {'JPEG': '.jpg', 'WEBP': '.webp', 'GIF': '.gif', 'PNG': '.png'}
+_FORMAT_CONTENT_TYPE = {
+    'JPEG': 'image/jpeg', 'WEBP': 'image/webp', 'GIF': 'image/gif', 'PNG': 'image/png',
+}
+
+
+def _rename_to_verified_format(upload: 'UploadedFile', target_format: str) -> None:
+    """Normalisiert upload.name auf die zum tatsächlich verifizierten Format passende
+    Endung (Issue #25) — verhindert Endungs-Schmuggel: der client-gesendete Dateiname
+    (inkl. Endung) ist frei wählbar und darf nie unverändert für den Storage-Pfad
+    übernommen werden, sonst könnte z.B. eine als Bild getarnte Datei unter .html
+    gespeichert und vom Webserver als text/html ausgeliefert werden."""
+    base_name = upload.name.rsplit('.', 1)[0] if '.' in upload.name else upload.name
+    upload.name = f'{base_name}{_FORMAT_EXT[target_format]}'
 
 
 def _save_as(img: 'Image.Image', upload: 'UploadedFile', target_format: str) -> 'InMemoryUploadedFile':
@@ -105,6 +121,48 @@ def _resize_raster(
     if max(resized.size) > _RASTER_MAX_DIMENSION:
         resized.thumbnail((_RASTER_MAX_DIMENSION, _RASTER_MAX_DIMENSION), PILImage.LANCZOS)
     return _save_as(resized, upload, target_format)
+
+
+def _verify_generic_image(upload: 'UploadedFile') -> 'UploadedFile':
+    """Verifiziert + normalisiert einen Bild-Upload OHNE die Logo-spezifischen
+    Geschäftsregeln aus _verify_raster_image (kein Resize auf _RASTER_MAX_DIMENSION,
+    kein Forced-WebP) — für generische Bild-Anhänge (Issue #25, z.B. Liga-Dateien),
+    bei denen Original-Auflösung/-Qualität erhalten bleiben soll.
+
+    Schließt dieselbe Sicherheitslücke wie _verify_raster_image: die gespeicherte
+    Endung wird immer aus dem tatsächlich verifizierten Pillow-Format abgeleitet,
+    nie aus dem client-gesendeten Dateinamen übernommen. Ein animiertes Bild wird
+    dabei (wie bei einem generischen Datei-Anhang unkritisch) auf sein erstes Frame
+    reduziert, da ein einfaches Re-Encode ohne save_all= das ohnehin bewirkt.
+    """
+    from PIL import Image
+    try:
+        img = Image.open(upload.file)
+        img.verify()
+    except Exception:
+        raise HttpError(400, 'Datei ist kein gültiges Bild.')
+    upload.file.seek(0)
+    img = Image.open(upload.file)
+
+    if img.format in _FORMAT_EXT and not getattr(img, 'is_animated', False):
+        upload.file.seek(0)
+        _rename_to_verified_format(upload, img.format)
+        return upload
+    fmt = img.format if img.format in _FORMAT_EXT else 'PNG'
+    return _save_as(img, upload, fmt)
+
+
+def _verify_pdf(upload: 'UploadedFile') -> 'UploadedFile':
+    """Verifiziert die PDF-Magic-Bytes (Issue #25) und normalisiert die Endung auf
+    .pdf, unabhängig vom client-gesendeten Dateinamen/content_type."""
+    upload.file.seek(0)
+    header = upload.file.read(5)
+    upload.file.seek(0)
+    if header != b'%PDF-':
+        raise HttpError(400, 'Datei ist kein gültiges PDF.')
+    base_name = upload.name.rsplit('.', 1)[0] if '.' in upload.name else upload.name
+    upload.name = f'{base_name}.pdf'
+    return upload
 
 
 def _svg_to_png(upload: 'UploadedFile') -> 'InMemoryUploadedFile':
