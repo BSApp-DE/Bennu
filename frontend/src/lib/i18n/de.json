@@ -564,6 +564,7 @@
 		"error_delete": "Löschen fehlgeschlagen.",
 		"error_duplicate": "Diese Mitgliedsnummer ist bereits vergeben.",
 		"no_mitglieder": "Noch keine Mitglieder vorhanden.",
+		"show_anonymized": "Anonymisierte anzeigen",
 		"bio": "Bio",
 		"bio_placeholder": "Kurze Beschreibung des Schützens …",
 		"bio_save": "Bio speichern",

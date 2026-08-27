@@ -29,6 +29,15 @@
 	let loading = $state(true);
 	let deleteTarget = $state<Vereinsmitglied | null>(null);
 	let deleting = $state(false);
+	// DSGVO-anonymisierte Mitglieder (Mitgliedsnummer "DSGVO-{pk}", siehe delete_mitglied in
+	// vereinsverwaltung/api.py) standardmäßig ausblenden — rein clientseitiger Filter,
+	// kein Persist über Reloads hinweg (Issue #23).
+	let showAnonymisierte = $state(false);
+	const visibleMitglieder = $derived(
+		showAnonymisierte
+			? mitglieder
+			: mitglieder.filter((m) => !m.mitgliedsnummer.startsWith('DSGVO-'))
+	);
 
 	const columns: Column[] = $derived([
 		{ key: 'nachname', label: $_('mitglieder.nachname') },
@@ -93,10 +102,23 @@
 		createLabel={canCreate ? $_('mitglieder.new') : undefined}
 	/>
 
+	<div class="form-check form-switch d-flex align-items-center mb-3">
+		<input
+			class="form-check-input me-2"
+			type="checkbox"
+			role="switch"
+			id="show-anonymisierte"
+			bind:checked={showAnonymisierte}
+		/>
+		<label class="form-check-label" for="show-anonymisierte">
+			{$_('mitglieder.show_anonymized')}
+		</label>
+	</div>
+
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else}
-		<DataTable data={mitglieder} {columns} persistKey="mitglieder">
+		<DataTable data={visibleMitglieder} {columns} persistKey="mitglieder">
 			{#snippet cell(row, key)}
 				{#if key === 'mitgliedsnummer'}
 					<code>{row.mitgliedsnummer}</code>

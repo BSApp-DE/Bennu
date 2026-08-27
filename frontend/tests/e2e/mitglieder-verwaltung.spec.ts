@@ -110,7 +110,10 @@ test.describe('Mitglieder (Verwaltung CRUD)', () => {
 		await mitglieder.expectToast(/anonymisiert/);
 		// Name bleibt erhalten (siehe Backend-Kommentar „Name bleibt für Ergebnislisten
 		// erhalten") — Zeile ist weiterhin vorhanden, nur Mitgliedsnummer/Geburtsdatum/
-		// Nationalität wurden serverseitig zurückgesetzt.
+		// Nationalität wurden serverseitig zurückgesetzt. Anonymisierte Mitglieder sind
+		// standardmäßig ausgeblendet (Issue #23) — Schieberegler vor der Sichtbarkeits-
+		// prüfung aktivieren.
+		await mitglieder.showAnonymisierteEinblenden();
 		await mitglieder.search(vorname);
 		await expect(mitglieder.rowByVorname(vorname)).toBeVisible();
 	});

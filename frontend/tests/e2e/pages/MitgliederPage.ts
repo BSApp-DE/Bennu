@@ -63,4 +63,10 @@ export class MitgliederPage extends BasePage {
 		await this.search(vorname);
 		await this.rowByVorname(vorname).locator('a[id^="edit-mitglied-"]').click();
 	}
+
+	/** DSGVO-anonymisierte Mitglieder sind standardmäßig ausgeblendet (Issue #23) —
+	 * vor dem Suchen nach einem anonymisierten Mitglied aktivieren. */
+	async showAnonymisierteEinblenden() {
+		await this.page.locator('#show-anonymisierte').check();
+	}
 }

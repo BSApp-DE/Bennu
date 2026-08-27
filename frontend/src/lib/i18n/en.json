@@ -563,6 +563,7 @@
 		"error_delete": "Failed to delete.",
 		"error_duplicate": "This member number is already taken.",
 		"no_mitglieder": "No members yet.",
+		"show_anonymized": "Show anonymized",
 		"bio": "Bio",
 		"bio_placeholder": "Short description of the archer …",
 		"bio_save": "Save bio",
