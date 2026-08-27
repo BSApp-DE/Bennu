@@ -972,6 +972,8 @@
 		"typ_ergebnisliste": "Ergebnisliste",
 		"typ_schusszettel": "Schusszettel",
 		"typ_urkunde": "Urkunde",
+		"typ_mannschaftsschild": "Mannschaftsschild",
+		"typ_abrechnung": "Abrechnung",
 		"create_title": "Neue Druckvorlage anlegen",
 		"edit_title": "Druckvorlage bearbeiten",
 		"back": "Zurück zur Übersicht",

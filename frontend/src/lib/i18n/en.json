@@ -971,6 +971,8 @@
 		"typ_ergebnisliste": "Results List",
 		"typ_schusszettel": "Score Sheet",
 		"typ_urkunde": "Certificate",
+		"typ_mannschaftsschild": "Team Sign",
+		"typ_abrechnung": "Settlement",
 		"create_title": "Create New Print Template",
 		"edit_title": "Edit Print Template",
 		"back": "Back to Overview",
