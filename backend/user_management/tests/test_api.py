@@ -1,6 +1,6 @@
 """Tests für UserController, GroupController, PermissionController."""
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
 
 from tests_base import BaseAPITestCase
 
@@ -161,6 +161,32 @@ class UserUpdateTests(BaseAPITestCase):
         r = self.patch_json(f'{USERS_URL}/{target.id}', {'is_active': False}, user=user)
         self.assertEqual(r.status_code, 403)
 
+    def test_update_user_set_is_staff_by_nonstaff_forbidden(self):
+        # Issue #28 — Nicht-Staff mit auth.change_user darf sich/andere nicht zu Staff machen.
+        user = self.grant(self.make_user('usermgr'), 'change_user')
+        target = self.make_user('target_staff_promote')
+        r = self.patch_json(f'{USERS_URL}/{target.id}', {'is_staff': True}, user=user)
+        self.assertEqual(r.status_code, 403)
+        target.refresh_from_db()
+        self.assertFalse(target.is_staff)
+
+    def test_update_staff_target_by_nonstaff_forbidden(self):
+        # Nicht-Staff darf auch sonstige Felder eines Staff-Ziels nicht ändern.
+        user = self.grant(self.make_user('usermgr2'), 'change_user')
+        target = self.make_staff('target_staff')
+        r = self.patch_json(f'{USERS_URL}/{target.id}', {'is_active': False}, user=user)
+        self.assertEqual(r.status_code, 403)
+        target.refresh_from_db()
+        self.assertTrue(target.is_active)
+
+    def test_update_user_is_staff_by_staff_ok(self):
+        staff = self.make_staff()
+        target = self.make_user('target_promote_ok')
+        r = self.patch_json(f'{USERS_URL}/{target.id}', {'is_staff': True}, user=staff)
+        self.assertEqual(r.status_code, 200)
+        target.refresh_from_db()
+        self.assertTrue(target.is_staff)
+
 
 class UserDeleteTests(BaseAPITestCase):
 
@@ -186,6 +212,13 @@ class UserDeleteTests(BaseAPITestCase):
         target = self.make_user('target3')
         r = self.delete(f'{USERS_URL}/{target.id}', user=user)
         self.assertEqual(r.status_code, 403)
+
+    def test_delete_staff_target_by_nonstaff_forbidden(self):
+        user = self.grant(self.make_user('usermgr3'), 'delete_user')
+        target = self.make_staff('target_staff_del')
+        r = self.delete(f'{USERS_URL}/{target.id}', user=user)
+        self.assertEqual(r.status_code, 403)
+        self.assertTrue(User.objects.filter(pk=target.pk).exists())
 
 
 class GroupTests(BaseAPITestCase):
@@ -239,6 +272,37 @@ class GroupTests(BaseAPITestCase):
         user = self.make_user('noright')
         r = self.get(GROUPS_URL, user=user)
         self.assertEqual(r.status_code, 403)
+
+    def test_create_group_with_foreign_permission_by_nonstaff_forbidden(self):
+        # Issue #28 — Nicht-Staff mit auth.add_group darf keine Permission vergeben,
+        # die er selbst nicht besitzt (Eskalations-Schutz).
+        user = self.grant(self.make_user('groupmgr'), 'add_group')
+        foreign_perm = Permission.objects.exclude(codename='add_group').first()
+        r = self.post_json(
+            GROUPS_URL, {'name': 'Eskalations-Rolle', 'permissions': [foreign_perm.id]}, user=user,
+        )
+        self.assertEqual(r.status_code, 403)
+        self.assertFalse(Group.objects.filter(name='Eskalations-Rolle').exists())
+
+    def test_create_group_with_own_permission_by_nonstaff_ok(self):
+        user = self.grant(self.make_user('groupmgr2'), 'add_group')
+        own_perm = Permission.objects.get(codename='add_group')
+        r = self.post_json(
+            GROUPS_URL, {'name': 'Eigene-Rechte-Rolle', 'permissions': [own_perm.id]}, user=user,
+        )
+        self.assertEqual(r.status_code, 200)
+        g = Group.objects.get(name='Eigene-Rechte-Rolle')
+        self.assertIn(own_perm, g.permissions.all())
+
+    def test_update_group_with_foreign_permission_by_nonstaff_forbidden(self):
+        user = self.grant(self.make_user('groupmgr3'), 'change_group')
+        g = Group.objects.create(name='ZuErweiternde-Rolle')
+        foreign_perm = Permission.objects.exclude(codename='change_group').first()
+        r = self.patch_json(
+            f'{GROUPS_URL}/{g.id}', {'permissions': [foreign_perm.id]}, user=user,
+        )
+        self.assertEqual(r.status_code, 403)
+        self.assertNotIn(foreign_perm, g.permissions.all())
 
 
 class PermissionListTests(BaseAPITestCase):

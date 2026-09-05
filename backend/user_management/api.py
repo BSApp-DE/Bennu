@@ -35,6 +35,23 @@ def _user_to_dict(user) -> dict:
     }
 
 
+def _validate_permission_grant(user, permission_ids: list[int]) -> None:
+    """Issue #28 — Nicht-Staff darf über create_group/update_group keine Permission vergeben,
+    die er nicht selbst besitzt (Defense-in-Depth: verhindert Eskalation, falls auth.add_group/
+    auth.change_group künftig einer Nicht-Staff-Rolle zugewiesen wird — heute hat laut
+    seed_roles.py nur die Staff-Admin-Rolle diese Rechte, der Pfad ist also aktuell nicht
+    begehbar). Staff bleibt uneingeschränkt."""
+    if user.is_staff or not permission_ids:
+        return
+    owned = user.get_all_permissions()
+    allowed_ids = {
+        p.id for p in Permission.objects.select_related('content_type').filter(pk__in=permission_ids)
+        if f'{p.content_type.app_label}.{p.codename}' in owned
+    }
+    if set(permission_ids) - allowed_ids:
+        raise HttpError(403, 'Forbidden: cannot grant permissions you do not have')
+
+
 def _group_to_dict(group) -> dict:
     return {
         'id': group.id,
@@ -91,6 +108,15 @@ class UserController:
         except User.DoesNotExist:
             raise HttpError(404, 'User not found')
 
+        # Issue #28 — Staff-Grenze hart verankern: is_staff nur durch Staff änderbar,
+        # Staff-/Superuser-Ziele nur durch Staff bearbeitbar (Defense-in-Depth, siehe
+        # _validate_permission_grant für die analoge Begründung bei Gruppen).
+        if not request.user.is_staff:
+            if data.is_staff is not None:
+                raise HttpError(403, 'Forbidden')
+            if user.is_staff or user.is_superuser:
+                raise HttpError(403, 'Forbidden')
+
         if data.is_staff is not None:
             user.is_staff = data.is_staff
         if data.is_active is not None:
@@ -112,6 +138,8 @@ class UserController:
             user = User.objects.get(pk=user_id)
         except User.DoesNotExist:
             raise HttpError(404, 'User not found')
+        if not request.user.is_staff and (user.is_staff or user.is_superuser):
+            raise HttpError(403, 'Forbidden')
         user.delete()
         return 204, None
 
@@ -151,6 +179,7 @@ class GroupController:
             raise HttpError(403, 'Forbidden')
         if Group.objects.filter(name=data.name).exists():
             raise HttpError(400, 'Role name already taken')
+        _validate_permission_grant(request.user, data.permissions)
         group = Group.objects.create(name=data.name)
         if data.permissions:
             group.permissions.set(Permission.objects.filter(pk__in=data.permissions))
@@ -168,6 +197,7 @@ class GroupController:
             group.name = data.name
             group.save()
         if data.permissions is not None:
+            _validate_permission_grant(request.user, data.permissions)
             group.permissions.set(Permission.objects.filter(pk__in=data.permissions))
         return _group_to_dict(group)
 
