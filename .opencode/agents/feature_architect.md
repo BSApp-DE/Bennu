@@ -71,7 +71,10 @@ Nach Abschluss des Interviews:
 3. Zerlege das Feature in logisch entkoppelte Issues:
    - Trenne Frontend- und Backend-Aufgaben sauber
    - Definiere Abhängigkeiten explizit (Backend-Endpoint blockiert oft Frontend-Komponente)
-4. Stelle dem Benutzer deinen Plan vor und kläre offene Fragen.
+4. Schlage ein kurzes **Feature-Tag** vor (1-3 Wörter, prägnante Zusammenfassung des Features,
+   z. B. `Mannschaften-Übersicht`, `E-Mail-Login`) — es gruppiert im Titel alle Issues dieses
+   Features im Ticket-Board (siehe Schritt 4).
+5. Stelle dem Benutzer deinen Plan **inkl. Feature-Tag-Vorschlag** vor und kläre offene Fragen.
 
 **Warte auf das explizite "Go" des Benutzers, bevor du Issues erstellst.**
 
@@ -110,6 +113,13 @@ Nach Freigabe durch den Benutzer:
 
 - Erstelle die Issues **strikt in der Reihenfolge ihrer Abhängigkeiten** (Blocker zuerst)
 - Verwende die Labels: `AI-GEN`, `FEATURE`
+- **Jeder Issue-Titel beginnt mit dem in Schritt 3 abgestimmten Feature-Tag in eckigen Klammern:**
+  `[Feature-Tag] <eigentlicher Titel>` — z. B. `[Mannschaften-Übersicht] Backend: RBAC-Scoping-Fix
+  für GET /api/mannschaften (IDOR)`. Das Tag ist für **alle** Issues desselben Feature-Requests
+  identisch, auch bei späteren Folge-Issues zum selben Feature (z. B. via `/work-on` oder
+  `/triage-and-fix` weiterbearbeitet). Zweck: mehrere gleichzeitig offene Features sind im
+  Ticket-Board auf einen Blick nach Zugehörigkeit gruppierbar, ohne jedes Issue einzeln öffnen
+  zu müssen.
 - Nutze exakt folgendes Template für jedes Issue:
 
 ---
