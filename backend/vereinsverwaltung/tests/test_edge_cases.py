@@ -1,6 +1,9 @@
 """Edge-Case-Tests für vereinsverwaltung: fehlende Pfade abdecken."""
 import datetime
 
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test.client import MULTIPART_CONTENT, encode_multipart, BOUNDARY
+
 from tests_base import BaseAPITestCase
 
 REGIONEN_URL = '/api/regionen'
@@ -128,6 +131,58 @@ class MitgliedGetEdgeCaseTests(BaseAPITestCase):
         user = self.make_user('noright')
         m = self.make_mitglied(verein=self.verein, nr='GETEDGE01')
         r = self.get(f'{MITGLIEDER_URL}/{m.id}', user=user)
+        self.assertEqual(r.status_code, 403)
+
+
+class MitgliedLigaleiterRegionScopingTests(BaseAPITestCase):
+    """Issue #26 — Ligaleiter darf update/delete/foto nur bei Mitgliedern der eigenen
+    (BFS-)Region(en) ausführen, analog zum bereits korrekt gescopten `get_mitglied`."""
+
+    def setUp(self):
+        super().setUp()
+        self.region_eigen = self.make_region('Eigene Region')
+        self.region_fremd = self.make_region('Fremde Region')
+        self.verein_eigen = self.make_verein(region=self.region_eigen, name='TV Eigen', identifier='tveigen')
+        self.verein_fremd = self.make_verein(region=self.region_fremd, name='TV Fremd', identifier='tvfremd')
+        self.mitglied_eigen = self.make_mitglied(verein=self.verein_eigen, nr='LL-EIGEN')
+        self.mitglied_fremd = self.make_mitglied(verein=self.verein_fremd, nr='LL-FREMD')
+
+        self.ligaleiter = self.make_user('ligaleiter_scope')
+        self.ligaleiter = self.grant(
+            self.ligaleiter, 'change_liga', 'change_vereinsmitglied', 'delete_vereinsmitglied',
+        )
+        liga = self.make_liga(region=self.region_eigen)
+        liga.verantwortlicher = self.ligaleiter
+        liga.save()
+
+    def test_update_mitglied_fremder_region_forbidden(self):
+        r = self.patch_json(
+            f'{MITGLIEDER_URL}/{self.mitglied_fremd.id}', {'vorname': 'X'}, user=self.ligaleiter,
+        )
+        self.assertEqual(r.status_code, 403)
+
+    def test_update_mitglied_eigener_region_ok(self):
+        r = self.patch_json(
+            f'{MITGLIEDER_URL}/{self.mitglied_eigen.id}', {'vorname': 'X'}, user=self.ligaleiter,
+        )
+        self.assertEqual(r.status_code, 200)
+
+    def test_delete_mitglied_fremder_region_forbidden(self):
+        r = self.delete(f'{MITGLIEDER_URL}/{self.mitglied_fremd.id}', user=self.ligaleiter)
+        self.assertEqual(r.status_code, 403)
+        self.assertTrue(type(self.mitglied_fremd).objects.filter(pk=self.mitglied_fremd.pk).exists())
+
+    def test_upload_foto_fremder_region_forbidden(self):
+        upload = SimpleUploadedFile('foto.png', b'not-a-real-image', content_type='image/png')
+        data = encode_multipart(BOUNDARY, {'foto': upload})
+        r = self.client.patch(
+            f'{MITGLIEDER_URL}/{self.mitglied_fremd.id}/foto', data=data,
+            content_type=MULTIPART_CONTENT, **self.auth(self.ligaleiter),
+        )
+        self.assertEqual(r.status_code, 403)
+
+    def test_delete_foto_fremder_region_forbidden(self):
+        r = self.delete(f'{MITGLIEDER_URL}/{self.mitglied_fremd.id}/foto', user=self.ligaleiter)
         self.assertEqual(r.status_code, 403)
 
 

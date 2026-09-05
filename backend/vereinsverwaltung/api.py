@@ -619,6 +619,8 @@ class VereinsmigliedController:
             mitglied = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
         except Vereinsmitglied.DoesNotExist:
             raise HttpError(404, 'Mitglied not found')
+        if is_ligaleiter(request.user) and mitglied.verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
         if is_sportleiter(request.user) and mitglied.verein_id not in sportleiter_verein_ids(request.user):
             raise HttpError(403, 'Forbidden')
         if data.vorname is not None:
@@ -654,9 +656,11 @@ class VereinsmigliedController:
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.delete_vereinsmitglied')):
             raise HttpError(403, 'Forbidden')
         try:
-            mitglied = Vereinsmitglied.objects.get(pk=mitglied_id)
+            mitglied = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
         except Vereinsmitglied.DoesNotExist:
             raise HttpError(404, 'Mitglied not found')
+        if is_ligaleiter(request.user) and mitglied.verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
         if is_sportleiter(request.user) and mitglied.verein_id not in sportleiter_verein_ids(request.user):
             raise HttpError(403, 'Forbidden')
         try:
@@ -691,6 +695,8 @@ class VereinsmigliedController:
             mitglied = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
         except Vereinsmitglied.DoesNotExist:
             raise HttpError(404, 'Mitglied not found')
+        if is_ligaleiter(request.user) and mitglied.verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
         if is_sportleiter(request.user) and mitglied.verein_id not in sportleiter_verein_ids(request.user):
             raise HttpError(403, 'Forbidden')
         allowed = {'image/jpeg', 'image/png', 'image/webp'}
@@ -716,6 +722,8 @@ class VereinsmigliedController:
             mitglied = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
         except Vereinsmitglied.DoesNotExist:
             raise HttpError(404, 'Mitglied not found')
+        if is_ligaleiter(request.user) and mitglied.verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
         if is_sportleiter(request.user) and mitglied.verein_id not in sportleiter_verein_ids(request.user):
             raise HttpError(403, 'Forbidden')
         if mitglied.foto:
