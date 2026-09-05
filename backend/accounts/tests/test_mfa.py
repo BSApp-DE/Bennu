@@ -178,12 +178,28 @@ class TOTPSetupTests(BaseAPITestCase):
         r = self.post_json(TOTP_SETUP_URL, {}, user=self.user)
         code = pyotp.TOTP(r.json()['secret']).now()
         self.post_json(TOTP_CONFIRM_URL, {'code': code}, user=self.user)
-        # Löschen
-        r2 = self.delete(TOTP_STATUS_URL, user=self.user)
+        # Löschen (Issue #30 — verlangt Passwort-Bestätigung)
+        r2 = self.delete(TOTP_STATUS_URL, user=self.user, data={'current_password': 'Testpass123!'})
         self.assertEqual(r2.status_code, 204)
         # Status prüfen
         r3 = self.get(TOTP_STATUS_URL, user=self.user)
         self.assertFalse(r3.json()['is_active'])
+
+    def test_totp_delete_without_password_rejected(self):
+        r = self.post_json(TOTP_SETUP_URL, {}, user=self.user)
+        code = pyotp.TOTP(r.json()['secret']).now()
+        self.post_json(TOTP_CONFIRM_URL, {'code': code}, user=self.user)
+        r2 = self.delete(TOTP_STATUS_URL, user=self.user, data={'current_password': 'falsches-passwort'})
+        self.assertEqual(r2.status_code, 400)
+        r3 = self.get(TOTP_STATUS_URL, user=self.user)
+        self.assertTrue(r3.json()['is_active'])
+
+    def test_totp_setup_when_already_active_rejected(self):
+        r = self.post_json(TOTP_SETUP_URL, {}, user=self.user)
+        code = pyotp.TOTP(r.json()['secret']).now()
+        self.post_json(TOTP_CONFIRM_URL, {'code': code}, user=self.user)
+        r2 = self.post_json(TOTP_SETUP_URL, {}, user=self.user)
+        self.assertEqual(r2.status_code, 409)
 
     def test_totp_status_unauthenticated(self):
         r = self.get(TOTP_STATUS_URL)

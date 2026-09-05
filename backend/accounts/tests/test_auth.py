@@ -219,16 +219,38 @@ class ProfileTests(BaseAPITestCase):
 
     def test_update_email(self):
         user = self.make_user('profuser', 'Testpass123!', email='old@test.de')
-        r = self.patch_json(PROFILE_URL, {'email': 'new@test.de'}, user=user)
+        r = self.patch_json(
+            PROFILE_URL, {'email': 'new@test.de', 'current_password': 'Testpass123!'}, user=user,
+        )
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()['email'], 'new@test.de')
         user.refresh_from_db()
         self.assertEqual(user.email, 'new@test.de')
 
+    def test_update_email_without_password_rejected(self):
+        # Issue #29 — E-Mail-Änderung ist sicherheitsrelevant (Ziel von Mail-OTP-MFA und
+        # Passwort-Reset), verlangt daher Passwort-Bestätigung analog change-password.
+        user = self.make_user('profuser4', 'Testpass123!', email='old4@test.de')
+        r = self.patch_json(PROFILE_URL, {'email': 'new4@test.de'}, user=user)
+        self.assertEqual(r.status_code, 400)
+        user.refresh_from_db()
+        self.assertEqual(user.email, 'old4@test.de')
+
+    def test_update_email_wrong_password_rejected(self):
+        user = self.make_user('profuser5', 'Testpass123!', email='old5@test.de')
+        r = self.patch_json(
+            PROFILE_URL, {'email': 'new5@test.de', 'current_password': 'falsches-passwort'}, user=user,
+        )
+        self.assertEqual(r.status_code, 400)
+        user.refresh_from_db()
+        self.assertEqual(user.email, 'old5@test.de')
+
     def test_update_email_duplicate_rejected(self):
         self.make_user('other', 'Testpass123!', email='taken@test.de')
         user = self.make_user('profuser2', 'Testpass123!', email='myemail@test.de')
-        r = self.patch_json(PROFILE_URL, {'email': 'taken@test.de'}, user=user)
+        r = self.patch_json(
+            PROFILE_URL, {'email': 'taken@test.de', 'current_password': 'Testpass123!'}, user=user,
+        )
         self.assertEqual(r.status_code, 400)
 
     def test_update_email_same_user_ok(self):

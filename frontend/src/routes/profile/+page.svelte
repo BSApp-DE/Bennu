@@ -24,10 +24,12 @@
 		Alert
 	} from '@sveltestrap/sveltestrap';
 	import FormField from '$lib/components/FormField.svelte';
-	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 
 	let email = $state(auth.user?.email ?? '');
 	let emailSaving = $state(false);
+	let emailCurrentPassword = $state('');
+	// Passwort-Bestätigung nur nötig, wenn sich der Wert tatsächlich ändert (Issue #29)
+	const emailChanged = $derived(email !== (auth.user?.email ?? ''));
 
 	let currentPassword = $state('');
 	let newPassword = $state('');
@@ -67,6 +69,7 @@
 	let totpConfirming = $state(false);
 	let totpDeactivateOpen = $state(false);
 	let totpDeactivating = $state(false);
+	let totpDeactivatePassword = $state('');
 
 	$effect(() => {
 		if (auth.initialized && !auth.isAuthenticated) goto('/login');
@@ -93,11 +96,23 @@
 		e.preventDefault();
 		emailSaving = true;
 		try {
-			const updated = await profileApi.update(auth.accessToken!, { email });
+			const updated = await profileApi.update(auth.accessToken!, {
+				email,
+				...(emailChanged ? { current_password: emailCurrentPassword } : {})
+			});
 			auth.user = updated;
+			emailCurrentPassword = '';
 			toasts.success($_('profile.email_updated'));
 		} catch (err) {
-			toastFromError(err);
+			if (err instanceof APIError && err.status === 400) {
+				const detail = (err.data as { detail?: string })?.detail ?? '';
+				const msgKey = detail.toLowerCase().includes('incorrect')
+					? 'profile.error_wrong_password'
+					: 'profile.error_failed';
+				toasts.error($_(msgKey));
+			} else {
+				toastFromError(err);
+			}
 		} finally {
 			emailSaving = false;
 		}
@@ -168,15 +183,21 @@
 		}
 	}
 
-	async function deactivateTotp() {
+	async function deactivateTotp(e: Event) {
+		e.preventDefault();
 		totpDeactivating = true;
 		try {
-			await authApi.totpDelete(auth.accessToken!);
+			await authApi.totpDelete(auth.accessToken!, totpDeactivatePassword);
 			totpActive = false;
 			totpDeactivateOpen = false;
+			totpDeactivatePassword = '';
 			toasts.success($_('profile.totp_deactivated'));
 		} catch (err) {
-			toastFromError(err);
+			if (err instanceof APIError && err.status === 400) {
+				toasts.error($_('profile.error_wrong_password'));
+			} else {
+				toastFromError(err);
+			}
 		} finally {
 			totpDeactivating = false;
 		}
@@ -224,6 +245,18 @@
 							autocomplete="email"
 							icon="envelope"
 						/>
+						{#if emailChanged}
+							<FormField
+								id="email-current-password"
+								label={$_('profile.current_password')}
+								type="password"
+								bind:value={emailCurrentPassword}
+								placeholder="••••••••"
+								required
+								autocomplete="current-password"
+								icon="lock"
+							/>
+						{/if}
 						<Button type="submit" color="success" disabled={emailSaving}>
 							{#if emailSaving}
 								<Spinner size="sm" class="me-2" />{$_('profile.saving')}
@@ -331,9 +364,44 @@
 						</Form>
 					{:else if totpActive}
 						<p class="small text-muted mb-3">{$_('profile.totp_active_hint')}</p>
-						<Button color="outline-danger" onclick={() => (totpDeactivateOpen = true)}>
-							<Icon name="shield-x" class="me-1" />{$_('profile.totp_deactivate_btn')}
-						</Button>
+						{#if totpDeactivateOpen}
+							<Form onsubmit={deactivateTotp}>
+								<FormField
+									id="totp-deactivate-password"
+									label={$_('profile.current_password')}
+									type="password"
+									bind:value={totpDeactivatePassword}
+									placeholder="••••••••"
+									required
+									autocomplete="current-password"
+									icon="lock"
+								/>
+								<div class="d-flex gap-2">
+									<Button
+										type="submit"
+										color="danger"
+										disabled={totpDeactivating || !totpDeactivatePassword}
+									>
+										{#if totpDeactivating}<Spinner size="sm" class="me-1" />{/if}
+										<Icon name="shield-x" class="me-1" />{$_('profile.totp_deactivate_btn')}
+									</Button>
+									<Button
+										color="outline-secondary"
+										disabled={totpDeactivating}
+										onclick={() => {
+											totpDeactivateOpen = false;
+											totpDeactivatePassword = '';
+										}}
+									>
+										{$_('vereine.cancel')}
+									</Button>
+								</div>
+							</Form>
+						{:else}
+							<Button color="outline-danger" onclick={() => (totpDeactivateOpen = true)}>
+								<Icon name="shield-x" class="me-1" />{$_('profile.totp_deactivate_btn')}
+							</Button>
+						{/if}
 					{:else}
 						<p class="small text-muted mb-3">{$_('profile.totp_inactive_hint')}</p>
 						<Button color="success" onclick={startTotpSetup} disabled={totpLoading}>
@@ -382,12 +450,3 @@
 		</Col>
 	</Row>
 </Container>
-
-<ConfirmModal
-	open={totpDeactivateOpen}
-	title={$_('profile.totp_deactivate_title')}
-	message={$_('profile.totp_deactivate_confirm')}
-	loading={totpDeactivating}
-	onConfirm={deactivateTotp}
-	onCancel={() => (totpDeactivateOpen = false)}
-/>

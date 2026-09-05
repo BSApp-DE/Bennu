@@ -53,7 +53,8 @@ export const authApi = {
 	totpSetup: (token: string) => apiClient.post<TOTPSetup>('/auth/mfa/totp/setup', {}, token),
 	totpConfirm: (token: string, code: string) =>
 		apiClient.post<void>('/auth/mfa/totp/confirm', { code }, token),
-	totpDelete: (token: string) => apiClient.delete<void>('/auth/mfa/totp', token),
+	totpDelete: (token: string, current_password: string) =>
+		apiClient.delete<void>('/auth/mfa/totp', token, { current_password }),
 
 	// Issue #121 — Self-Service-Passwort-Reset.
 	requestPasswordReset: (email: string) =>

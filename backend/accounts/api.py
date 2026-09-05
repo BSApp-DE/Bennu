@@ -235,6 +235,10 @@ class TOTPConfirmSchema(Schema):
     code: str
 
 
+class TOTPDeleteSchema(Schema):
+    current_password: str
+
+
 _REFRESH_COOKIE = 'refresh_token'
 _COOKIE_PATH = '/api/auth/'
 _COOKIE_MAX_AGE = 7 * 24 * 3600  # 7 Tage
@@ -397,6 +401,15 @@ class AuthController:
         import base64, io
         import qrcode.image.pil
 
+        # Issue #30 — Setup darf ein aktives TOTP nicht stillschweigend überschreiben (deaktiviert
+        # sonst MFA + gibt dem Aufrufer ein neues Secret, mit dem er den zweiten Faktor
+        # übernehmen könnte). Erst nach explizitem Deaktivieren (DELETE) wieder möglich.
+        try:
+            if request.user.totp.is_active:
+                raise HttpError(409, 'TOTP ist bereits aktiv — zuerst deaktivieren')
+        except UserTOTP.DoesNotExist:
+            pass
+
         secret = pyotp.random_base32()
         totp = pyotp.TOTP(secret)
         uri = totp.provisioning_uri(
@@ -433,7 +446,11 @@ class AuthController:
         return 204, None
 
     @route.delete('/mfa/totp', response={204: None}, auth=JWTAuth())
-    def totp_delete(self, request):
+    def totp_delete(self, request, data: TOTPDeleteSchema):
+        # Issue #30 — Passwort-Bestätigung analog change-password: ein gestohlener/
+        # abgefangener Access-Token allein darf MFA nicht dauerhaft entfernen können.
+        if not request.user.check_password(data.current_password):
+            raise HttpError(400, 'Current password is incorrect')
         try:
             request.user.totp.delete()
         except UserTOTP.DoesNotExist:
@@ -631,6 +648,12 @@ class AuthController:
     def update_profile(self, request, data: UpdateProfileSchema):
         user = request.user
         if data.email and data.email != user.email:
+            # Issue #29 — E-Mail ist Ziel des Mail-OTP-MFA und des Passwort-Reset-Kanals,
+            # daher wie change_password Passwort-Bestätigung verlangen (verhindert
+            # Account-Takeover-Kette bei gestohlenem Access-Token: E-Mail kapern →
+            # passwort-vergessen → Reset-Link geht an Angreifer).
+            if not data.current_password or not user.check_password(data.current_password):
+                raise HttpError(400, 'Current password is incorrect')
             if User.objects.filter(email=data.email).exclude(pk=user.pk).exists():
                 raise HttpError(400, 'Email already in use')
             user.email = data.email
