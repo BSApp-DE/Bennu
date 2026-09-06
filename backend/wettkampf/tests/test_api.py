@@ -531,6 +531,83 @@ class MannschaftTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 204)
 
 
+class MannschaftListScopingTests(BaseAPITestCase):
+    """Issue #31 — RBAC-Scoping-Fix für GET /api/mannschaften (IDOR)."""
+
+    def setUp(self):
+        super().setUp()
+        self.staff = self.make_staff()
+        self.region_eigen = self.make_region('Eigene Region')
+        self.region_fremd = self.make_region('Fremde Region')
+        self.verein_eigen = self.make_verein(region=self.region_eigen, name='TV Eigen', identifier='tveigen')
+        self.verein_fremd = self.make_verein(region=self.region_fremd, name='TV Fremd', identifier='tvfremd')
+        self.mannschaft_eigen = self.make_mannschaft(verein=self.verein_eigen, sportjahr=2025)
+        self.mannschaft_fremd = self.make_mannschaft(verein=self.verein_fremd, sportjahr=2025)
+
+        self.liga = self.make_liga(region=self.region_eigen)
+        self.veranstaltung = self.make_veranstaltung(liga=self.liga, sportjahr=2025)
+        self.mannschaft_veranstaltung = self.make_mannschaft(
+            verein=self.verein_fremd, veranstaltung=self.veranstaltung, sportjahr=2025,
+        )
+
+    def test_sportleiter_ohne_filter_sieht_nur_eigene_vereine(self):
+        sportleiter = self.grant(self.make_user('sportleiter_scope'), 'view_mannschaft', 'manage_own_verein')
+        self.verein_eigen.mitarbeiter.add(sportleiter)
+        r = self.get(MANNSCHAFTEN_URL, user=sportleiter)
+        self.assertEqual(r.status_code, 200)
+        verein_ids = {m['verein_id'] for m in r.json()}
+        self.assertIn(self.verein_eigen.id, verein_ids)
+        self.assertNotIn(self.verein_fremd.id, verein_ids)
+
+    def test_sportleiter_fremder_verein_id_forbidden(self):
+        sportleiter = self.grant(self.make_user('sportleiter_scope2'), 'view_mannschaft', 'manage_own_verein')
+        self.verein_eigen.mitarbeiter.add(sportleiter)
+        r = self.get(MANNSCHAFTEN_URL, user=sportleiter, verein_id=self.verein_fremd.id)
+        self.assertEqual(r.status_code, 403)
+
+    def test_ligaleiter_ohne_filter_sieht_nur_eigene_region(self):
+        ligaleiter = self.grant(self.make_user('ligaleiter_scope'), 'view_mannschaft', 'change_liga')
+        self.liga.verantwortlicher = ligaleiter
+        self.liga.save()
+        r = self.get(MANNSCHAFTEN_URL, user=ligaleiter)
+        self.assertEqual(r.status_code, 200)
+        verein_ids = {m['verein_id'] for m in r.json()}
+        self.assertIn(self.verein_eigen.id, verein_ids)
+        self.assertNotIn(self.verein_fremd.id, verein_ids)
+
+    def test_ligaleiter_fremder_verein_id_forbidden(self):
+        ligaleiter = self.grant(self.make_user('ligaleiter_scope2'), 'view_mannschaft', 'change_liga')
+        self.liga.verantwortlicher = ligaleiter
+        self.liga.save()
+        r = self.get(MANNSCHAFTEN_URL, user=ligaleiter, verein_id=self.verein_fremd.id)
+        self.assertEqual(r.status_code, 403)
+
+    def test_ausrichter_ohne_filter_sieht_nur_eigene_vereine(self):
+        ausrichter = self.grant(self.make_user('ausrichter_scope'), 'view_mannschaft', 'run_wettkampftag')
+        self.verein_eigen.mitarbeiter.add(ausrichter)
+        r = self.get(MANNSCHAFTEN_URL, user=ausrichter)
+        self.assertEqual(r.status_code, 200)
+        verein_ids = {m['verein_id'] for m in r.json()}
+        self.assertIn(self.verein_eigen.id, verein_ids)
+        self.assertNotIn(self.verein_fremd.id, verein_ids)
+
+    def test_veranstaltung_id_pfad_bleibt_fuer_alle_rollen_offen(self):
+        # Fachlich öffentlicher Veranstaltungs-Kader — bewusst nicht gescoped (siehe Ticket).
+        sportleiter = self.grant(self.make_user('sportleiter_scope3'), 'view_mannschaft')
+        self.verein_eigen.mitarbeiter.add(sportleiter)
+        r = self.get(MANNSCHAFTEN_URL, user=sportleiter, veranstaltung_id=self.veranstaltung.id)
+        self.assertEqual(r.status_code, 200)
+        verein_ids = {m['verein_id'] for m in r.json()}
+        self.assertIn(self.verein_fremd.id, verein_ids)
+
+    def test_staff_bleibt_unbeschraenkt(self):
+        r = self.get(MANNSCHAFTEN_URL, user=self.staff)
+        self.assertEqual(r.status_code, 200)
+        verein_ids = {m['verein_id'] for m in r.json()}
+        self.assertIn(self.verein_eigen.id, verein_ids)
+        self.assertIn(self.verein_fremd.id, verein_ids)
+
+
 class SpielplanTests(BaseAPITestCase):
     """Tests für Spielplan-Erstellung und Schusszettel."""
 

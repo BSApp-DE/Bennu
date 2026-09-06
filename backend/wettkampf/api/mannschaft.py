@@ -176,6 +176,31 @@ class MannschaftController:
                 qs = qs.filter(verein__region_id__in=region_ids)
         elif veranstaltung_id:
             qs = qs.filter(veranstaltung_id=veranstaltung_id)
+
+        # Issue #31 — IDOR-Fix: ohne veranstaltung_id-Kontext (auch pool=True ohne
+        # veranstaltung_id) griff bisher gar kein Rollen-Scoping — jeder mit
+        # view_mannschaft konnte durch Weglassen/Ändern von verein_id alle Mannschaften
+        # aller Vereine sehen. Mit veranstaltung_id bleibt der Zugriff bewusst offen
+        # (fachlich öffentlicher Veranstaltungs-Kader, siehe public_api-Äquivalent).
+        if not veranstaltung_id and not request.user.is_staff:
+            if is_sportleiter(request.user):
+                erlaubte_vereine = sportleiter_verein_ids(request.user)
+                if verein_id and verein_id not in erlaubte_vereine:
+                    raise HttpError(403, 'Forbidden')
+                qs = qs.filter(verein_id__in=erlaubte_vereine)
+            elif is_ligaleiter(request.user):
+                erlaubte_regionen = ligaleiter_region_ids(request.user)
+                if verein_id:
+                    verein = get_object_or_404(Verein, id=verein_id)
+                    if verein.region_id not in erlaubte_regionen:
+                        raise HttpError(403, 'Forbidden')
+                qs = qs.filter(verein__region_id__in=erlaubte_regionen)
+            elif is_ausrichter(request.user):
+                erlaubte_vereine = ausrichter_verein_ids(request.user)
+                if verein_id and verein_id not in erlaubte_vereine:
+                    raise HttpError(403, 'Forbidden')
+                qs = qs.filter(verein_id__in=erlaubte_vereine)
+
         teams = list(qs)
         doppelt_cache: dict[tuple[int, int], set[int]] = {}
         for m in teams:
