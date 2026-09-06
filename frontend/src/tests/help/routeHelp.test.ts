@@ -6,6 +6,11 @@ describe('getHelpSlugForRoute', () => {
 		expect(getHelpSlugForRoute('/verwaltung/ligen')).toBe(ROUTE_HELP_SLUGS['/verwaltung/ligen']);
 	});
 
+	it('liefert die Slugs für Verwaltung-Ligen/Liga-bearbeiten (Issue #46, löst den #43-Platzhalter ab)', () => {
+		expect(getHelpSlugForRoute('/verwaltung/ligen')).toBe('verwaltungligen');
+		expect(getHelpSlugForRoute('/verwaltung/ligen/[id]')).toBe('ligabearbeiten');
+	});
+
 	it('liefert die Migrations-Slugs für die öffentlichen Ligen-Routen (Issue #46)', () => {
 		expect(getHelpSlugForRoute('/ligen')).toBe('ligauebersicht');
 		expect(getHelpSlugForRoute('/ligen/[liga_id]')).toBe('ligadetailansicht');

@@ -4,7 +4,9 @@ import { NavbarPage } from './pages/NavbarPage';
 
 test.describe('Inline-Doku /hilfe (kein Login, Issue #42)', () => {
 	test('Navbar-Icon → Übersicht → Artikel', async ({ page }) => {
-		await page.goto('/');
+		// /login hat bewusst kein routeHelp-Mapping (#46) — Icon-Klick fällt hier auf die
+		// /hilfe-Übersicht zurück, statt ein kontextsensitives Modal zu öffnen.
+		await page.goto('/login');
 
 		const navbar = new NavbarPage(page);
 		await navbar.hilfeLink.click();
@@ -42,7 +44,7 @@ authedTest.describe('Kontextsensitives Hilfe-Icon (Issue #43)', () => {
 			const dialog = authedPage.getByRole('dialog');
 			await expect(dialog).toBeVisible();
 			await expect(
-				dialog.getByRole('heading', { level: 1, name: 'Beispiel-Bereich' })
+				dialog.getByRole('heading', { level: 1, name: 'Verwaltung: Ligen' })
 			).toBeVisible();
 
 			await dialog.getByRole('link', { name: 'Zur vollständigen Hilfe' }).click();
