@@ -43,6 +43,11 @@ describe('getHelpSlugForRoute', () => {
 		expect(getHelpSlugForRoute('/verwaltung/mitglieder/[id]')).toBe('mitgliedbearbeiten');
 	});
 
+	it('liefert die Slugs für Regionen und die Mannschafts-Übersicht (Issue #46, kein BookStack-Pendant)', () => {
+		expect(getHelpSlugForRoute('/verwaltung/regionen')).toBe('regionen');
+		expect(getHelpSlugForRoute('/verwaltung/mannschaften')).toBe('mannschaftenuebersicht');
+	});
+
 	it('liefert null für eine Route ohne Mapping', () => {
 		expect(getHelpSlugForRoute('/durchfuehrung')).toBeNull();
 	});
