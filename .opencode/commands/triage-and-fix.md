@@ -85,6 +85,10 @@ Erst nach meiner ausdrücklichen Bestätigung darfst du mit Phase 5 beginnen.
      - Backend-Änderungen: `python manage.py test`
      - Frontend-Änderungen: `npm run check`
      - Bei funktionalen Workflows: Entsprechende Playwright E2E-Tests ausführen, falls vorhanden.
+   - **Doku-Update prüfen (Issue #44):** Ändert der Fix für App-Nutzer sichtbares Verhalten (neue
+     Seite, geänderter Workflow, neue Rolle/Berechtigung)? Falls ja: passenden
+     `frontend/content/bereiche/*.md`-Artikel anlegen oder aktualisieren, bevor der
+     Ticket-Update-Ende-Kommentar geschrieben wird.
    - **Ticket-Update Ende:** Nach erfolgreicher Umsetzung einen Abschlusskommentar im Issue hinterlegen:
      ```text
      ## ✅ Fix implementiert

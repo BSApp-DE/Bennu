@@ -3,6 +3,7 @@
 > Diese Datei enthält die fachliche Domänenlogik der App. Sie ergänzt `CLAUDE.md`
 > (technische Konventionen) und soll verhindern, dass Domänenwissen zwischen Chats verloren geht.
 > Offizielle Anwenderdokumentation: https://docs.bsapp.de/books/funktionen-der-app
+> Neue oder geänderte Features, die für App-Nutzer sichtbares Verhalten ändern, bekommen zusätzlich (nicht statt) einen `frontend/content/bereiche/*.md`-Artikel — siehe `CLAUDE.md` Feature-Workflow.
 
 ---
 

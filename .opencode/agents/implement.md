@@ -94,6 +94,7 @@ Present the plan in the chat and ask **explicitly**:
 3. Once done, run tests (if applicable): `!python manage.py test` and/or `!npm run check`.
 4. **Existing test files are read-only**, per `CLAUDE.md`. The only exception: a file/case explicitly listed under the issue's `Testanpassungen (freigegeben)` section — you may modify exactly that file/case, nothing else.
 5. **Headless fix-round:** if your prompt contains a failing-test output instead of a fresh ticket, fix the root cause in production code. If you conclude a *non-approved* test would need to change because of a genuine business-logic change, do NOT touch it — clearly explain the conflict in your answer instead so a human can grant approval via the issue.
+6. **Doku-Update check (Issue #44):** Does the change affect user-visible behavior (new page, changed workflow, new role/permission)? If so, create or update the matching `frontend/content/bereiche/*.md` article before writing the Phase 7 comment.
 
 ### Phase 7 — Final Issue Comment
 **Headless mode:** skip posting via MCP — output the comment content below in your final chat answer, the CI pipeline posts it (and pushes the code regardless of test outcome, so nothing is lost). **Interactive mode:** upon successful implementation, add the final comment via the Forgejo MCP server:

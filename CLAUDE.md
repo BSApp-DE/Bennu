@@ -9,6 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 2. **Frontend First (SvelteKit):** Implementiere das Feature im SvelteKit-Frontend. Definiere die TS-Interfaces so, wie das Frontend sie idealerweise verarbeiten kann.
 3. **Backend Contract (Pydantic):** Erstelle in Django die Pydantic-Schemas (`schemas.py`), die exakt auf die TS-Interfaces des Frontends mappen.
 4. **Backend Implementation (Django-Ninja):** Implementiere den API-Endpunkt (`api.py`) inkl. Business-Logik in modernes Python/Django.
+5. **Doku aktualisieren:** Ändert das Feature für App-Nutzer sichtbares Verhalten (neue Seite, geänderter Workflow, neue Rolle/Berechtigung), gehört das Anlegen oder Aktualisieren des passenden `frontend/content/bereiche/*.md`-Artikels (siehe unten) zum Abschluss der Umsetzung dazu — nicht als separates Folge-Ticket nachschieben.
 
 ## Git-Workflow (Branch-Schutz)
 
@@ -37,6 +38,7 @@ Diese Trennung hält CLAUDE.md schlank. Bei fachlichen Fragen immer zuerst dort 
 
 - **Fachliche Dokumentation:** Die offizielle Anwenderdokumentation liegt unter `https://docs.bsapp.de/books/funktionen-der-app`. Das Buch ist der Hauptmenü Punkt und die Seiten sind die Funktionen.
 - **Anweisung:** Wenn ich dir ein Feature nenne, greife auf diese Dokumentation zu, um die fachliche Logik und die Erwartungshaltung des Nutzers zu verstehen.
+- **Docs-as-Code (`frontend/content/bereiche/`):** Seit Issue #42 wird die Anwenderdokumentation zusätzlich als Markdown im Frontend-Repo gepflegt (`frontend/content/bereiche/*.md`, ausgeliefert über `/hilfe`) — Ziel ist der schrittweise Umstieg weg von BookStack, damit Doku und Code nie auseinanderlaufen. **Bis zum Abschluss der Content-Migration (Issue #46) sind beide Quellen aktuell** — `docs.bsapp.de` bleibt bis dahin die primäre, vollständige Quelle; `content/bereiche/` wächst parallel mit jedem Feature, das diesen Schritt befolgt (siehe Feature-Workflow oben). Nach der Migration löst `content/bereiche/` BookStack ab.
 - **Unklarheit und Menüführung:** solltest du eine Fachlichkeit nicht verstehen, frage nach. Auch wenn du nicht genau weißt unter welchen Menüpunkt du die Implementierung im Frontend positionieren sollst, frage nach.
 - **BUSINESS Logik:** Business Logik gehört in das Backend. Wenn du die Logik nicht verstehst, frage nach, rate nicht.
 

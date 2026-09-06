@@ -74,7 +74,12 @@ Nach Abschluss des Interviews:
 4. Schlage ein kurzes **Feature-Tag** vor (1-3 Wörter, prägnante Zusammenfassung des Features,
    z. B. `Mannschaften-Übersicht`, `E-Mail-Login`) — es gruppiert im Titel alle Issues dieses
    Features im Ticket-Board (siehe Schritt 4).
-5. Stelle dem Benutzer deinen Plan **inkl. Feature-Tag-Vorschlag** vor und kläre offene Fragen.
+5. **Doku-Update prüfen:** Ändert das Feature für App-Nutzer sichtbares Verhalten (neue Seite,
+   geänderter Workflow, neue Rolle/Berechtigung)? Falls ja, nimm ins zuständige Issue (meist das
+   Frontend-Issue) unter „Frontend Execution" eine Instruktion auf, den passenden
+   `frontend/content/bereiche/*.md`-Artikel anzulegen oder zu aktualisieren (siehe Issue #42/#44) —
+   kein eigenes Template-Feld, sondern eine normale Execution-Anweisung wie jede andere.
+6. Stelle dem Benutzer deinen Plan **inkl. Feature-Tag-Vorschlag** vor und kläre offene Fragen.
 
 **Warte auf das explizite "Go" des Benutzers, bevor du Issues erstellst.**
 
