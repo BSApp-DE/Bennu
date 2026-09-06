@@ -15,6 +15,16 @@ describe('getHelpSlugForRoute', () => {
 		expect(getHelpSlugForRoute('/')).toBe('startbildschirm');
 	});
 
+	it('liefert den Slug für die Vereine-Seite (Issue #46)', () => {
+		expect(getHelpSlugForRoute('/vereine')).toBe('vereine');
+	});
+
+	it('liefert die Slugs für Vereinsdetails/Mannschaft/Schütze (Issue #46)', () => {
+		expect(getHelpSlugForRoute('/vereine/[id]')).toBe('vereinsdetails');
+		expect(getHelpSlugForRoute('/mannschaften/[id]')).toBe('mannschaft');
+		expect(getHelpSlugForRoute('/schuetzen/[id]')).toBe('schuetze');
+	});
+
 	it('liefert null für eine Route ohne Mapping', () => {
 		expect(getHelpSlugForRoute('/durchfuehrung')).toBeNull();
 	});

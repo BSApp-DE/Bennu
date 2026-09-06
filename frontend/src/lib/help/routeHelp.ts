@@ -18,7 +18,11 @@ export const ROUTE_HELP_SLUGS: Record<string, string> = {
 	'/verwaltung/ligen': 'beispiel',
 	'/ligen': 'ligauebersicht',
 	'/ligen/[liga_id]': 'ligadetailansicht',
-	'/': 'startbildschirm'
+	'/': 'startbildschirm',
+	'/vereine': 'vereine',
+	'/vereine/[id]': 'vereinsdetails',
+	'/mannschaften/[id]': 'mannschaft',
+	'/schuetzen/[id]': 'schuetze'
 };
 
 export function getHelpSlugForRoute(routeId: string | null | undefined): string | null {
