@@ -11,6 +11,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 4. **Backend Implementation (Django-Ninja):** Implementiere den API-Endpunkt (`api.py`) inkl. Business-Logik in modernes Python/Django.
 5. **Doku aktualisieren:** Ändert das Feature für App-Nutzer sichtbares Verhalten (neue Seite, geänderter Workflow, neue Rolle/Berechtigung), gehört das Anlegen oder Aktualisieren des passenden `frontend/content/bereiche/*.md`-Artikels (siehe unten) zum Abschluss der Umsetzung dazu — nicht als separates Folge-Ticket nachschieben.
 
+## Doku-Meldungen (Label `DOKU`)
+
+Nicht-Entwickler (interne, vertrauenswürdige Verbandsmitarbeiter ohne Git-Kenntnisse) melden fehlende oder veraltete Anwenderdoku als GitLab-Issue mit dem Label `DOKU` (Farbe `#c39953`). Dafür gibt es den eigenen Skill **`/dokumentation <issue-nummer>`** (Claude Code: `.claude/commands/dokumentation.md`, OpenCode: `.opencode/commands/dokumentation.md`) — er liest Issue + App-Code + `FACHLICHKEIT.md`, pflegt ausschließlich `frontend/content/bereiche/*.md`, committet direkt auf `DEV` und schließt das Issue. Anders als `/feature`/`/work-on` **kein Freigabe-Gate** vor dem Commit, da die Ersteller vertrauenswürdig sind.
+
+**Abgrenzung:** `DOKU`-Issues sind kein Feature-/Bug-Umfang — `/triage-and-fix` behandelt sie nicht (bricht mit Verweis auf `/dokumentation` ab, statt sie fälschlich als Code-Ticket abzuarbeiten).
+
 ## Git-Workflow (Branch-Schutz)
 
 **Der `main`-Branch ist geschützt.** Direkte Commits oder Pushes auf `main` sind verboten — alle Änderungen laufen ausschließlich über Pull Requests.

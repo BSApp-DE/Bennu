@@ -8,6 +8,10 @@ argument-hint: <label>
 
 Ich möchte eine Triage und anschließende Batch-Abarbeitung für alle offenen Issues mit dem Label `$1` durchführen. Gehe strikt nach folgendem Ablauf vor:
 
+**Hinweis (Issue #45):** Ist `$1` das Label `DOKU`, breche sofort ab und weise im Chat darauf
+hin, dass Doku-Meldungen über `/dokumentation <issue-nummer>` laufen, nicht über diesen
+generischen Code-Triage-Flow.
+
 ---
 
 ## Phase 1 — Issues laden und filtern
