@@ -17,7 +17,8 @@
 		"tabelle": "Table",
 		"ligen": "League Overview",
 		"vereine": "Clubs",
-		"nachrichten": "Messages"
+		"nachrichten": "Messages",
+		"hilfe": "Help"
 	},
 	"ligen_uebersicht": {
 		"title": "League Overview",
@@ -965,6 +966,17 @@
 	"footer": {
 		"impressum": "Imprint",
 		"datenschutz": "Privacy Policy"
+	},
+	"hilfe": {
+		"titel": "Help",
+		"nicht_gefunden": "This help page doesn't exist.",
+		"rollen": {
+			"besucher": "Besucher",
+			"sportleiter": "Sportleiter",
+			"ausrichter": "Ausrichter",
+			"ligaleiter": "Ligaleiter",
+			"admin": "Admin"
+		}
 	},
 	"druckvorlagen": {
 		"title": "Print Templates",

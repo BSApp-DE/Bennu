@@ -209,6 +209,16 @@
 					</DropdownMenu>
 				</Dropdown>
 			</NavItem>
+			<NavItem>
+				<NavLink
+					href="/hilfe"
+					onclick={closeNav}
+					aria-label={$_('nav.hilfe')}
+					title={$_('nav.hilfe')}
+				>
+					<Icon name="question-circle-fill" class="text-warning" style="font-size:1.25rem" />
+				</NavLink>
+			</NavItem>
 		</Nav>
 	</div>
 </Navbar>

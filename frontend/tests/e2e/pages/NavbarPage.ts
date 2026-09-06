@@ -27,6 +27,11 @@ export class NavbarPage extends BasePage {
 		return this.page.getByRole('link', { name: 'Durchführung' }).first();
 	}
 
+	/** Hilfe-Icon-Button ganz rechts in der Navbar, hinter dem Sprachwechsler. */
+	get hilfeLink() {
+		return this.page.getByRole('link', { name: 'Hilfe' });
+	}
+
 	/** Öffnet das Benutzer-Dropdown (Icon + Username-Button) in der Navbar. */
 	async openUserMenu(username: string) {
 		await this.page.getByRole('button', { name: new RegExp(username) }).click();

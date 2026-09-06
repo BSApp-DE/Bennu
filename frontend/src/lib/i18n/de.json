@@ -17,7 +17,8 @@
 		"tabelle": "Tabelle",
 		"ligen": "Ligaübersicht",
 		"vereine": "Vereine",
-		"nachrichten": "Nachrichten"
+		"nachrichten": "Nachrichten",
+		"hilfe": "Hilfe"
 	},
 	"ligen_uebersicht": {
 		"title": "Ligaübersicht",
@@ -966,6 +967,17 @@
 	"footer": {
 		"impressum": "Impressum",
 		"datenschutz": "Datenschutz"
+	},
+	"hilfe": {
+		"titel": "Hilfe",
+		"nicht_gefunden": "Diese Hilfeseite gibt es nicht.",
+		"rollen": {
+			"besucher": "Besucher",
+			"sportleiter": "Sportleiter",
+			"ausrichter": "Ausrichter",
+			"ligaleiter": "Ligaleiter",
+			"admin": "Admin"
+		}
 	},
 	"druckvorlagen": {
 		"title": "Druckvorlagen",
