@@ -10,9 +10,14 @@
  * Wert.
  */
 export const ROUTE_HELP_SLUGS: Record<string, string> = {
-	// Referenz-Platzierung aus Issue #43 — Platzhalter-Artikel aus #42, wird mit
-	// der Content-Migration (#46) auf einen echten Ligen-Artikel umgehängt.
-	'/verwaltung/ligen': 'beispiel'
+	// Referenz-Platzierung aus Issue #43 — Platzhalter-Artikel aus #42, wird mit der
+	// Migration der Verwaltungs-Ligen-Seite (Issue #46, eigene BookStack-Seite "Ligen")
+	// auf einen echten Artikel umgehängt. Nicht zu verwechseln mit den beiden
+	// Ligen-Artikeln unten — /verwaltung/ligen ist die Admin-CRUD-Seite, /ligen die
+	// öffentliche Ligaübersicht.
+	'/verwaltung/ligen': 'beispiel',
+	'/ligen': 'ligauebersicht',
+	'/ligen/[liga_id]': 'ligadetailansicht'
 };
 
 export function getHelpSlugForRoute(routeId: string | null | undefined): string | null {

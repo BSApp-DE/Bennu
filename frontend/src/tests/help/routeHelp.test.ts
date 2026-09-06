@@ -6,6 +6,11 @@ describe('getHelpSlugForRoute', () => {
 		expect(getHelpSlugForRoute('/verwaltung/ligen')).toBe(ROUTE_HELP_SLUGS['/verwaltung/ligen']);
 	});
 
+	it('liefert die Migrations-Slugs für die öffentlichen Ligen-Routen (Issue #46)', () => {
+		expect(getHelpSlugForRoute('/ligen')).toBe('ligauebersicht');
+		expect(getHelpSlugForRoute('/ligen/[liga_id]')).toBe('ligadetailansicht');
+	});
+
 	it('liefert null für eine Route ohne Mapping', () => {
 		expect(getHelpSlugForRoute('/durchfuehrung')).toBeNull();
 	});
