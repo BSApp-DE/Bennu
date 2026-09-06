@@ -20,8 +20,12 @@ sonst Liga und Veranstaltung.
 
 ## Mitglieder
 
-Vereinsmitglieder werden mit einer Rückennummer der Mannschaft zugeordnet (vorgeschlagen
-wird die kleinste noch freie Nummer). Je nach Phase der Veranstaltung gilt:
+Zur Auswahl stehen nur bereits angelegte Vereinsmitglieder — ein neuer Schütze muss zuerst
+unter [Verwaltung: Vereinsmitglieder](/hilfe/verwaltungmitglieder) als Vereinsmitglied
+angelegt werden, bevor er einer Mannschaft zugeordnet werden kann.
+
+Ausgewählte Mitglieder werden mit einer Rückennummer der Mannschaft zugeordnet
+(vorgeschlagen wird die kleinste noch freie Nummer). Je nach Phase der Veranstaltung gilt:
 
 - **Vor bzw. während der Meldephase:** Mitglieder hinzufügen und entfernen möglich
 - **Phase Laufend:** bestehende Mitglieder können nicht mehr entfernt werden, neue

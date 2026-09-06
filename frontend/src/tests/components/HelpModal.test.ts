@@ -30,4 +30,26 @@ describe('HelpModal', () => {
 		screen.getByRole('button', { name: /schließen|close/i }).click();
 		expect(onClose).toHaveBeenCalled();
 	});
+
+	it('schließt das Modal, wenn ein Link im Artikel-Inhalt angeklickt wird', async () => {
+		const onClose = vi.fn();
+		render(HelpModal, { open: true, slug: 'beispiel', onClose });
+
+		await waitFor(() => {
+			expect(screen.getByRole('heading', { name: 'Beispiel-Bereich' })).toBeInTheDocument();
+		});
+
+		// Querverweis im Artikel-Inhalt selbst — Klick soll das Modal schließen statt es
+		// offen über der neuen Seite hängen zu lassen (Event-Delegation auf ModalBody).
+		// Sveltestrap rendert das Modal via Portal an document.body, nicht in den
+		// Render-Container — daher hier auf dem Dokument statt auf `container` suchen.
+		const modalBody = document.querySelector('.modal-body')!;
+		const link = document.createElement('a');
+		link.href = '/hilfe/irgendwas';
+		link.textContent = 'Querverweis';
+		modalBody.appendChild(link);
+
+		link.click();
+		expect(onClose).toHaveBeenCalled();
+	});
 });

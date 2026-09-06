@@ -38,6 +38,11 @@ describe('getHelpSlugForRoute', () => {
 		expect(getHelpSlugForRoute('/verwaltung/mannschaften/[id]')).toBe('mannschaftverwalten');
 	});
 
+	it('liefert die Slugs für Verwaltung-Mitglieder/Mitglied-bearbeiten (Issue #46)', () => {
+		expect(getHelpSlugForRoute('/verwaltung/mitglieder')).toBe('verwaltungmitglieder');
+		expect(getHelpSlugForRoute('/verwaltung/mitglieder/[id]')).toBe('mitgliedbearbeiten');
+	});
+
 	it('liefert null für eine Route ohne Mapping', () => {
 		expect(getHelpSlugForRoute('/durchfuehrung')).toBeNull();
 	});
