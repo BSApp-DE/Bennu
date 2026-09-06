@@ -1,3 +1,4 @@
+import logging
 from datetime import date as _date, timedelta
 
 from django.db.models import Count
@@ -8,6 +9,7 @@ from ninja.files import UploadedFile
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
+from nachrichten.utils import benachrichtige_ligaleiter_nachmeldung
 from vereinsverwaltung.models import Verein, Vereinsmitglied
 from vereinsverwaltung.utils import (
     ausrichter_verein_ids, is_ausrichter, is_ligaleiter, is_sportleiter,
@@ -22,6 +24,9 @@ from ..schemas import (
     MannschaftSchema, MannschaftsmitgliedSchema, UebernehmeSchuetzenSchema, UpdateMannschaftSchema,
     UpdateMannschaftsmitgliedSchema,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 def _get_liga_levels() -> dict[int, int]:
@@ -424,7 +429,9 @@ class MannschaftController:
         if not (_can(request.user, 'wettkampf.change_mannschaft') or _can(request.user,
                                                                           'wettkampf.add_mannschaftsmitglied')):
             raise HttpError(403, 'Forbidden')
-        m = get_object_or_404(Mannschaft.objects.select_related('verein', 'veranstaltung'), id=mannschaft_id)
+        m = get_object_or_404(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga'), id=mannschaft_id
+        )
         if m.veranstaltung and m.veranstaltung.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
             raise HttpError(409, 'Nachmeldung nach Abschluss der Veranstaltung nicht möglich')
         if is_ausrichter(request.user) and not request.user.has_perm(
@@ -444,6 +451,15 @@ class MannschaftController:
         mm = Mannschaftsmitglied.objects.create(
             mannschaft=m, vereinsmitglied=vm, rueckennummer=data.rueckennummer
         )
+        # Issue #34 — Ligaleiter der zuständigen Liga automatisch informieren, wenn während
+        # der laufenden Saison nachgemeldet wird (Sportleiter-Seite oder Ausrichter-Modal,
+        # beide laufen über diesen Endpoint). Best effort: ein Fehler hier darf die bereits
+        # erfolgreiche Nachmeldung nicht scheitern lassen.
+        if m.veranstaltung and m.veranstaltung.phase == Veranstaltung.Phase.LAUFEND:
+            try:
+                benachrichtige_ligaleiter_nachmeldung(m, vm, request.user)
+            except Exception:
+                logger.exception('Ligaleiter-Benachrichtigung bei Nachmeldung fehlgeschlagen (mannschaft_id=%s)', m.id)
         return _mitglied_out(
             Mannschaftsmitglied.objects.select_related('vereinsmitglied').get(id=mm.id)
         )

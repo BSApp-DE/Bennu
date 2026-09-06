@@ -3,6 +3,9 @@
 Baut auf den bestehenden Rollen-Scoping-Helpern aus `vereinsverwaltung/utils.py`
 auf (BFS-Regionen für Ligaleiter, Vereinszuordnung für Sportleiter/Ausrichter).
 """
+import logging
+import uuid
+
 from django.contrib.auth import get_user_model
 from django.db.models import Q, QuerySet
 
@@ -11,8 +14,11 @@ from vereinsverwaltung.utils import (
     sportleiter_verein_ids,
 )
 from wettkampf.models import Mannschaft
+from .models import Nachricht
+from .tasks import send_immediate_notification_task
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 def kann_nachricht_senden_an(sender, empfaenger) -> bool:
@@ -53,6 +59,49 @@ def sportleiter_der_veranstaltung(veranstaltung) -> QuerySet:
     ).filter(
         Q(groups__permissions__codename='manage_own_verein') | Q(user_permissions__codename='manage_own_verein')
     ).distinct()
+
+
+def benachrichtige_ligaleiter_nachmeldung(mannschaft, vereinsmitglied, akteur) -> None:
+    """Issue #34 — automatische System-Nachricht (sender=None) an die für die Liga der
+    Veranstaltung zuständigen Ligaleiter (Liga.verantwortlicher + co_verantwortliche),
+    sobald während Phase Laufend ein Mitglied nachgemeldet wird — unabhängig davon, ob
+    über die Sportleiter-Seite oder das Ausrichter-Nachmeldemodal ausgelöst.
+
+    Best effort: der Aufrufer fängt Exceptions ab, ein Fehler hier darf die eigentliche
+    Nachmeldung (Mitglied ist bereits angelegt) nicht scheitern lassen.
+    """
+    liga = mannschaft.veranstaltung.liga
+    empfaenger_ids = set()
+    if liga.verantwortlicher_id:
+        empfaenger_ids.add(liga.verantwortlicher_id)
+    empfaenger_ids.update(liga.co_verantwortliche.values_list('id', flat=True))
+    empfaenger_ids.discard(akteur.id)  # nie an sich selbst, falls Akteur selbst Ligaleiter ist
+    if not empfaenger_ids:
+        logger.debug(
+            'Nachmeldung während Laufend ohne Ligaleiter-Empfänger (Liga %s ohne '
+            'verantwortlicher/co_verantwortliche oder Akteur ist der einzige Ligaleiter)',
+            liga.id,
+        )
+        return
+
+    empfaenger_liste = list(User.objects.filter(id__in=empfaenger_ids))
+    betreff = f'Nachmeldung: {mannschaft.verein.name} (Mannschaft {mannschaft.nummer})'
+    text = (
+        f'{vereinsmitglied.vorname} {vereinsmitglied.nachname} wurde während der laufenden '
+        f'Saison in Mannschaft {mannschaft.nummer} von {mannschaft.verein.name} '
+        f'({mannschaft.veranstaltung.name}, Liga {liga.name}) nachgemeldet.'
+    )
+    # Gemeinsame broadcast_gruppe nur bei mehreren Empfängern — identisches Muster wie
+    # nachrichten/api.py::_erstelle_nachrichten_fuer (Broadcast-/Mehrfachempfänger-Pfade).
+    gruppe = uuid.uuid4() if len(empfaenger_liste) > 1 else None
+    erstellt = [
+        Nachricht.objects.create(
+            sender=None, empfaenger=empfaenger, betreff=betreff, text=text, broadcast_gruppe=gruppe,
+        )
+        for empfaenger in empfaenger_liste
+    ]
+    for n in erstellt:
+        send_immediate_notification_task(n.id)
 
 
 def ligaleiter_optionen_fuer(user) -> QuerySet:

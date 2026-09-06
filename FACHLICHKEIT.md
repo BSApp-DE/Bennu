@@ -88,7 +88,13 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
 
 ### Veranstaltungs-Phase
 - Phase 1 = Geplant — Aufstellung änderbar, An-/Abmelden möglich
-- Phase 2 = Laufend — Aufstellung **gesperrt** (`isLocked = phase >= 2`), keine neuen Mitglieder
+- Phase 2 = Laufend — Aufstellung **gesperrt** für bestehende Mitglieder (Entfernen/Ändern blockiert).
+  **Nachmeldung neuer Mitglieder bleibt über `add_mitglied` möglich** — das Backend blockt Nachmeldungen
+  erst ab Phase Abgeschlossen (409). Bei einer Nachmeldung während Laufend wird der/die zuständige
+  Ligaleiter automatisch per System-Nachricht informiert (Issue #34, siehe „Messaging-System" unten).
+  Stand aktueller Codebase: das Frontend-Formular unter `/verwaltung/mannschaften/[id]` blockt das
+  Hinzufügen-Formular derzeit noch pauschal per `isLocked = phase >= 2` mit — die Freischaltung dafür
+  ist ein separater, noch offener Frontend-Fix (Schwester-Issue zu #34).
 - Phase 3 = Abgeschlossen
 
 ### Mannschaft
@@ -339,6 +345,19 @@ Jeder Nutzer stellt im Profil ein Mail-Intervall ein (`Benachrichtigungseinstell
 - **Sofort** — eine Mail pro neuer Nachricht (nur Hinweis + Link, nie der Nachrichtentext im Klartext)
 - **Stündlich/Täglich/Wöchentlich** — Digest-Mail bündelt alle seit der letzten Benachrichtigung ungelesenen Nachrichten in einer Mail
 - **Default ist Täglich** (nicht Sofort) — bewusste Entscheidung, um den Mailserver bei aktiven Threads nicht zu überlasten; Sofort bleibt explizit wählbar.
+
+### Automatische System-Nachrichten
+Neben Nutzer-zu-Nutzer-Nachrichten kann das Backend auch selbst Nachrichten erzeugen (`sender=None`,
+schema-seitig erlaubt) — für den Empfänger identisch zu einer normalen Nachricht (inkl. Mail-Digest/
+Sofort-Benachrichtigung), im Absenderfeld aber ohne Nutzer.
+
+- **Nachmeldung während Laufend** (Issue #34, `nachrichten/utils.py:benachrichtige_ligaleiter_nachmeldung`):
+  Wird über `POST /api/mannschaften/{id}/mitglieder` (`add_mitglied`) während Veranstaltungsphase
+  Laufend ein neues Mitglied nachgemeldet — egal ob durch Sportleiter oder Ausrichter ausgelöst —,
+  bekommen `Liga.verantwortlicher` und alle `Liga.co_verantwortliche` je eine automatische Nachricht
+  (dedupliziert, Akteur selbst ausgeschlossen falls er/sie zufällig Ligaleiter ist). Bei mehreren
+  Empfängern gemeinsame `broadcast_gruppe`, analog zum Broadcast-Muster oben. Best effort: ein Fehler
+  beim Erzeugen der Nachricht lässt die Nachmeldung selbst nicht fehlschlagen.
 
 Mails laufen über die zentrale Ratenbegrenzung (siehe CLAUDE.md „Mail-Versand & Rate-Limiting").
 
