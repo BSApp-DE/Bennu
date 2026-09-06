@@ -608,6 +608,7 @@
 		"pool_section": "Gemeldete Mannschaften",
 		"select_pool_team": "Mannschaft aus Pool wählen",
 		"add_mitglied": "Mitglied hinzufügen",
+		"nachmeldung_laufend_hinweis": "Die Veranstaltung läuft — die Aufstellung ist gesperrt, du kannst aber weiterhin neue Schützinnen und Schützen nachmelden. Der zuständige Ligaleiter wird dabei automatisch informiert.",
 		"remove_mitglied": "Entfernen",
 		"remove_mitglied_title": "Mitglied entfernen",
 		"remove_mitglied_confirm": "\"{name}\" aus der Mannschaft entfernen?",

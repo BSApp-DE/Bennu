@@ -607,6 +607,7 @@
 		"pool_section": "Registered teams",
 		"select_pool_team": "Select team from pool",
 		"add_mitglied": "Add member",
+		"nachmeldung_laufend_hinweis": "The event is running — the roster is locked, but you can still add new archers. The responsible league manager is automatically notified.",
 		"remove_mitglied": "Remove",
 		"remove_mitglied_title": "Remove member",
 		"remove_mitglied_confirm": "Remove \"{name}\" from the team?",
