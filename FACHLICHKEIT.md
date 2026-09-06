@@ -267,6 +267,20 @@ Seit Epic #70 (Issue #74-#83) läuft die PDF-Erzeugung vollständig clientseitig
 - `ist_standard` — vom System geseedete Vorlagen (nicht editierbar/löschbar, per „Duplizieren" als privater Ausgangspunkt kopierbar)
 - Verwaltung (Erstellen/Bearbeiten/Löschen der Vorlagen selbst): nur Ligaleiter + Admin, über die „Druckvorlagen"-Kachel im Vorlagen-Editor (PDFme-Designer)
 
+### PDFme-Designer: "Editable"-Checkbox pro Feld (Issue #46)
+Im Eigenschaften-Panel des Designers (`@pdfme/ui`) hat jedes Feld eine "Editable"-Checkbox
+(technisch `readOnly` invertiert). Zwei fachlich unterschiedliche Fälle, nicht verwechseln:
+- **Platzhalter (dynamisch aus Merge-Daten befüllt):** verhält sich je nach Feldtyp
+  unterschiedlich — siehe `frontend/src/lib/pdf/placeholders.ts` (Text: Editable **aus**,
+  `{ausdruck}` im Content; Bild/Tabelle: Editable **an**, Feldname = Merge-Key). Maßgeblich
+  ist der Hinweistext im "Platzhalter"-Button-Modal des Designers, nicht diese pauschale Regel.
+- **Eigene statische Inhalte** (z.B. eine vom PC hochgeladene Unterschrift für eine Urkunde,
+  oder ein Text, der nicht dynamisch befüllt werden soll): Editable **muss abgehakt sein**
+  (Text- und Bild-Felder gleichermaßen), sonst bleibt das Feld beim Erzeugen des Dokuments
+  leer — `@pdfme/common` löst ein nicht-readOnly-Feld immer über `input[schema.name]`
+  (Merge-Daten by Name) auf, ein beliebiger, nie befüllter Feldname bleibt dann schlicht leer.
+  Tabellen-Felder sind hiervon ausgenommen (siehe Platzhalter-Regel oben).
+
 ### Merge-Daten-Endpoints
 - `GET /api/wettkampftage/{id}/druckdaten/{dokument_typ}` — wettkampftag-weite Dokumente (alle Typen außer `ergebnisliste`, die ist öffentlich, siehe unten)
 - `GET /api/mannschaften/{id}/druckdaten/{dokument_typ}` — mannschafts-scoped, aktuell nur `rueckennummern` und `lizenzen` (kein Wettkampftag-Kontext nötig). Gedacht für Sportleiter, die ihre Mannschafts-Unterlagen drucken wollen. Buttons erscheinen in der Verein-Detailseite (`/verwaltung/vereine/[id]`) für Mannschaften mit Veranstaltungszuordnung.
