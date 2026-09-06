@@ -163,6 +163,8 @@
 		"vereine_desc": "Create, edit and manage clubs",
 		"mitglieder_title": "Club Members",
 		"mitglieder_desc": "Create, edit and manage members",
+		"mannschaften_title": "Teams",
+		"mannschaften_desc": "Cross-club team overview",
 		"ligen_title": "Leagues",
 		"ligen_desc": "Create, edit and manage leagues",
 		"veranstaltungen_title": "Events",
@@ -607,6 +609,7 @@
 		"pool_section": "Registered teams",
 		"select_pool_team": "Select team from pool",
 		"add_mitglied": "Add member",
+		"nachmeldung_laufend_hinweis": "The event is running — the roster is locked, but you can still add new archers. The responsible league manager is automatically notified.",
 		"remove_mitglied": "Remove",
 		"remove_mitglied_title": "Remove member",
 		"remove_mitglied_confirm": "Remove \"{name}\" from the team?",
@@ -650,6 +653,15 @@
 		"beschreibung_save": "Save description",
 		"beschreibung_saving": "Saving…",
 		"beschreibung_saved": "Description saved."
+	},
+	"mannschaften_uebersicht": {
+		"title": "Teams",
+		"subtitle": "All teams at a glance, filterable by season, club, and event.",
+		"filter_sportjahr": "Season",
+		"filter_verein": "Club",
+		"filter_veranstaltung": "Event",
+		"filter_alle_vereine": "All clubs",
+		"filter_alle_veranstaltungen": "All events"
 	},
 	"mannschaft": {
 		"loading": "Loading…",

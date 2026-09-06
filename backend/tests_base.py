@@ -64,8 +64,12 @@ class BaseAPITestCase(TestCase):
         headers = self.auth(user) if user else {}
         return self.client.get(url, data=params, **headers)
 
-    def delete(self, url, user=None):
+    def delete(self, url, user=None, data=None):
         headers = self.auth(user) if user else {}
+        if data is not None:
+            return self.client.delete(
+                url, data=json.dumps(data), content_type='application/json', **headers,
+            )
         return self.client.delete(url, **headers)
 
     # ── Fixture-Helpers ───────────────────────────────────────────────────────

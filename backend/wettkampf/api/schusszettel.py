@@ -5,12 +5,12 @@ from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
-from vereinsverwaltung.utils import ausrichter_verein_ids, is_ausrichter
+from vereinsverwaltung.utils import ausrichter_verein_ids, is_ausrichter, is_ligaleiter, verwaltete_liga_ids
 from ._helpers import _can
 from .scoring import (
     _calc_satzpunkte_only, _calc_und_speichere_punkte, _is_ko_match,
     _match_out_with_passen, )
-from ..models import Mannschaftsmitglied, Match, Passe
+from ..models import Mannschaftsmitglied, Match, Passe, Veranstaltung
 from ..schemas import BegegnungSchema, SchusszettelSaveSchema
 
 
@@ -55,6 +55,13 @@ class SchusszettelController:
 
         if match_home.wettkampftag_id != match_away.wettkampftag_id or match_home.begegnung != match_away.begegnung:
             raise HttpError(400, 'Matches gehören nicht zur gleichen Begegnung')
+
+        veranstaltung = match_home.wettkampftag.veranstaltung
+        if is_ligaleiter(request.user) and veranstaltung.liga_id not in verwaltete_liga_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+
+        if veranstaltung.phase != Veranstaltung.Phase.LAUFEND:
+            raise HttpError(409, 'Schusszettel nur in Phase Laufend änderbar')
 
         if is_ausrichter(request.user) and not request.user.has_perm('wettkampf.change_wettkampftag'):
             wtag = match_home.wettkampftag

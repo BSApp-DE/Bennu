@@ -11,6 +11,14 @@
 	const canSeeMitglieder = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('vereinsverwaltung.view_vereinsmitglied'))
 	);
+	// Ausrichter sieht diese Kachel bewusst nicht, obwohl er view_mannschaft besitzt
+	// (fachliche Einschränkung, siehe Issue #33).
+	const canSeeMannschaften = $derived(
+		!!(
+			auth.user?.is_staff ||
+			(auth.hasPermission('wettkampf.view_mannschaft') && !auth.hasGroup('Ausrichter'))
+		)
+	);
 	const canSeeBenutzer = $derived(
 		!!(
 			auth.user?.is_staff ||
@@ -39,6 +47,7 @@
 		canSeeRegionen ||
 			canSeeVereine ||
 			canSeeMitglieder ||
+			canSeeMannschaften ||
 			canSeeBenutzer ||
 			canSeeLigen ||
 			canSeeVeranstaltungen ||
@@ -92,6 +101,13 @@
 							icon: 'people',
 							href: '/verwaltung/mitglieder',
 							visible: canSeeMitglieder
+						},
+						{
+							title: $_('verwaltung.mannschaften_title'),
+							desc: $_('verwaltung.mannschaften_desc'),
+							icon: 'people-fill',
+							href: '/verwaltung/mannschaften',
+							visible: canSeeMannschaften
 						}
 					]
 				},

@@ -49,8 +49,12 @@
 	// ── State ─────────────────────────────────────────────────────────────────
 	let mannschaft = $state<Mannschaft | null>(null);
 
-	// Aufstellung gesperrt ab Phase Laufend (2) — Rückennummern dürfen dann nicht mehr geändert werden
-	const isLocked = $derived((mannschaft?.veranstaltung_phase ?? 0) >= 2);
+	// Issue #35 — zwei getrennte Sperr-Stufen statt einer pauschalen isLocked:
+	// Bestehende Aufstellung (Entfernen) ist ab Laufend (2) gesperrt, Nachmeldung neuer
+	// Mitglieder bleibt bis Abgeschlossen (3) möglich — analog zum Backend (add_mitglied
+	// blockt erst bei Abgeschlossen, siehe FACHLICHKEIT.md „Veranstaltungs-Phase").
+	const rosterLocked = $derived((mannschaft?.veranstaltung_phase ?? 0) >= 2);
+	const nachmeldungBlocked = $derived((mannschaft?.veranstaltung_phase ?? 0) >= 3);
 	let mitglieder = $state<Mannschaftsmitglied[]>([]);
 	/** Alle Vereinsmitglieder des Vereins – für die Auswahl beim Hinzufügen */
 	let vereinsmitglieder = $state<Vereinsmitglied[]>([]);
@@ -269,16 +273,21 @@
 				<span class="text-muted fw-normal ms-2 small">({mitglieder.length})</span>
 			</CardHeader>
 			<CardBody class="p-0">
-				<!-- Hinweis wenn Veranstaltung läuft oder abgeschlossen ist -->
-				{#if isLocked}
+				<!-- Hinweis: Abgeschlossen = komplett gesperrt, Laufend = Nachmeldung weiter möglich -->
+				{#if nachmeldungBlocked}
 					<Alert color="warning" class="m-3 mb-0">
 						<Icon name="lock-fill" class="me-1" />
 						Die Aufstellung ist gesperrt, da die Veranstaltung bereits läuft oder abgeschlossen ist.
 					</Alert>
+				{:else if rosterLocked}
+					<Alert color="info" class="m-3 mb-0">
+						<Icon name="info-circle" class="me-1" />
+						{$_('mannschaften.nachmeldung_laufend_hinweis')}
+					</Alert>
 				{/if}
 
-				<!-- Mitglied hinzufügen nur in Phase Geplant -->
-				{#if canEdit && !isLocked}
+				<!-- Mitglied hinzufügen bis Phase Abgeschlossen möglich (Nachmeldung während Laufend) -->
+				{#if canEdit && !nachmeldungBlocked}
 					<div class="p-3 border-bottom bg-light">
 						<form onsubmit={addMitglied} class="row g-2 align-items-end">
 							<div class="col-sm-7">
@@ -334,7 +343,7 @@
 									<tr>
 										<td class="fw-semibold">{mm.rueckennummer ?? '—'}</td>
 										<td>{mm.vereinsmitglied_name}</td>
-										{#if canEdit && !isLocked}
+										{#if canEdit && !rosterLocked}
 											<td class="text-end">
 												<Button
 													id="remove-mitglied-{mm.id}"

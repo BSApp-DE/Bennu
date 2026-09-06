@@ -137,19 +137,34 @@ describe('Profilseite — TOTP Sektion', () => {
 		});
 	});
 
-	it('deaktiviert TOTP über Bestätigungs-Modal', async () => {
+	it('deaktiviert TOTP nach Passwort-Bestätigung', async () => {
+		// Issue #30 — Deaktivieren verlangt jetzt current_password statt einem reinen
+		// Bestätigungs-Modal (verhindert MFA-Entfernung mit nur einem gestohlenen Access-Token).
 		const user = userEvent.setup();
 		mockAuthApi.totpStatus.mockResolvedValue({ is_active: true });
 		mockAuthApi.totpDelete.mockResolvedValue(undefined);
 		render(ProfilePage);
 		await waitFor(() => screen.getByRole('button', { name: /deaktivieren/i }));
 		await user.click(screen.getByRole('button', { name: /deaktivieren/i }));
-		// Modal erscheint
-		await waitFor(() => screen.getByRole('button', { name: /löschen/i }));
-		await user.click(screen.getByRole('button', { name: /löschen/i }));
+		// Inline-Passwortfeld erscheint statt Modal — Label "Aktuelles Passwort" existiert auch
+		// im (immer sichtbaren) Passwort-ändern-Formular, daher gezielt über die ID auswählen.
+		await waitFor(() => document.getElementById('totp-deactivate-password'));
+		await user.type(document.getElementById('totp-deactivate-password')!, 'Testpass123!');
+		await user.click(screen.getByRole('button', { name: /deaktivieren/i }));
 		await waitFor(() => {
-			expect(mockAuthApi.totpDelete).toHaveBeenCalledWith('tok');
+			expect(mockAuthApi.totpDelete).toHaveBeenCalledWith('tok', 'Testpass123!');
 			expect(screen.getByText('Nicht eingerichtet')).toBeInTheDocument();
 		});
+	});
+
+	it('Deaktivieren-Button bleibt ohne Passwort deaktiviert', async () => {
+		const user = userEvent.setup();
+		mockAuthApi.totpStatus.mockResolvedValue({ is_active: true });
+		render(ProfilePage);
+		await waitFor(() => screen.getByRole('button', { name: /deaktivieren/i }));
+		await user.click(screen.getByRole('button', { name: /deaktivieren/i }));
+		await waitFor(() => document.getElementById('totp-deactivate-password'));
+		expect(screen.getByRole('button', { name: /deaktivieren/i })).toBeDisabled();
+		expect(mockAuthApi.totpDelete).not.toHaveBeenCalled();
 	});
 });

@@ -110,8 +110,12 @@ export const apiClient = {
 	patch: <T>(endpoint: string, body: unknown, token?: string | null) =>
 		request<T>(endpoint, { method: 'PATCH', body: JSON.stringify(body) }, token),
 
-	delete: <T>(endpoint: string, token?: string | null) =>
-		request<T>(endpoint, { method: 'DELETE' }, token),
+	delete: <T>(endpoint: string, token?: string | null, body?: unknown) =>
+		request<T>(
+			endpoint,
+			{ method: 'DELETE', ...(body !== undefined ? { body: JSON.stringify(body) } : {}) },
+			token
+		),
 
 	uploadFile: <T>(endpoint: string, formData: FormData, token?: string | null) =>
 		uploadFile<T>(endpoint, formData, token)

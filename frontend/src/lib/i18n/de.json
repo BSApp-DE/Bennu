@@ -163,6 +163,8 @@
 		"vereine_desc": "Vereine anlegen, bearbeiten und verwalten",
 		"mitglieder_title": "Vereinsmitglieder",
 		"mitglieder_desc": "Mitglieder anlegen, bearbeiten und verwalten",
+		"mannschaften_title": "Mannschaften",
+		"mannschaften_desc": "Vereinsübergreifende Mannschaftsübersicht",
 		"ligen_title": "Ligen",
 		"ligen_desc": "Ligen anlegen, bearbeiten und verwalten",
 		"veranstaltungen_title": "Veranstaltungen",
@@ -608,6 +610,7 @@
 		"pool_section": "Gemeldete Mannschaften",
 		"select_pool_team": "Mannschaft aus Pool wählen",
 		"add_mitglied": "Mitglied hinzufügen",
+		"nachmeldung_laufend_hinweis": "Die Veranstaltung läuft — die Aufstellung ist gesperrt, du kannst aber weiterhin neue Schützinnen und Schützen nachmelden. Der zuständige Ligaleiter wird dabei automatisch informiert.",
 		"remove_mitglied": "Entfernen",
 		"remove_mitglied_title": "Mitglied entfernen",
 		"remove_mitglied_confirm": "\"{name}\" aus der Mannschaft entfernen?",
@@ -651,6 +654,15 @@
 		"beschreibung_save": "Beschreibung speichern",
 		"beschreibung_saving": "Speichern…",
 		"beschreibung_saved": "Beschreibung gespeichert."
+	},
+	"mannschaften_uebersicht": {
+		"title": "Mannschaften",
+		"subtitle": "Alle Mannschaften im Überblick, filterbar nach Sportjahr, Verein und Veranstaltung.",
+		"filter_sportjahr": "Sportjahr",
+		"filter_verein": "Verein",
+		"filter_veranstaltung": "Veranstaltung",
+		"filter_alle_vereine": "Alle Vereine",
+		"filter_alle_veranstaltungen": "Alle Veranstaltungen"
 	},
 	"mannschaft": {
 		"loading": "Laden…",

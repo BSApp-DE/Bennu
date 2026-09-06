@@ -4,6 +4,7 @@ import type { BenachrichtigungsIntervall, User } from './auth';
 export interface UpdateProfileData {
 	email?: string;
 	benachrichtigungsintervall?: BenachrichtigungsIntervall;
+	current_password?: string;
 }
 
 export interface ChangePasswordData {

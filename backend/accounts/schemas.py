@@ -19,6 +19,7 @@ def _validate_username(v: str) -> str:
 class UpdateProfileSchema(BaseModel):
     email: str | None = None
     benachrichtigungsintervall: str | None = None
+    current_password: str | None = None  # Pflicht, wenn email gesetzt wird (Issue #29)
 
 
 class ChangePasswordSchema(BaseModel):

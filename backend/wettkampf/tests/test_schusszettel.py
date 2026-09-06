@@ -109,6 +109,69 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
         )
         self.assertEqual(r.status_code, 409)
 
+    def test_add_mitglied_in_laufend_benachrichtigt_ligaleiter(self):
+        # Issue #34 — Nachmeldung während Laufend löst automatische Ligaleiter-Nachricht aus.
+        from nachrichten.models import Nachricht
+        ligaleiter = self.grant(self.make_user('ll_nachmeldung'), 'change_liga')
+        self.veranstaltung.liga.verantwortlicher = ligaleiter
+        self.veranstaltung.liga.save()
+        vm_new = Vereinsmitglied.objects.create(
+            vorname='Nachmelde', nachname='Schuetze',
+            geburtsdatum=datetime.date(1999, 1, 1), nationalitaet='DE',
+            mitgliedsnummer='NM001', verein=self.v1, beitrittsdatum=datetime.date(2023, 1, 1),
+        )
+        r = self.post_json(
+            f'{MANNSCHAFTEN_URL}/{self.m_home.id}/mitglieder',
+            {'vereinsmitglied_id': vm_new.id, 'rueckennummer': 9},
+            user=self.staff,
+        )
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Nachricht.objects.filter(empfaenger=ligaleiter).count(), 1)
+        self.assertIn('Nachmelde Schuetze', Nachricht.objects.get(empfaenger=ligaleiter).text)
+
+    def test_add_mitglied_in_geplant_keine_benachrichtigung(self):
+        from nachrichten.models import Nachricht
+        ligaleiter = self.grant(self.make_user('ll_geplant'), 'change_liga')
+        self.veranstaltung.liga.verantwortlicher = ligaleiter
+        self.veranstaltung.liga.save()
+        self.veranstaltung.phase = Veranstaltung.Phase.GEPLANT
+        self.veranstaltung.save()
+        vm_new = Vereinsmitglied.objects.create(
+            vorname='Geplant', nachname='Schuetze',
+            geburtsdatum=datetime.date(1999, 1, 1), nationalitaet='DE',
+            mitgliedsnummer='GP001', verein=self.v1, beitrittsdatum=datetime.date(2023, 1, 1),
+        )
+        r = self.post_json(
+            f'{MANNSCHAFTEN_URL}/{self.m_home.id}/mitglieder',
+            {'vereinsmitglied_id': vm_new.id, 'rueckennummer': 9},
+            user=self.staff,
+        )
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Nachricht.objects.filter(empfaenger=ligaleiter).count(), 0)
+
+    def test_add_mitglied_benachrichtigung_fehler_bricht_response_nicht(self):
+        # Best-effort: ein Fehler beim Erstellen der Nachricht darf die Nachmeldung nicht scheitern lassen.
+        from unittest.mock import patch
+        ligaleiter = self.grant(self.make_user('ll_fehler'), 'change_liga')
+        self.veranstaltung.liga.verantwortlicher = ligaleiter
+        self.veranstaltung.liga.save()
+        vm_new = Vereinsmitglied.objects.create(
+            vorname='Fehler', nachname='Schuetze',
+            geburtsdatum=datetime.date(1999, 1, 1), nationalitaet='DE',
+            mitgliedsnummer='FE001', verein=self.v1, beitrittsdatum=datetime.date(2023, 1, 1),
+        )
+        with patch(
+            'wettkampf.api.mannschaft.benachrichtige_ligaleiter_nachmeldung',
+            side_effect=RuntimeError('boom'),
+        ):
+            r = self.post_json(
+                f'{MANNSCHAFTEN_URL}/{self.m_home.id}/mitglieder',
+                {'vereinsmitglied_id': vm_new.id, 'rueckennummer': 9},
+                user=self.staff,
+            )
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(Mannschaftsmitglied.objects.filter(mannschaft=self.m_home, vereinsmitglied=vm_new).exists())
+
     def test_update_rueckennummer_in_laufend_rejected(self):
         # Veranstaltung ist in Phase LAUFEND → Rückennummern gesperrt
         r = self.patch_json(
@@ -168,6 +231,58 @@ class SchusszettelGetTests(FullMatchSetup):
         user = self.make_user('noright')
         r = self.get(f'{SCHUSSZETTEL_URL}/{self.match_home.id}', user=user)
         self.assertEqual(r.status_code, 403)
+
+
+class SchusszettelLigaleiterScopingUndPhaseTests(FullMatchSetup):
+    """Issue #27 — Ligaleiter-Scoping auf save_schusszettel (analog Schwester-Controllern)
+    + Phase-Freeze: Speichern nur in Phase Laufend möglich (weder Geplant noch Abgeschlossen)."""
+
+    def _save_payload(self):
+        return {
+            'match_home': {
+                'id': self.match_home.id,
+                'strafpunkte_satz1': 0, 'strafpunkte_satz2': 0,
+                'strafpunkte_satz3': 0, 'strafpunkte_satz4': 0,
+                'strafpunkte_satz5': 0,
+                'passen': [],
+            },
+            'match_away': {
+                'id': self.match_away.id,
+                'strafpunkte_satz1': 0, 'strafpunkte_satz2': 0,
+                'strafpunkte_satz3': 0, 'strafpunkte_satz4': 0,
+                'strafpunkte_satz5': 0,
+                'passen': [],
+            },
+        }
+
+    def test_ligaleiter_fremder_liga_forbidden(self):
+        fremder_ligaleiter = self.make_user('fremder_ll')
+        fremder_ligaleiter = self.grant(fremder_ligaleiter, 'change_liga', 'change_match')
+        andere_liga = self.make_liga(name='Andere Liga')
+        andere_liga.verantwortlicher = fremder_ligaleiter
+        andere_liga.save()
+        r = self.post_json(SCHUSSZETTEL_URL, self._save_payload(), user=fremder_ligaleiter)
+        self.assertEqual(r.status_code, 403)
+
+    def test_ligaleiter_eigener_liga_ok(self):
+        ligaleiter = self.make_user('eigener_ll')
+        ligaleiter = self.grant(ligaleiter, 'change_liga', 'change_match')
+        self.veranstaltung.liga.verantwortlicher = ligaleiter
+        self.veranstaltung.liga.save()
+        r = self.post_json(SCHUSSZETTEL_URL, self._save_payload(), user=ligaleiter)
+        self.assertEqual(r.status_code, 200)
+
+    def test_speichern_in_phase_geplant_rejected(self):
+        self.veranstaltung.phase = Veranstaltung.Phase.GEPLANT
+        self.veranstaltung.save()
+        r = self.post_json(SCHUSSZETTEL_URL, self._save_payload(), user=self.staff)
+        self.assertEqual(r.status_code, 409)
+
+    def test_speichern_in_phase_abgeschlossen_rejected(self):
+        self.veranstaltung.phase = Veranstaltung.Phase.ABGESCHLOSSEN
+        self.veranstaltung.save()
+        r = self.post_json(SCHUSSZETTEL_URL, self._save_payload(), user=self.staff)
+        self.assertEqual(r.status_code, 409)
 
 
 class SchusszettelSaveTests(FullMatchSetup):
