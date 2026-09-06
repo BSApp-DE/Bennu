@@ -104,6 +104,12 @@ class UserController:
             raise HttpError(403, 'Forbidden')
         if User.objects.filter(username__iexact=data.username).exists():
             raise HttpError(400, 'Username already taken')
+        # Issue #28 (Nachtrag 2) — gleiche Eskalations-Primitive wie in update_user: Nicht-Staff
+        # mit auth.add_user darf keinen Staff-Account anlegen und keine Gruppe vergeben, deren
+        # Rechte er selbst nicht besitzt.
+        if not request.user.is_staff and data.is_staff:
+            raise HttpError(403, 'Forbidden')
+        _validate_group_assignment(request.user, data.groups)
         user = User.objects.create_user(
             username=data.username,
             email=data.email,

@@ -130,6 +130,51 @@ class UserCreateTests(BaseAPITestCase):
         created = User.objects.get(username='grouped')
         self.assertIn(g, created.groups.all())
 
+    def test_create_user_as_staff_by_nonstaff_forbidden(self):
+        # Issue #28 (Nachtrag 2) — Nicht-Staff mit auth.add_user darf keinen Staff-Account anlegen.
+        user = self.grant(self.make_user('creator1'), 'add_user')
+        r = self.post_json(USERS_URL, {
+            'username': 'sneaky_staff',
+            'email': 'sneaky@test.de',
+            'password': 'ValidPass123!',
+            'is_staff': True,
+            'is_active': True,
+            'groups': [],
+        }, user=user)
+        self.assertEqual(r.status_code, 403)
+        self.assertFalse(User.objects.filter(username='sneaky_staff').exists())
+
+    def test_create_user_with_foreign_group_by_nonstaff_forbidden(self):
+        user = self.grant(self.make_user('creator2'), 'add_user')
+        admin_like = Group.objects.create(name='Admin-artig2')
+        admin_like.permissions.add(Permission.objects.exclude(codename='add_user').first())
+        r = self.post_json(USERS_URL, {
+            'username': 'sneaky_group',
+            'email': 'sneakygrp@test.de',
+            'password': 'ValidPass123!',
+            'is_staff': False,
+            'is_active': True,
+            'groups': [admin_like.id],
+        }, user=user)
+        self.assertEqual(r.status_code, 403)
+        self.assertFalse(User.objects.filter(username='sneaky_group').exists())
+
+    def test_create_user_with_own_permission_group_by_nonstaff_ok(self):
+        user = self.grant(self.make_user('creator3'), 'add_user')
+        harmless = Group.objects.create(name='Nur-add_user')
+        harmless.permissions.add(Permission.objects.get(codename='add_user'))
+        r = self.post_json(USERS_URL, {
+            'username': 'ok_group',
+            'email': 'okgrp@test.de',
+            'password': 'ValidPass123!',
+            'is_staff': False,
+            'is_active': True,
+            'groups': [harmless.id],
+        }, user=user)
+        self.assertEqual(r.status_code, 200)
+        created = User.objects.get(username='ok_group')
+        self.assertIn(harmless, created.groups.all())
+
 
 class UserUpdateTests(BaseAPITestCase):
 
