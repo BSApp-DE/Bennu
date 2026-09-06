@@ -10,6 +10,8 @@
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
 	import { nachrichtenApi } from '$lib/api/nachrichten';
 	import { goto, afterNavigate } from '$app/navigation';
+	import { page } from '$app/stores';
+	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import {
 		Navbar,
@@ -25,9 +27,13 @@
 		Icon
 	} from '@sveltestrap/sveltestrap';
 	import ToastContainer from '$lib/components/ToastContainer.svelte';
+	import HelpModal from '$lib/components/HelpModal.svelte';
+	import { getHelpSlugForRoute } from '$lib/help/routeHelp';
 
 	let { children } = $props();
 	let isNavOpen = $state(false);
+	let helpModalOpen = $state(false);
+	const helpSlug = $derived(getHelpSlugForRoute($page.route.id));
 
 	const showVerwaltungLink = $derived(
 		!!(
@@ -84,6 +90,22 @@
 
 	function closeNav() {
 		isNavOpen = false;
+	}
+
+	// Kontextsensitive Hilfe (Issue #43): hat die aktuelle Route einen Eintrag in
+	// routeHelp.ts, öffnet der Klick das Modal mit dem passenden Artikel direkt
+	// hier auf der Seite; ohne Eintrag Fallback auf die /hilfe-Übersicht.
+	function openHelp() {
+		closeNav();
+		if (helpSlug) {
+			helpModalOpen = true;
+		} else {
+			goto(resolve('/hilfe'));
+		}
+	}
+
+	function closeHelp() {
+		helpModalOpen = false;
 	}
 </script>
 
@@ -211,8 +233,11 @@
 			</NavItem>
 			<NavItem>
 				<NavLink
-					href="/hilfe"
-					onclick={closeNav}
+					href={resolve('/hilfe')}
+					onclick={(e) => {
+						e.preventDefault();
+						openHelp();
+					}}
 					aria-label={$_('nav.hilfe')}
 					title={$_('nav.hilfe')}
 				>
@@ -222,6 +247,8 @@
 		</Nav>
 	</div>
 </Navbar>
+
+<HelpModal open={helpModalOpen} slug={helpSlug} onClose={closeHelp} />
 
 <main>
 	{@render children()}

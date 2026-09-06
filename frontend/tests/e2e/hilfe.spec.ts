@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { test as authedTest } from './fixtures/auth';
 import { NavbarPage } from './pages/NavbarPage';
 
 test.describe('Inline-Doku /hilfe (kein Login, Issue #42)', () => {
@@ -24,5 +25,37 @@ test.describe('Inline-Doku /hilfe (kein Login, Issue #42)', () => {
 		await page.goto('/hilfe/nicht-vorhanden');
 		await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible();
 		await expect(page.getByText('Seite nicht gefunden')).toBeVisible();
+	});
+});
+
+authedTest.describe('Kontextsensitives Hilfe-Icon (Issue #43)', () => {
+	authedTest(
+		'öffnet auf /verwaltung/ligen ein Modal statt zu navigieren',
+		async ({ authedPage }) => {
+			await authedPage.goto('/verwaltung/ligen');
+
+			const navbar = new NavbarPage(authedPage);
+			await navbar.hilfeLink.click();
+
+			// Modal statt Seitenwechsel — URL bleibt unverändert.
+			await expect(authedPage).toHaveURL(/\/verwaltung\/ligen$/);
+			const dialog = authedPage.getByRole('dialog');
+			await expect(dialog).toBeVisible();
+			await expect(
+				dialog.getByRole('heading', { level: 1, name: 'Beispiel-Bereich' })
+			).toBeVisible();
+
+			await dialog.getByRole('link', { name: 'Zur vollständigen Hilfe' }).click();
+			await expect(authedPage).toHaveURL(/\/hilfe$/);
+		}
+	);
+
+	authedTest('fällt ohne Routen-Mapping auf die Hilfe-Übersicht zurück', async ({ authedPage }) => {
+		await authedPage.goto('/durchfuehrung');
+
+		const navbar = new NavbarPage(authedPage);
+		await navbar.hilfeLink.click();
+
+		await expect(authedPage).toHaveURL(/\/hilfe$/);
 	});
 });

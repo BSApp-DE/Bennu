@@ -1,0 +1,21 @@
+/**
+ * Zentrale Route→Hilfe-Slug-Zuordnung für das kontextsensitive Navbar-Hilfe-Icon
+ * (Issue #43). Fehlt ein Eintrag für die aktuelle Route, fällt das Icon auf die
+ * `/hilfe`-Übersicht zurück (siehe `+layout.svelte`) — Seiten bekommen ihren
+ * Eintrag hier, sobald ein passender `content/bereiche/*.md`-Artikel existiert
+ * (Migration siehe Issue #46).
+ *
+ * Key = SvelteKit-Route-ID (`$page.route.id`, z.B. `/verwaltung/ligen`), nicht
+ * die URL — bei dynamischen Routen also `[id]` literal, nicht der tatsächliche
+ * Wert.
+ */
+export const ROUTE_HELP_SLUGS: Record<string, string> = {
+	// Referenz-Platzierung aus Issue #43 — Platzhalter-Artikel aus #42, wird mit
+	// der Content-Migration (#46) auf einen echten Ligen-Artikel umgehängt.
+	'/verwaltung/ligen': 'beispiel'
+};
+
+export function getHelpSlugForRoute(routeId: string | null | undefined): string | null {
+	if (!routeId) return null;
+	return ROUTE_HELP_SLUGS[routeId] ?? null;
+}
