@@ -187,6 +187,29 @@ class UserUpdateTests(BaseAPITestCase):
         target.refresh_from_db()
         self.assertTrue(target.is_staff)
 
+    def test_update_user_assign_foreign_group_by_nonstaff_forbidden(self):
+        # Issue #28 (Nachtrag) — Gruppen-Zuweisung in update_user war ungeschützt: ein
+        # Nicht-Staff mit auth.change_user konnte einem User eine Gruppe mit Rechten
+        # zuweisen, die er selbst nicht besitzt (z.B. die Admin-Gruppe).
+        user = self.grant(self.make_user('usermgr4'), 'change_user')
+        admin_like = Group.objects.create(name='Admin-artig')
+        admin_like.permissions.add(Permission.objects.exclude(codename='change_user').first())
+        target = self.make_user('target_group_escalation')
+        r = self.patch_json(f'{USERS_URL}/{target.id}', {'groups': [admin_like.id]}, user=user)
+        self.assertEqual(r.status_code, 403)
+        target.refresh_from_db()
+        self.assertNotIn(admin_like, target.groups.all())
+
+    def test_update_user_assign_own_permission_group_by_nonstaff_ok(self):
+        user = self.grant(self.make_user('usermgr5'), 'change_user')
+        harmless = Group.objects.create(name='Nur-change_user')
+        harmless.permissions.add(Permission.objects.get(codename='change_user'))
+        target = self.make_user('target_group_ok')
+        r = self.patch_json(f'{USERS_URL}/{target.id}', {'groups': [harmless.id]}, user=user)
+        self.assertEqual(r.status_code, 200)
+        target.refresh_from_db()
+        self.assertIn(harmless, target.groups.all())
+
 
 class UserDeleteTests(BaseAPITestCase):
 

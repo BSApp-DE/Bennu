@@ -52,6 +52,22 @@ def _validate_permission_grant(user, permission_ids: list[int]) -> None:
         raise HttpError(403, 'Forbidden: cannot grant permissions you do not have')
 
 
+def _validate_group_assignment(user, group_ids: list[int]) -> None:
+    """Issue #28 (Nachtrag) — Nicht-Staff mit auth.change_user darf einem User keine Gruppe
+    zuweisen, deren Rechte er selbst nicht besitzt — sonst Eskalation z.B. auf die Admin-Gruppe
+    direkt über update_user, ohne den bereits durch _validate_permission_grant abgesicherten
+    Weg über create_group/update_group zu nehmen. Staff bleibt uneingeschränkt."""
+    if user.is_staff or not group_ids:
+        return
+    owned = user.get_all_permissions()
+    ziel_perms = Permission.objects.select_related('content_type').filter(
+        group__pk__in=group_ids,
+    ).distinct()
+    for p in ziel_perms:
+        if f'{p.content_type.app_label}.{p.codename}' not in owned:
+            raise HttpError(403, 'Forbidden')
+
+
 def _group_to_dict(group) -> dict:
     return {
         'id': group.id,
@@ -124,6 +140,7 @@ class UserController:
         user.save()
 
         if data.groups is not None:
+            _validate_group_assignment(request.user, data.groups)
             user.groups.set(Group.objects.filter(pk__in=data.groups))
 
         return _user_to_dict(user)
