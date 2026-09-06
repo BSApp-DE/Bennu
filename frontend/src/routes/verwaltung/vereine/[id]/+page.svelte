@@ -27,6 +27,7 @@
 	} from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import DruckModal from '$lib/components/DruckModal.svelte';
+	import MannschaftenTable from '$lib/components/MannschaftenTable.svelte';
 	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 
 	const routeId = $derived($page.params.id);
@@ -540,95 +541,17 @@
 				</div>
 			</CardHeader>
 			<CardBody class="p-0">
-				{#if mannschaftenLoading}
-					<div class="text-center py-4"><Spinner /></div>
-				{:else if mannschaften.length === 0}
-					<p class="text-muted text-center py-4 mb-0">{$_('mannschaften.keine')}</p>
-				{:else}
-					<div class="table-responsive">
-						<table class="table table-striped table-hover align-middle mb-0">
-							<thead class="table-light">
-								<tr>
-									<th style="width:60px">{$_('mannschaften.nummer')}</th>
-									<th>{$_('mannschaften.veranstaltung')}</th>
-									<th>{$_('mannschaften.mitglieder')}</th>
-									<th class="text-end">{$_('mitglieder.actions')}</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each mannschaften as m (m.id)}
-									<tr>
-										<!-- Nummer ist liga-hierarchisch berechnet (höchste Liga = 1) -->
-										<td class="fw-semibold">{m.nummer}</td>
-										<td>
-											{#if m.veranstaltung_name}
-												<span class="badge bg-primary-subtle text-primary-emphasis"
-													>{m.liga_name}</span
-												>
-												<span class="ms-1 small text-muted">{m.veranstaltung_name}</span>
-											{:else}
-												<span class="badge bg-secondary-subtle text-secondary-emphasis"
-													>{$_('mannschaften.pool')}</span
-												>
-											{/if}
-										</td>
-										<td>{m.mitglieder_count}</td>
-										<td class="text-end">
-											<Button
-												id="zur-mannschaft-{m.id}"
-												color="outline-primary"
-												size="sm"
-												href="/verwaltung/mannschaften/{m.id}"
-												class="me-1"
-												title={$_('mannschaften.zur_mannschaft_title')}
-											>
-												<Icon name="people" />
-											</Button>
-											{#if canDownloadMannschaftPdf && m.veranstaltung_id}
-												<Button
-													id="dl-lizenzen-{m.id}"
-													color="outline-secondary"
-													size="sm"
-													class="me-1"
-													onclick={() =>
-														(druckModalMannschaft = { id: m.id, dokumentTyp: 'lizenzen' })}
-													title={$_('durchfuehrung.dok_lizenzen')}
-												>
-													<Icon name="patch-check" />
-												</Button>
-												<Button
-													id="dl-rueckennummern-{m.id}"
-													color="outline-secondary"
-													size="sm"
-													class="me-1"
-													onclick={() =>
-														(druckModalMannschaft = {
-															id: m.id,
-															dokumentTyp: 'rueckennummern'
-														})}
-													title={$_('durchfuehrung.dok_rueckennummern')}
-												>
-													<Icon name="tag" />
-												</Button>
-											{/if}
-											{#if canManageMannschaften}
-												<Button
-													id="delete-mannschaft-{m.id}"
-													color="outline-danger"
-													size="sm"
-													onclick={() => (deleteMannschaftTarget = m)}
-													title={$_('mannschaften.confirm_delete_title')}
-												>
-													<Icon name="trash" />
-												</Button>
-											{/if}
-										</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				{/if}
+				<MannschaftenTable
+					{mannschaften}
+					loading={mannschaftenLoading}
+					showVerein={false}
+					canManage={canManageMannschaften}
+					canDownloadPdf={canDownloadMannschaftPdf}
+					onDownloadLizenzen={(m) => (druckModalMannschaft = { id: m.id, dokumentTyp: 'lizenzen' })}
+					onDownloadRueckennummern={(m) =>
+						(druckModalMannschaft = { id: m.id, dokumentTyp: 'rueckennummern' })}
+					onDelete={(m) => (deleteMannschaftTarget = m)}
+				/>
 			</CardBody>
 		</Card>
 	{/if}
