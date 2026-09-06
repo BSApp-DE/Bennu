@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import io
 from datetime import date
 
 from .models import Wettkampftag, Mannschaft, Match
@@ -25,12 +26,27 @@ def _lizenznummer(liga_id: int, veranstaltung_id: int, mannschaft_id: int, rueck
 # ── Shared data loading ───────────────────────────────────────────────────────
 
 def _logo_base64(logo_field) -> str | None:
-    """Liest ein ImageField und gibt den base64-kodierten data-URI-String zurück."""
+    """Liest ein ImageField und gibt den base64-kodierten PNG-data-URI-String zurück.
+
+    Logo-Uploads werden beim Speichern format-optimiert (JPEG bleibt JPEG, alles
+    andere wird nach WebP konvertiert — siehe `_verify_raster_image` in
+    `api/_helpers.py`). PDFme's Image-Plugin entscheidet rein am `data:image/xyz;`-
+    Präfix zwischen `embedPng`/`embedJpg` und prüft die Bytes nicht selbst gegen den
+    Präfix — ein als PNG deklariertes WebP/JPEG führt dort zu "keine gültigen
+    PNG-Daten"-Fehlern. Deshalb hier immer nach PNG re-encoden, unabhängig vom
+    tatsächlich gespeicherten Format (analog zur SVG-zu-PNG-Konvertierung beim
+    Upload).
+    """
     if not logo_field:
         return None
     try:
+        from PIL import Image
         with logo_field.open('rb') as f:
-            data = base64.b64encode(f.read()).decode()
+            img = Image.open(f)
+            img.load()
+            buf = io.BytesIO()
+            img.save(buf, format='PNG')
+        data = base64.b64encode(buf.getvalue()).decode()
         return f'data:image/png;base64,{data}'
     except Exception:
         return None
