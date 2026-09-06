@@ -3,15 +3,22 @@ title: 'Detailansicht einer Liga'
 rollen: ['besucher', 'sportleiter', 'ligaleiter']
 ---
 
+<script>
+	import { Icon } from '@sveltestrap/sveltestrap';
+</script>
+
 Die Detailansicht einer Liga (aufrufbar über die [Ligaübersicht](/hilfe/ligauebersicht))
 gliedert sich in vier Reiter:
 
-- **Überblick** — aktuelle Saison, kommende Wettkampftage mit Datum/Uhrzeit/Ort/Ausrichter
-- **Tabelle** — die aktuelle Ligatabelle der laufenden Saison (bei Ligen im K.-o.-Modus heißt
-  dieser Reiter stattdessen „Turnierbaum" und zeigt den Turnierbaum statt einer Tabelle)
-- **Ergebnisse** — Mannschaftsbegegnungen nach Wettkampftag, ein Klick auf eine Begegnung
-  öffnet die Match-Detailansicht
-- **Statistiken** — Pfeilschnitte und Einzelpfeilwerte der Schützen
+- **Überblick** <Icon name="house" /> — aktuelle Saison, kommende Wettkampftage mit
+  Datum/Uhrzeit/Ort/Ausrichter
+- **Tabelle** <Icon name="bar-chart-line" /> — die aktuelle Ligatabelle der laufenden
+  Saison (bei Ligen im K.-o.-Modus zeigt der Reiter stattdessen <Icon name="diagram-2" />
+  „Turnierbaum" statt einer Tabelle)
+- **Ergebnisse** <Icon name="list-ol" /> — Mannschaftsbegegnungen nach Wettkampftag, ein
+  Klick auf eine Begegnung öffnet die Match-Detailansicht
+- **Statistiken** <Icon name="graph-up" /> — Pfeilschnitte und Einzelpfeilwerte der
+  Schützen
 
 ## Tabelle
 

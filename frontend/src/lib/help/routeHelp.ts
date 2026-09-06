@@ -23,7 +23,10 @@ export const ROUTE_HELP_SLUGS: Record<string, string> = {
 	'/vereine/[id]': 'vereinsdetails',
 	'/mannschaften/[id]': 'mannschaft',
 	'/schuetzen/[id]': 'schuetze',
-	'/verwaltung': 'verwaltung'
+	'/verwaltung': 'verwaltung',
+	'/verwaltung/vereine': 'verwaltungvereine',
+	'/verwaltung/vereine/[id]': 'vereinbearbeiten',
+	'/verwaltung/mannschaften/[id]': 'mannschaftverwalten'
 };
 
 export function getHelpSlugForRoute(routeId: string | null | undefined): string | null {

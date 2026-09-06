@@ -29,6 +29,15 @@ describe('getHelpSlugForRoute', () => {
 		expect(getHelpSlugForRoute('/verwaltung')).toBe('verwaltung');
 	});
 
+	it('liefert die Slugs für Verwaltung-Vereine/Verein-bearbeiten (Issue #46)', () => {
+		expect(getHelpSlugForRoute('/verwaltung/vereine')).toBe('verwaltungvereine');
+		expect(getHelpSlugForRoute('/verwaltung/vereine/[id]')).toBe('vereinbearbeiten');
+	});
+
+	it('liefert den Slug für die admin-seitige Mannschaftsverwaltung (Issue #46)', () => {
+		expect(getHelpSlugForRoute('/verwaltung/mannschaften/[id]')).toBe('mannschaftverwalten');
+	});
+
 	it('liefert null für eine Route ohne Mapping', () => {
 		expect(getHelpSlugForRoute('/durchfuehrung')).toBeNull();
 	});
