@@ -11,6 +11,10 @@ describe('getHelpSlugForRoute', () => {
 		expect(getHelpSlugForRoute('/ligen/[liga_id]')).toBe('ligadetailansicht');
 	});
 
+	it('liefert den Slug für den Startbildschirm (Issue #46)', () => {
+		expect(getHelpSlugForRoute('/')).toBe('startbildschirm');
+	});
+
 	it('liefert null für eine Route ohne Mapping', () => {
 		expect(getHelpSlugForRoute('/durchfuehrung')).toBeNull();
 	});
