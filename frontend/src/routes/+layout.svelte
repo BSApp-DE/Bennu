@@ -241,7 +241,7 @@
 					aria-label={$_('nav.hilfe')}
 					title={$_('nav.hilfe')}
 				>
-					<Icon name="question-circle-fill" class="text-warning" style="font-size:1.25rem" />
+					<Icon name="question-circle-fill" class="text-warning" style="font-size:1.6rem" />
 				</NavLink>
 			</NavItem>
 		</Nav>

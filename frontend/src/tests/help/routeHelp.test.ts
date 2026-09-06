@@ -48,6 +48,11 @@ describe('getHelpSlugForRoute', () => {
 		expect(getHelpSlugForRoute('/verwaltung/mannschaften')).toBe('mannschaftenuebersicht');
 	});
 
+	it('liefert die Slugs für Verwaltung-Druckvorlagen/Druckvorlage-bearbeiten (Issue #46)', () => {
+		expect(getHelpSlugForRoute('/verwaltung/druckvorlagen')).toBe('verwaltungdruckvorlagen');
+		expect(getHelpSlugForRoute('/verwaltung/druckvorlagen/[id]')).toBe('druckvorlagebearbeiten');
+	});
+
 	it('liefert null für eine Route ohne Mapping', () => {
 		expect(getHelpSlugForRoute('/durchfuehrung')).toBeNull();
 	});

@@ -30,7 +30,9 @@ export const ROUTE_HELP_SLUGS: Record<string, string> = {
 	'/verwaltung/mitglieder': 'verwaltungmitglieder',
 	'/verwaltung/mitglieder/[id]': 'mitgliedbearbeiten',
 	'/verwaltung/regionen': 'regionen',
-	'/verwaltung/mannschaften': 'mannschaftenuebersicht'
+	'/verwaltung/mannschaften': 'mannschaftenuebersicht',
+	'/verwaltung/druckvorlagen': 'verwaltungdruckvorlagen',
+	'/verwaltung/druckvorlagen/[id]': 'druckvorlagebearbeiten'
 };
 
 export function getHelpSlugForRoute(routeId: string | null | undefined): string | null {
