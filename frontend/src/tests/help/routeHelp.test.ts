@@ -25,6 +25,10 @@ describe('getHelpSlugForRoute', () => {
 		expect(getHelpSlugForRoute('/schuetzen/[id]')).toBe('schuetze');
 	});
 
+	it('liefert den Slug für die Verwaltungs-Übersicht (Issue #46)', () => {
+		expect(getHelpSlugForRoute('/verwaltung')).toBe('verwaltung');
+	});
+
 	it('liefert null für eine Route ohne Mapping', () => {
 		expect(getHelpSlugForRoute('/durchfuehrung')).toBeNull();
 	});

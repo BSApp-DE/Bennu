@@ -22,7 +22,8 @@ export const ROUTE_HELP_SLUGS: Record<string, string> = {
 	'/vereine': 'vereine',
 	'/vereine/[id]': 'vereinsdetails',
 	'/mannschaften/[id]': 'mannschaft',
-	'/schuetzen/[id]': 'schuetze'
+	'/schuetzen/[id]': 'schuetze',
+	'/verwaltung': 'verwaltung'
 };
 
 export function getHelpSlugForRoute(routeId: string | null | undefined): string | null {
