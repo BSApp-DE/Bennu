@@ -113,7 +113,7 @@
 	<link rel="icon" href={logo} type="image/png" />
 </svelte:head>
 
-<Navbar color="white" light expand="md" class="border-bottom px-3 px-md-4">
+<Navbar color="white" light expand="md" class="border-bottom px-3 px-md-4 sticky-top">
 	<NavbarBrand href="/" class="d-flex align-items-center gap-2">
 		<img src={logo} alt="BSApp-Liga Logo" height="38" />
 		<span class="fw-semibold">BSApp-Liga</span>
