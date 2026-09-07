@@ -24,6 +24,17 @@ export const ROLLEN_REIHENFOLGE = [
 	'admin'
 ] as const;
 
+// Bootstrap-Badge-Farbe je Rolle (Issue #49-Nachbesserung) — rein zur visuellen
+// Unterscheidung auf den Arbeitsablauf-Karten, unabhängig von der
+// Button-Farb-Semantik aus dem Styleguide (success/danger/... = Aktion, nicht Rolle).
+export const ROLLE_BADGE_FARBE: Record<string, string> = {
+	besucher: 'secondary',
+	sportleiter: 'primary',
+	ausrichter: 'info',
+	ligaleiter: 'warning',
+	admin: 'dark'
+};
+
 type ArticleMetaModule = { metadata: { title: string; rollen?: string[]; teaser?: string } };
 
 const bereicheModules = import.meta.glob<ArticleMetaModule>('/content/bereiche/*.md', {

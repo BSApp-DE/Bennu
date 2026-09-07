@@ -1,16 +1,16 @@
 ---
 title: 'Veranstaltung aufsetzen'
 rollen: ['ligaleiter']
-teaser: 'Von der Liga-Auswahl bis zur startklaren Veranstaltung — Schritt für Schritt.'
+teaser: 'Die Vorbereitung einer Ligasaison: von der Liga-Auswahl bis zur startklaren Veranstaltung.'
 ---
 
 <script>
 	import DocArticle from '$lib/components/DocArticle.svelte';
 </script>
 
-Als Ligaleiter bringst du eine Veranstaltung in zwei Schritten von der Liga-Auswahl bis
-zum Start des Wettkampfbetriebs. Diese Anleitung führt dich einmal komplett durch — ohne
-dass du zwischendurch die Seite wechseln musst.
+Diese Anleitung deckt die Vorbereitung einer Ligasaison ab: Als Ligaleiter bringst du eine
+Veranstaltung in zwei Schritten von der Liga-Auswahl bis zum Start des Wettkampfbetriebs —
+einmal komplett durch, ohne dass du zwischendurch die Seite wechseln musst.
 
 ## Schritt 1: Liga wählen oder anlegen
 

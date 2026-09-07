@@ -1,8 +1,13 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { Card, CardBody, CardTitle, CardText, Icon } from '@sveltestrap/sveltestrap';
+	import { Badge, Card, CardBody, CardTitle, CardText, Icon } from '@sveltestrap/sveltestrap';
 	import { resolve } from '$app/paths';
-	import { arbeitsablaeufe, bereicheFuerRolle, ROLLEN_REIHENFOLGE } from '$lib/help/content';
+	import {
+		arbeitsablaeufe,
+		bereicheFuerRolle,
+		ROLLEN_REIHENFOLGE,
+		ROLLE_BADGE_FARBE
+	} from '$lib/help/content';
 </script>
 
 <h1>{$_('hilfe.titel')}</h1>
@@ -21,6 +26,13 @@
 									{a.title}
 								</a>
 							</CardTitle>
+							<div class="mb-2 d-flex flex-wrap gap-1">
+								{#each a.rollen as rolle (rolle)}
+									<Badge color={ROLLE_BADGE_FARBE[rolle] ?? 'secondary'} pill>
+										{$_(`hilfe.rollen.${rolle}`)}
+									</Badge>
+								{/each}
+							</div>
 							{#if a.teaser}
 								<CardText class="text-muted">{a.teaser}</CardText>
 							{/if}
