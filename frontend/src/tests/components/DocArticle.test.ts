@@ -3,15 +3,15 @@ import { describe, it, expect } from 'vitest';
 import DocArticle from '$lib/components/DocArticle.svelte';
 
 describe('DocArticle', () => {
-	it('lädt Titel und Inhalt des Platzhalter-Artikels per Slug', async () => {
-		render(DocArticle, { slug: 'beispiel' });
+	it('lädt Titel und Inhalt eines Artikels per Slug', async () => {
+		render(DocArticle, { slug: 'startbildschirm' });
 
 		await waitFor(() => {
 			expect(
-				screen.getByRole('heading', { level: 1, name: 'Beispiel-Bereich' })
+				screen.getByRole('heading', { level: 1, name: 'Der Startbildschirm' })
 			).toBeInTheDocument();
 		});
-		expect(screen.getByText(/Platzhalter-Artikel/)).toBeInTheDocument();
+		expect(screen.getByText(/Nächste Wettkampftage/)).toBeInTheDocument();
 	});
 
 	it('zeigt Hinweis statt Absturz bei unbekanntem Slug', async () => {

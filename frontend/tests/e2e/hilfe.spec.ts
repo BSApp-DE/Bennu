@@ -13,14 +13,21 @@ test.describe('Inline-Doku /hilfe (kein Login, Issue #42)', () => {
 		await expect(page).toHaveURL(/\/hilfe$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Hilfe' })).toBeVisible();
 
-		// Platzhalter-Artikel erscheint unter seiner Rollen-Sektion (Besucher).
-		const artikelLink = page.getByRole('link', { name: 'Beispiel-Bereich' });
+		// Artikel erscheint unter seiner Rollen-Sektion (Besucher) — Sektion gezielt
+		// über die Überschrift finden, da "Der Startbildschirm" (rollen: besucher,
+		// sportleiter, ligaleiter) auch unter anderen Rollen-Sektionen auftaucht.
+		const besucherSection = page
+			.locator('section')
+			.filter({ has: page.getByRole('heading', { level: 2, name: 'Besucher' }) });
+		const artikelLink = besucherSection.getByRole('link', { name: 'Der Startbildschirm' });
 		await expect(artikelLink).toBeVisible();
 
 		await artikelLink.click();
-		await expect(page).toHaveURL(/\/hilfe\/beispiel$/);
-		await expect(page.getByRole('heading', { level: 1, name: 'Beispiel-Bereich' })).toBeVisible();
-		await expect(page.getByText(/Platzhalter-Artikel/)).toBeVisible();
+		await expect(page).toHaveURL(/\/hilfe\/startbildschirm$/);
+		await expect(
+			page.getByRole('heading', { level: 1, name: 'Der Startbildschirm' })
+		).toBeVisible();
+		await expect(page.getByText(/Nächste Wettkampftage/)).toBeVisible();
 	});
 
 	test('unbekannter Slug liefert 404 statt Absturz', async ({ page }) => {
@@ -53,7 +60,7 @@ authedTest.describe('Kontextsensitives Hilfe-Icon (Issue #43)', () => {
 	);
 
 	authedTest('fällt ohne Routen-Mapping auf die Hilfe-Übersicht zurück', async ({ authedPage }) => {
-		await authedPage.goto('/durchfuehrung');
+		await authedPage.goto('/profile');
 
 		const navbar = new NavbarPage(authedPage);
 		await navbar.hilfeLink.click();
