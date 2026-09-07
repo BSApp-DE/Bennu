@@ -10,7 +10,8 @@ export default defineConfig({
 			$lib: path.resolve('./src/lib'),
 			'$app/navigation': path.resolve('./src/tests/mocks/navigation.ts'),
 			'$app/environment': path.resolve('./src/tests/mocks/environment.ts'),
-			'$app/stores': path.resolve('./src/tests/mocks/stores.ts')
+			'$app/stores': path.resolve('./src/tests/mocks/stores.ts'),
+			'$app/paths': path.resolve('./src/tests/mocks/paths.ts')
 		}
 	},
 	test: {

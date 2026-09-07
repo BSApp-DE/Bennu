@@ -8,6 +8,10 @@ argument-hint: <label>
 
 Ich möchte eine Triage und anschließende Batch-Abarbeitung für alle offenen Issues mit dem Label `$ARGUMENTS` durchführen. Gehe strikt nach folgendem Ablauf vor:
 
+**Hinweis (Issue #45):** Ist `$ARGUMENTS` das Label `DOKU`, breche sofort ab und weise im
+Chat darauf hin, dass Doku-Meldungen über `/dokumentation <issue-nummer>` laufen, nicht über
+diesen generischen Code-Triage-Flow.
+
 ---
 
 ## Phase 1 — Issues laden und filtern
@@ -85,6 +89,10 @@ Erst nach meiner ausdrücklichen Bestätigung darfst du mit Phase 5 beginnen.
      - Backend-Änderungen: `python manage.py test`
      - Frontend-Änderungen: `npm run check`
      - Bei funktionalen Workflows: Entsprechende Playwright E2E-Tests ausführen, falls vorhanden.
+   - **Doku-Update prüfen (Issue #44):** Ändert der Fix für App-Nutzer sichtbares Verhalten (neue
+     Seite, geänderter Workflow, neue Rolle/Berechtigung)? Falls ja: passenden
+     `frontend/content/bereiche/*.md`-Artikel anlegen oder aktualisieren, bevor der
+     Ticket-Update-Ende-Kommentar geschrieben wird.
    - **Ticket-Update Ende:** Nach erfolgreicher Umsetzung einen Abschlusskommentar im Issue hinterlegen:
      ```text
      ## ✅ Fix implementiert

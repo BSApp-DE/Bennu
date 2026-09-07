@@ -10,6 +10,8 @@
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
 	import { nachrichtenApi } from '$lib/api/nachrichten';
 	import { goto, afterNavigate } from '$app/navigation';
+	import { page } from '$app/stores';
+	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import {
 		Navbar,
@@ -25,9 +27,13 @@
 		Icon
 	} from '@sveltestrap/sveltestrap';
 	import ToastContainer from '$lib/components/ToastContainer.svelte';
+	import HelpModal from '$lib/components/HelpModal.svelte';
+	import { getHelpSlugForRoute } from '$lib/help/routeHelp';
 
 	let { children } = $props();
 	let isNavOpen = $state(false);
+	let helpModalOpen = $state(false);
+	const helpSlug = $derived(getHelpSlugForRoute($page.route.id));
 
 	const showVerwaltungLink = $derived(
 		!!(
@@ -85,13 +91,29 @@
 	function closeNav() {
 		isNavOpen = false;
 	}
+
+	// Kontextsensitive Hilfe (Issue #43): hat die aktuelle Route einen Eintrag in
+	// routeHelp.ts, öffnet der Klick das Modal mit dem passenden Artikel direkt
+	// hier auf der Seite; ohne Eintrag Fallback auf die /hilfe-Übersicht.
+	function openHelp() {
+		closeNav();
+		if (helpSlug) {
+			helpModalOpen = true;
+		} else {
+			goto(resolve('/hilfe'));
+		}
+	}
+
+	function closeHelp() {
+		helpModalOpen = false;
+	}
 </script>
 
 <svelte:head>
 	<link rel="icon" href={logo} type="image/png" />
 </svelte:head>
 
-<Navbar color="white" light expand="md" class="border-bottom px-3 px-md-4">
+<Navbar color="white" light expand="md" class="border-bottom px-3 px-md-4 sticky-top">
 	<NavbarBrand href="/" class="d-flex align-items-center gap-2">
 		<img src={logo} alt="BSApp-Liga Logo" height="38" />
 		<span class="fw-semibold">BSApp-Liga</span>
@@ -162,6 +184,9 @@
 									<Icon name="play-circle" class="me-2" />{$_('nav.durchfuehrung')}
 								</DropdownItem>
 							{/if}
+							<DropdownItem href={resolve('/hilfe')} onclick={closeNav}>
+								<Icon name="question-circle" class="me-2" />{$_('nav.hilfe_menu')}
+							</DropdownItem>
 							<li><hr class="dropdown-divider" /></li>
 							<DropdownItem onclick={logout}>
 								<Icon name="box-arrow-right" class="me-2" />{$_('nav.logout')}
@@ -209,9 +234,24 @@
 					</DropdownMenu>
 				</Dropdown>
 			</NavItem>
+			<NavItem>
+				<NavLink
+					href={resolve('/hilfe')}
+					onclick={(e) => {
+						e.preventDefault();
+						openHelp();
+					}}
+					aria-label={$_('nav.hilfe')}
+					title={$_('nav.hilfe')}
+				>
+					<Icon name="question-circle-fill" class="text-warning" style="font-size:1.6rem" />
+				</NavLink>
+			</NavItem>
 		</Nav>
 	</div>
 </Navbar>
+
+<HelpModal open={helpModalOpen} slug={helpSlug} onClose={closeHelp} />
 
 <main>
 	{@render children()}

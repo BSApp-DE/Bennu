@@ -109,12 +109,16 @@ Erst nach ausdrücklicher Bestätigung mit der Implementierung beginnen.
 11. Plan schrittweise umsetzen
 12. Nach jedem größeren Teilschritt kurz im Chat bestätigen was erledigt wurde
 13. Tests ausführen: `python manage.py test` und/oder `npm run check`
+14. **Doku-Update prüfen (Issue #44):** Ändert die Umsetzung für App-Nutzer sichtbares Verhalten
+    (neue Seite, geänderter Workflow, neue Rolle/Berechtigung)? Falls ja: passenden
+    `frontend/content/bereiche/*.md`-Artikel anlegen oder aktualisieren, bevor der
+    Abschluss-Kommentar geschrieben wird (Phase 7).
 
 ---
 
 ## Phase 7 — Abschluss-Kommentar ins Ticket
 
-14. Nach erfolgreicher Implementierung und bestandenen Tests über den
+15. Nach erfolgreicher Implementierung und bestandenen Tests über den
     GitLab MCP-Server folgenden Kommentar zu Issue #$ARGUMENTS hinzufügen:
 
 ```
@@ -137,6 +141,6 @@ Erst nach ausdrücklicher Bestätigung mit der Implementierung beginnen.
 *Dieser Kommentar wurde automatisch erstellt.*
 ```
 
-15. Im Chat abschließend melden:
+16. Im Chat abschließend melden:
     "Implementierung abgeschlossen. Kommentar in Issue #$ARGUMENTS hinterlegt.
     Bitte das Ticket manuell auf 'In Review' / 'Closed' setzen wenn der PR gemergt ist."

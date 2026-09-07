@@ -2,7 +2,21 @@
 
 > Diese Datei enthält die fachliche Domänenlogik der App. Sie ergänzt `CLAUDE.md`
 > (technische Konventionen) und soll verhindern, dass Domänenwissen zwischen Chats verloren geht.
-> Offizielle Anwenderdokumentation: https://docs.bsapp.de/books/funktionen-der-app
+> Offizielle Anwenderdokumentation: `/hilfe`-Route der App (Quelle: `frontend/content/bereiche/*.md`)
+> Neue oder geänderte Features, die für App-Nutzer sichtbares Verhalten ändern, bekommen zusätzlich (nicht statt) einen `frontend/content/bereiche/*.md`-Artikel — siehe `CLAUDE.md` Feature-Workflow.
+
+### Hilfe-Abdeckung: bewusste Ausnahmen ohne `routeHelp.ts`-Eintrag
+
+Nicht jede Route bekommt einen eigenen Hilfe-Artikel. Bewusst **ohne** Eintrag in `frontend/src/lib/help/routeHelp.ts` (Klick auf das Hilfe-Icon fällt dort auf die `/hilfe`-Übersicht zurück):
+
+- `/verwaltung/benutzer`, `/verwaltung/einstellungen`, `/verwaltung/homepage` — reine Admin-Verwaltungsseiten, als selbsterklärend eingestuft
+- `/nachrichten`, `/nachrichten/[id]`, `/nachrichten/neu` — Nachrichtenfunktion gilt als selbsterklärend
+- `/ligen/[liga_id]/match/[match_id]` — öffentliche Match-Detailseite, selbsterklärend
+- `/login`, `/register`, `/passwort-vergessen` — **Ausnahme von der „ein Artikel pro Route"-Regel** (siehe `CLAUDE.md`): bekommen bewusst **einen gemeinsamen** Artikel (`content/bereiche/anmeldung.md`), da es sich um einen einzigen zusammenhängenden Auth-Flow mit trivialen Formularen handelt
+- `/einladung/[token]`, `/passwort-zuruecksetzen/[token]` — Token-basierte Einmal-Flows, bewusst ohne Artikel
+- `/profile` **hat** einen Artikel (`content/bereiche/profile.md`) — war zuvor ebenfalls unbelegt (diente als Test-Fallback in `hilfe.spec.ts`), wurde nachgezogen
+- `/tabelle` — reiner Redirect-Stub ohne eigenen Inhalt (leitet auf `/ligen` bzw. `/ligen/[id]?tab=tabelle` um)
+- `/beamer/[veranstaltung_id]` — Navbar (inkl. Hilfe-Icon) ist dort komplett ausgeblendet, reine Streaming-Ansicht
 
 ---
 
@@ -266,6 +280,20 @@ Seit Epic #70 (Issue #74-#83) läuft die PDF-Erzeugung vollständig clientseitig
 - `ist_standard` — vom System geseedete Vorlagen (nicht editierbar/löschbar, per „Duplizieren" als privater Ausgangspunkt kopierbar)
 - Verwaltung (Erstellen/Bearbeiten/Löschen der Vorlagen selbst): nur Ligaleiter + Admin, über die „Druckvorlagen"-Kachel im Vorlagen-Editor (PDFme-Designer)
 
+### PDFme-Designer: "Editable"-Checkbox pro Feld (Issue #46)
+Im Eigenschaften-Panel des Designers (`@pdfme/ui`) hat jedes Feld eine "Editable"-Checkbox
+(technisch `readOnly` invertiert). Zwei fachlich unterschiedliche Fälle, nicht verwechseln:
+- **Platzhalter (dynamisch aus Merge-Daten befüllt):** verhält sich je nach Feldtyp
+  unterschiedlich — siehe `frontend/src/lib/pdf/placeholders.ts` (Text: Editable **aus**,
+  `{ausdruck}` im Content; Bild/Tabelle: Editable **an**, Feldname = Merge-Key). Maßgeblich
+  ist der Hinweistext im "Platzhalter"-Button-Modal des Designers, nicht diese pauschale Regel.
+- **Eigene statische Inhalte** (z.B. eine vom PC hochgeladene Unterschrift für eine Urkunde,
+  oder ein Text, der nicht dynamisch befüllt werden soll): Editable **muss abgehakt sein**
+  (Text- und Bild-Felder gleichermaßen), sonst bleibt das Feld beim Erzeugen des Dokuments
+  leer — `@pdfme/common` löst ein nicht-readOnly-Feld immer über `input[schema.name]`
+  (Merge-Daten by Name) auf, ein beliebiger, nie befüllter Feldname bleibt dann schlicht leer.
+  Tabellen-Felder sind hiervon ausgenommen (siehe Platzhalter-Regel oben).
+
 ### Merge-Daten-Endpoints
 - `GET /api/wettkampftage/{id}/druckdaten/{dokument_typ}` — wettkampftag-weite Dokumente (alle Typen außer `ergebnisliste`, die ist öffentlich, siehe unten)
 - `GET /api/mannschaften/{id}/druckdaten/{dokument_typ}` — mannschafts-scoped, aktuell nur `rueckennummern` und `lizenzen` (kein Wettkampftag-Kontext nötig). Gedacht für Sportleiter, die ihre Mannschafts-Unterlagen drucken wollen. Buttons erscheinen in der Verein-Detailseite (`/verwaltung/vereine/[id]`) für Mannschaften mit Veranstaltungszuordnung.
@@ -369,7 +397,7 @@ Mails laufen über die zentrale Ratenbegrenzung (siehe CLAUDE.md „Mail-Versand
 | Statistiken-Tab (Schützen-Schnitt, Pfeilwerte) | ✅ fertig | `PublicStatistiken.svelte` |
 | Match-Detail-Seite `/ligen/[liga_id]/match/[match_id]` | ✅ fertig | Pfeilwerte je Satz + Schnitt |
 | Schützen-Profil-Seite (persönliche Statistiken über mehrere Jahre) | ⏳ offen | Von Match-Detail verlinkbar |
-| Pfeil-Tracking (Trefferaufnahme) | ⏳ offen | siehe docs.bsapp.de |
+| Pfeil-Tracking (Trefferaufnahme) | ⏳ offen | noch kein `/hilfe`-Artikel (Feature noch nicht umgesetzt) |
 | SMTP-Versand | ✅ fertig | Einladungssystem; Konfiguration via Env-Variablen (console-Backend in Dev) |
 
 ---

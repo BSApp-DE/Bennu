@@ -9,6 +9,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 2. **Frontend First (SvelteKit):** Implementiere das Feature im SvelteKit-Frontend. Definiere die TS-Interfaces so, wie das Frontend sie idealerweise verarbeiten kann.
 3. **Backend Contract (Pydantic):** Erstelle in Django die Pydantic-Schemas (`schemas.py`), die exakt auf die TS-Interfaces des Frontends mappen.
 4. **Backend Implementation (Django-Ninja):** Implementiere den API-Endpunkt (`api.py`) inkl. Business-Logik in modernes Python/Django.
+5. **Doku aktualisieren:** Ändert das Feature für App-Nutzer sichtbares Verhalten (neue Seite, geänderter Workflow, neue Rolle/Berechtigung), gehört das Anlegen oder Aktualisieren des passenden `frontend/content/bereiche/*.md`-Artikels (siehe unten) zum Abschluss der Umsetzung dazu — nicht als separates Folge-Ticket nachschieben.
+
+## Doku-Meldungen (Label `DOKU`)
+
+Nicht-Entwickler (interne, vertrauenswürdige Verbandsmitarbeiter ohne Git-Kenntnisse) melden fehlende oder veraltete Anwenderdoku als GitLab-Issue mit dem Label `DOKU` (Farbe `#c39953`). Dafür gibt es den eigenen Skill **`/dokumentation <issue-nummer>`** (Claude Code: `.claude/commands/dokumentation.md`, OpenCode: `.opencode/commands/dokumentation.md`) — er liest Issue + App-Code + `FACHLICHKEIT.md`, pflegt ausschließlich `frontend/content/bereiche/*.md`, committet direkt auf `DEV` und schließt das Issue. Anders als `/feature`/`/work-on` **kein Freigabe-Gate** vor dem Commit, da die Ersteller vertrauenswürdig sind.
+
+**Abgrenzung:** `DOKU`-Issues sind kein Feature-/Bug-Umfang — `/triage-and-fix` behandelt sie nicht (bricht mit Verweis auf `/dokumentation` ab, statt sie fälschlich als Code-Ticket abzuarbeiten).
 
 ## Git-Workflow (Branch-Schutz)
 
@@ -35,8 +42,16 @@ Diese Trennung hält CLAUDE.md schlank. Bei fachlichen Fragen immer zuerst dort 
 
 ## Fachliche Dokumentation & Vorgehen bei Unklarheiten
 
-- **Fachliche Dokumentation:** Die offizielle Anwenderdokumentation liegt unter `https://docs.bsapp.de/books/funktionen-der-app`. Das Buch ist der Hauptmenü Punkt und die Seiten sind die Funktionen.
-- **Anweisung:** Wenn ich dir ein Feature nenne, greife auf diese Dokumentation zu, um die fachliche Logik und die Erwartungshaltung des Nutzers zu verstehen.
+- **Fachliche Dokumentation:** Die offizielle Anwenderdokumentation liegt als Docs-as-Code unter `frontend/content/bereiche/*.md`, ausgeliefert über die `/hilfe`-Route der App. Seit Abschluss der Content-Migration (Issue #46) ist BookStack (`docs.bsapp.de`) abgelöst.
+- **Anweisung:** Wenn ich dir ein Feature nenne, greife auf die passenden Artikel unter `frontend/content/bereiche/` zu, um die fachliche Logik und die Erwartungshaltung des Nutzers zu verstehen.
+- **Docs-as-Code (`frontend/content/bereiche/`):** Seit Issue #42 wird die Anwenderdokumentation als Markdown im Frontend-Repo gepflegt (`frontend/content/bereiche/*.md`, ausgeliefert über `/hilfe`) — damit laufen Doku und Code nie auseinander. Jedes Feature, das für App-Nutzer sichtbares Verhalten ändert, pflegt den passenden Artikel mit (siehe Feature-Workflow oben).
+
+### `content/bereiche/*.md`-Konventionen (Issue #42/#43/#46)
+
+- **Pro Route ein eigener Artikel — nie mehrere Routen in einem Artikel bündeln.** Auch wenn Seiten fachlich eng zusammengehören (Vereinsübersicht → Vereinsdetails → Mannschaft → Schütze sind vier Routen → vier Artikel), bekommt jede SvelteKit-Route ihre eigene `.md`-Datei. Artikel verlinken sich stattdessen gegenseitig (`[Text](/hilfe/slug)`). Die Route→Slug-Zuordnung fürs kontextsensitive Hilfe-Icon (#43) liegt in `frontend/src/lib/help/routeHelp.ts` — ein Eintrag pro dokumentierter Route. **Dokumentierte Ausnahme:** `/login`, `/register`, `/passwort-vergessen` teilen sich bewusst einen Artikel (`anmeldung.md`) — trivialer, einzusammenhängender Auth-Flow, alle drei Routen zeigen in `routeHelp.ts` auf denselben Slug. Details siehe `FACHLICHKEIT.md` („Hilfe-Abdeckung: bewusste Ausnahmen").
+- **Illustrationen: echte Komponenten statt Screenshots, wo sinnvoll.** Kleine, präsentationelle UI-Elemente (Icons, Buttons, Badges, Alerts) werden per mdsvex direkt im Markdown als echte Sveltestrap-Komponente eingebettet (`<script>import { Icon } from '@sveltestrap/sveltestrap';</script>`, dann `<Icon name="..." />` im Fließtext) — nie stale, da identischer Code wie im echten UI. Ganze datengetriebene Seiten/Routen **nicht** live einbetten (echte Backend-Calls, Auth-Kopplung, Datenschutz-Risiko bei echten Nutzerdaten) — dafür bleibt eine textliche Beschreibung.
+  - **mdsvex-Falle:** Beginnt ein Markdown-Listenpunkt (`- ...`) direkt mit einer Komponente, parst mdsvex den Rest der Zeile nicht mehr als Markdown — `**fett**`/`[Link](...)` bleibt als roher Text stehen. Label-Text muss im Listenpunkt zuerst kommen, die Komponente danach (`- **Label** <Icon .../> — Beschreibung`, nicht `- <Icon .../> **Label** — Beschreibung`).
+- **Workflow-übergreifende Doku (`frontend/content/workflows/`, Issue #47):** Artikel, die mehrere Seiten/Rollen übergreifen (z.B. „Wettkampftag durchführen"). Gleiche Frontmatter-Konvention wie `bereiche/` (`title`, `rollen`; optional `teaser` für die Kachel auf `/hilfe`), aber flach gelistet (keine Rollen-Gruppierung wie bei `bereiche/`). Eigene Route `frontend/src/routes/hilfe/arbeitsablaeufe/[slug]` (mirrort `hilfe/[slug]`, gleiches 404-Handling). `/hilfe` ist ein Doku-Hub: `frontend/src/routes/hilfe/+layout.svelte` bindet eine persistente `HilfeSidebar.svelte` ein (Arbeitsabläufe flach oben, Bereiche darunter nach Rolle in `<details>`-Gruppen, aktiver Artikel hervorgehoben), sichtbar auf `/hilfe`, `/hilfe/[slug]` und `/hilfe/arbeitsablaeufe/[slug]`. Gemeinsame Metadaten-Aufbereitung (Glob + Rollen-Gruppierung) liegt in `frontend/src/lib/help/content.ts`, von Sidebar und `/hilfe`-Übersicht genutzt. `DocArticle.svelte` bekommt dafür ein optionales Prop `dir: 'bereiche' | 'workflows' = 'bereiche'` (zwei statische `import.meta.glob`-Aufrufe dahinter, da der Glob-Pfad keine Variable erlaubt) — bestehender `slug`-only Aufruf bleibt unverändert kompatibel. Menüpunkt „Hilfe" im Benutzerdropdown (zwischen „Durchführung" und Trenner) verlinkt auf `/hilfe`.
 - **Unklarheit und Menüführung:** solltest du eine Fachlichkeit nicht verstehen, frage nach. Auch wenn du nicht genau weißt unter welchen Menüpunkt du die Implementierung im Frontend positionieren sollst, frage nach.
 - **BUSINESS Logik:** Business Logik gehört in das Backend. Wenn du die Logik nicht verstehst, frage nach, rate nicht.
 
