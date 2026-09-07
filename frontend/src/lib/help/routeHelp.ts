@@ -31,7 +31,8 @@ export const ROUTE_HELP_SLUGS: Record<string, string> = {
 	'/verwaltung/druckvorlagen/[id]': 'druckvorlagebearbeiten',
 	'/verwaltung/veranstaltungen': 'verwaltungveranstaltungen',
 	'/verwaltung/veranstaltungen/[id]': 'veranstaltungbearbeiten',
-	'/durchfuehrung': 'durchfuehrung'
+	'/durchfuehrung': 'durchfuehrung',
+	'/durchfuehrung/[tag_id]': 'durchfuehrungtag'
 };
 
 export function getHelpSlugForRoute(routeId: string | null | undefined): string | null {
