@@ -22,10 +22,10 @@ zugewiesenen Ausrichter hat später niemand Zugriff auf die Durchführung dieses
 
 <DocArticle slug="durchfuehrung" headingTag="h3" />
 
-## Schritt 3: Am Tag selbst
+## Schritt 3: Wettkampftag vorbereiten
 
 <DocArticle slug="durchfuehrungtag" headingTag="h3" />
 
-## Schritt 4: Ergebnisse eintragen
+## Schritt 4: Am Wettkampftag — Ergebnisse eintragen
 
 <DocArticle slug="schusszettel" headingTag="h3" />
