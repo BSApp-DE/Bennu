@@ -18,7 +18,8 @@
 		"ligen": "Ligaübersicht",
 		"vereine": "Vereine",
 		"nachrichten": "Nachrichten",
-		"hilfe": "Hilfe anzeigen"
+		"hilfe": "Hilfe anzeigen",
+		"arbeitsablaeufe": "Arbeitsabläufe"
 	},
 	"ligen_uebersicht": {
 		"title": "Ligaübersicht",
@@ -972,6 +973,11 @@
 		"titel": "Hilfe",
 		"nicht_gefunden": "Diese Hilfeseite gibt es nicht.",
 		"zur_vollstaendigen_hilfe": "Zur vollständigen Hilfe",
+		"sidebar": {
+			"titel": "Hilfe-Navigation",
+			"arbeitsablaeufe": "Arbeitsabläufe",
+			"bereiche": "Bereiche"
+		},
 		"rollen": {
 			"besucher": "Besucher",
 			"sportleiter": "Sportleiter",

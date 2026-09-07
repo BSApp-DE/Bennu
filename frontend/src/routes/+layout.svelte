@@ -184,6 +184,9 @@
 									<Icon name="play-circle" class="me-2" />{$_('nav.durchfuehrung')}
 								</DropdownItem>
 							{/if}
+							<DropdownItem href={resolve('/hilfe')} onclick={closeNav}>
+								<Icon name="signpost-split" class="me-2" />{$_('nav.arbeitsablaeufe')}
+							</DropdownItem>
 							<li><hr class="dropdown-divider" /></li>
 							<DropdownItem onclick={logout}>
 								<Icon name="box-arrow-right" class="me-2" />{$_('nav.logout')}

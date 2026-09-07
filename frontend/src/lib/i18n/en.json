@@ -18,7 +18,8 @@
 		"ligen": "League Overview",
 		"vereine": "Clubs",
 		"nachrichten": "Messages",
-		"hilfe": "Show help"
+		"hilfe": "Show help",
+		"arbeitsablaeufe": "Workflows"
 	},
 	"ligen_uebersicht": {
 		"title": "League Overview",
@@ -971,6 +972,11 @@
 		"titel": "Help",
 		"nicht_gefunden": "This help page doesn't exist.",
 		"zur_vollstaendigen_hilfe": "Full help",
+		"sidebar": {
+			"titel": "Help navigation",
+			"arbeitsablaeufe": "Workflows",
+			"bereiche": "Topics"
+		},
 		"rollen": {
 			"besucher": "Besucher",
 			"sportleiter": "Sportleiter",

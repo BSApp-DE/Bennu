@@ -1,56 +1,47 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { Container } from '@sveltestrap/sveltestrap';
+	import { Card, CardBody, CardTitle, CardText, Icon } from '@sveltestrap/sveltestrap';
 	import { resolve } from '$app/paths';
-
-	interface Bereich {
-		slug: string;
-		title: string;
-		rollen: string[];
-	}
-
-	// Reihenfolge spiegelt die bisherigen BookStack-Rollen-Kapitel.
-	const ROLLEN_REIHENFOLGE = [
-		'besucher',
-		'sportleiter',
-		'ausrichter',
-		'ligaleiter',
-		'admin'
-	] as const;
-
-	// `eager: true`, da hier nur die (kleinen) Frontmatter-Metadaten aller Artikel
-	// gebraucht werden, um die Liste zu bauen — der eigentliche Markdown-Inhalt wird
-	// erst auf der Detailseite (`DocArticle`, non-eager) nachgeladen.
-	const modules = import.meta.glob<{ metadata: { title: string; rollen: string[] } }>(
-		'/content/bereiche/*.md',
-		{ eager: true }
-	);
-
-	const bereiche: Bereich[] = Object.entries(modules).map(([path, mod]) => ({
-		slug: path.replace('/content/bereiche/', '').replace(/\.md$/, ''),
-		title: mod.metadata.title,
-		rollen: mod.metadata.rollen ?? []
-	}));
-
-	function bereicheFuerRolle(rolle: string): Bereich[] {
-		return bereiche.filter((b) => b.rollen.includes(rolle));
-	}
+	import { arbeitsablaeufe, bereicheFuerRolle, ROLLEN_REIHENFOLGE } from '$lib/help/content';
 </script>
 
-<Container class="py-4">
-	<h1>{$_('hilfe.titel')}</h1>
+<h1>{$_('hilfe.titel')}</h1>
 
-	{#each ROLLEN_REIHENFOLGE as rolle (rolle)}
-		{@const artikel = bereicheFuerRolle(rolle)}
-		{#if artikel.length > 0}
-			<section class="mb-4">
-				<h2 class="h4">{$_(`hilfe.rollen.${rolle}`)}</h2>
-				<ul class="list-unstyled">
-					{#each artikel as a (a.slug)}
-						<li><a href={resolve('/hilfe/[slug]', { slug: a.slug })}>{a.title}</a></li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-	{/each}
-</Container>
+{#if arbeitsablaeufe.length > 0}
+	<section class="mb-5">
+		<h2 class="h4">{$_('hilfe.sidebar.arbeitsablaeufe')}</h2>
+		<div class="row g-3">
+			{#each arbeitsablaeufe as a (a.slug)}
+				<div class="col-md-6 col-lg-4">
+					<Card class="h-100">
+						<CardBody>
+							<CardTitle class="d-flex align-items-center gap-2">
+								<Icon name="signpost-split" class="text-primary" />
+								<a href={resolve('/hilfe/arbeitsablaeufe/[slug]', { slug: a.slug })}>
+									{a.title}
+								</a>
+							</CardTitle>
+							{#if a.teaser}
+								<CardText class="text-muted">{a.teaser}</CardText>
+							{/if}
+						</CardBody>
+					</Card>
+				</div>
+			{/each}
+		</div>
+	</section>
+{/if}
+
+{#each ROLLEN_REIHENFOLGE as rolle (rolle)}
+	{@const artikel = bereicheFuerRolle(rolle)}
+	{#if artikel.length > 0}
+		<section class="mb-4">
+			<h2 class="h4">{$_(`hilfe.rollen.${rolle}`)}</h2>
+			<ul class="list-unstyled">
+				{#each artikel as a (a.slug)}
+					<li><a href={resolve('/hilfe/[slug]', { slug: a.slug })}>{a.title}</a></li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+{/each}

@@ -5,17 +5,22 @@
 
 	interface Props {
 		slug: string;
+		dir?: 'bereiche' | 'workflows';
 	}
 
-	let { slug }: Props = $props();
+	let { slug, dir = 'bereiche' }: Props = $props();
 
 	// Lazy — nur der tatsächlich aufgerufene Artikel wird nachgeladen, nicht der
-	// gesamte `content/bereiche/`-Ordner. Wird sowohl von der `/hilfe/[slug]`-Route
-	// als auch (Folge-Issue) vom `HelpIcon`-Modal genutzt — daher kein Vorwissen über
-	// den Aufrufkontext (z.B. kein Zugriff auf SvelteKit-`load`/`error()` hier).
-	const modules = import.meta.glob<{ default: Component; metadata: { title?: string } }>(
-		'/content/bereiche/*.md'
-	);
+	// gesamte Content-Ordner. Wird sowohl von den `/hilfe/[slug]`- und
+	// `/hilfe/arbeitsablaeufe/[slug]`-Routen als auch vom `HelpModal` genutzt — daher
+	// kein Vorwissen über den Aufrufkontext (z.B. kein Zugriff auf
+	// SvelteKit-`load`/`error()` hier).
+	// `import.meta.glob` braucht einen statischen String-Pfad (kein `dir`-Template) —
+	// daher zwei feste Globs, per `dir`-Prop ausgewählt (Issue #47).
+	type ArticleModule = { default: Component; metadata: { title?: string } };
+	const bereicheModules = import.meta.glob<ArticleModule>('/content/bereiche/*.md');
+	const workflowsModules = import.meta.glob<ArticleModule>('/content/workflows/*.md');
+	const modules = $derived(dir === 'workflows' ? workflowsModules : bereicheModules);
 
 	let title = $state('');
 	let ArticleComponent = $state<Component | null>(null);
@@ -27,7 +32,7 @@
 		notFound = false;
 		ArticleComponent = null;
 
-		const importer = modules[`/content/bereiche/${slug}.md`];
+		const importer = modules[`/content/${dir}/${slug}.md`];
 		if (!importer) {
 			notFound = true;
 			loading = false;
