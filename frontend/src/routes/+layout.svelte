@@ -185,7 +185,7 @@
 								</DropdownItem>
 							{/if}
 							<DropdownItem href={resolve('/hilfe')} onclick={closeNav}>
-								<Icon name="signpost-split" class="me-2" />{$_('nav.arbeitsablaeufe')}
+								<Icon name="question-circle" class="me-2" />{$_('nav.hilfe_menu')}
 							</DropdownItem>
 							<li><hr class="dropdown-divider" /></li>
 							<DropdownItem onclick={logout}>

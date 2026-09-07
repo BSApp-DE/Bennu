@@ -19,7 +19,7 @@
 		"vereine": "Vereine",
 		"nachrichten": "Nachrichten",
 		"hilfe": "Hilfe anzeigen",
-		"arbeitsablaeufe": "Arbeitsabläufe"
+		"hilfe_menu": "Hilfe"
 	},
 	"ligen_uebersicht": {
 		"title": "Ligaübersicht",
@@ -978,6 +978,7 @@
 			"arbeitsablaeufe": "Arbeitsabläufe",
 			"bereiche": "Bereiche"
 		},
+		"rollen_titel": "Hilfsthemen nach Rollen",
 		"rollen": {
 			"besucher": "Besucher",
 			"sportleiter": "Sportleiter",

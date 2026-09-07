@@ -32,16 +32,32 @@
 	</section>
 {/if}
 
+<!-- Eine Card pro Rolle statt einer <ul> (Issue #47-Nachbesserung): eine reine Liste
+     ließ die Rollen-Sektionen bei vielen Artikeln wie langer Text mit viel Leerfläche
+     neben der Sidebar wirken. Die Artikel-Links selbst laufen mehrspaltig innerhalb der
+     Card, damit die Fläche auch bei wenigen Artikeln pro Rolle gefüllt bleibt. -->
+<h2 class="h4">{$_('hilfe.rollen_titel')}</h2>
 {#each ROLLEN_REIHENFOLGE as rolle (rolle)}
 	{@const artikel = bereicheFuerRolle(rolle)}
 	{#if artikel.length > 0}
 		<section class="mb-4">
-			<h2 class="h4">{$_(`hilfe.rollen.${rolle}`)}</h2>
-			<ul class="list-unstyled">
-				{#each artikel as a (a.slug)}
-					<li><a href={resolve('/hilfe/[slug]', { slug: a.slug })}>{a.title}</a></li>
-				{/each}
-			</ul>
+			<Card>
+				<CardBody>
+					<h2 class="card-title h5">{$_(`hilfe.rollen.${rolle}`)}</h2>
+					<ul class="list-unstyled row row-cols-1 row-cols-md-2 row-cols-lg-3 g-2 mb-0">
+						{#each artikel as a (a.slug)}
+							<li class="col">
+								<a
+									href={resolve('/hilfe/[slug]', { slug: a.slug })}
+									class="d-flex align-items-center gap-2"
+								>
+									<Icon name="file-earmark-text" class="text-primary" />{a.title}
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</CardBody>
+			</Card>
 		</section>
 	{/if}
 {/each}

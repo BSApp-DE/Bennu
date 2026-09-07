@@ -19,7 +19,7 @@
 		"vereine": "Clubs",
 		"nachrichten": "Messages",
 		"hilfe": "Show help",
-		"arbeitsablaeufe": "Workflows"
+		"hilfe_menu": "Help"
 	},
 	"ligen_uebersicht": {
 		"title": "League Overview",
@@ -977,6 +977,7 @@
 			"arbeitsablaeufe": "Workflows",
 			"bereiche": "Topics"
 		},
+		"rollen_titel": "Help topics by role",
 		"rollen": {
 			"besucher": "Besucher",
 			"sportleiter": "Sportleiter",
