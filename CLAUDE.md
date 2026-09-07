@@ -42,9 +42,9 @@ Diese Trennung hält CLAUDE.md schlank. Bei fachlichen Fragen immer zuerst dort 
 
 ## Fachliche Dokumentation & Vorgehen bei Unklarheiten
 
-- **Fachliche Dokumentation:** Die offizielle Anwenderdokumentation liegt unter `https://docs.bsapp.de/books/funktionen-der-app`. Das Buch ist der Hauptmenü Punkt und die Seiten sind die Funktionen.
-- **Anweisung:** Wenn ich dir ein Feature nenne, greife auf diese Dokumentation zu, um die fachliche Logik und die Erwartungshaltung des Nutzers zu verstehen.
-- **Docs-as-Code (`frontend/content/bereiche/`):** Seit Issue #42 wird die Anwenderdokumentation zusätzlich als Markdown im Frontend-Repo gepflegt (`frontend/content/bereiche/*.md`, ausgeliefert über `/hilfe`) — Ziel ist der schrittweise Umstieg weg von BookStack, damit Doku und Code nie auseinanderlaufen. **Bis zum Abschluss der Content-Migration (Issue #46) sind beide Quellen aktuell** — `docs.bsapp.de` bleibt bis dahin die primäre, vollständige Quelle; `content/bereiche/` wächst parallel mit jedem Feature, das diesen Schritt befolgt (siehe Feature-Workflow oben). Nach der Migration löst `content/bereiche/` BookStack ab.
+- **Fachliche Dokumentation:** Die offizielle Anwenderdokumentation liegt als Docs-as-Code unter `frontend/content/bereiche/*.md`, ausgeliefert über die `/hilfe`-Route der App. Seit Abschluss der Content-Migration (Issue #46) ist BookStack (`docs.bsapp.de`) abgelöst.
+- **Anweisung:** Wenn ich dir ein Feature nenne, greife auf die passenden Artikel unter `frontend/content/bereiche/` zu, um die fachliche Logik und die Erwartungshaltung des Nutzers zu verstehen.
+- **Docs-as-Code (`frontend/content/bereiche/`):** Seit Issue #42 wird die Anwenderdokumentation als Markdown im Frontend-Repo gepflegt (`frontend/content/bereiche/*.md`, ausgeliefert über `/hilfe`) — damit laufen Doku und Code nie auseinander. Jedes Feature, das für App-Nutzer sichtbares Verhalten ändert, pflegt den passenden Artikel mit (siehe Feature-Workflow oben).
 
 ### `content/bereiche/*.md`-Konventionen (Issue #42/#43/#46)
 

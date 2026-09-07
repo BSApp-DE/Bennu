@@ -2,7 +2,7 @@
 
 > Diese Datei enthält die fachliche Domänenlogik der App. Sie ergänzt `CLAUDE.md`
 > (technische Konventionen) und soll verhindern, dass Domänenwissen zwischen Chats verloren geht.
-> Offizielle Anwenderdokumentation: https://docs.bsapp.de/books/funktionen-der-app
+> Offizielle Anwenderdokumentation: `/hilfe`-Route der App (Quelle: `frontend/content/bereiche/*.md`)
 > Neue oder geänderte Features, die für App-Nutzer sichtbares Verhalten ändern, bekommen zusätzlich (nicht statt) einen `frontend/content/bereiche/*.md`-Artikel — siehe `CLAUDE.md` Feature-Workflow.
 
 ---
@@ -384,7 +384,7 @@ Mails laufen über die zentrale Ratenbegrenzung (siehe CLAUDE.md „Mail-Versand
 | Statistiken-Tab (Schützen-Schnitt, Pfeilwerte) | ✅ fertig | `PublicStatistiken.svelte` |
 | Match-Detail-Seite `/ligen/[liga_id]/match/[match_id]` | ✅ fertig | Pfeilwerte je Satz + Schnitt |
 | Schützen-Profil-Seite (persönliche Statistiken über mehrere Jahre) | ⏳ offen | Von Match-Detail verlinkbar |
-| Pfeil-Tracking (Trefferaufnahme) | ⏳ offen | siehe docs.bsapp.de |
+| Pfeil-Tracking (Trefferaufnahme) | ⏳ offen | noch kein `/hilfe`-Artikel (Feature noch nicht umgesetzt) |
 | SMTP-Versand | ✅ fertig | Einladungssystem; Konfiguration via Env-Variablen (console-Backend in Dev) |
 
 ---
