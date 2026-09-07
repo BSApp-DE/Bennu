@@ -37,5 +37,5 @@ Auf der Veranstaltungsseite erledigst du der Reihe nach:
 ## Und jetzt?
 
 Sobald die Veranstaltung „Laufend" ist, erscheint an den Wettkampftagen der
-**Durchführen**-Button — damit beginnt der eigentliche Wettkampftag-Ablauf (Planung bis
-Ergebniseingabe). Dazu gibt es einen eigenen Arbeitsablauf.
+**Durchführen**-Button — damit beginnt der eigentliche Wettkampftag-Ablauf: siehe
+[Wettkampftag: Planung bis Durchführung](/hilfe/arbeitsablaeufe/wettkampftag-planung-durchfuehrung).
