@@ -6,9 +6,13 @@
 	interface Props {
 		slug: string;
 		dir?: 'bereiche' | 'workflows';
+		// Erlaubt das Einbetten eines Artikels innerhalb eines anderen (Issue #50,
+		// z.B. ein Arbeitsablauf, der mehrere Bereiche-Artikel zusammenfasst) —
+		// ohne das würde jeder eingebettete Artikel erneut mit <h1> beginnen.
+		headingTag?: 'h1' | 'h2' | 'h3';
 	}
 
-	let { slug, dir = 'bereiche' }: Props = $props();
+	let { slug, dir = 'bereiche', headingTag = 'h1' }: Props = $props();
 
 	// Lazy — nur der tatsächlich aufgerufene Artikel wird nachgeladen, nicht der
 	// gesamte Content-Ordner. Wird sowohl von den `/hilfe/[slug]`- und
@@ -61,7 +65,7 @@
 	<Alert color="warning">{$_('hilfe.nicht_gefunden')}</Alert>
 {:else if ArticleComponent}
 	<article>
-		<h1>{title}</h1>
+		<svelte:element this={headingTag}>{title}</svelte:element>
 		<ArticleComponent />
 	</article>
 {/if}
