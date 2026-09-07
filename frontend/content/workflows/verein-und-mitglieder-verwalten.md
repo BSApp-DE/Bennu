@@ -1,50 +1,51 @@
 ---
 title: 'Verein und Mitglieder verwalten'
 rollen: ['sportleiter']
+teaser: 'Von neuen Vereinsmitgliedern bis zur meldefertigen Mannschaft — Schritt für Schritt.'
 ---
 
 <script>
 	import DocArticle from '$lib/components/DocArticle.svelte';
 </script>
 
-Als Sportleiter bringst du deinen Verein in drei Schritten von den Stammdaten bis zur
-meldefertigen Mannschaft. Diese Anleitung führt dich einmal komplett durch — ohne dass du
-zwischendurch die Seite wechseln musst.
+Als Sportleiter bringst du deinen Verein in drei Schritten von den Vereinsmitgliedern bis
+zur meldefertigen Mannschaft. Diese Anleitung führt dich einmal komplett durch — ohne dass
+du zwischendurch die Seite wechseln musst.
 
-## Schritt 1: Verein bearbeiten
+## Schritt 1: Vereinsmitglieder erfassen
 
-<DocArticle slug="verwaltungvereine" headingTag="h3" />
-
-<DocArticle slug="vereinbearbeiten" headingTag="h3" />
-
-## Schritt 2: Mitglieder erfassen
-
-Bevor du Mitglieder einer Mannschaft zuordnen kannst, müssen sie als Vereinsmitglied
-angelegt sein.
+Lege zuerst alle Schützen an, die du für deine Mannschaft(en) brauchst — das kannst du
+jederzeit erweitern, sobald neue Mitglieder hinzukommen.
 
 <DocArticle slug="verwaltungmitglieder" headingTag="h3" />
 
 <DocArticle slug="mitgliedbearbeiten" headingTag="h3" />
 
-## Schritt 3: Mannschaft bilden
+## Schritt 2: Mannschaft anlegen oder vorhandene auswählen
 
-Die Mannschaft selbst legst du bereits in Schritt 1 über den Button „Neue Mannschaft" bei
-„Verein bearbeiten" an. Hier befüllst du sie mit Mitgliedern:
+<DocArticle slug="verwaltungvereine" headingTag="h3" />
+
+<DocArticle slug="vereinbearbeiten" headingTag="h3" />
+
+Zwei Fälle sind möglich:
+
+- **Neue Mannschaft:** Gibt es noch keine passende Mannschaft, legst du sie über den Button
+  „Neue Mannschaft" selbst an (siehe oben). Sie landet zunächst im **Pool**.
+- **Mannschaft existiert schon:** Hat der Ligaleiter beim Anlegen der Veranstaltung eine
+  Mannschaft deines Vereins aus dem Vorjahr übernommen, taucht sie automatisch in deiner
+  Mannschafts-Tabelle auf — erkennbar an Liga und Veranstaltung statt des Pool-Badges. In
+  diesem Fall musst du nichts anlegen, sondern gehst direkt weiter zu Schritt 3.
+
+## Schritt 3: Schützen der Mannschaft zuordnen
 
 <DocArticle slug="mannschaftverwalten" headingTag="h3" />
 
-## Und jetzt? Der Weg zur Veranstaltung
+## Fertig — wie geht's weiter?
 
-Deine Mannschaft ist jetzt meldefertig — was als Nächstes passiert, hängt davon ab, ob sie
-neu ist oder schon einmal an einer Veranstaltung teilgenommen hat. Beides erledigt
-anschließend der **Ligaleiter**, nicht du:
+- **Mannschaft war neu (Pool-Badge):** Der Ligaleiter übernimmt sie später per „Aus Pool
+  einschreiben" in eine Veranstaltung.
+- **Mannschaft war schon einer Veranstaltung zugeordnet:** Mit dem befüllten Kader aus
+  Schritt 3 ist für dich als Sportleiter bereits alles erledigt.
 
-- **Neue Mannschaft:** Sie landet zunächst im **Pool** — noch ohne Zuordnung zu einer
-  Veranstaltung/Liga (erkennbar am Pool-Badge in der Mannschaftsverwaltung). Der Ligaleiter
-  entscheidet, ob und in welche Veranstaltung er sie aufnimmt.
-- **Mannschaft aus einer Vorjahresveranstaltung:** Der Ligaleiter kann sie direkt aus dem
-  Vorjahr in die neue Veranstaltung übernehmen — sie zeigt dann sofort Liga und
-  Veranstaltung statt des Pool-Badges.
-
-In beiden Fällen ist deine Aufgabe als Sportleiter damit erledigt: Verein, Mitglieder und
-Mannschaft stehen vollständig und meldefertig bereit.
+In beiden Fällen liegt die Zuordnung zur Veranstaltung beim **Ligaleiter** — deine Aufgabe
+als Sportleiter ist mit vollständigem Kader abgeschlossen.
