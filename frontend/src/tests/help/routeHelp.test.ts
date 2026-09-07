@@ -59,7 +59,7 @@ describe('getHelpSlugForRoute', () => {
 	});
 
 	it('liefert null für eine Route ohne Mapping', () => {
-		expect(getHelpSlugForRoute('/profile')).toBeNull();
+		expect(getHelpSlugForRoute('/verwaltung/benutzer')).toBeNull();
 	});
 
 	it('liefert null für null/undefined (z.B. während der Navigation)', () => {

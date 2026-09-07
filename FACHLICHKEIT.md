@@ -5,6 +5,19 @@
 > Offizielle Anwenderdokumentation: `/hilfe`-Route der App (Quelle: `frontend/content/bereiche/*.md`)
 > Neue oder geänderte Features, die für App-Nutzer sichtbares Verhalten ändern, bekommen zusätzlich (nicht statt) einen `frontend/content/bereiche/*.md`-Artikel — siehe `CLAUDE.md` Feature-Workflow.
 
+### Hilfe-Abdeckung: bewusste Ausnahmen ohne `routeHelp.ts`-Eintrag
+
+Nicht jede Route bekommt einen eigenen Hilfe-Artikel. Bewusst **ohne** Eintrag in `frontend/src/lib/help/routeHelp.ts` (Klick auf das Hilfe-Icon fällt dort auf die `/hilfe`-Übersicht zurück):
+
+- `/verwaltung/benutzer`, `/verwaltung/einstellungen`, `/verwaltung/homepage` — reine Admin-Verwaltungsseiten, als selbsterklärend eingestuft
+- `/nachrichten`, `/nachrichten/[id]`, `/nachrichten/neu` — Nachrichtenfunktion gilt als selbsterklärend
+- `/ligen/[liga_id]/match/[match_id]` — öffentliche Match-Detailseite, selbsterklärend
+- `/login`, `/register`, `/passwort-vergessen` — **Ausnahme von der „ein Artikel pro Route"-Regel** (siehe `CLAUDE.md`): bekommen bewusst **einen gemeinsamen** Artikel (`content/bereiche/anmeldung.md`), da es sich um einen einzigen zusammenhängenden Auth-Flow mit trivialen Formularen handelt
+- `/einladung/[token]`, `/passwort-zuruecksetzen/[token]` — Token-basierte Einmal-Flows, bewusst ohne Artikel
+- `/profile` **hat** einen Artikel (`content/bereiche/profile.md`) — war zuvor ebenfalls unbelegt (diente als Test-Fallback in `hilfe.spec.ts`), wurde nachgezogen
+- `/tabelle` — reiner Redirect-Stub ohne eigenen Inhalt (leitet auf `/ligen` bzw. `/ligen/[id]?tab=tabelle` um)
+- `/beamer/[veranstaltung_id]` — Navbar (inkl. Hilfe-Icon) ist dort komplett ausgeblendet, reine Streaming-Ansicht
+
 ---
 
 ## Domäne: Bogensport-Ligaverwaltung

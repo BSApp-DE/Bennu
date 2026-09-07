@@ -33,7 +33,14 @@ export const ROUTE_HELP_SLUGS: Record<string, string> = {
 	'/verwaltung/veranstaltungen/[id]': 'veranstaltungbearbeiten',
 	'/durchfuehrung': 'durchfuehrung',
 	'/durchfuehrung/[tag_id]': 'durchfuehrungtag',
-	'/durchfuehrung/[tag_id]/schusszettel/[match_id]': 'schusszettel'
+	'/durchfuehrung/[tag_id]/schusszettel/[match_id]': 'schusszettel',
+	'/profile': 'profile',
+	// Bewusste Ausnahme von "ein Artikel pro Route" (siehe CLAUDE.md/FACHLICHKEIT.md):
+	// Login, Registrierung und Passwort-vergessen sind ein einziger, trivialer Auth-Flow
+	// und teilen sich einen gemeinsamen Artikel.
+	'/login': 'anmeldung',
+	'/register': 'anmeldung',
+	'/passwort-vergessen': 'anmeldung'
 };
 
 export function getHelpSlugForRoute(routeId: string | null | undefined): string | null {

@@ -4,9 +4,10 @@ import { NavbarPage } from './pages/NavbarPage';
 
 test.describe('Inline-Doku /hilfe (kein Login, Issue #42)', () => {
 	test('Navbar-Icon → Übersicht → Artikel', async ({ page }) => {
-		// /login hat bewusst kein routeHelp-Mapping (#46) — Icon-Klick fällt hier auf die
+		// /einladung/[token] hat bewusst kein routeHelp-Mapping (Token-basierter
+		// Einmal-Flow, siehe FACHLICHKEIT.md) — Icon-Klick fällt hier auf die
 		// /hilfe-Übersicht zurück, statt ein kontextsensitives Modal zu öffnen.
-		await page.goto('/login');
+		await page.goto('/einladung/dummy-token-123');
 
 		const navbar = new NavbarPage(page);
 		await navbar.hilfeLink.click();
@@ -60,7 +61,7 @@ authedTest.describe('Kontextsensitives Hilfe-Icon (Issue #43)', () => {
 	);
 
 	authedTest('fällt ohne Routen-Mapping auf die Hilfe-Übersicht zurück', async ({ authedPage }) => {
-		await authedPage.goto('/profile');
+		await authedPage.goto('/verwaltung/benutzer');
 
 		const navbar = new NavbarPage(authedPage);
 		await navbar.hilfeLink.click();
