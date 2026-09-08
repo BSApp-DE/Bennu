@@ -457,6 +457,10 @@ class MannschaftController:
         m = get_object_or_404(
             Mannschaft.objects.select_related('verein', 'veranstaltung__liga'), id=mannschaft_id
         )
+        if is_ligaleiter(request.user) and m.verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if is_sportleiter(request.user) and m.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
         if m.veranstaltung and m.veranstaltung.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
             raise HttpError(409, 'Nachmeldung nach Abschluss der Veranstaltung nicht möglich')
         if is_ausrichter(request.user) and not request.user.has_perm(
@@ -498,9 +502,15 @@ class MannschaftsmitgliedController:
         if not _can(request.user, 'wettkampf.change_mannschaft'):
             raise HttpError(403, 'Forbidden')
         mm = get_object_or_404(
-            Mannschaftsmitglied.objects.select_related('mannschaft__veranstaltung', 'vereinsmitglied'),
+            Mannschaftsmitglied.objects.select_related(
+                'mannschaft__veranstaltung', 'mannschaft__verein', 'vereinsmitglied'
+            ),
             id=mm_id,
         )
+        if is_ligaleiter(request.user) and mm.mannschaft.verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if is_sportleiter(request.user) and mm.mannschaft.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
         if mm.mannschaft.veranstaltung and mm.mannschaft.veranstaltung.phase >= Veranstaltung.Phase.LAUFEND:
             raise HttpError(409, 'Mannschaftsaufstellung nur in Phase Geplant bearbeitbar')
         if 'rueckennummer' in data.model_fields_set:
@@ -513,9 +523,13 @@ class MannschaftsmitgliedController:
         if not _can(request.user, 'wettkampf.change_mannschaft'):
             raise HttpError(403, 'Forbidden')
         mm = get_object_or_404(
-            Mannschaftsmitglied.objects.select_related('mannschaft__veranstaltung'),
+            Mannschaftsmitglied.objects.select_related('mannschaft__veranstaltung', 'mannschaft__verein'),
             id=mm_id,
         )
+        if is_ligaleiter(request.user) and mm.mannschaft.verein.region_id not in ligaleiter_region_ids(request.user):
+            raise HttpError(403, 'Forbidden')
+        if is_sportleiter(request.user) and mm.mannschaft.verein_id not in sportleiter_verein_ids(request.user):
+            raise HttpError(403, 'Forbidden')
         if mm.mannschaft.veranstaltung and mm.mannschaft.veranstaltung.phase >= Veranstaltung.Phase.LAUFEND:
             raise HttpError(409, 'Mannschaftsaufstellung nur in Phase Geplant bearbeitbar')
         mm.delete()
