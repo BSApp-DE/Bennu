@@ -101,6 +101,13 @@ export interface VereinBenutzer {
 	groups: string[];
 }
 
+export interface VereinsEinladung {
+	id: number;
+	email: string;
+	rolle: string;
+	erstellt_am: string;
+}
+
 export interface UpdateVereinsmitgliedData {
 	vorname?: string;
 	nachname?: string;
@@ -196,6 +203,12 @@ export const vereineApi = {
 
 	einladen: (token: string, vereinId: number, email: string, rolle: string) =>
 		apiClient.post<EinladungResult>(`/vereine/${vereinId}/einladen`, { email, rolle }, token),
+
+	listVereinEinladungen: (token: string, vereinId: number) =>
+		apiClient.get<VereinsEinladung[]>(`/vereine/${vereinId}/einladungen`, token),
+
+	widerrufeEinladung: (token: string, vereinId: number, einladungId: number) =>
+		apiClient.delete<void>(`/vereine/${vereinId}/einladungen/${einladungId}`, token),
 
 	getEinladung: (token: string) => apiClient.get<EinladungInfo>(`/auth/einladung/${token}`),
 
