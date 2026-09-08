@@ -121,6 +121,21 @@ class EinladungSchema(BaseModel):
     email: str
     rolle: str  # 'Sportleiter' oder 'Ausrichter'
 
+    @field_validator('email')
+    @classmethod
+    def validate_email(cls, v: str) -> str:
+        from django.core.exceptions import ValidationError
+        from django.core.validators import validate_email as django_validate_email
+
+        # Absichtlich KEIN strip() vor der Prüfung: Django lehnt führende/nachfolgende
+        # Leerzeichen bereits von sich aus ab (validate_email('leer@example.de ') wirft),
+        # ein Strip davor würde genau die geforderte Ablehnung wieder aushebeln.
+        try:
+            django_validate_email(v)
+        except ValidationError:
+            raise ValueError('Ungültige E-Mail-Adresse')
+        return v
+
 
 class EinladungResultSchema(BaseModel):
     status: str  # 'zugeordnet' | 'eingeladen'
@@ -131,6 +146,13 @@ class EinladungInfoSchema(BaseModel):
     email: str
     verein_name: str
     rolle: str
+
+
+class VereinsEinladungSchema(BaseModel):
+    id: int
+    email: str
+    rolle: str
+    erstellt_am: datetime.datetime
 
 
 class VereinBenutzerSchema(BaseModel):

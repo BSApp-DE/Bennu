@@ -20,6 +20,7 @@ from .schemas import (
     UpdateVereinSchema,
     UpdateVereinsmitgliedSchema,
     VereinBenutzerSchema,
+    VereinsEinladungSchema,
     VereinSchema,
     VereinsmigliedSchema,
 )
@@ -502,6 +503,32 @@ class VereinController:
             'status': 'eingeladen',
             'message': f'Eine Einladungs-E-Mail wurde an {email} gesendet.',
         }
+
+    @route.get('/{verein_id}/einladungen', response=list[VereinsEinladungSchema], auth=JWTAuth())
+    def list_verein_einladungen(self, request, verein_id: int):
+        try:
+            verein = Verein.objects.get(pk=verein_id)
+        except Verein.DoesNotExist:
+            raise HttpError(404, 'Verein not found')
+        _check_einladung_permission(request.user, verein)
+        return [
+            {'id': e.id, 'email': e.email, 'rolle': e.rolle, 'erstellt_am': e.erstellt_am}
+            for e in verein.einladungen.order_by('-erstellt_am')
+        ]
+
+    @route.delete('/{verein_id}/einladungen/{einladung_id}', response={204: None}, auth=JWTAuth())
+    def widerrufe_einladung(self, request, verein_id: int, einladung_id: int):
+        try:
+            verein = Verein.objects.get(pk=verein_id)
+        except Verein.DoesNotExist:
+            raise HttpError(404, 'Verein not found')
+        _check_einladung_permission(request.user, verein)
+        try:
+            einladung = VereinsEinladung.objects.get(pk=einladung_id, verein=verein)
+        except VereinsEinladung.DoesNotExist:
+            raise HttpError(404, 'Einladung not found')
+        einladung.delete()
+        return 204, None
 
 
 def _mitglied_to_dict(m: Vereinsmitglied) -> dict:

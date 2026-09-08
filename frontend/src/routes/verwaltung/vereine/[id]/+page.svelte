@@ -4,7 +4,12 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { auth } from '$lib/stores/auth.svelte';
-	import { vereineApi, type Region, type VereinBenutzer } from '$lib/api/vereinsverwaltung';
+	import {
+		vereineApi,
+		type Region,
+		type VereinBenutzer,
+		type VereinsEinladung
+	} from '$lib/api/vereinsverwaltung';
 	import { wettkampfApi, type Mannschaft } from '$lib/api/wettkampf';
 	import type { DokumentTyp } from '$lib/api/druckvorlagen';
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
@@ -279,10 +284,24 @@
 	let benutzerLoading = $state(false);
 	let removingBenutzerId = $state<number | null>(null);
 
+	// Offene Einladungen (Issue #52) — noch nicht angenommene Einladungen sichtbar
+	// machen, damit z.B. am nächsten Tag erkennbar ist, ob eine E-Mail-Adresse
+	// bereits eingeladen wurde (kein versehentliches Doppel-Einladen).
+	let vereinEinladungen = $state<VereinsEinladung[]>([]);
+	let einladungenLoading = $state(false);
+	let widerrufendId = $state<number | null>(null);
+
 	// Einladungs-Formular
 	let einladungEmail = $state('');
 	let einladungRolle = $state('Sportleiter');
 	let sendingEinladung = $state(false);
+
+	// Clientseitige E-Mail-Validierung: gegen den ungetrimmten Wert prüfen, damit
+	// führende/nachfolgende Leerzeichen selbst als ungültig erkannt werden (\S
+	// erlaubt links/rechts vom @ kein Leerzeichen — ein Trim davor würde genau
+	// diese Prüfung wieder aushebeln).
+	const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+	const einladungEmailValid = $derived(EMAIL_PATTERN.test(einladungEmail));
 
 	async function loadBenutzer() {
 		if (!vereinId) return;
@@ -296,8 +315,20 @@
 		}
 	}
 
+	async function loadEinladungen() {
+		if (!vereinId) return;
+		einladungenLoading = true;
+		try {
+			vereinEinladungen = await vereineApi.listVereinEinladungen(auth.accessToken!, vereinId);
+		} catch {
+			// Sportleiter ohne Vereins-Zugehörigkeit → 403 ist erwartbar
+		} finally {
+			einladungenLoading = false;
+		}
+	}
+
 	async function sendeEinladung() {
-		if (!vereinId || !einladungEmail.trim()) return;
+		if (!vereinId || !einladungEmail.trim() || !einladungEmailValid) return;
 		sendingEinladung = true;
 		try {
 			const result = await vereineApi.einladen(
@@ -311,6 +342,7 @@
 				await loadBenutzer();
 			} else {
 				toasts.success($_('vereine.einladung_success_eingeladen'));
+				await loadEinladungen();
 			}
 			einladungEmail = '';
 		} catch (e) {
@@ -333,8 +365,25 @@
 		}
 	}
 
+	async function widerrufeEinladung(einladungId: number) {
+		if (!vereinId) return;
+		widerrufendId = einladungId;
+		try {
+			await vereineApi.widerrufeEinladung(auth.accessToken!, vereinId, einladungId);
+			vereinEinladungen = vereinEinladungen.filter((e) => e.id !== einladungId);
+			toasts.success($_('vereine.einladung_widerrufen_success'));
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			widerrufendId = null;
+		}
+	}
+
 	$effect(() => {
-		if (!isNew && auth.initialized && canManageBenutzer) loadBenutzer();
+		if (!isNew && auth.initialized && canManageBenutzer) {
+			loadBenutzer();
+			loadEinladungen();
+		}
 	});
 </script>
 
@@ -622,15 +671,60 @@
 							{/each}
 						</ul>
 					{/if}
+
+					<h3 class="h6 mt-4 mb-2">{$_('vereine.einladungen_title')}</h3>
+					{#if einladungenLoading}
+						<div class="text-center py-3"><Spinner size="sm" /></div>
+					{:else if vereinEinladungen.length === 0}
+						<p class="text-muted small mb-3">{$_('vereine.einladungen_none')}</p>
+					{:else}
+						<ul class="list-group list-group-flush mb-3">
+							{#each vereinEinladungen as einladung (einladung.id)}
+								<li class="list-group-item d-flex align-items-center gap-2 px-0">
+									<Icon name="envelope" class="text-secondary flex-shrink-0" />
+									<div class="flex-grow-1">
+										<span class="fw-semibold">{einladung.email}</span>
+										<span class="badge bg-secondary-subtle text-secondary-emphasis ms-2"
+											>{einladung.rolle}</span
+										>
+										<div class="text-muted small">
+											{new Date(einladung.erstellt_am).toLocaleDateString('de-DE')}
+										</div>
+									</div>
+									<Button
+										id="widerrufe-einladung-{einladung.id}"
+										color="outline-danger"
+										size="sm"
+										disabled={widerrufendId === einladung.id}
+										onclick={() => widerrufeEinladung(einladung.id)}
+										title={$_('vereine.einladung_widerrufen')}
+									>
+										{#if widerrufendId === einladung.id}
+											<Spinner size="sm" />
+										{:else}
+											<Icon name="x-lg" />
+										{/if}
+									</Button>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+
 					<div class="d-flex gap-2 align-items-end flex-wrap mt-2">
 						<div class="flex-grow-1" style="min-width:200px">
 							<label class="form-label small mb-1">{$_('vereine.einladung_email')}</label>
 							<input
 								type="email"
 								class="form-control form-control-sm"
+								class:is-invalid={einladungEmail.length > 0 && !einladungEmailValid}
 								placeholder={$_('vereine.einladung_email_placeholder')}
 								bind:value={einladungEmail}
 							/>
+							{#if einladungEmail.length > 0 && !einladungEmailValid}
+								<div class="invalid-feedback d-block">
+									{$_('vereine.einladung_invalid_email')}
+								</div>
+							{/if}
 						</div>
 						<div style="min-width:140px">
 							<label class="form-label small mb-1">{$_('vereine.einladung_rolle')}</label>
@@ -642,7 +736,7 @@
 						<Button
 							color="success"
 							size="sm"
-							disabled={!einladungEmail.trim() || sendingEinladung}
+							disabled={!einladungEmail.trim() || !einladungEmailValid || sendingEinladung}
 							onclick={sendeEinladung}
 						>
 							{#if sendingEinladung}
