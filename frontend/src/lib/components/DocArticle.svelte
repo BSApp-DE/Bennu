@@ -23,12 +23,16 @@
 	// SvelteKit-`load`/`error()` hier).
 	// `import.meta.glob` braucht einen statischen String-Pfad (kein `dir`-Template) —
 	// daher drei feste Globs, per `dir`-Prop ausgewählt (Issue #47/#54). `changelog.md`
-	// liegt als Einzeldatei direkt unter `/content/` (kein `*.md`-Ordner wie die anderen
-	// beiden), daher eigener Glob ohne Wildcard.
+	// liegt bewusst in einem eigenen Unterordner `/content/changelog/` (wie `bereiche/`
+	// und `workflows/`, keine Einzeldatei direkt unter `/content/`) — eine Datei direkt
+	// unter `/content/` wird im Dev-Server NICHT über Vites Glob-Import-Plugin aufgelöst,
+	// sondern als normaler Datei-Request behandelt und von `server.fs.allow` blockiert
+	// (404 "outside of Vite serving allow list", nur live reproduzierbar, nicht in
+	// Vitest — dort läuft kein echter Dev-Server mit fs.allow-Check).
 	type ArticleModule = { default: Component; metadata: { title?: string } };
 	const bereicheModules = import.meta.glob<ArticleModule>('/content/bereiche/*.md');
 	const workflowsModules = import.meta.glob<ArticleModule>('/content/workflows/*.md');
-	const changelogModules = import.meta.glob<ArticleModule>('/content/changelog.md');
+	const changelogModules = import.meta.glob<ArticleModule>('/content/changelog/*.md');
 	const modules = $derived(
 		dir === 'workflows' ? workflowsModules : dir === 'changelog' ? changelogModules : bereicheModules
 	);
@@ -43,7 +47,7 @@
 		notFound = false;
 		ArticleComponent = null;
 
-		const path = dir === 'changelog' ? '/content/changelog.md' : `/content/${dir}/${slug}.md`;
+		const path = dir === 'changelog' ? '/content/changelog/changelog.md' : `/content/${dir}/${slug}.md`;
 		const importer = modules[path];
 		if (!importer) {
 			notFound = true;
