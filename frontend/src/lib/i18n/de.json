@@ -981,7 +981,8 @@
 		"sidebar": {
 			"titel": "Hilfe-Navigation",
 			"arbeitsablaeufe": "Arbeitsabläufe",
-			"bereiche": "Bereiche"
+			"bereiche": "Bereiche",
+			"changelog": "Changelog"
 		},
 		"rollen_titel": "Hilfsthemen nach Rollen",
 		"rollen": {
@@ -990,6 +991,9 @@
 			"ausrichter": "Ausrichter",
 			"ligaleiter": "Ligaleiter",
 			"admin": "Admin"
+		},
+		"changelog": {
+			"aktuelle_version": "Aktuell läuft: v{version} ({datum})"
 		}
 	},
 	"druckvorlagen": {

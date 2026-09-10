@@ -4,15 +4,17 @@
 	import { Spinner, Alert } from '@sveltestrap/sveltestrap';
 
 	interface Props {
-		slug: string;
-		dir?: 'bereiche' | 'workflows';
+		// Bei dir='changelog' ignoriert (die Datei ist ein Einzelstück, kein
+		// slug-adressierbarer Ordner) — daher optional.
+		slug?: string;
+		dir?: 'bereiche' | 'workflows' | 'changelog';
 		// Erlaubt das Einbetten eines Artikels innerhalb eines anderen (Issue #50,
 		// z.B. ein Arbeitsablauf, der mehrere Bereiche-Artikel zusammenfasst) —
 		// ohne das würde jeder eingebettete Artikel erneut mit <h1> beginnen.
 		headingTag?: 'h1' | 'h2' | 'h3';
 	}
 
-	let { slug, dir = 'bereiche', headingTag = 'h1' }: Props = $props();
+	let { slug = '', dir = 'bereiche', headingTag = 'h1' }: Props = $props();
 
 	// Lazy — nur der tatsächlich aufgerufene Artikel wird nachgeladen, nicht der
 	// gesamte Content-Ordner. Wird sowohl von den `/hilfe/[slug]`- und
@@ -20,11 +22,16 @@
 	// kein Vorwissen über den Aufrufkontext (z.B. kein Zugriff auf
 	// SvelteKit-`load`/`error()` hier).
 	// `import.meta.glob` braucht einen statischen String-Pfad (kein `dir`-Template) —
-	// daher zwei feste Globs, per `dir`-Prop ausgewählt (Issue #47).
+	// daher drei feste Globs, per `dir`-Prop ausgewählt (Issue #47/#54). `changelog.md`
+	// liegt als Einzeldatei direkt unter `/content/` (kein `*.md`-Ordner wie die anderen
+	// beiden), daher eigener Glob ohne Wildcard.
 	type ArticleModule = { default: Component; metadata: { title?: string } };
 	const bereicheModules = import.meta.glob<ArticleModule>('/content/bereiche/*.md');
 	const workflowsModules = import.meta.glob<ArticleModule>('/content/workflows/*.md');
-	const modules = $derived(dir === 'workflows' ? workflowsModules : bereicheModules);
+	const changelogModules = import.meta.glob<ArticleModule>('/content/changelog.md');
+	const modules = $derived(
+		dir === 'workflows' ? workflowsModules : dir === 'changelog' ? changelogModules : bereicheModules
+	);
 
 	let title = $state('');
 	let ArticleComponent = $state<Component | null>(null);
@@ -36,7 +43,8 @@
 		notFound = false;
 		ArticleComponent = null;
 
-		const importer = modules[`/content/${dir}/${slug}.md`];
+		const path = dir === 'changelog' ? '/content/changelog.md' : `/content/${dir}/${slug}.md`;
+		const importer = modules[path];
 		if (!importer) {
 			notFound = true;
 			loading = false;

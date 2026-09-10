@@ -980,7 +980,8 @@
 		"sidebar": {
 			"titel": "Help navigation",
 			"arbeitsablaeufe": "Workflows",
-			"bereiche": "Topics"
+			"bereiche": "Topics",
+			"changelog": "Changelog"
 		},
 		"rollen_titel": "Help topics by role",
 		"rollen": {
@@ -989,6 +990,9 @@
 			"ausrichter": "Ausrichter",
 			"ligaleiter": "Ligaleiter",
 			"admin": "Admin"
+		},
+		"changelog": {
+			"aktuelle_version": "Currently running: v{version} ({datum})"
 		}
 	},
 	"druckvorlagen": {

@@ -305,7 +305,16 @@ export interface VereinTabellenverlaufLiga {
 	serien: VereinTabellenverlaufSerie[];
 }
 
+export interface PublicVersion {
+	version: string;
+	build_date: string | null;
+}
+
 export const publicApi = {
+	// Kein `/public`-Prefix — liegt unter `/api/version` (Issue #53), gleicher
+	// Trust-Level wie `/api/config`, daher hier bei den anderen No-Auth-Wrappern.
+	getVersion: () => apiClient.get<PublicVersion>('/version'),
+
 	listLigen: () => apiClient.get<PublicLiga[]>('/public/ligen'),
 
 	getLiga: (ligaId: number) => apiClient.get<PublicLigaDetail>(`/public/ligen/${ligaId}`),
