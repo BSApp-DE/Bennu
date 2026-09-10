@@ -11,3 +11,5 @@ title: 'Changelog'
 -->
 
 ## Unreleased
+
+- Unter „Hilfe" findest du jetzt einen Changelog: eine laufend gepflegte Übersicht, welche Neuerungen und Verbesserungen zuletzt dazugekommen sind, inklusive Anzeige der aktuell laufenden Version.
