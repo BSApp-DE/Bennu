@@ -19,6 +19,7 @@ def _validate_username(v: str) -> str:
 class UpdateProfileSchema(BaseModel):
     email: str | None = None
     benachrichtigungsintervall: str | None = None
+    nur_neue_nachrichten: bool | None = None
     current_password: str | None = None  # Pflicht, wenn email gesetzt wird (Issue #29)
 
 
@@ -92,5 +93,6 @@ class UserSchema(BaseModel):
     groups: list[str] = []
     permissions: list[str] = []
     benachrichtigungsintervall: str = 'TAEGLICH'
+    nur_neue_nachrichten: bool = False
 
     model_config = {'from_attributes': True}

@@ -41,6 +41,11 @@ class Benachrichtigungseinstellung(models.Model):
     # überlasten (User-Feedback) — Sofort bleibt weiterhin wählbar.
     intervall = models.CharField(max_length=20, choices=Intervall.choices, default=Intervall.TAEGLICH)
     letzte_benachrichtigung_am = models.DateTimeField(null=True, blank=True)
+    # Issue #36: default=False gilt für ALLE User (bestehend + neu) — bewusste Produktentscheidung.
+    # False (neuer Standard) = Digest meldet bei jedem Lauf alle aktuell ungelesenen Nachrichten
+    # erneut, bis sie gelesen sind. True (bisheriges, jetzt Opt-in-Verhalten) = nur Nachrichten,
+    # die seit `letzte_benachrichtigung_am` neu erstellt wurden.
+    nur_neue_nachrichten = models.BooleanField(default=False)
 
     def __str__(self):
         return f'{self.user} ({self.intervall})'
