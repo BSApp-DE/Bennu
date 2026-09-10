@@ -182,6 +182,6 @@ build-and-push:
     DOCKER_CERT_PATH: '/certs/client'
   script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-    - docker build --platform linux/amd64 -t "$CI_REGISTRY_IMAGE:latest" -t "$CI_REGISTRY_IMAGE:$CI_PIPELINE_IID" .
+    - docker build --platform linux/amd64 --build-arg APP_VERSION=$CI_PIPELINE_IID --build-arg APP_BUILD_DATE=$(date -u +%Y-%m-%d) -t "$CI_REGISTRY_IMAGE:latest" -t "$CI_REGISTRY_IMAGE:$CI_PIPELINE_IID" .
     - docker push "$CI_REGISTRY_IMAGE:latest"
     - docker push "$CI_REGISTRY_IMAGE:$CI_PIPELINE_IID"

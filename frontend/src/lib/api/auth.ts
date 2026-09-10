@@ -12,6 +12,8 @@ export interface User {
 	// Optional, da bestehende Test-Fixtures (schreibgeschützt) dieses Feld nicht kennen —
 	// Backend liefert es real immer (Default 'SOFORT').
 	benachrichtigungsintervall?: BenachrichtigungsIntervall;
+	// Optional aus demselben Grund (Issue #37) — Backend liefert es real immer (Default false).
+	nur_neue_nachrichten?: boolean;
 }
 
 export interface LoginResult {

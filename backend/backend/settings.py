@@ -18,6 +18,8 @@ DEBUG = os.getenv('DEBUG', 'False') == 'True'
 ALLOW_REGISTRATION = os.getenv('ALLOW_REGISTRATION', 'False') == 'True'
 IMPRESSUM_URL = os.getenv('IMPRESSUM_URL', '')
 DATENSCHUTZ_URL = os.getenv('DATENSCHUTZ_URL', '')
+APP_VERSION = os.getenv('APP_VERSION', 'dev')
+APP_BUILD_DATE = os.getenv('APP_BUILD_DATE') or None
 
 ALLOWED_HOSTS = [h for h in os.getenv('ALLOWED_HOSTS', '').split(',') if h]
 

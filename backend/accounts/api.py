@@ -35,6 +35,7 @@ def _user_out(user) -> dict:
         'groups': list(user.groups.values_list('name', flat=True)),
         'permissions': sorted(user.get_all_permissions()),
         'benachrichtigungsintervall': einstellung.intervall,
+        'nur_neue_nachrichten': einstellung.nur_neue_nachrichten,
     }
 
 
@@ -664,6 +665,10 @@ class AuthController:
                 raise HttpError(400, f'Ungültiges Intervall. Gültig: {", ".join(sorted(valid_werte))}')
             einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
             einstellung.intervall = data.benachrichtigungsintervall
+            einstellung.save()
+        if data.nur_neue_nachrichten is not None:
+            einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
+            einstellung.nur_neue_nachrichten = data.nur_neue_nachrichten
             einstellung.save()
         return _user_out(user)
 

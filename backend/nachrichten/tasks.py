@@ -55,7 +55,11 @@ def _send_digest_fuer_intervall(intervall: str) -> int:
             continue
         seit = einstellung.letzte_benachrichtigung_am
         qs = Nachricht.objects.filter(empfaenger=user, gelesen_am__isnull=True)
-        if seit is not None:
+        # Issue #36: Default (nur_neue_nachrichten=False) meldet bei jedem Lauf ALLE aktuell
+        # ungelesenen Nachrichten erneut, bis sie gelesen sind — kein "Vergessen" mehr möglich.
+        # Opt-in (nur_neue_nachrichten=True) behält das alte Verhalten: nur seit der letzten
+        # Benachrichtigung neu erstellte Nachrichten zählen.
+        if einstellung.nur_neue_nachrichten and seit is not None:
             qs = qs.filter(erstellt_am__gt=seit)
         anzahl = qs.count()
         if anzahl == 0:

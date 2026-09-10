@@ -326,6 +326,9 @@
 		"intervall_taeglich": "Täglich",
 		"intervall_woechentlich": "Wöchentlich",
 		"intervall_gespeichert": "Benachrichtigungseinstellung gespeichert.",
+		"nur_neue_nachrichten_label": "Nur neue Nachrichten melden",
+		"nur_neue_nachrichten_hint": "Ungelesene Nachrichten werden bei jeder Benachrichtigung erneut gemeldet, bis du sie liest. Aktiviere diese Option, wenn du stattdessen nur einmal pro Nachricht benachrichtigt werden möchtest.",
+		"nur_neue_nachrichten_gespeichert": "Einstellung gespeichert.",
 		"rolle_ligaleiter": "Ligaleiter",
 		"rolle_ausrichter": "Ausrichter",
 		"rolle_sportleiter": "Sportleiter"
@@ -981,7 +984,8 @@
 		"sidebar": {
 			"titel": "Hilfe-Navigation",
 			"arbeitsablaeufe": "Arbeitsabläufe",
-			"bereiche": "Bereiche"
+			"bereiche": "Bereiche",
+			"changelog": "Changelog"
 		},
 		"rollen_titel": "Hilfsthemen nach Rollen",
 		"rollen": {
@@ -990,6 +994,9 @@
 			"ausrichter": "Ausrichter",
 			"ligaleiter": "Ligaleiter",
 			"admin": "Admin"
+		},
+		"changelog": {
+			"aktuelle_version": "Aktuell läuft: v{version} ({datum})"
 		}
 	},
 	"druckvorlagen": {

@@ -80,6 +80,9 @@ class DigestTaskTests(BaseAPITestCase):
         self.assertIn('2', mail.outbox[0].body)
 
     def test_ignoriert_bereits_benachrichtigte_nachrichten(self):
+        # Issue #36: das ist jetzt der Opt-in-Modus (nur_neue_nachrichten=True), nicht mehr
+        # der Default — Freigabe durch Auftraggeber am 2026-09-06 (siehe Issue #36).
+        self.einstellung.nur_neue_nachrichten = True
         self.einstellung.letzte_benachrichtigung_am = timezone.now()
         self.einstellung.save()
         alte_nachricht = Nachricht.objects.create(
@@ -87,6 +90,33 @@ class DigestTaskTests(BaseAPITestCase):
         )
         Nachricht.objects.filter(pk=alte_nachricht.pk).update(
             erstellt_am=timezone.now() - datetime.timedelta(hours=2)
+        )
+        versendet = _send_digest_fuer_intervall(Benachrichtigungseinstellung.Intervall.TAEGLICH)
+        self.assertEqual(versendet, 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_default_meldet_alte_ungelesene_nachricht_erneut(self):
+        # Issue #36: neuer Default (nur_neue_nachrichten=False) — eine 2 Tage alte, bereits
+        # einmal gemeldete, aber weiterhin ungelesene Nachricht wird erneut gemeldet.
+        self.einstellung.letzte_benachrichtigung_am = timezone.now()
+        self.einstellung.save()
+        alte_nachricht = Nachricht.objects.create(
+            sender=self.sender, empfaenger=self.empfaenger, betreff='Alt', text='x',
+        )
+        Nachricht.objects.filter(pk=alte_nachricht.pk).update(
+            erstellt_am=timezone.now() - datetime.timedelta(days=2)
+        )
+        versendet = _send_digest_fuer_intervall(Benachrichtigungseinstellung.Intervall.TAEGLICH)
+        self.assertEqual(versendet, 1)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('1', mail.outbox[0].body)
+
+    def test_keine_mail_wenn_alles_gelesen(self):
+        # Sobald alle Nachrichten gelesen sind, bleibt die Digest-Mail aus — auch im neuen
+        # Default-Modus (Issue #36, Acceptance Criteria).
+        Nachricht.objects.create(
+            sender=self.sender, empfaenger=self.empfaenger, betreff='Gelesen', text='x',
+            gelesen_am=timezone.now(),
         )
         versendet = _send_digest_fuer_intervall(Benachrichtigungseinstellung.Intervall.TAEGLICH)
         self.assertEqual(versendet, 0)
@@ -135,3 +165,28 @@ class ProfilBenachrichtigungsintervallTests(BaseAPITestCase):
             Benachrichtigungseinstellung.objects.get(user=user).intervall,
             Benachrichtigungseinstellung.Intervall.TAEGLICH,
         )
+
+
+class ProfilNurNeueNachrichtenTests(BaseAPITestCase):
+    """Issue #36: Profil-API-Contract für die Opt-in-Einstellung."""
+
+    def test_default_ist_false(self):
+        user = self.make_user('nnuser', email='nn@test.de')
+        r = self.get(ME_URL, user=user)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['nur_neue_nachrichten'], False)
+
+    def test_kann_gesetzt_werden(self):
+        user = self.make_user('nnuser2', email='nn2@test.de')
+        r = self.patch_json(PROFILE_URL, {'nur_neue_nachrichten': True}, user=user)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['nur_neue_nachrichten'], True)
+        einstellung = Benachrichtigungseinstellung.objects.get(user=user)
+        self.assertTrue(einstellung.nur_neue_nachrichten)
+
+    def test_kann_wieder_zurueckgesetzt_werden(self):
+        user = self.make_user('nnuser3', email='nn3@test.de')
+        Benachrichtigungseinstellung.objects.create(user=user, nur_neue_nachrichten=True)
+        r = self.patch_json(PROFILE_URL, {'nur_neue_nachrichten': False}, user=user)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['nur_neue_nachrichten'], False)

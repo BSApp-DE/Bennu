@@ -10,6 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 3. **Backend Contract (Pydantic):** Erstelle in Django die Pydantic-Schemas (`schemas.py`), die exakt auf die TS-Interfaces des Frontends mappen.
 4. **Backend Implementation (Django-Ninja):** Implementiere den API-Endpunkt (`api.py`) inkl. Business-Logik in modernes Python/Django.
 5. **Doku aktualisieren:** Ändert das Feature für App-Nutzer sichtbares Verhalten (neue Seite, geänderter Workflow, neue Rolle/Berechtigung), gehört das Anlegen oder Aktualisieren des passenden `frontend/content/bereiche/*.md`-Artikels (siehe unten) zum Abschluss der Umsetzung dazu — nicht als separates Folge-Ticket nachschieben.
+6. **Changelog pflegen:** Ändert das Feature für App-Nutzer sichtbares Verhalten, gehört ein kuratierter Eintrag in `frontend/content/changelog.md` (siehe `/hilfe/changelog`, Issue #54) zum Abschluss der Umsetzung dazu — nicht als separates Folge-Ticket nachschieben. Übernimmt der Skill **`/changelog <kurzbeschreibung>`** (Claude Code: `.claude/commands/changelog.md`, OpenCode: `.opencode/commands/changelog.md`, Issue #55): ergänzt einen fachlichen Bullet unter `## Unreleased` und stampt die Sektion zu einer Versions-Nummer (`## v<IID> - <Datum>`, Werte aus `/api/version`, Issue #53), sobald zwischenzeitlich main gebaut wurde (`origin/main`-HEAD == `origin/DEV`-HEAD). Kein Freigabe-Gate — mechanischer Abschluss-Schritt für bereits freigegebene Arbeit, analog `/dokumentation`.
 
 ## Doku-Meldungen (Label `DOKU`)
 

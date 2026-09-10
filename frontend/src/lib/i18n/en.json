@@ -325,6 +325,9 @@
 		"intervall_taeglich": "Daily",
 		"intervall_woechentlich": "Weekly",
 		"intervall_gespeichert": "Notification setting saved.",
+		"nur_neue_nachrichten_label": "Only report new messages",
+		"nur_neue_nachrichten_hint": "Unread messages are reported again with every notification until you read them. Enable this option if you'd rather be notified only once per message.",
+		"nur_neue_nachrichten_gespeichert": "Setting saved.",
 		"rolle_ligaleiter": "League director",
 		"rolle_ausrichter": "Organizer",
 		"rolle_sportleiter": "Club official"
@@ -980,7 +983,8 @@
 		"sidebar": {
 			"titel": "Help navigation",
 			"arbeitsablaeufe": "Workflows",
-			"bereiche": "Topics"
+			"bereiche": "Topics",
+			"changelog": "Changelog"
 		},
 		"rollen_titel": "Help topics by role",
 		"rollen": {
@@ -989,6 +993,9 @@
 			"ausrichter": "Ausrichter",
 			"ligaleiter": "Ligaleiter",
 			"admin": "Admin"
+		},
+		"changelog": {
+			"aktuelle_version": "Currently running: v{version} ({datum})"
 		}
 	},
 	"druckvorlagen": {

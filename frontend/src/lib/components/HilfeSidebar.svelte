@@ -42,6 +42,15 @@
 					</li>
 				{/each}
 			</ul>
+			{@const changelogHref = resolve('/hilfe/changelog')}
+			<a
+				href={changelogHref}
+				class="d-inline-flex align-items-center gap-1 mt-1"
+				class:fw-semibold={isActive(changelogHref)}
+				aria-current={isActive(changelogHref) ? 'page' : undefined}
+			>
+				<Icon name="clock-history" />{$_('hilfe.sidebar.changelog')}
+			</a>
 		</CardBody>
 	</Card>
 
