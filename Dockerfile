@@ -10,6 +10,11 @@ RUN npm run build
 FROM python:3.14-slim
 WORKDIR /app
 
+# Version/Build-Datum aus CI-Pipeline (siehe .gitlab-ci.yml build-and-push) — Defaults
+# greifen bei lokalem `docker build` ohne --build-arg (z.B. Security-Scan-Job).
+ARG APP_VERSION=dev
+ARG APP_BUILD_DATE=
+
 # apt-get upgrade holt Debian-Security-Patches fürs Basis-Image (z.B. util-linux
 # CVE-2026-53612/53613/53614/53615, fixed in 2.41.5-0+deb13u1) — ohne das würde jeder
 # Trivy-Scan die im Basis-Image vorinstallierten Pakete als verwundbar melden, obwohl
@@ -39,6 +44,8 @@ COPY --from=frontend-builder /frontend/build/ /app/frontend_build/
 ENV PYTHONUNBUFFERED=1
 ENV FRONTEND_BUILD_DIR=/app/frontend_build
 ENV DJANGO_SETTINGS_MODULE=backend.settings
+ENV APP_VERSION=$APP_VERSION
+ENV APP_BUILD_DATE=$APP_BUILD_DATE
 
 EXPOSE 8000
 

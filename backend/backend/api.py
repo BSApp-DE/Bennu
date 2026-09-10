@@ -1,6 +1,8 @@
 from django.conf import settings
 from ninja_extra import NinjaExtraAPI
 
+from backend.schemas import VersionSchema
+
 from accounts.api import AuthController
 from einstellungen.api import EinstellungenController
 from homepage.api import HomepageController
@@ -59,4 +61,12 @@ def get_config(request):
         'aktuelles_sportjahr': int(AppSetting.get('aktuelles_sportjahr', year_default)),
         'impressum_url': getattr(settings, 'IMPRESSUM_URL', ''),
         'datenschutz_url': getattr(settings, 'DATENSCHUTZ_URL', ''),
+    }
+
+
+@api.get('/version', auth=None, response=VersionSchema, tags=['Config'])
+def get_version(request):
+    return {
+        'version': getattr(settings, 'APP_VERSION', 'dev'),
+        'build_date': getattr(settings, 'APP_BUILD_DATE', None),
     }
