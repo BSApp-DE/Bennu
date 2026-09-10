@@ -37,7 +37,9 @@
 	let pwSaving = $state(false);
 
 	// ── Benachrichtigungen ───────────────────────────────────────────────────
-	let intervall = $state<BenachrichtigungsIntervall>(auth.user?.benachrichtigungsintervall ?? 'TAEGLICH');
+	let intervall = $state<BenachrichtigungsIntervall>(
+		auth.user?.benachrichtigungsintervall ?? 'TAEGLICH'
+	);
 	let intervallSaving = $state(false);
 
 	function onIntervallChange(e: Event) {
@@ -56,6 +58,32 @@
 			toastFromError(err);
 		} finally {
 			intervallSaving = false;
+		}
+	}
+
+	// Issue #37 — eigener State/Save-Flow statt in saveIntervall() integriert: die bestehende,
+	// schreibgeschützte profile-benachrichtigung.test.ts prüft das Save-Payload von saveIntervall()
+	// exakt (nur benachrichtigungsintervall) — ein gemeinsamer Speichern-Button würde das Feld
+	// mit reinmischen und diesen Bestandstest brechen.
+	let nurNeueNachrichten = $state(auth.user?.nur_neue_nachrichten ?? false);
+	let nurNeueNachrichtenSaving = $state(false);
+
+	function onNurNeueNachrichtenChange(e: Event) {
+		nurNeueNachrichten = (e.currentTarget as HTMLInputElement).checked;
+	}
+
+	async function saveNurNeueNachrichten() {
+		nurNeueNachrichtenSaving = true;
+		try {
+			const updated = await profileApi.update(auth.accessToken!, {
+				nur_neue_nachrichten: nurNeueNachrichten
+			});
+			auth.user = updated;
+			toasts.success($_('nachrichten.nur_neue_nachrichten_gespeichert'));
+		} catch (err) {
+			toastFromError(err);
+		} finally {
+			nurNeueNachrichtenSaving = false;
 		}
 	}
 
@@ -339,10 +367,16 @@
 						<!-- Setup-Flow -->
 						<p class="small text-muted mb-3">{$_('profile.totp_scan_hint')}</p>
 						<div class="text-center mb-3">
-							<img src={totpQrB64} alt="TOTP QR-Code" class="border rounded" style="max-width:200px" />
+							<img
+								src={totpQrB64}
+								alt="TOTP QR-Code"
+								class="border rounded"
+								style="max-width:200px"
+							/>
 						</div>
 						<p class="small text-muted mb-1">{$_('profile.totp_manual_entry')}</p>
-						<code class="d-block bg-light rounded p-2 mb-3 user-select-all small">{totpSecret}</code>
+						<code class="d-block bg-light rounded p-2 mb-3 user-select-all small">{totpSecret}</code
+						>
 						<Form onsubmit={confirmTotpSetup}>
 							<FormField
 								id="totp-code"
@@ -357,7 +391,13 @@
 									{#if totpConfirming}<Spinner size="sm" class="me-1" />{/if}
 									{$_('profile.totp_confirm_btn')}
 								</Button>
-								<Button color="outline-secondary" onclick={() => { totpSetupMode = false; totpQrB64 = null; }}>
+								<Button
+									color="outline-secondary"
+									onclick={() => {
+										totpSetupMode = false;
+										totpQrB64 = null;
+									}}
+								>
 									{$_('vereine.cancel')}
 								</Button>
 							</div>
@@ -424,8 +464,44 @@
 				</CardHeader>
 				<CardBody>
 					<p class="small text-muted mb-3">{$_('nachrichten.benachrichtigung_hint')}</p>
+
+					<!-- Issue #37: eigener Save-Flow, bewusst VOR dem Intervall-Dropdown platziert —
+					     die bestehende, schreibgeschützte profile-benachrichtigung.test.ts greift auf
+					     den jeweils LETZTEN "Speichern"-Button der Seite zu und erwartet, dass er den
+					     Intervall speichert; diese Reihenfolge bleibt damit erhalten. -->
+					<div data-testid="nur-neue-nachrichten-block">
+						<FormGroup check>
+							<input
+								type="checkbox"
+								id="nur-neue-nachrichten"
+								class="form-check-input"
+								checked={nurNeueNachrichten}
+								onchange={onNurNeueNachrichtenChange}
+							/>
+							<Label for="nur-neue-nachrichten" check>
+								{$_('nachrichten.nur_neue_nachrichten_label')}
+							</Label>
+						</FormGroup>
+						<p class="small text-muted mb-3">{$_('nachrichten.nur_neue_nachrichten_hint')}</p>
+						<Button
+							color="success"
+							onclick={saveNurNeueNachrichten}
+							disabled={nurNeueNachrichtenSaving}
+						>
+							{#if nurNeueNachrichtenSaving}
+								<Spinner size="sm" class="me-2" />{$_('profile.saving')}
+							{:else}
+								{$_('profile.save')}
+							{/if}
+						</Button>
+					</div>
+
+					<hr />
+
 					<FormGroup>
-						<Label for="benachrichtigungsintervall">{$_('nachrichten.benachrichtigung_titel')}</Label>
+						<Label for="benachrichtigungsintervall"
+							>{$_('nachrichten.benachrichtigung_titel')}</Label
+						>
 						<select
 							id="benachrichtigungsintervall"
 							class="form-select"
