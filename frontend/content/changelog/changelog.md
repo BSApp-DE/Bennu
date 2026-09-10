@@ -8,8 +8,83 @@ title: 'Changelog'
   fertiggestelltem Feature/Fix, kuratiert — nicht pro Commit). Die Umwandlung von
   "## Unreleased" in eine Versions-Sektion "## v<IID> - <Datum>" übernimmt der
   Agent selbst beim nächsten Feature-Start, nicht manuell hier eintragen.
+
+  Historie unterhalb von "## 2026-09-09" (Issue #55, nachträglich aus Commits/Merges/
+  Tickets rekonstruiert, vor Einführung dieses Changelogs): Sektionen tragen bewusst
+  nur ein Datum statt "v<IID>", da sich die echten CI-Pipeline-Nummern dieser
+  historischen main-Merges nicht mehr zuverlässig ermitteln lassen (keine Git-Tags,
+  keine GitLab-Pipeline-Historie verfügbar). Mehrere main-Merges am selben Tag wurden
+  zu einer Sektion zusammengefasst.
 -->
 
 ## Unreleased
 
 - Unter „Hilfe" findest du jetzt einen Changelog: eine laufend gepflegte Übersicht, welche Neuerungen und Verbesserungen zuletzt dazugekommen sind, inklusive Anzeige der aktuell laufenden Version.
+
+## 2026-09-09
+
+- Offene Einladungen an neue Vereinsmitarbeiter kannst du jetzt einsehen und bei Bedarf widerrufen; ungültige E-Mail-Adressen werden beim Einladen direkt abgefangen.
+- Eine Sicherheitslücke beim Bearbeiten von Mannschaftsmitgliedern wurde geschlossen.
+
+## 2026-09-08
+
+- Neuer Hilfebereich direkt in der App unter „Hilfe": alle bisherigen Anleitungen sind jetzt hier zu finden, übersichtlich nach Rollen sortiert in der Seitenleiste.
+- Kontextsensitives Hilfe-Icon in der Navigation öffnet direkt die passende Anleitung zur aktuellen Seite.
+- Neue Arbeitsablauf-Anleitungen, die mehrere Seiten und Rollen zusammenhängend erklären — etwa „Wettkampftag: Planung bis Durchführung", „Veranstaltung aufsetzen" oder „Verein und Mitglieder verwalten".
+- Die Navigationsleiste bleibt beim Scrollen oben sichtbar.
+
+## 2026-09-06
+
+- Mannschaften können jetzt auch während einer laufenden Veranstaltung nachgemeldet werden; der zuständige Ligaleiter wird automatisch benachrichtigt.
+- Neue Übersichtsseite unter Verwaltung → Mannschaften.
+- Das Liga-Logo erscheint jetzt korrekt auf gedruckten Vorlagen.
+- Mehrere Sicherheitslücken bei Berechtigungen geschlossen (u. a. Ligaleiter-Zuständigkeit bei Vereinsmitgliedern, Passwortbestätigung bei sensiblen Kontoänderungen, Rechteausweitung in der Benutzerverwaltung).
+
+## 2026-08-27
+
+- Hochgeladene Logos werden jetzt automatisch verkleinert und platzsparender gespeichert.
+- DSGVO-anonymisierte Mitglieder werden in Listen standardmäßig ausgeblendet.
+- Abgelaufene Einladungslinks werden beim erneuten Einladen jetzt korrekt erneuert.
+- Benutzernamen bei der Registrierung sind jetzt unabhängig von Groß-/Kleinschreibung und ohne Leerzeichen.
+- Zwei Sicherheitslücken geschlossen (Zugriff auf eine interne Debug-Funktion, unsichere Datei-Uploads).
+
+## 2026-08-17
+
+- Ein Anzeigefehler in der Regionsliste nach dem Neuladen der Seite wurde behoben.
+- Bestätigungs-Dialoge hängen sich nicht mehr auf, wenn man sie schnell hintereinander öffnet und schließt.
+- Bei mehreren gleichzeitig offenen Tabs kam es gelegentlich zu Anmeldeproblemen — das ist behoben.
+
+## 2026-08-14
+
+- Neue Druckvorlage: Mannschaftsschilder für eine ganze Veranstaltung gesammelt als PDF (A4 quer).
+- Neue Druckvorlage: Startgeld-Abrechnung, gruppiert nach Verein.
+- Der Mannschaftsschilder-Download steht jetzt auch Ausrichtern direkt in der Durchführung zur Verfügung.
+
+## 2026-08-09
+
+- Ligen können jetzt zusätzlich zum Hauptverantwortlichen einen oder mehrere Co-Ligaleiter haben, die die Liga mitverwalten dürfen.
+- Das separate Ligaleiter-Feld im Veranstaltungs-Formular entfällt — die Zuständigkeit ergibt sich automatisch aus der zugeordneten Liga.
+
+## 2026-07-29
+
+- Die Wiederherstellung eines Backups läuft jetzt im Hintergrund statt die Anfrage zu blockieren, und funktioniert zuverlässiger.
+
+## 2026-07-23
+
+Erste dokumentierte Ausbaustufe der App:
+
+- Login mit Zwei-Faktor-Authentifizierung (Authenticator-App oder E-Mail-Code).
+- Rollen- und Rechtesystem für Admin, Ligaleiter, Sportleiter und Ausrichter.
+- Vereins-, Mitglieder- und Ligaverwaltung.
+- Öffentliche Seiten ganz ohne Login: Ligaübersicht, Tabellen, Ergebnisse sowie Profilseiten für Vereine, Mannschaften und Schützen mit Statistiken.
+- Durchführung von Wettkampftagen: Startaufstellung, Spielplan-Erstellung, Schusszettel-Eingabe.
+- KO-System mit Turnierbaum und Stechen bei Gleichstand.
+- Nachmeldungen direkt am Wettkampftag.
+- Druckvorlagen (Rückennummern, Lizenzen, Setzliste, Bogenkontrollliste, Meldezettel, Ergebnisliste, Urkunden) frei gestaltbar und direkt im Browser druckbar.
+- Beamer-Ansicht für Live-Tabellen bei Veranstaltungen.
+- Internes Nachrichtensystem mit individuellen Benachrichtigungseinstellungen.
+- Externe Schnittstelle für digitale Treffererfassung.
+- Backup- und Wiederherstellungs-System.
+- Selbstständige Passwort-Zurücksetzung.
+- Benutzer-Einladungssystem per E-Mail.
+- Zahlreiche Sicherheits-Härtungen (Rate-Limiting, XSS-Schutz, sichere Datei-Uploads).
