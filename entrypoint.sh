@@ -6,6 +6,13 @@ python manage.py createcachetable 2>/dev/null || true
 python manage.py seed_roles
 python manage.py seed_disziplinen
 python manage.py seed_druckvorlagen
+
+# Trainings-/Schulungsinstanz (Issue #57): No-Op im normalen Produktionspfad, da
+# TRAINING_INSTANCE_NAME dort nie gesetzt ist. Nur docker-compose.training.yml setzt sie.
+if [ -n "$TRAINING_INSTANCE_NAME" ]; then
+    python manage.py seed_training
+fi
+
 python manage.py collectstatic --noinput
 
 exec gunicorn backend.wsgi:application \
