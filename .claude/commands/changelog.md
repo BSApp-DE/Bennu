@@ -55,18 +55,30 @@ pflegen. Führe folgenden Ablauf durch:
            `dependency_proxy`, das ist GitLabs externer Image-*Cache*, nicht die eigene
            Registry; ggf. `curl` gegen die GitLab-Registry-API mit vorhandenem Token, oder
            Registry-UI, falls im Environment erreichbar).
-        2. **Fallback — Pipeline-Status:** `build-and-push`-Pipeline zum main-Merge-Commit
-           über GitLab (`list_commit_statuses` → `get_pipeline`) nachschlagen, deren
-           `created_at` (UTC-Datum) als Build-Datum nehmen. Liefert nicht direkt die
-           `$CI_PIPELINE_IID` (MCP-Tool gibt nur die interne `id`, nicht die `iid` zurück,
-           Stand dieser Skill-Version) — die Versionsnummer selbst bleibt damit unsicher.
-        3. **Fallback — lokaler Dev-Server:** `curl -s --max-time 2 http://localhost:8000/api/version`,
+        2. **Fallback — Test-Instanz:** `curl https://liga-test.bsapp.de/api/version` —
+           diese Instanz wird nächtlich automatisch auf den `:latest`-Image-Tag
+           aktualisiert, liest also den tatsächlich gebackenen Wert des zuletzt gebauten
+           main-Artefakts, genau wie die Registry, nur über die App statt direkt über
+           GitLab. **Zuverlässiger als Schritt 3** (siehe dortige Warnung) — bei einem
+           main-Merge, der noch am selben Tag liegt, ggf. erst am Folgetag korrekt (nächtlicher
+           Redeploy), dann kurz nachfragen statt zu raten.
+        3. **Fallback — Pipeline-Status (mit Vorsicht):** `build-and-push`-Pipeline zum
+           main-Merge-Commit über GitLab (`list_commit_statuses` → `get_pipeline`)
+           nachschlagen, deren `created_at` (UTC-Datum) als Build-Datum nehmen. **Erwiesen
+           unzuverlässig** (Issue #53/#57-Nacharbeit): bei einem echten main-Merge wich das
+           daraus abgeleitete Datum vom tatsächlichen, über Schritt 2 verifizierten
+           Build-Datum um einen Tag ab — Ursache nicht abschließend geklärt (Pipeline-Retry,
+           abweichender Runner-Zeitpunkt zur Job-Ausführung o. ä.). Nur nutzen, wenn 1./2.
+           nicht möglich sind, und das Ergebnis dann als unsicher behandeln (siehe unten).
+           Liefert zudem nicht direkt die `$CI_PIPELINE_IID` (MCP-Tool gibt nur die interne
+           `id`, nicht die `iid` zurück, Stand dieser Skill-Version).
+        4. **Fallback — lokaler Dev-Server:** `curl -s --max-time 2 http://localhost:8000/api/version`,
            sofern er läuft. Achtung: liefert nur die Version des lokal laufenden Servers,
            nicht zwingend die des main-Builds, der den Stamp auslöst — nur verwenden, wenn
-           1./2. nicht möglich sind.
-        - Erfolg (egal welche Quelle) → `version`/`build_date` übernehmen, im Chat kurz
-          nennen, welche Quelle verwendet wurde.
-        - Kein Ergebnis oder Version aus Schritt 2/3 unsicher → **nicht raten**. Im Chat kurz
+           1.–3. nicht möglich sind.
+        - Erfolg über 1./2./4. → `version`/`build_date` übernehmen, im Chat kurz nennen,
+          welche Quelle verwendet wurde.
+        - Nur Schritt 3 verfügbar, oder gar kein Ergebnis → **nicht raten**. Im Chat kurz
           nachfragen: "Konnte Version/Build-Datum des main-Builds nicht sicher ermitteln —
           welche Version (Docker-Tag / `$CI_PIPELINE_IID`) und welches Build-Datum soll ich
           für den Stamp eintragen?" und auf Antwort warten, bevor es weitergeht.
