@@ -19,6 +19,8 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Ein Fehler beim Wiederherstellen älterer Datensicherungen wurde behoben: Backups, die vor einer zwischenzeitlichen Programmaktualisierung erstellt wurden, ließen sich bisher nicht zuverlässig zurückspielen.
+
 ## v46 - 2026-09-11
 
 - Unter „Hilfe" findest du jetzt einen Changelog: eine laufend gepflegte Übersicht, welche Neuerungen und Verbesserungen zuletzt dazugekommen sind, inklusive Anzeige der aktuell laufenden Version.
