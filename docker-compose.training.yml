@@ -1,0 +1,46 @@
+# Trainings-/Schulungsinstanz (Issue #57) — NICHT für Produktion gedacht.
+#
+# Bewusst schlank: nur der `app`-Service, kein `db`/`redis`/`worker` — läuft mit
+# SQLite (kein DB_ENGINE gesetzt → Default in backend/backend/settings.py) und
+# LocMemCache (kein CACHE_BACKEND gesetzt → gleicher Default). Kein Volume für die
+# SQLite-Datei: jeder `docker compose -f docker-compose.training.yml up` startet
+# absichtlich mit einer frischen, automatisch neu geseedeten Instanz.
+#
+# Vorbereitung:
+#   1. .env.example → .env kopieren (falls noch nicht vorhanden)
+#   2. Dort mindestens SECRET_KEY und TRAINING_PASSWORD setzen, optional
+#      TRAINING_INSTANCE_NAME (Default: "Trainingsinstanz")
+#   3. docker compose -f docker-compose.training.yml up --build
+#
+# Seed läuft automatisch beim Start (entrypoint.sh, gesteuert über
+# TRAINING_INSTANCE_NAME) — Region, Liga, 7 Vereine mit Schützen, 3 Demo-User
+# (training_ligaleiter/training_sportleiter/training_ausrichter, Passwort =
+# TRAINING_PASSWORD, ohne MFA), Hinweis-Widget auf der Startseite.
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY muss gesetzt sein}
+      DEBUG: "True"
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+      ALLOW_REGISTRATION: "False"
+
+      # Trainingsdaten-Seed (siehe entrypoint.sh) — TRAINING_INSTANCE_NAME ist
+      # gleichzeitig der Ein/Aus-Schalter für den automatischen Seed-Aufruf.
+      TRAINING_INSTANCE_NAME: ${TRAINING_INSTANCE_NAME:-Trainingsinstanz}
+      TRAINING_PASSWORD: ${TRAINING_PASSWORD:?TRAINING_PASSWORD muss gesetzt sein}
+
+      # Bewusst NICHT gesetzt (→ SQLite-Default in settings.py):
+      #   DB_ENGINE / DB_NAME / DB_USER / DB_PASSWORD / DB_HOST / DB_PORT
+      # Bewusst NICHT gesetzt (→ LocMemCache-Default in settings.py):
+      #   CACHE_BACKEND / CACHE_LOCATION
+
+      # E-Mail wird für Trainingsinstanzen nicht gebraucht (Demo-User haben keine
+      # E-Mail-Adresse) — Default-Backend (Konsolen-Ausgabe) reicht.
+      EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
+
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8000}
