@@ -2,8 +2,21 @@
 Migrationsstand-Aufzeichnung und -Wiederherstellung für Backups aus
 älteren App-Versionen (Issue #151).
 
-Ablauf beim Restore: flush() -> migrate_to_recorded_state() (rückwärts auf
-den Backup-Stand) -> loaddata() -> migrate_to_latest() (wieder vorwärts).
+Ablauf beim Restore: flush() -> Validierung des aufgezeichneten Migrationsstands
+gegen den aktuellen Migrationsgraphen -> migrate_to_latest() -> loaddata().
+
+Vormals wurde die DB zwischen Validierung und loaddata() zusätzlich rückwärts auf
+den im Backup aufgezeichneten Schema-Stand gebracht, danach wieder vorwärts. Das
+brach aber bei jedem seit dem Backup per AddField() hinzugekommenen Feld (Issue
+#58): Djangos loaddata() schreibt beim Speichern IMMER alle Felder der aktuell
+geladenen Model-Klasse — auch den Python-seitigen Default für ein in der Fixture
+fehlendes Feld — unabhängig vom tatsächlichen Spaltenbestand der Ziel-DB. Bei
+absichtlich zurückmigrierter Ziel-DB existiert die neue Spalte dort aber noch
+nicht -> UndefinedColumn, kompletter Restore-Abbruch. Die Zielspalte muss vor dem
+Laden also existieren, nicht erst danach — daher jetzt direkt auf den aktuellen
+Stand migrieren. Die Validierung (lehnt Backups ab, deren aufgezeichnete
+Migrationen inzwischen gesquasht/gelöscht wurden) bleibt unverändert bestehen,
+ihr Ergebnis wird nur nicht mehr für eine Rückwärtsmigration verwendet.
 """
 from collections import defaultdict
 from pathlib import Path
@@ -72,43 +85,37 @@ def leaf_targets_for(recorded_pairs: list[list[str]]) -> dict[str, str]:
     }
 
 
-def migrate_to_recorded_state(recorded_pairs: list[list[str]]) -> None:
-    """Migriert die DB (pro betroffener App) rückwärts/vorwärts auf genau den
-    im Backup aufgezeichneten Stand."""
-    targets = leaf_targets_for(recorded_pairs)
-    for app, migration_name in sorted(targets.items()):
-        call_command("migrate", app, migration_name, verbosity=0)
-
-
 def migrate_to_latest() -> None:
-    """Migriert die DB wieder auf den aktuellen/neuesten Stand aller Apps."""
+    """Migriert die DB auf den aktuellen/neuesten Stand aller Apps."""
     call_command("migrate", verbosity=0)
 
 
 def restore_database_with_migration_state(source_dir: Path, recorded_migrations: list) -> None:
-    """Restore für ein Backup aus einer älteren App-Version: DB rückwärts auf
-    den aufgezeichneten Schema-Stand bringen, Altdaten laden, dann wieder auf
-    den aktuellen Stand vorwärts migrieren (Issue #151).
+    """Restore für ein Backup aus einer älteren App-Version (Issue #151):
+    aufgezeichneten Migrationsstand gegen den aktuellen Migrationsgraphen
+    validieren, DB auf aktuellen Stand migrieren, dann Altdaten laden.
+
+    `leaf_targets_for()` dient hier ausschließlich der Validierung (wirft
+    `MigrationStateError`, falls eine im Backup aufgezeichnete Migration im
+    aktuellen Graphen nicht mehr existiert, z.B. gesquasht/gelöscht) — das
+    Ergebnis wird bewusst nicht für eine Rückwärtsmigration verwendet, siehe
+    Modul-Docstring (Issue #58).
 
     Kann NICHT komplett in einer Transaktion laufen: SQLite verweigert
     Schema-Änderungen (schema_editor) innerhalb eines bereits offenen
     transaction.atomic()-Blocks, da FK-Checks dort nicht mehr abgeschaltet
     werden können ("SQLite schema editor cannot be used while foreign key
-    constraint checks are enabled"). Die beiden migrate()-Aufrufe laufen
-    daher außerhalb jeder atomic()-Klammer und verlassen sich auf Djangos
-    migrationsinterne Atomarität je Migration - dieselbe Garantie, die auch
-    ein manueller `manage.py migrate` hat. Nur loaddata() (reines DML) läuft
-    noch in einer eigenen Transaktion. Ein Fehlschlag beim Migrieren selbst
-    (z.B. IrreversibleError) kann die Zielinstanz daher in einem
-    Zwischenstand zurücklassen - das ist eine Django/SQLite-Grenze, kein
-    Defizit dieser Implementierung.
+    constraint checks are enabled"). migrate_to_latest() läuft daher außerhalb
+    jeder atomic()-Klammer und verlässt sich auf Djangos migrationsinterne
+    Atomarität je Migration - dieselbe Garantie, die auch ein manueller
+    `manage.py migrate` hat. Nur loaddata() (reines DML) läuft noch in einer
+    eigenen Transaktion. Ein Fehlschlag beim Migrieren selbst (z.B.
+    IrreversibleError) kann die Zielinstanz daher in einem Zwischenstand
+    zurücklassen - das ist eine Django/SQLite-Grenze, kein Defizit dieser
+    Implementierung.
     """
-    # flush() zuerst (statt erst rückwärts zu migrieren): die Ziel-DB ist beim
-    # Zurückmigrieren dadurch bereits leer, wodurch etwaige RunPython-Reverse-
-    # Funktionen nicht auf fremde, unzusammenhängende Bestandsdaten der
-    # Zielinstanz angewendet werden.
     flush_database()
-    migrate_to_recorded_state(recorded_migrations)
+    leaf_targets_for(recorded_migrations)
+    migrate_to_latest()
     with transaction.atomic():
         load_database_json(source_dir)
-    migrate_to_latest()
