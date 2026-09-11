@@ -2,8 +2,9 @@
 description: >
   Pflegt frontend/content/changelog/changelog.md am Ende eines Features: ergänzt einen
   kuratierten Eintrag unter "## Unreleased" und stampt die Sektion zu einer Versions-Nummer,
-  sobald DEV zuletzt vollständig nach main gemerged wurde. Kein Freigabe-Gate — mechanischer
-  Abschluss-Schritt für bereits freigegebene Arbeit (Issue #55).
+  sobald der letzte Commit, der changelog.md geändert hat, bereits in main gemerged ist.
+  Kein Freigabe-Gate — mechanischer Abschluss-Schritt für bereits freigegebene Arbeit
+  (Issue #55).
 argument-hint: <kurzbeschreibung>
 ---
 
@@ -23,24 +24,38 @@ pflegen. Führe folgenden Ablauf durch:
 ## Phase 2 — Stamp-Check (`## Unreleased` → Versions-Sektion)
 
 2. `git fetch origin main DEV` — aktuelle Remote-Refs holen.
-3. `git merge-base --is-ancestor origin/DEV origin/main` prüfen (Exit-Code, nicht
+3. Letzten Commit ermitteln, der `changelog.md` selbst geändert hat — NICHT den
+   aktuellen DEV-Tip prüfen: DEV läuft nach dem letzten `/changelog`-Aufruf für
+   gewöhnlich mit weiteren, changelog-fremden Commits weiter, während main
+   zwischenzeitlich trotzdem schon bis zu genau diesem Commit gemerged sein kann
+   (Issue #57 Folgefix — ein Vergleich gegen den DEV-Tip meldete hier fälschlich
+   "noch nicht gemerged", obwohl der Inhalt unter `## Unreleased` längst produktiv war):
+   ```
+   git log -1 --format=%H -- frontend/content/changelog/changelog.md
+   ```
+4. `git merge-base --is-ancestor <dieser Commit> origin/main` prüfen (Exit-Code, nicht
    Hash-Gleichheit — ein GitLab-Merge erzeugt auf `main` immer einen eigenen
-   Merge-Commit-Hash, `git rev-parse`-Vergleich der HEADs wäre daher strukturell nie
-   gleich, siehe Issue #53 Folgefix).
-4. **Kein Vorfahre (Exit-Code ≠ 0):** main ist noch nicht auf dem Stand von DEV — kein
-   main-Release seit dem letzten Eintrag. Stamp-Schritt überspringen, weiter mit Phase 3.
-5. **Vorfahre (Exit-Code 0):** DEV wurde zuletzt vollständig nach main gemerged.
-   `frontend/content/changelog/changelog.md` lesen:
+   Merge-Commit-Hash, ein `git rev-parse`-Vergleich der Branch-HEADs wäre daher
+   strukturell nie gleich, siehe Issue #53 Folgefix).
+5. **Kein Vorfahre (Exit-Code ≠ 0):** der Commit, der die aktuelle `## Unreleased`-Sektion
+   zuletzt geändert hat, ist noch nicht in main — kein main-Release seit dem letzten
+   Eintrag. Stamp-Schritt überspringen, weiter mit Phase 3.
+6. **Vorfahre (Exit-Code 0):** der Inhalt unter `## Unreleased` ist bereits über main
+   ausgeliefert. `frontend/content/changelog/changelog.md` lesen:
    - Ist die Sektion direkt unter `## Unreleased` bereits leer (kein Bullet) → wurde schon
      gestampt, Stamp-Schritt überspringen, weiter mit Phase 3.
    - Enthält sie mindestens einen Bullet → stampen:
      a. Version + Build-Datum ermitteln: `curl -s --max-time 2 http://localhost:8000/api/version`
-        (lokaler Dev-Server, sofern er läuft).
-        - Erfolg → `version`/`build_date` aus der JSON-Antwort übernehmen.
-        - Fehlschlag (Server läuft nicht, Timeout, o.ä.) → **nicht raten**. Im Chat kurz
-          nachfragen: "Konnte `/api/version` nicht erreichen — welche Version
-          (Docker-Tag / `$CI_PIPELINE_IID` des main-Builds) und welches Build-Datum soll
-          ich für den Stamp eintragen?" und auf Antwort warten, bevor es weitergeht.
+        (lokaler Dev-Server, sofern er läuft) — Achtung, das liefert nur die Version des
+        lokal laufenden Dev-Servers, nicht zwingend die des main-Builds, der den Stamp
+        auslöst. Zuverlässiger: passende `build-and-push`-Pipeline zum main-Merge-Commit
+        über GitLab (`list_commit_statuses`/CI) nachschlagen und deren `$CI_PIPELINE_IID`
+        + Build-Datum (UTC) verwenden.
+        - Erfolg → `version`/`build_date` übernehmen.
+        - Fehlschlag/unklar → **nicht raten**. Im Chat kurz nachfragen: "Konnte Version/
+          Build-Datum des main-Builds nicht sicher ermitteln — welche Version
+          (Docker-Tag / `$CI_PIPELINE_IID`) und welches Build-Datum soll ich für den Stamp
+          eintragen?" und auf Antwort warten, bevor es weitergeht.
      b. `changelog.md` bearbeiten: Die `## Unreleased`-Überschrift in
         `## v<version> - <build_date>` umbenennen, direkt darüber eine neue, leere
         `## Unreleased`-Überschrift einfügen (Platzhalter für künftige Einträge).
