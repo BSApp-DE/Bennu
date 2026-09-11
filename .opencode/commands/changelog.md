@@ -1,8 +1,8 @@
 ---
 description: >
-  Pflegt frontend/content/changelog.md am Ende eines Features: ergänzt einen kuratierten
-  Eintrag unter "## Unreleased" und stampt die Sektion zu einer Versions-Nummer, sobald
-  main zuletzt vollständig nach main gemerged wurde. Kein Freigabe-Gate — mechanischer
+  Pflegt frontend/content/changelog/changelog.md am Ende eines Features: ergänzt einen
+  kuratierten Eintrag unter "## Unreleased" und stampt die Sektion zu einer Versions-Nummer,
+  sobald DEV zuletzt vollständig nach main gemerged wurde. Kein Freigabe-Gate — mechanischer
   Abschluss-Schritt für bereits freigegebene Arbeit (Issue #55).
 argument-hint: <kurzbeschreibung>
 ---
@@ -23,11 +23,14 @@ Ich möchte den Changelog-Eintrag für das gerade fertiggestellte Feature/den Fi
 ## Phase 2 — Stamp-Check (`## Unreleased` → Versions-Sektion)
 
 2. `git fetch origin main DEV` — aktuelle Remote-Refs holen.
-3. `git rev-parse origin/main` und `git rev-parse origin/DEV` vergleichen.
-4. **Ungleich:** main ist noch nicht auf dem Stand von DEV — kein main-Release seit dem
-   letzten Eintrag. Stamp-Schritt überspringen, weiter mit Phase 3.
-5. **Gleich:** DEV wurde zuletzt vollständig nach main gemerged. `frontend/content/changelog.md`
-   lesen:
+3. `git merge-base --is-ancestor origin/DEV origin/main` prüfen (Exit-Code, nicht
+   Hash-Gleichheit — ein GitLab-Merge erzeugt auf `main` immer einen eigenen
+   Merge-Commit-Hash, `git rev-parse`-Vergleich der HEADs wäre daher strukturell nie
+   gleich, siehe Issue #53 Folgefix).
+4. **Kein Vorfahre (Exit-Code ≠ 0):** main ist noch nicht auf dem Stand von DEV — kein
+   main-Release seit dem letzten Eintrag. Stamp-Schritt überspringen, weiter mit Phase 3.
+5. **Vorfahre (Exit-Code 0):** DEV wurde zuletzt vollständig nach main gemerged.
+   `frontend/content/changelog/changelog.md` lesen:
    - Ist die Sektion direkt unter `## Unreleased` bereits leer (kein Bullet) → wurde schon
      gestampt, Stamp-Schritt überspringen, weiter mit Phase 3.
    - Enthält sie mindestens einen Bullet → stampen:
@@ -57,7 +60,7 @@ Ich möchte den Changelog-Eintrag für das gerade fertiggestellte Feature/den Fi
 
 ## Phase 4 — Commit
 
-7. `git add frontend/content/changelog.md`
+7. `git add frontend/content/changelog/changelog.md`
 8. Committen: `docs(changelog): Eintrag für $ARGUMENTS` (plus Attribution-Zeilen, falls vom
    aktuellen Environment vorgegeben).
 9. Kein Push — folgt der üblichen DEV-Konvention dieses Repos, Push macht der Nutzer manuell.
