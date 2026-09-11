@@ -1,9 +1,33 @@
 # Stage 1: Build SvelteKit frontend
 FROM node:24-alpine AS frontend-builder
 WORKDIR /frontend
+
+# Version/Build-Datum aus CI-Pipeline (siehe .gitlab-ci.yml build-and-push). Nur zum
+# Stempeln der Changelog-Überschrift für DIESES Image gebraucht (siehe unten) — Defaults
+# greifen bei lokalem `docker build` ohne --build-arg, dann bleibt "## Unreleased" stehen.
+ARG APP_VERSION=dev
+ARG APP_BUILD_DATE=
+
 COPY frontend/package*.json frontend/.npmrc ./
 RUN npm ci
 COPY frontend/ .
+
+# Baut nur das jeweilige Image-Artefakt um, NICHT das Git-Repo: die Überschrift
+# "## Unreleased" in der Changelog-Quelle wird nur in dieser Kopie (die gleich zu
+# statischen Seiten kompiliert wird) durch die tatsächliche Build-Version ersetzt, damit
+# eine laufende Instanz nie "Unreleased" für einen bereits veröffentlichten Stand zeigt.
+# Der separate, dauerhafte Git-Stamp (neue leere "## Unreleased"-Sektion + Versions-Historie
+# im Repo) läuft unverändert durch den `/changelog`-Skill beim nächsten Feature-Start
+# (Issue #53 Folgefix, siehe CLAUDE.md). Ohne gesetztes APP_BUILD_DATE (lokaler Build) bleibt
+# die Quelle unangetastet.
+# Kein `0,/regex/`-Adressbereich (GNU-sed-Erweiterung) — node:24-alpine liefert BusyBox-sed,
+# das diese Adressform stillschweigend ignoriert (Exit 0, keine Änderung, kein Build-Fehler).
+# Einfaches s/// genügt: "## Unreleased" kommt in der Quelle exakt einmal als eigene
+# Zeile vor.
+RUN if [ -n "$APP_BUILD_DATE" ]; then \
+      sed -i "s/^## Unreleased\$/## v${APP_VERSION} - ${APP_BUILD_DATE}/" content/changelog/changelog.md; \
+    fi
+
 RUN npm run build
 
 # Stage 2: Django backend (serves API + built frontend)
