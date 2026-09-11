@@ -45,17 +45,31 @@ pflegen. Führe folgenden Ablauf durch:
    - Ist die Sektion direkt unter `## Unreleased` bereits leer (kein Bullet) → wurde schon
      gestampt, Stamp-Schritt überspringen, weiter mit Phase 3.
    - Enthält sie mindestens einen Bullet → stampen:
-     a. Version + Build-Datum ermitteln: `curl -s --max-time 2 http://localhost:8000/api/version`
-        (lokaler Dev-Server, sofern er läuft) — Achtung, das liefert nur die Version des
-        lokal laufenden Dev-Servers, nicht zwingend die des main-Builds, der den Stamp
-        auslöst. Zuverlässiger: passende `build-and-push`-Pipeline zum main-Merge-Commit
-        über GitLab (`list_commit_statuses`/CI) nachschlagen und deren `$CI_PIPELINE_IID`
-        + Build-Datum (UTC) verwenden.
-        - Erfolg → `version`/`build_date` übernehmen.
-        - Fehlschlag/unklar → **nicht raten**. Im Chat kurz nachfragen: "Konnte Version/
-          Build-Datum des main-Builds nicht sicher ermitteln — welche Version
-          (Docker-Tag / `$CI_PIPELINE_IID`) und welches Build-Datum soll ich für den Stamp
-          eintragen?" und auf Antwort warten, bevor es weitergeht.
+     a. Version + Build-Datum ermitteln — in dieser Reihenfolge, erste erfolgreiche Quelle
+        gewinnt (jede folgende ist nur ein Ersatz für die vorige, keine gleichwertige
+        Alternative):
+        1. **Container Registry (primäre Quelle):** neuster Image-Tag + dessen
+           Push-Zeitpunkt — das ist das tatsächlich veröffentlichte Artefakt, kein
+           abgeleiteter Wert. Nur nutzbar, wenn ein Tool/Zugriff dafür existiert (aktuell
+           kein GitLab-MCP-Tool dafür verfügbar — `discover_tools` zeigt nur
+           `dependency_proxy`, das ist GitLabs externer Image-*Cache*, nicht die eigene
+           Registry; ggf. `curl` gegen die GitLab-Registry-API mit vorhandenem Token, oder
+           Registry-UI, falls im Environment erreichbar).
+        2. **Fallback — Pipeline-Status:** `build-and-push`-Pipeline zum main-Merge-Commit
+           über GitLab (`list_commit_statuses` → `get_pipeline`) nachschlagen, deren
+           `created_at` (UTC-Datum) als Build-Datum nehmen. Liefert nicht direkt die
+           `$CI_PIPELINE_IID` (MCP-Tool gibt nur die interne `id`, nicht die `iid` zurück,
+           Stand dieser Skill-Version) — die Versionsnummer selbst bleibt damit unsicher.
+        3. **Fallback — lokaler Dev-Server:** `curl -s --max-time 2 http://localhost:8000/api/version`,
+           sofern er läuft. Achtung: liefert nur die Version des lokal laufenden Servers,
+           nicht zwingend die des main-Builds, der den Stamp auslöst — nur verwenden, wenn
+           1./2. nicht möglich sind.
+        - Erfolg (egal welche Quelle) → `version`/`build_date` übernehmen, im Chat kurz
+          nennen, welche Quelle verwendet wurde.
+        - Kein Ergebnis oder Version aus Schritt 2/3 unsicher → **nicht raten**. Im Chat kurz
+          nachfragen: "Konnte Version/Build-Datum des main-Builds nicht sicher ermitteln —
+          welche Version (Docker-Tag / `$CI_PIPELINE_IID`) und welches Build-Datum soll ich
+          für den Stamp eintragen?" und auf Antwort warten, bevor es weitergeht.
      b. `changelog.md` bearbeiten: Die `## Unreleased`-Überschrift in
         `## v<version> - <build_date>` umbenennen, direkt darüber eine neue, leere
         `## Unreleased`-Überschrift einfügen (Platzhalter für künftige Einträge).
