@@ -1,4 +1,4 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/svelte';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readable } from 'svelte/store';
 import VeranstaltungFormPage from '../../routes/verwaltung/veranstaltungen/[id]/+page.svelte';
@@ -112,6 +112,101 @@ const KO_TEMPLATE_ROWS_4 = [
 		scheibe_home: 3,
 		scheibe_away: 4,
 		parent_nr: 1,
+		parent_home: 1,
+		parent_away: 2
+	}
+];
+
+// Baum-Struktur aus backend/wettkampf/api/_constants.py::_KO_SPIELPLAN_8 (8er-KO):
+// Runde 1 = Viertelfinale (4 Begegnungen), Runde 2 = Halbfinale (2 Begegnungen),
+// Runde 3 = Bronze, Runde 4 = Gold. Bronze UND Gold referenzieren beide Runde 2
+// (parent_nr=2) — nicht ihre jeweils unmittelbare Vorgängerrunde.
+const KO_TEMPLATE_ROWS_8 = [
+	{
+		nr: 1,
+		beg: 1,
+		home: 1,
+		away: 8,
+		scheibe_home: 1,
+		scheibe_away: 2,
+		parent_nr: 0,
+		parent_home: 0,
+		parent_away: 0
+	},
+	{
+		nr: 1,
+		beg: 2,
+		home: 2,
+		away: 7,
+		scheibe_home: 3,
+		scheibe_away: 4,
+		parent_nr: 0,
+		parent_home: 0,
+		parent_away: 0
+	},
+	{
+		nr: 1,
+		beg: 3,
+		home: 3,
+		away: 6,
+		scheibe_home: 5,
+		scheibe_away: 6,
+		parent_nr: 0,
+		parent_home: 0,
+		parent_away: 0
+	},
+	{
+		nr: 1,
+		beg: 4,
+		home: 4,
+		away: 5,
+		scheibe_home: 7,
+		scheibe_away: 8,
+		parent_nr: 0,
+		parent_home: 0,
+		parent_away: 0
+	},
+	{
+		nr: 2,
+		beg: 1,
+		home: 0,
+		away: 0,
+		scheibe_home: 3,
+		scheibe_away: 4,
+		parent_nr: 1,
+		parent_home: 1,
+		parent_away: 2
+	},
+	{
+		nr: 2,
+		beg: 2,
+		home: 0,
+		away: 0,
+		scheibe_home: 5,
+		scheibe_away: 6,
+		parent_nr: 1,
+		parent_home: 3,
+		parent_away: 4
+	},
+	{
+		nr: 3,
+		beg: 1,
+		home: 0,
+		away: 0,
+		scheibe_home: 3,
+		scheibe_away: 4,
+		parent_nr: 2,
+		parent_home: 1,
+		parent_away: 2
+	},
+	{
+		nr: 4,
+		beg: 1,
+		home: 0,
+		away: 0,
+		scheibe_home: 3,
+		scheibe_away: 4,
+		parent_nr: 2,
 		parent_home: 1,
 		parent_away: 2
 	}
@@ -244,5 +339,54 @@ describe('Veranstaltungs-Formular — KO-Spielplan-Editor (Issue #67)', () => {
 
 		expect(screen.queryByText('Scheibe Heim')).not.toBeInTheDocument();
 		expect(screen.getAllByText(/Freilos/).length).toBeGreaterThan(0);
+	});
+
+	it('Halbfinale bietet alle 4 Viertelfinal-Begegnungen als echte Paarungs-Auswahl an', async () => {
+		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(
+			makeVeranstaltung({ groesse: 8 })
+		);
+		(wettkampfApi.getSpielplanTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
+			rows: KO_TEMPLATE_ROWS_8,
+			is_custom: false
+		});
+
+		await renderAndExpandEditor();
+
+		// Runde 2 (Halbfinale) referenziert Runde 1 (Viertelfinale, parent_nr=1, 4 Begegnungen)
+		// — hier gibt es eine echte Paarungs-Wahl (siehe Issue #65), also bleibt das Dropdown.
+		const hfHeading = screen.getByText('Match 2');
+		const hfSection = hfHeading.nextElementSibling as HTMLElement;
+		const hfSelects = within(hfSection).getAllByRole('combobox');
+		expect(within(hfSelects[0]).getAllByRole('option').length).toBe(4);
+		expect(within(hfSelects[1]).getAllByRole('option').length).toBe(4);
+	});
+
+	it('Bronze- und Gold-Finale zeigen die Begegnung als Text statt als Dropdown (keine echte Wahl)', async () => {
+		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(
+			makeVeranstaltung({ groesse: 8 })
+		);
+		(wettkampfApi.getSpielplanTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
+			rows: KO_TEMPLATE_ROWS_8,
+			is_custom: false
+		});
+
+		await renderAndExpandEditor();
+
+		// Bronze (Runde 3) und Gold (Runde 4) speisen sich strukturell immer aus genau den
+		// zwei Halbfinal-Begegnungen — kein Dropdown, nur Anzeige. Nur die Scheibe ist dort
+		// noch editierbar.
+		const bronzeHeading = screen.getByText('Match 3');
+		const bronzeSection = bronzeHeading.nextElementSibling as HTMLElement;
+		expect(within(bronzeSection).queryAllByRole('combobox').length).toBe(0);
+		expect(within(bronzeSection).getAllByText('Begegnung 1').length).toBeGreaterThan(0);
+		expect(within(bronzeSection).getAllByText('Begegnung 2').length).toBeGreaterThan(0);
+
+		const goldHeading = screen.getByText('Match 4');
+		const goldSection = goldHeading.nextElementSibling as HTMLElement;
+		expect(within(goldSection).queryAllByRole('combobox').length).toBe(0);
+		expect(within(goldSection).getAllByText('Begegnung 1').length).toBeGreaterThan(0);
+		expect(within(goldSection).getAllByText('Begegnung 2').length).toBeGreaterThan(0);
+		// Scheibe bleibt für Bronze/Gold editierbar (number inputs)
+		expect(within(goldSection).getAllByRole('spinbutton').length).toBe(2);
 	});
 });

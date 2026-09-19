@@ -589,12 +589,14 @@
 		return Array.from({ length: size }, (_, i) => i + 1);
 	}
 
-	// Begegnungsnummern der Vorrunde (nr-1) — Auswahloptionen für die "Sieger aus Begegnung"-
-	// Selects der KO-Folgerunden. parent_nr wird dabei fix auf nr-1 gesetzt, da jede reale
-	// _KO_SPIELPLAENE-Struktur (4er/8er) ausschließlich die unmittelbar vorherige Runde
-	// referenziert — kein Rundensprung-Picker nötig (Issue #67).
-	function parentBegegnungOptions(rows: SpielplanTemplateRow[], roundNr: number) {
-		return rows.filter((r) => r.nr === roundNr - 1).map((r) => r.beg);
+	// Begegnungsnummern der per parent_nr referenzierten Runde — Auswahloptionen für die
+	// "Sieger/Verlierer aus Begegnung"-Selects der KO-Folgerunden. parent_nr kommt aus der
+	// jeweiligen Zeile selbst (vom Backend-Default-Template bzw. vorher gespeicherten Custom-
+	// Template) und NICHT einfach aus "eigene Runde minus 1": Bronze- und Gold-Finale
+	// referenzieren beide dieselbe Halbfinal-Runde (_KO_SPIELPLAN_8: nr=3 und nr=4 haben
+	// jeweils parent_nr=2), nicht ihre unmittelbare Vorgängerrunde.
+	function parentBegegnungOptions(rows: SpielplanTemplateRow[], parentNr: number) {
+		return rows.filter((r) => r.nr === parentNr).map((r) => r.beg);
 	}
 
 	// Bronze-Finale = vorletzte Runde (Verlierer der Vorrunde spielen um Platz 3), Gold-Finale
@@ -605,6 +607,16 @@
 	function isBronzeRound(rows: SpielplanTemplateRow[], roundNr: number): boolean {
 		const maxRound = Math.max(...rows.map((r) => r.nr));
 		return roundNr === maxRound - 1 && maxRound >= 2;
+	}
+
+	// Bronze- und Gold-Finale speisen sich strukturell immer aus genau den zwei
+	// Halbfinal-Begegnungen (Verlierer bzw. Sieger) — es gibt dort keine echte Paarungs-Wahl
+	// wie z.B. beim Halbfinale selbst (das aus mehreren Viertelfinal-Begegnungen wählt, siehe
+	// Issue #65). Für diese beiden letzten Runden zeigt der Editor die Begegnung daher nur
+	// noch als Text an, nicht mehr als Dropdown — nur die Scheibenzuordnung bleibt editierbar.
+	function isFinalsRound(rows: SpielplanTemplateRow[], roundNr: number): boolean {
+		const maxRound = Math.max(...rows.map((r) => r.nr));
+		return roundNr >= maxRound - 1 && maxRound >= 2;
 	}
 
 	// Spiegelt die Backend-Regel aus #66 (_validate_ko_spielplan_template): Runde 1 muss jede
@@ -1508,14 +1520,23 @@
 																	{/each}
 																</select>
 															</td>
+														{:else if isFinalsRound(templateRows, round.nr)}
+															<td class="text-muted">
+																{$_('spielplan_template.begegnungsnummer')}
+																{row.parent_home}
+															</td>
+															<td class="text-center text-muted">vs</td>
+															<td class="text-muted">
+																{$_('spielplan_template.begegnungsnummer')}
+																{row.parent_away}
+															</td>
 														{:else}
 															<td>
 																<select
 																	class="form-select form-select-sm"
 																	bind:value={templateRows[idx].parent_home}
-																	onchange={() => (templateRows[idx].parent_nr = round.nr - 1)}
 																>
-																	{#each parentBegegnungOptions(templateRows, round.nr) as beg (beg)}
+																	{#each parentBegegnungOptions(templateRows, row.parent_nr ?? 0) as beg (beg)}
 																		<option value={beg}
 																			>{$_('spielplan_template.begegnungsnummer')} {beg}</option
 																		>
@@ -1527,9 +1548,8 @@
 																<select
 																	class="form-select form-select-sm"
 																	bind:value={templateRows[idx].parent_away}
-																	onchange={() => (templateRows[idx].parent_nr = round.nr - 1)}
 																>
-																	{#each parentBegegnungOptions(templateRows, round.nr) as beg (beg)}
+																	{#each parentBegegnungOptions(templateRows, row.parent_nr ?? 0) as beg (beg)}
 																		<option value={beg}
 																			>{$_('spielplan_template.begegnungsnummer')} {beg}</option
 																		>

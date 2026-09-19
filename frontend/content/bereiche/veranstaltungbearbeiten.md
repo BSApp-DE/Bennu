@@ -117,7 +117,9 @@ Der Editor unterscheidet sich je nach Liga-Modus:
 - **Satzsystem** — pro Runde und Begegnung wird der Heim-/Gast-Tabellenplatz festgelegt
   (inkl. Freilose).
 - **KO-System** — der komplette Turnierbaum ist editierbar: in Runde 1 die Startpaarungen
-  (Setzliste) und Scheibenzuordnung, in den Folgerunden (Halbfinale, Bronze-/Gold-Finale),
-  aus welcher Begegnung der Vorrunde Heim- und Gast-Team jeweils kommen, sowie ebenfalls die
-  Scheibenzuordnung. So lässt sich z.B. eine abweichende Setzliste oder eine andere
-  Halbfinal-Paarung für einen konkreten Wettkampftag hinterlegen.
+  (Setzliste) und Scheibenzuordnung. In echten Zwischenrunden mit mehreren möglichen
+  Vorrunden-Begegnungen (z.B. Halbfinale bei einem 8er-Turnier) lässt sich zusätzlich
+  festlegen, aus welcher Vorrunden-Begegnung Heim- und Gast-Team kommen — so lässt sich z.B.
+  eine andere Halbfinal-Paarung hinterlegen. Bronze- und Gold-Finale ergeben sich dagegen
+  immer zwingend aus den Verlierern bzw. Siegern der beiden Halbfinal-Begegnungen (keine
+  echte Wahl) und zeigen dort nur noch die Scheibenzuordnung als editierbar an.
