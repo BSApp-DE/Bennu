@@ -158,7 +158,7 @@ describe('Veranstaltungs-Formular — KO-Spielplan-Editor (Issue #67)', () => {
 		});
 	});
 
-	it('zeigt für KO-Ligen die Scheiben- und Sieger-Spalten statt der Satzsystem-Tabelle', async () => {
+	it('zeigt für KO-Ligen Begegnungs-/Scheiben-Spalten und korrekte Sieger-/Verlierer-Labels', async () => {
 		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(
 			makeVeranstaltung()
 		);
@@ -167,7 +167,14 @@ describe('Veranstaltungs-Formular — KO-Spielplan-Editor (Issue #67)', () => {
 
 		expect(screen.getAllByText('Scheibe Heim').length).toBeGreaterThan(0);
 		expect(screen.getAllByText('Scheibe Gast').length).toBeGreaterThan(0);
+		// Runde 3 (Gold-Finale, letzte Runde) bekommt die Sieger der Vorrunde
 		expect(screen.getAllByText(/Sieger Heim aus Begegnung/).length).toBeGreaterThan(0);
+		// Runde 2 (Bronze-Finale, vorletzte Runde) bekommt die VERLIERER der Vorrunde, nicht die
+		// Sieger — _advance_bracket_round (scoring.py) routet Verlierer dorthin.
+		expect(screen.getAllByText(/Verlierer Heim aus Begegnung/).length).toBeGreaterThan(0);
+		expect(screen.getAllByText(/Verlierer Gast aus Begegnung/).length).toBeGreaterThan(0);
+		// Spalte 1 zeigt die Begegnungsnummer, nicht die Scheibe (die hat jetzt eigene Spalten)
+		expect(screen.getAllByText('Begegnung').length).toBeGreaterThan(0);
 		// Satzsystem-spezifisches Freilos-Feld darf im KO-Zweig nicht vorkommen
 		expect(screen.queryByText(/Freilos/)).not.toBeInTheDocument();
 	});

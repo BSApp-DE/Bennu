@@ -976,6 +976,9 @@
 		"scheibe_gast": "Scheibe Gast",
 		"sieger_heim": "Sieger Heim aus Begegnung",
 		"sieger_gast": "Sieger Gast aus Begegnung",
+		"verlierer_heim": "Verlierer Heim aus Begegnung",
+		"verlierer_gast": "Verlierer Gast aus Begegnung",
+		"begegnungsnummer": "Begegnung",
 		"ko_positionen_ungueltig": "Runde 1: Jede Startposition muss genau einmal vergeben werden."
 	},
 	"footer": {

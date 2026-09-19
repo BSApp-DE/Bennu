@@ -975,6 +975,9 @@
 		"scheibe_gast": "Lane Away",
 		"sieger_heim": "Home winner from match",
 		"sieger_gast": "Away winner from match",
+		"verlierer_heim": "Home loser from match",
+		"verlierer_gast": "Away loser from match",
+		"begegnungsnummer": "Encounter",
 		"ko_positionen_ungueltig": "Round 1: every starting position must be assigned exactly once."
 	},
 	"footer": {

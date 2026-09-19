@@ -597,6 +597,16 @@
 		return rows.filter((r) => r.nr === roundNr - 1).map((r) => r.beg);
 	}
 
+	// Bronze-Finale = vorletzte Runde (Verlierer der Vorrunde spielen um Platz 3), Gold-Finale
+	// = letzte Runde (Sieger der Vorrunde) — siehe _advance_bracket_round (scoring.py), das
+	// diese Zuordnung rein anhand der Rundenposition trifft, nicht anhand der Template-Daten.
+	// Für die Beschriftung der Parent-Auswahl in Folgerunden muss der Editor dieselbe Regel
+	// spiegeln, sonst suggeriert das UI fälschlich "Sieger" für das Bronze-Finale.
+	function isBronzeRound(rows: SpielplanTemplateRow[], roundNr: number): boolean {
+		const maxRound = Math.max(...rows.map((r) => r.nr));
+		return roundNr === maxRound - 1 && maxRound >= 2;
+	}
+
 	// Spiegelt die Backend-Regel aus #66 (_validate_ko_spielplan_template): Runde 1 muss jede
 	// Startposition 1..groesse genau einmal vergeben — sofortiges Feedback statt Server-Roundtrip.
 	function validateRound1Positions(): string | null {
@@ -1441,17 +1451,25 @@
 										<table class="table table-sm table-bordered align-middle mb-0">
 											<thead class="table-light">
 												<tr>
-													<th style="width:100px">{$_('spielplan_template.begegnung')}</th>
+													<th style="width:100px">{$_('spielplan_template.begegnungsnummer')}</th>
 													<th>
-														{round.nr === 1
-															? $_('spielplan_template.heim')
-															: $_('spielplan_template.sieger_heim')}
+														{#if round.nr === 1}
+															{$_('spielplan_template.heim')}
+														{:else if isBronzeRound(templateRows, round.nr)}
+															{$_('spielplan_template.verlierer_heim')}
+														{:else}
+															{$_('spielplan_template.sieger_heim')}
+														{/if}
 													</th>
 													<th class="text-center" style="width:36px">vs</th>
 													<th>
-														{round.nr === 1
-															? $_('spielplan_template.gast')
-															: $_('spielplan_template.sieger_gast')}
+														{#if round.nr === 1}
+															{$_('spielplan_template.gast')}
+														{:else if isBronzeRound(templateRows, round.nr)}
+															{$_('spielplan_template.verlierer_gast')}
+														{:else}
+															{$_('spielplan_template.sieger_gast')}
+														{/if}
 													</th>
 													<th style="width:110px">{$_('spielplan_template.scheibe_heim')}</th>
 													<th style="width:110px">{$_('spielplan_template.scheibe_gast')}</th>
@@ -1499,7 +1517,7 @@
 																>
 																	{#each parentBegegnungOptions(templateRows, round.nr) as beg (beg)}
 																		<option value={beg}
-																			>{$_('spielplan_template.begegnung')} {beg}</option
+																			>{$_('spielplan_template.begegnungsnummer')} {beg}</option
 																		>
 																	{/each}
 																</select>
@@ -1513,7 +1531,7 @@
 																>
 																	{#each parentBegegnungOptions(templateRows, round.nr) as beg (beg)}
 																		<option value={beg}
-																			>{$_('spielplan_template.begegnung')} {beg}</option
+																			>{$_('spielplan_template.begegnungsnummer')} {beg}</option
 																		>
 																	{/each}
 																</select>
