@@ -1,0 +1,241 @@
+import { render, screen, waitFor, fireEvent } from '@testing-library/svelte';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { readable } from 'svelte/store';
+import VeranstaltungFormPage from '../../routes/verwaltung/veranstaltungen/[id]/+page.svelte';
+
+// Tests für Issue #67: KO-spezifischer Spielplan-Template-Editor (Baum-Struktur mit
+// Scheiben + Runden-Verkettung statt der flachen Satzsystem-Tabelle).
+
+const mockAuth = vi.hoisted(() => ({
+	initialized: true,
+	accessToken: 'token',
+	user: {
+		id: 1,
+		is_staff: true,
+		username: 'staff',
+		email: 'staff@test.de',
+		groups: [],
+		permissions: []
+	},
+	hasPermission: vi.fn(() => true),
+	hasGroup: vi.fn(() => false)
+}));
+
+vi.mock('$lib/stores/auth.svelte', () => ({ auth: mockAuth }));
+
+const mockToasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('$lib/stores/toast.svelte', () => ({
+	toasts: mockToasts,
+	toastFromError: vi.fn()
+}));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+vi.mock('$app/stores', () => ({
+	page: readable({
+		url: new URL('http://localhost/'),
+		params: { id: '10' },
+		data: {},
+		route: { id: null },
+		status: 200,
+		error: null,
+		form: undefined,
+		state: {}
+	}),
+	navigating: readable(null),
+	updated: readable(false)
+}));
+
+vi.mock('$lib/api/wettkampf', () => ({
+	wettkampfApi: {
+		listLigen: vi.fn(),
+		getVeranstaltung: vi.fn(),
+		listWettkampftage: vi.fn(),
+		getSpielplanTemplate: vi.fn(),
+		setSpielplanTemplate: vi.fn(),
+		resetSpielplanTemplate: vi.fn(),
+		listMannschaften: vi.fn(),
+		createVeranstaltung: vi.fn(),
+		updateVeranstaltung: vi.fn()
+	}
+}));
+vi.mock('$lib/api/vereinsverwaltung', () => ({
+	vereineApi: { listVereine: vi.fn() }
+}));
+vi.mock('$lib/api/druckvorlagen', () => ({
+	druckvorlagenApi: { list: vi.fn() }
+}));
+
+import { wettkampfApi } from '$lib/api/wettkampf';
+import { vereineApi } from '$lib/api/vereinsverwaltung';
+import { druckvorlagenApi } from '$lib/api/druckvorlagen';
+
+// Baum-Struktur aus backend/wettkampf/api/_constants.py::_KO_SPIELPLAN_4 (4er-KO):
+// Runde 1 = Viertelfinale-Äquivalent (2 Begegnungen), Runde 2 = Bronze, Runde 3 = Gold.
+const KO_TEMPLATE_ROWS_4 = [
+	{
+		nr: 1,
+		beg: 1,
+		home: 1,
+		away: 4,
+		scheibe_home: 3,
+		scheibe_away: 4,
+		parent_nr: 0,
+		parent_home: 0,
+		parent_away: 0
+	},
+	{
+		nr: 1,
+		beg: 2,
+		home: 2,
+		away: 3,
+		scheibe_home: 5,
+		scheibe_away: 6,
+		parent_nr: 0,
+		parent_home: 0,
+		parent_away: 0
+	},
+	{
+		nr: 2,
+		beg: 1,
+		home: 0,
+		away: 0,
+		scheibe_home: 3,
+		scheibe_away: 4,
+		parent_nr: 1,
+		parent_home: 1,
+		parent_away: 2
+	},
+	{
+		nr: 3,
+		beg: 1,
+		home: 0,
+		away: 0,
+		scheibe_home: 3,
+		scheibe_away: 4,
+		parent_nr: 1,
+		parent_home: 1,
+		parent_away: 2
+	}
+];
+
+function makeVeranstaltung(overrides: Partial<Record<string, unknown>> = {}) {
+	return {
+		id: 10,
+		name: 'Testveranstaltung',
+		sportjahr: 2026,
+		liga_id: 1,
+		liga_name: 'Test-KO-Liga',
+		liga_modus: 2, // Liga.Modus.KOSYSTEM
+		ligaleiter: [],
+		meldedeadline: '2026-06-01',
+		groesse: 4,
+		phase: 1,
+		has_custom_spielplan: false,
+		standard_vorlagen: [],
+		...overrides
+	};
+}
+
+async function renderAndExpandEditor() {
+	render(VeranstaltungFormPage);
+	await waitFor(() => expect(wettkampfApi.getVeranstaltung).toHaveBeenCalled());
+	const editButton = await screen.findByRole('button', { name: /bearbeiten/i });
+	await fireEvent.click(editButton);
+}
+
+describe('Veranstaltungs-Formular — KO-Spielplan-Editor (Issue #67)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		(wettkampfApi.listLigen as ReturnType<typeof vi.fn>).mockResolvedValue([
+			{ id: 1, name: 'Test-KO-Liga' }
+		]);
+		(vereineApi.listVereine as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+		(wettkampfApi.listWettkampftage as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+		(wettkampfApi.listMannschaften as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+		(druckvorlagenApi.list as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+		(wettkampfApi.getSpielplanTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
+			rows: KO_TEMPLATE_ROWS_4,
+			is_custom: false
+		});
+	});
+
+	it('zeigt für KO-Ligen die Scheiben- und Sieger-Spalten statt der Satzsystem-Tabelle', async () => {
+		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(
+			makeVeranstaltung()
+		);
+
+		await renderAndExpandEditor();
+
+		expect(screen.getAllByText('Scheibe Heim').length).toBeGreaterThan(0);
+		expect(screen.getAllByText('Scheibe Gast').length).toBeGreaterThan(0);
+		expect(screen.getAllByText(/Sieger Heim aus Begegnung/).length).toBeGreaterThan(0);
+		// Satzsystem-spezifisches Freilos-Feld darf im KO-Zweig nicht vorkommen
+		expect(screen.queryByText(/Freilos/)).not.toBeInTheDocument();
+	});
+
+	it('speichert den vollen 9-Spalten-Payload für KO-Ligen', async () => {
+		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(
+			makeVeranstaltung()
+		);
+		(wettkampfApi.setSpielplanTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
+			rows: KO_TEMPLATE_ROWS_4,
+			is_custom: true
+		});
+
+		await renderAndExpandEditor();
+		const saveButton = screen.getByRole('button', { name: /spielplan-template speichern/i });
+		await fireEvent.click(saveButton);
+
+		await waitFor(() => expect(wettkampfApi.setSpielplanTemplate).toHaveBeenCalled());
+		const [, , rows] = (wettkampfApi.setSpielplanTemplate as ReturnType<typeof vi.fn>).mock
+			.calls[0];
+		expect(rows[0]).toMatchObject({ scheibe_home: 3, scheibe_away: 4 });
+		expect(rows.some((r: { parent_nr: number }) => r.parent_nr === 1)).toBe(true);
+	});
+
+	it('blockiert das Speichern bei unvollständiger Setzliste in Runde 1 (Client-Validierung)', async () => {
+		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(
+			makeVeranstaltung()
+		);
+		// Runde 1: Position 2 doppelt vergeben (Begegnung 1 UND 2 haben home=2), Position 1 fehlt.
+		(wettkampfApi.getSpielplanTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
+			rows: [
+				{ ...KO_TEMPLATE_ROWS_4[0], home: 2 },
+				KO_TEMPLATE_ROWS_4[1],
+				KO_TEMPLATE_ROWS_4[2],
+				KO_TEMPLATE_ROWS_4[3]
+			],
+			is_custom: false
+		});
+
+		await renderAndExpandEditor();
+
+		const saveButton = screen.getByRole('button', { name: /spielplan-template speichern/i });
+		await fireEvent.click(saveButton);
+
+		expect(mockToasts.error).toHaveBeenCalledWith(
+			'Runde 1: Jede Startposition muss genau einmal vergeben werden.'
+		);
+		expect(wettkampfApi.setSpielplanTemplate).not.toHaveBeenCalled();
+	});
+
+	it('Satzsystem-Ligen zeigen weiterhin die unveränderte 4-Spalten-Tabelle (Regression)', async () => {
+		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(
+			makeVeranstaltung({
+				liga_modus: 1,
+				groesse: 4
+			})
+		);
+		(wettkampfApi.getSpielplanTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
+			rows: [
+				{ nr: 1, beg: 1, home: 1, away: 4 },
+				{ nr: 1, beg: 2, home: 2, away: 3 }
+			],
+			is_custom: false
+		});
+
+		await renderAndExpandEditor();
+
+		expect(screen.queryByText('Scheibe Heim')).not.toBeInTheDocument();
+		expect(screen.getAllByText(/Freilos/).length).toBeGreaterThan(0);
+	});
+});

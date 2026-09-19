@@ -970,7 +970,12 @@
 		"reset_confirm_title": "Reset template",
 		"reset_confirm_msg": "Really delete the custom schedule and reset to the standard template?",
 		"reset_success": "Schedule template reset to standard.",
-		"custom_badge_hint": "This competition day uses a custom match schedule."
+		"custom_badge_hint": "This competition day uses a custom match schedule.",
+		"scheibe_heim": "Lane Home",
+		"scheibe_gast": "Lane Away",
+		"sieger_heim": "Home winner from match",
+		"sieger_gast": "Away winner from match",
+		"ko_positionen_ungueltig": "Round 1: every starting position must be assigned exactly once."
 	},
 	"footer": {
 		"impressum": "Imprint",
