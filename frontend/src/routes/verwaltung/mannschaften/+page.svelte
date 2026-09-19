@@ -35,12 +35,18 @@
 	let druckModalMannschaft = $state<{ id: number; dokumentTyp: DokumentTyp } | null>(null);
 	let initializing = $state(true);
 
-	// Issue #33 — Ausrichter sieht diese Seite bewusst nicht, obwohl er view_mannschaft
-	// besitzt (fachliche Einschränkung, kein Berechtigungsfehler, siehe Ticket).
+	// Positiver Check auf die Rollen, die diese Seite tatsächlich brauchen (Sportleiter,
+	// Ligaleiter, Admin) — statt eines negativen Ausrichter-Ausschlusses. Issue #33 wollte
+	// reine Ausrichter ausschließen (die zwar wettkampf.view_mannschaft besitzen, die Seite
+	// aber nicht brauchen); der ursprüngliche `!hasGroup('Ausrichter')`-Ansatz schloss dabei
+	// fälschlich auch Doppelrollen-Nutzer (Sportleiter + Ausrichter) mit aus (Issue #61).
+	// Muss identisch zur Kachel-Sichtbarkeit in verwaltung/+page.svelte bleiben, sonst
+	// Inkonsistenz zwischen sichtbarer Kachel und Redirect beim Direktzugriff.
 	const canAccessPage = $derived(
 		!!(
 			auth.user?.is_staff ||
-			(auth.hasPermission('wettkampf.view_mannschaft') && !auth.hasGroup('Ausrichter'))
+			auth.hasPermission('vereinsverwaltung.manage_own_verein') || // Sportleiter
+			auth.hasPermission('wettkampf.change_liga') // Ligaleiter
 		)
 	);
 	const canManageMannschaften = $derived(
