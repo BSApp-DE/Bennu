@@ -10,7 +10,7 @@ from ninja_jwt.authentication import JWTAuth
 from vereinsverwaltung.utils import (
     ausrichter_verein_ids, is_ausrichter, is_ligaleiter, ligaleiter_region_ids, verwaltete_liga_ids,
 )
-from ._constants import _PDFME_DOKUMENTE, _SPIELPLAENE
+from ._constants import _KO_SPIELPLAENE, _PDFME_DOKUMENTE, _SPIELPLAENE
 from ._helpers import _can
 from .druckvorlage import _abrechnung_druckdaten, _mannschaftsschild_druckdaten, _visible_queryset
 from ..models import (
@@ -26,7 +26,10 @@ from ..schemas import (
 def _is_valid_custom_spielplan(v: Veranstaltung) -> bool:
     if v.custom_spielplan is None:
         return False
-    default = _SPIELPLAENE.get(v.groesse, [])
+    if v.liga.modus == Liga.Modus.KOSYSTEM:
+        default = _KO_SPIELPLAENE.get(v.groesse, [])
+    else:
+        default = _SPIELPLAENE.get(v.groesse, [])
     expected_pairs = {(r[0], r[1]) for r in default}
     stored_pairs = {(r[0], r[1]) for r in v.custom_spielplan}
     return expected_pairs == stored_pairs
@@ -110,6 +113,36 @@ def _validate_spielplan_template(rows: list[SpielplanTemplateRow], groesse: int)
     for nr, positions in rounds.items():
         if len(positions) != len(set(positions)):
             raise HttpError(400, f'Runde {nr}: Jede Tabellenposition darf nur einmal vorkommen')
+
+
+def _validate_ko_spielplan_template(rows: list[SpielplanTemplateRow], groesse: int) -> None:
+    default = _KO_SPIELPLAENE.get(groesse)
+    if not default:
+        raise HttpError(400, f'Kein KO-Standard-Template für Ligagröße {groesse}')
+    expected_pairs = {(r[0], r[1]) for r in default}
+    given_pairs = {(r.nr, r.beg) for r in rows}
+    if expected_pairs != given_pairs:
+        raise HttpError(400, 'Runden/Begegnungs-Struktur stimmt nicht mit der Ligagröße überein')
+
+    round1_positions = []
+    for r in rows:
+        if r.nr == 1:
+            round1_positions.extend([r.home, r.away])
+    if sorted(round1_positions) != list(range(1, groesse + 1)):
+        raise HttpError(400, f'Runde 1: Jede Position 1..{groesse} muss genau einmal vorkommen')
+
+    by_pair = {(r.nr, r.beg): r for r in rows}
+    for r in rows:
+        if not r.parent_nr:
+            continue
+        if r.parent_nr >= r.nr:
+            raise HttpError(
+                400, f'Runde {r.nr}, Begegnung {r.beg}: parent_nr muss kleiner als die eigene Runde sein'
+            )
+        if (r.parent_nr, r.parent_home) not in by_pair or (r.parent_nr, r.parent_away) not in by_pair:
+            raise HttpError(
+                400, f'Runde {r.nr}, Begegnung {r.beg}: referenzierte Eltern-Begegnung existiert nicht'
+            )
 
 
 @api_controller('/veranstaltungen', auth=JWTAuth(), tags=['Veranstaltungen'])
@@ -316,17 +349,24 @@ class VeranstaltungController:
     def get_spielplan_template(self, request, veranstaltung_id: int):
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
             raise HttpError(403, 'Forbidden')
-        v = get_object_or_404(Veranstaltung, id=veranstaltung_id)
-        if v.custom_spielplan is not None:
-            default = _SPIELPLAENE.get(v.groesse, [])
-            expected_pairs = {(r[0], r[1]) for r in default}
-            stored_pairs = {(r[0], r[1]) for r in v.custom_spielplan}
-            if expected_pairs == stored_pairs:
-                rows = [SpielplanTemplateRow(nr=r[0], beg=r[1], home=r[2], away=r[3]) for r in v.custom_spielplan]
-                return SpielplanTemplateOut(rows=rows, is_custom=True)
-        template = _SPIELPLAENE.get(v.groesse, [])
-        rows = [SpielplanTemplateRow(nr=r[0], beg=r[1], home=r[2], away=r[3]) for r in template]
-        return SpielplanTemplateOut(rows=rows, is_custom=False)
+        v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=veranstaltung_id)
+        is_ko = v.liga.modus == Liga.Modus.KOSYSTEM
+
+        def _rows(source):
+            if is_ko:
+                return [
+                    SpielplanTemplateRow(
+                        nr=r[0], beg=r[1], home=r[2], away=r[3], scheibe_home=r[4], scheibe_away=r[5],
+                        parent_nr=r[6], parent_home=r[7], parent_away=r[8],
+                    )
+                    for r in source
+                ]
+            return [SpielplanTemplateRow(nr=r[0], beg=r[1], home=r[2], away=r[3]) for r in source]
+
+        if _is_valid_custom_spielplan(v):
+            return SpielplanTemplateOut(rows=_rows(v.custom_spielplan), is_custom=True)
+        default = (_KO_SPIELPLAENE if is_ko else _SPIELPLAENE).get(v.groesse, [])
+        return SpielplanTemplateOut(rows=_rows(default), is_custom=False)
 
     @route.patch('/{veranstaltung_id}/spielplan-template', response=SpielplanTemplateOut)
     def set_spielplan_template(self, request, veranstaltung_id: int, data: SpielplanTemplateIn):
@@ -334,8 +374,16 @@ class VeranstaltungController:
         is_own = v.liga_id in verwaltete_liga_ids(request.user)
         if not request.user.is_staff and not _can(request.user, 'wettkampf.change_veranstaltung') and not is_own:
             raise HttpError(403, 'Forbidden')
-        _validate_spielplan_template(data.rows, v.groesse)
-        v.custom_spielplan = [[r.nr, r.beg, r.home, r.away] for r in data.rows]
+        if v.liga.modus == Liga.Modus.KOSYSTEM:
+            _validate_ko_spielplan_template(data.rows, v.groesse)
+            v.custom_spielplan = [
+                [r.nr, r.beg, r.home, r.away, r.scheibe_home, r.scheibe_away, r.parent_nr, r.parent_home,
+                 r.parent_away]
+                for r in data.rows
+            ]
+        else:
+            _validate_spielplan_template(data.rows, v.groesse)
+            v.custom_spielplan = [[r.nr, r.beg, r.home, r.away] for r in data.rows]
         v.save(update_fields=['custom_spielplan'])
         return SpielplanTemplateOut(rows=data.rows, is_custom=True)
 
