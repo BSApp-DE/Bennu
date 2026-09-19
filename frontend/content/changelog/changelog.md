@@ -19,6 +19,10 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Im KO-System werden die Halbfinal-Paarungen jetzt korrekt aus dem Viertelfinale gebildet: Sieger der ersten Begegnung trifft auf Sieger der zweiten, Sieger der dritten auf Sieger der vierten — statt der bisherigen Über-Kreuz-Zuordnung.
+
+## v48 - 2026-09-11
+
 - Ein Fehler beim Wiederherstellen älterer Datensicherungen wurde behoben: Backups, die vor einer zwischenzeitlichen Programmaktualisierung erstellt wurden, ließen sich bisher nicht zuverlässig zurückspielen.
 
 ## v46 - 2026-09-11
