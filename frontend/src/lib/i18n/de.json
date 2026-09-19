@@ -61,7 +61,8 @@
 	"bracket": {
 		"keine_daten": "Für diese Liga liegt noch kein Turnierbaum vor.",
 		"error_load": "Fehler beim Laden des Turnierbaums.",
-		"stechen_ausstehend": "Stechen ausstehend"
+		"stechen_ausstehend": "Stechen ausstehend",
+		"abweichender_turnierbaum": "Für diese Veranstaltung wurde ein abweichender Turnierbaum hinterlegt. Die Verbindungslinien zwischen den Runden werden daher nicht angezeigt, da sie nicht zur tatsächlichen Paarung passen würden."
 	},
 	"tabelle": {
 		"title": "Ligatabelle",

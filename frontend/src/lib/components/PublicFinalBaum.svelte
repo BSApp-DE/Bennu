@@ -124,6 +124,39 @@
 		}
 		return pairs;
 	}
+
+	// Die Verbinderlinien werden rein positionell gezeichnet (Begegnung p*2/p*2+1 einer Runde
+	// → Begegnung p der nächsten Runde) — das stimmt nur, solange der Spielplan dem Standard-
+	// Turnierbaum entspricht. Bei einem abweichenden Custom-Spielplan (Issue #66/#67) kann die
+	// tatsächliche Verkettung (bracket_parent_home_id/bracket_parent_away_id) davon abweichen;
+	// dann würden die Linien falsche Paarungen suggerieren. Deshalb prüfen wir die reale
+	// Verkettung gegen die positionelle Annahme und blenden die Linien komplett aus, statt sie
+	// falsch darzustellen (Issue #68).
+	function isStandardRouting(ri: number): boolean {
+		if (!bracket) return true;
+		const parent = bracket.runden[ri];
+		const child = bracket.runden[ri + 1];
+		if (!parent || !child) return true;
+		return child.matches.every((m, ci) => {
+			const a = parent.matches[ci * 2];
+			const b = parent.matches[ci * 2 + 1];
+			if (!a || !b) return false;
+			const expected = new Set([a.match_id, b.match_id]);
+			return (
+				expected.has(m.bracket_parent_home_id ?? -1) && expected.has(m.bracket_parent_away_id ?? -1)
+			);
+		});
+	}
+
+	const hasAbweichenderTurnierbaum = $derived.by(() => {
+		if (!bracket) return false;
+		for (let ri = 0; ri < bracket.runden.length - 1; ri++) {
+			if (hasRightConnector(ri) && bracket.runden[ri].matches.length % 2 === 0) {
+				if (!isStandardRouting(ri)) return true;
+			}
+		}
+		return false;
+	});
 </script>
 
 {#if loadingVa}
@@ -170,6 +203,11 @@
 	{:else if !bracket || bracket.runden.length === 0}
 		<p class="text-muted text-center py-5">{$_('bracket.keine_daten')}</p>
 	{:else}
+		{#if hasAbweichenderTurnierbaum}
+			<div class="alert alert-info small mb-3">
+				<Icon name="info-circle" class="me-1" />{$_('bracket.abweichender_turnierbaum')}
+			</div>
+		{/if}
 		<div class="bracket-scroll">
 			<div
 				class="bracket-grid"
@@ -185,8 +223,8 @@
 								<button
 									type="button"
 									class="bracket-match card border-0 shadow-sm w-100 text-start"
-									class:bracket-match--right={rightConnector}
-									class:bracket-match--left={leftConnector}
+									class:bracket-match--right={rightConnector && !hasAbweichenderTurnierbaum}
+									class:bracket-match--left={leftConnector && !hasAbweichenderTurnierbaum}
 									onclick={() => goto(`/ligen/${ligaId}/match/${match.match_id}`)}
 								>
 									{#if match.stechen_ausstehend}
@@ -218,7 +256,7 @@
 									</div>
 								</button>
 							{/each}
-							{#if rightConnector && runde.matches.length % 2 === 0}
+							{#if rightConnector && !hasAbweichenderTurnierbaum && runde.matches.length % 2 === 0}
 								<div class="bracket-connectors">
 									{#each connectorPairs(runde) as pair, pi (pi)}
 										<div

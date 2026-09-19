@@ -61,7 +61,8 @@
 	"bracket": {
 		"keine_daten": "No bracket is available yet for this league.",
 		"error_load": "Failed to load the bracket.",
-		"stechen_ausstehend": "Tiebreaker pending"
+		"stechen_ausstehend": "Tiebreaker pending",
+		"abweichender_turnierbaum": "A custom bracket has been set up for this event. The connector lines between rounds are therefore not shown, since they would not match the actual pairings."
 	},
 	"tabelle": {
 		"title": "League Table",
