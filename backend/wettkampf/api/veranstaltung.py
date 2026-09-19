@@ -119,6 +119,12 @@ def _validate_ko_spielplan_template(rows: list[SpielplanTemplateRow], groesse: i
     default = _KO_SPIELPLAENE.get(groesse)
     if not default:
         raise HttpError(400, f'Kein KO-Standard-Template für Ligagröße {groesse}')
+
+    # Duplikat-Check vor dem Set-Vergleich: given_pairs ist ein Set und würde eine Zeile mit
+    # doppeltem (nr, beg) sonst stillschweigend kollabieren lassen (Issue #69).
+    if len({(r.nr, r.beg) for r in rows}) != len(rows):
+        raise HttpError(400, 'Runde/Begegnung-Kombination doppelt vergeben')
+
     expected_pairs = {(r[0], r[1]) for r in default}
     given_pairs = {(r.nr, r.beg) for r in rows}
     if expected_pairs != given_pairs:
@@ -128,8 +134,41 @@ def _validate_ko_spielplan_template(rows: list[SpielplanTemplateRow], groesse: i
     for r in rows:
         if r.nr == 1:
             round1_positions.extend([r.home, r.away])
+        elif r.home != 0 or r.away != 0:
+            # Ab Runde 2 kommen Teams ausschließlich über die Eltern-Begegnung (parent_home/
+            # parent_away) — ein direkt gesetzter home/away würde in _create_ko_spielplan bei
+            # home_pos > groesse einen ungefangenen IndexError (500) auslösen und andernfalls
+            # die Bracket-Eltern-Logik umgehen (Issue #69).
+            raise HttpError(
+                400,
+                f'Runde {r.nr}, Begegnung {r.beg}: home/away müssen 0 sein '
+                f'(Teams kommen aus der Eltern-Begegnung)',
+            )
     if sorted(round1_positions) != list(range(1, groesse + 1)):
         raise HttpError(400, f'Runde 1: Jede Position 1..{groesse} muss genau einmal vorkommen')
+
+    # Scheibennummern begrenzen: kein Scheibenanzahl-Feld im Domänenmodell vorhanden, daher aus
+    # dem eigenen Standard-Template der Ligagröße abgeleitet (4er nutzt z.B. Scheibe 3-6, 8er
+    # 1-8 — kein einheitlicher Bezug zu `groesse`), damit der gültige Standard nie abgelehnt
+    # wird (Issue #69).
+    scheiben_max = max(s for r in default for s in (r[4], r[5]))
+    scheiben_by_round: dict[int, list[int]] = defaultdict(list)
+    for r in rows:
+        for s in (r.scheibe_home, r.scheibe_away):
+            if s is None or not (1 <= s <= scheiben_max):
+                raise HttpError(
+                    400,
+                    f'Runde {r.nr}, Begegnung {r.beg}: Scheibennummer muss zwischen 1 und '
+                    f'{scheiben_max} liegen',
+                )
+        scheiben_by_round[r.nr].extend([r.scheibe_home, r.scheibe_away])
+    for nr, scheiben in scheiben_by_round.items():
+        if len(scheiben) != len(set(scheiben)):
+            # scheibe_home/scheibe_away sind bei KO (anders als Satzsystem) frei editierbare
+            # Nutzereingaben — ohne diese Prüfung würde eine doppelt vergebene Scheibe erst
+            # beim Match.objects.create() als ungefangener IntegrityError (500, DB-
+            # UniqueConstraint wettkampftag/nr/scheibennummer) auffliegen (Issue #69).
+            raise HttpError(400, f'Runde {nr}: Jede Scheibennummer darf pro Runde nur einmal vorkommen')
 
     by_pair = {(r.nr, r.beg): r for r in rows}
     for r in rows:
