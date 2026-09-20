@@ -113,7 +113,10 @@ class SpielplanController:
                 f'Setzliste unvollständig: erwartet Positionen 1..{v.groesse}, gefunden {positions}'
             )
 
-        template = _KO_SPIELPLAENE.get(v.groesse)
+        if v.custom_spielplan is not None:
+            template = [tuple(r) for r in v.custom_spielplan]
+        else:
+            template = _KO_SPIELPLAENE.get(v.groesse)
         if not template:
             raise HttpError(400, f'Kein KO-Spielplan für {v.groesse} Mannschaften')
 

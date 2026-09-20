@@ -11,12 +11,17 @@
 	const canSeeMitglieder = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('vereinsverwaltung.view_vereinsmitglied'))
 	);
-	// Ausrichter sieht diese Kachel bewusst nicht, obwohl er view_mannschaft besitzt
-	// (fachliche Einschränkung, siehe Issue #33).
+	// Positiver Check auf die Rollen, die diese Kachel tatsächlich brauchen (Sportleiter,
+	// Ligaleiter, Admin) — statt eines negativen Ausrichter-Ausschlusses. Issue #33 wollte
+	// reine Ausrichter ausschließen (die zwar wettkampf.view_mannschaft besitzen, die
+	// Verwaltungsseite aber nicht brauchen); der ursprüngliche `!hasGroup('Ausrichter')`-Ansatz
+	// schloss dabei fälschlich auch Doppelrollen-Nutzer (Sportleiter + Ausrichter) mit aus
+	// (Issue #61).
 	const canSeeMannschaften = $derived(
 		!!(
 			auth.user?.is_staff ||
-			(auth.hasPermission('wettkampf.view_mannschaft') && !auth.hasGroup('Ausrichter'))
+			auth.hasPermission('vereinsverwaltung.manage_own_verein') || // Sportleiter
+			auth.hasPermission('wettkampf.change_liga') // Ligaleiter
 		)
 	);
 	const canSeeBenutzer = $derived(

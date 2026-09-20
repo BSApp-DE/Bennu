@@ -193,6 +193,11 @@
 	let resetTemplateConfirmOpen = $state(false);
 	let resettingTemplate = $state(false);
 
+	// Liga.Modus.KOSYSTEM = 2 (Backend: wettkampf/models.py) — gleiche Konvention wie in
+	// durchfuehrung/[tag_id]/+page.svelte (wettkampftag.liga_modus === 2), kein eigenes
+	// TS-Enum im Frontend vorhanden.
+	const isKoVeranstaltung = $derived(veranstaltung?.liga_modus === 2);
+
 	function resetTemplateState() {
 		templateRows = [];
 		isCustomTemplate = false;
@@ -584,6 +589,47 @@
 		return Array.from({ length: size }, (_, i) => i + 1);
 	}
 
+	// Begegnungsnummern der per parent_nr referenzierten Runde — Auswahloptionen für die
+	// "Sieger/Verlierer aus Begegnung"-Selects der KO-Folgerunden. parent_nr kommt aus der
+	// jeweiligen Zeile selbst (vom Backend-Default-Template bzw. vorher gespeicherten Custom-
+	// Template) und NICHT einfach aus "eigene Runde minus 1": Bronze- und Gold-Finale
+	// referenzieren beide dieselbe Halbfinal-Runde (_KO_SPIELPLAN_8: nr=3 und nr=4 haben
+	// jeweils parent_nr=2), nicht ihre unmittelbare Vorgängerrunde.
+	function parentBegegnungOptions(rows: SpielplanTemplateRow[], parentNr: number) {
+		return rows.filter((r) => r.nr === parentNr).map((r) => r.beg);
+	}
+
+	// Bronze-Finale = vorletzte Runde (Verlierer der Vorrunde spielen um Platz 3), Gold-Finale
+	// = letzte Runde (Sieger der Vorrunde) — siehe _advance_bracket_round (scoring.py), das
+	// diese Zuordnung rein anhand der Rundenposition trifft, nicht anhand der Template-Daten.
+	// Für die Beschriftung der Parent-Auswahl in Folgerunden muss der Editor dieselbe Regel
+	// spiegeln, sonst suggeriert das UI fälschlich "Sieger" für das Bronze-Finale.
+	function isBronzeRound(rows: SpielplanTemplateRow[], roundNr: number): boolean {
+		const maxRound = Math.max(...rows.map((r) => r.nr));
+		return roundNr === maxRound - 1 && maxRound >= 2;
+	}
+
+	// Bronze- und Gold-Finale speisen sich strukturell immer aus genau den zwei
+	// Halbfinal-Begegnungen (Verlierer bzw. Sieger) — es gibt dort keine echte Paarungs-Wahl
+	// wie z.B. beim Halbfinale selbst (das aus mehreren Viertelfinal-Begegnungen wählt, siehe
+	// Issue #65). Für diese beiden letzten Runden zeigt der Editor die Begegnung daher nur
+	// noch als Text an, nicht mehr als Dropdown — nur die Scheibenzuordnung bleibt editierbar.
+	function isFinalsRound(rows: SpielplanTemplateRow[], roundNr: number): boolean {
+		const maxRound = Math.max(...rows.map((r) => r.nr));
+		return roundNr >= maxRound - 1 && maxRound >= 2;
+	}
+
+	// Spiegelt die Backend-Regel aus #66 (_validate_ko_spielplan_template): Runde 1 muss jede
+	// Startposition 1..groesse genau einmal vergeben — sofortiges Feedback statt Server-Roundtrip.
+	function validateRound1Positions(): string | null {
+		if (!isKoVeranstaltung) return null;
+		const positions = templateRows.filter((r) => r.nr === 1).flatMap((r) => [r.home, r.away]);
+		const expected = positionOptions(groesse);
+		const sorted = [...positions].sort((a, b) => a - b);
+		const valid = sorted.length === expected.length && sorted.every((p, i) => p === expected[i]);
+		return valid ? null : $_('spielplan_template.ko_positionen_ungueltig');
+	}
+
 	async function loadTemplate() {
 		if (!veranstaltungId) return;
 		loadingTemplate = true;
@@ -600,6 +646,11 @@
 
 	async function saveTemplate() {
 		if (!veranstaltungId) return;
+		const validationError = validateRound1Positions();
+		if (validationError) {
+			toasts.error(validationError);
+			return;
+		}
 		savingTemplate = true;
 		try {
 			const t = await wettkampfApi.setSpielplanTemplate(
@@ -1408,55 +1459,175 @@
 							{#each getTemplateRounds(templateRows) as round (round.nr)}
 								<h6 class="mt-3 mb-2 text-muted">{$_('spielplan_template.runde')} {round.nr}</h6>
 								<div class="table-responsive mb-1">
-									<table class="table table-sm table-bordered align-middle mb-0">
-										<thead class="table-light">
-											<tr>
-												<th style="width:100px">{$_('spielplan_template.begegnung')}</th>
-												<th>{$_('spielplan_template.heim')}</th>
-												<th class="text-center" style="width:36px">vs</th>
-												<th>{$_('spielplan_template.gast')}</th>
-											</tr>
-										</thead>
-										<tbody>
-											{#each round.rows as row}
-												{@const idx = templateRows.findIndex(
-													(r) => r.nr === row.nr && r.beg === row.beg
-												)}
-												{@const scheibe1 = (row.beg - 1) * 2 + 1}
-												{@const scheibe2 = (row.beg - 1) * 2 + 2}
+									{#if isKoVeranstaltung}
+										<table class="table table-sm table-bordered align-middle mb-0">
+											<thead class="table-light">
 												<tr>
-													<td class="fw-semibold">{scheibe1}+{scheibe2}</td>
-													<td>
-														<select
-															class="form-select form-select-sm"
-															bind:value={templateRows[idx].home}
-														>
-															<option value={0}>— {$_('spielplan_template.freilos')} —</option>
-															{#each positionOptions(groesse) as pos}
-																<option value={pos}
-																	>{$_('spielplan_template.position')} {pos}</option
-																>
-															{/each}
-														</select>
-													</td>
-													<td class="text-center text-muted">vs</td>
-													<td>
-														<select
-															class="form-select form-select-sm"
-															bind:value={templateRows[idx].away}
-														>
-															<option value={0}>— {$_('spielplan_template.freilos')} —</option>
-															{#each positionOptions(groesse) as pos}
-																<option value={pos}
-																	>{$_('spielplan_template.position')} {pos}</option
-																>
-															{/each}
-														</select>
-													</td>
+													<th style="width:100px">{$_('spielplan_template.begegnungsnummer')}</th>
+													<th>
+														{#if round.nr === 1}
+															{$_('spielplan_template.heim')}
+														{:else if isBronzeRound(templateRows, round.nr)}
+															{$_('spielplan_template.verlierer_heim')}
+														{:else}
+															{$_('spielplan_template.sieger_heim')}
+														{/if}
+													</th>
+													<th class="text-center" style="width:36px">vs</th>
+													<th>
+														{#if round.nr === 1}
+															{$_('spielplan_template.gast')}
+														{:else if isBronzeRound(templateRows, round.nr)}
+															{$_('spielplan_template.verlierer_gast')}
+														{:else}
+															{$_('spielplan_template.sieger_gast')}
+														{/if}
+													</th>
+													<th style="width:110px">{$_('spielplan_template.scheibe_heim')}</th>
+													<th style="width:110px">{$_('spielplan_template.scheibe_gast')}</th>
 												</tr>
-											{/each}
-										</tbody>
-									</table>
+											</thead>
+											<tbody>
+												{#each round.rows as row (row.beg)}
+													{@const idx = templateRows.findIndex(
+														(r) => r.nr === row.nr && r.beg === row.beg
+													)}
+													<tr>
+														<td class="fw-semibold">{row.beg}</td>
+														{#if round.nr === 1}
+															<td>
+																<select
+																	class="form-select form-select-sm"
+																	bind:value={templateRows[idx].home}
+																>
+																	{#each positionOptions(groesse) as pos (pos)}
+																		<option value={pos}
+																			>{$_('spielplan_template.position')} {pos}</option
+																		>
+																	{/each}
+																</select>
+															</td>
+															<td class="text-center text-muted">vs</td>
+															<td>
+																<select
+																	class="form-select form-select-sm"
+																	bind:value={templateRows[idx].away}
+																>
+																	{#each positionOptions(groesse) as pos (pos)}
+																		<option value={pos}
+																			>{$_('spielplan_template.position')} {pos}</option
+																		>
+																	{/each}
+																</select>
+															</td>
+														{:else if isFinalsRound(templateRows, round.nr)}
+															<td class="text-muted">
+																{$_('spielplan_template.begegnungsnummer')}
+																{row.parent_home}
+															</td>
+															<td class="text-center text-muted">vs</td>
+															<td class="text-muted">
+																{$_('spielplan_template.begegnungsnummer')}
+																{row.parent_away}
+															</td>
+														{:else}
+															<td>
+																<select
+																	class="form-select form-select-sm"
+																	bind:value={templateRows[idx].parent_home}
+																>
+																	{#each parentBegegnungOptions(templateRows, row.parent_nr ?? 0) as beg (beg)}
+																		<option value={beg}
+																			>{$_('spielplan_template.begegnungsnummer')} {beg}</option
+																		>
+																	{/each}
+																</select>
+															</td>
+															<td class="text-center text-muted">vs</td>
+															<td>
+																<select
+																	class="form-select form-select-sm"
+																	bind:value={templateRows[idx].parent_away}
+																>
+																	{#each parentBegegnungOptions(templateRows, row.parent_nr ?? 0) as beg (beg)}
+																		<option value={beg}
+																			>{$_('spielplan_template.begegnungsnummer')} {beg}</option
+																		>
+																	{/each}
+																</select>
+															</td>
+														{/if}
+														<td>
+															<input
+																type="number"
+																min="1"
+																class="form-control form-control-sm"
+																bind:value={templateRows[idx].scheibe_home}
+															/>
+														</td>
+														<td>
+															<input
+																type="number"
+																min="1"
+																class="form-control form-control-sm"
+																bind:value={templateRows[idx].scheibe_away}
+															/>
+														</td>
+													</tr>
+												{/each}
+											</tbody>
+										</table>
+									{:else}
+										<table class="table table-sm table-bordered align-middle mb-0">
+											<thead class="table-light">
+												<tr>
+													<th style="width:100px">{$_('spielplan_template.begegnung')}</th>
+													<th>{$_('spielplan_template.heim')}</th>
+													<th class="text-center" style="width:36px">vs</th>
+													<th>{$_('spielplan_template.gast')}</th>
+												</tr>
+											</thead>
+											<tbody>
+												{#each round.rows as row}
+													{@const idx = templateRows.findIndex(
+														(r) => r.nr === row.nr && r.beg === row.beg
+													)}
+													{@const scheibe1 = (row.beg - 1) * 2 + 1}
+													{@const scheibe2 = (row.beg - 1) * 2 + 2}
+													<tr>
+														<td class="fw-semibold">{scheibe1}+{scheibe2}</td>
+														<td>
+															<select
+																class="form-select form-select-sm"
+																bind:value={templateRows[idx].home}
+															>
+																<option value={0}>— {$_('spielplan_template.freilos')} —</option>
+																{#each positionOptions(groesse) as pos}
+																	<option value={pos}
+																		>{$_('spielplan_template.position')} {pos}</option
+																	>
+																{/each}
+															</select>
+														</td>
+														<td class="text-center text-muted">vs</td>
+														<td>
+															<select
+																class="form-select form-select-sm"
+																bind:value={templateRows[idx].away}
+															>
+																<option value={0}>— {$_('spielplan_template.freilos')} —</option>
+																{#each positionOptions(groesse) as pos}
+																	<option value={pos}
+																		>{$_('spielplan_template.position')} {pos}</option
+																	>
+																{/each}
+															</select>
+														</td>
+													</tr>
+												{/each}
+											</tbody>
+										</table>
+									{/if}
 								</div>
 							{/each}
 							<div class="d-flex gap-2 mt-3">

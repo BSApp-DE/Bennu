@@ -19,6 +19,13 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Im KO-System werden die Halbfinal-Paarungen jetzt korrekt aus dem Viertelfinale gebildet: Sieger der ersten Begegnung trifft auf Sieger der zweiten, Sieger der dritten auf Sieger der vierten — statt der bisherigen Über-Kreuz-Zuordnung.
+- Für Ligen im KO-System kannst du jetzt auf der Veranstaltungsseite einen abweichenden Turnierbaum hinterlegen: Setzliste, Scheibenzuordnung und Halbfinal-/Finalpaarungen lassen sich für einen einzelnen Wettkampftag individuell anpassen — bisher war das nur für Ligen im Satzsystem möglich.
+- Ein Fehler wurde behoben, durch den Nutzer mit den Rollen Sportleiter und Ausrichter gleichzeitig den Menüpunkt „Mannschaften" unter „Verwaltung" nicht mehr sahen, obwohl ihre Sportleiter-Rolle dazu berechtigt.
+- Im öffentlichen Turnierbaum einer KO-Liga werden die Verbindungslinien zwischen den Runden jetzt ausgeblendet und durch einen Hinweis ersetzt, wenn für die Veranstaltung ein abweichender Turnierbaum hinterlegt wurde — bisher zeigten die Linien in diesem Fall eine falsche Paarung an.
+
+## v48 - 2026-09-11
+
 - Ein Fehler beim Wiederherstellen älterer Datensicherungen wurde behoben: Backups, die vor einer zwischenzeitlichen Programmaktualisierung erstellt wurden, ließen sich bisher nicht zuverlässig zurückspielen.
 
 ## v46 - 2026-09-11

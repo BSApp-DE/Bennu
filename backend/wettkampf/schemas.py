@@ -113,6 +113,11 @@ class SpielplanTemplateRow(Schema):
     beg: int
     home: int
     away: int
+    scheibe_home: int | None = None
+    scheibe_away: int | None = None
+    parent_nr: int = 0
+    parent_home: int = 0
+    parent_away: int = 0
 
 
 class SpielplanTemplateOut(Schema):

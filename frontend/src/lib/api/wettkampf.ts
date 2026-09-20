@@ -71,6 +71,11 @@ export interface Veranstaltung {
 	sportjahr: number;
 	liga_id: number;
 	liga_name: string;
+	// Liga.Modus (1 = Satzsystem, 2 = KO-System) — bestimmt, welche Spielplan-Template-Editor-
+	// Ansicht auf der Veranstaltungs-Detailseite angezeigt wird (Issue #67).
+	// Optional, da bestehende Test-Fixtures (schreibgeschützt) dieses Feld nicht kennen —
+	// Backend liefert es real immer.
+	liga_modus?: number;
 	// Abgeleitet aus Liga.verantwortlicher + Liga.co_verantwortliche (Issue #7/#8) —
 	// kein eigenes Veranstaltungsfeld mehr, kann mehrere Personen enthalten.
 	ligaleiter: UserMini[];
@@ -92,6 +97,12 @@ export interface SpielplanTemplateRow {
 	beg: number;
 	home: number;
 	away: number;
+	// Nur für KO-Ligen (Issue #66/#67) — bei Satzsystem-Ligen unbenutzt.
+	scheibe_home?: number;
+	scheibe_away?: number;
+	parent_nr?: number;
+	parent_home?: number;
+	parent_away?: number;
 }
 
 export interface SpielplanTemplate {

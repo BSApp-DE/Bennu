@@ -108,7 +108,18 @@ Sportleiter aller Vereine mit gemeldeten Mannschaften dieser Veranstaltung sende
 
 Normalerweise nutzt jeder Wettkampftag den Standard-Spielplan für die gewählte
 Mannschaftsgröße. Hier kann stattdessen ein individuelles Begegnungs-Schema hinterlegt
-werden (Heim-/Gast-Tabellenplatz je Scheibe und Runde, inkl. Freilose) — das wirkt sich auf
-alle künftigen Spielpläne dieser Veranstaltung aus, bereits erstellte Spielpläne einzelner
-Wettkampftage bleiben unverändert. Über „Auf Standard zurücksetzen" lässt sich die
-Anpassung wieder verwerfen.
+werden — das wirkt sich auf alle künftigen Spielpläne dieser Veranstaltung aus, bereits
+erstellte Spielpläne einzelner Wettkampftage bleiben unverändert. Über „Auf Standard
+zurücksetzen" lässt sich die Anpassung wieder verwerfen.
+
+Der Editor unterscheidet sich je nach Liga-Modus:
+
+- **Satzsystem** — pro Runde und Begegnung wird der Heim-/Gast-Tabellenplatz festgelegt
+  (inkl. Freilose).
+- **KO-System** — der komplette Turnierbaum ist editierbar: in Runde 1 die Startpaarungen
+  (Setzliste) und Scheibenzuordnung. In echten Zwischenrunden mit mehreren möglichen
+  Vorrunden-Begegnungen (z.B. Halbfinale bei einem 8er-Turnier) lässt sich zusätzlich
+  festlegen, aus welcher Vorrunden-Begegnung Heim- und Gast-Team kommen — so lässt sich z.B.
+  eine andere Halbfinal-Paarung hinterlegen. Bronze- und Gold-Finale ergeben sich dagegen
+  immer zwingend aus den Verlierern bzw. Siegern der beiden Halbfinal-Begegnungen (keine
+  echte Wahl) und zeigen dort nur noch die Scheibenzuordnung als editierbar an.

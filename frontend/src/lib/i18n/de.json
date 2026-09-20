@@ -61,7 +61,8 @@
 	"bracket": {
 		"keine_daten": "Für diese Liga liegt noch kein Turnierbaum vor.",
 		"error_load": "Fehler beim Laden des Turnierbaums.",
-		"stechen_ausstehend": "Stechen ausstehend"
+		"stechen_ausstehend": "Stechen ausstehend",
+		"abweichender_turnierbaum": "Für diese Veranstaltung wurde ein abweichender Turnierbaum hinterlegt. Die Verbindungslinien zwischen den Runden werden daher nicht angezeigt, da sie nicht zur tatsächlichen Paarung passen würden."
 	},
 	"tabelle": {
 		"title": "Ligatabelle",
@@ -971,7 +972,15 @@
 		"reset_confirm_title": "Template zurücksetzen",
 		"reset_confirm_msg": "Den abweichenden Spielplan wirklich löschen und auf den Standard zurücksetzen?",
 		"reset_success": "Spielplan-Template auf Standard zurückgesetzt.",
-		"custom_badge_hint": "Dieser Wettkampftag verwendet einen benutzerdefinierten Spielplan."
+		"custom_badge_hint": "Dieser Wettkampftag verwendet einen benutzerdefinierten Spielplan.",
+		"scheibe_heim": "Scheibe Heim",
+		"scheibe_gast": "Scheibe Gast",
+		"sieger_heim": "Sieger Heim aus Begegnung",
+		"sieger_gast": "Sieger Gast aus Begegnung",
+		"verlierer_heim": "Verlierer Heim aus Begegnung",
+		"verlierer_gast": "Verlierer Gast aus Begegnung",
+		"begegnungsnummer": "Begegnung",
+		"ko_positionen_ungueltig": "Runde 1: Jede Startposition muss genau einmal vergeben werden."
 	},
 	"footer": {
 		"impressum": "Impressum",
