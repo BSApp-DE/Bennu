@@ -21,7 +21,7 @@ title: 'Changelog'
 
 - Beim Anlegen einer neuen Mannschaft wählst du jetzt direkt die Wettkampfklasse (z.B. Recurve, Compound) aus. Die Mannschaftsübersicht zeigt die Wettkampfklasse in einer eigenen Spalte an, und beim Einschreiben aus dem Pool werden dir nur noch Mannschaften der passenden Wettkampfklasse zur Auswahl angeboten.
 
-## v48 - 2026-09-11
+## v50 - 2026-09-20
 
 - Im KO-System werden die Halbfinal-Paarungen jetzt korrekt aus dem Viertelfinale gebildet: Sieger der ersten Begegnung trifft auf Sieger der zweiten, Sieger der dritten auf Sieger der vierten — statt der bisherigen Über-Kreuz-Zuordnung.
 - Für Ligen im KO-System kannst du jetzt auf der Veranstaltungsseite einen abweichenden Turnierbaum hinterlegen: Setzliste, Scheibenzuordnung und Halbfinal-/Finalpaarungen lassen sich für einen einzelnen Wettkampftag individuell anpassen — bisher war das nur für Ligen im Satzsystem möglich.
