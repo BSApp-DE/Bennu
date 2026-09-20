@@ -23,6 +23,7 @@ title: 'Changelog'
 - In der Mannschaftsübersicht kannst du jetzt gezielt nach „Pool (ohne Veranstaltung)" filtern, um auf einen Blick zu sehen, welche gemeldeten Mannschaften noch keiner Veranstaltung zugeordnet sind.
 - Der gedruckte Schusszettel zeigt jetzt zusätzlich den Veranstaltungsnamen an — bei mehreren parallel laufenden Veranstaltungen lässt er sich dadurch eindeutig zuordnen.
 - Für Ligen im KO-System kannst du bei der Wettkampftag-Durchführung jetzt einen Finalbaum ausdrucken: der komplette Turnierbaum (Viertelfinale/Halbfinale/Finale/Spiel um Platz 3) zum handschriftlichen Mitschreiben, mit bereits bekannten Mannschaftsnamen vorgedruckt.
+- Ein Fehler wurde behoben, durch den du in seltenen Fällen beim schnellen Navigieren zwischen Seiten fälschlich ausgeloggt werden konntest, obwohl deine Sitzung noch gültig war.
 
 ## v50 - 2026-09-20
 
