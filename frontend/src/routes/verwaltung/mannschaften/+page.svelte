@@ -4,7 +4,12 @@
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
-	import { wettkampfApi, type Mannschaft, type Veranstaltung, type Disziplin } from '$lib/api/wettkampf';
+	import {
+		wettkampfApi,
+		type Mannschaft,
+		type Veranstaltung,
+		type Disziplin
+	} from '$lib/api/wettkampf';
 	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
 	import type { DokumentTyp } from '$lib/api/druckvorlagen';
 	import { toastFromError } from '$lib/stores/toast.svelte';
@@ -26,7 +31,8 @@
 	let vereine = $state<Verein[]>([]);
 	let selectedVereinId = $state<number | null>(null);
 	let veranstaltungen = $state<Veranstaltung[]>([]);
-	let selectedVeranstaltungId = $state<number | null>(null);
+	let selectedVeranstaltungId = $state<number | null | 'pool'>(null);
+	const poolSelected = $derived(selectedVeranstaltungId === 'pool');
 	let mannschaften = $state<Mannschaft[]>([]);
 	let mannschaftenLoading = $state(false);
 	let creatingMannschaft = $state(false);
@@ -112,7 +118,9 @@
 			mannschaften = await wettkampfApi.listMannschaften(auth.accessToken!, {
 				verein_id: selectedVereinId ?? undefined,
 				sportjahr,
-				veranstaltung_id: selectedVeranstaltungId ?? undefined
+				...(poolSelected
+					? { pool: true }
+					: { veranstaltung_id: (selectedVeranstaltungId as number | null) ?? undefined })
 			});
 		} catch (e) {
 			toastFromError(e);
@@ -249,10 +257,14 @@
 					<select
 						id="filter-veranstaltung"
 						class="form-select form-select-sm"
-						bind:value={selectedVeranstaltungId}
+						value={selectedVeranstaltungId ?? ''}
+						onchange={(e) => {
+							const v = (e.target as HTMLSelectElement).value;
+							selectedVeranstaltungId = v === '' ? null : v === 'pool' ? 'pool' : Number(v);
+						}}
 					>
-						<option value={null}>{$_('mannschaften_uebersicht.filter_alle_veranstaltungen')}</option
-						>
+						<option value="">{$_('mannschaften_uebersicht.filter_alle_veranstaltungen')}</option>
+						<option value="pool">{$_('mannschaften_uebersicht.filter_pool')}</option>
 						{#each veranstaltungen as v (v.id)}
 							<option value={v.id}>{v.name}</option>
 						{/each}

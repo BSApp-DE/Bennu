@@ -33,7 +33,9 @@
 	}: Props = $props();
 
 	const columns = $derived.by(() => {
-		const cols: Column[] = [{ key: 'nummer', label: $_('mannschaften.nummer'), class: 'fw-semibold' }];
+		const cols: Column[] = [
+			{ key: 'nummer', label: $_('mannschaften.nummer'), class: 'fw-semibold' }
+		];
 		if (showVerein) cols.push({ key: 'verein_name', label: $_('vereine.title') });
 		cols.push({ key: 'disziplin_name', label: $_('mannschaften.wettkampfklasse') });
 		cols.push({

@@ -674,7 +674,8 @@
 		"filter_verein": "Verein",
 		"filter_veranstaltung": "Veranstaltung",
 		"filter_alle_vereine": "Alle Vereine",
-		"filter_alle_veranstaltungen": "Alle Veranstaltungen"
+		"filter_alle_veranstaltungen": "Alle Veranstaltungen",
+		"filter_pool": "Pool (ohne Veranstaltung)"
 	},
 	"mannschaft": {
 		"loading": "Laden…",
