@@ -20,6 +20,7 @@ title: 'Changelog'
 ## Unreleased
 
 - Beim Anlegen einer neuen Mannschaft wählst du jetzt direkt die Wettkampfklasse (z.B. Recurve, Compound) aus. Die Mannschaftsübersicht zeigt die Wettkampfklasse in einer eigenen Spalte an, und beim Einschreiben aus dem Pool werden dir nur noch Mannschaften der passenden Wettkampfklasse zur Auswahl angeboten.
+- In der Mannschaftsübersicht kannst du jetzt gezielt nach „Pool (ohne Veranstaltung)" filtern, um auf einen Blick zu sehen, welche gemeldeten Mannschaften noch keiner Veranstaltung zugeordnet sind.
 
 ## v50 - 2026-09-20
 
