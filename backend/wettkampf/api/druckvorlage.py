@@ -704,7 +704,10 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
     for i in range(0, len(haelften), 2):
         erste = haelften[i]
         zweite = haelften[i + 1] if i + 1 < len(haelften) else _leere_haelfte()
-        seite = {'wettkampftag_tag': ctx['wettkampftag_tag']}
+        seite = {
+            'wettkampftag_tag': ctx['wettkampftag_tag'],
+            'veranstaltung_name': ctx['veranstaltung_name'],
+        }
         for prefix, h in [('erste_', erste), ('zweite_', zweite)]:
             for key, value in h.items():
                 seite[f'{prefix}{key}'] = value

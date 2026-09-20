@@ -917,16 +917,22 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
         # ── Äußere Kopfzeile (außerhalb der Box) ────────────────────────────────
         {
             'name': f'{p}team_name', 'type': 'text', 'content': f'{{{p}team_name}}', 'readOnly': True,
-            'position': {'x': x, 'y': y}, 'width': 90, 'height': 5, 'fontSize': 9,
+            'position': {'x': x, 'y': y}, 'width': 55, 'height': 5, 'fontSize': 8,
+        },
+        {
+            'name': f'{p}veranstaltung_name', 'type': 'text', 'content': '{veranstaltung_name}',
+            'readOnly': True,
+            'position': {'x': x + 55, 'y': y}, 'width': 65, 'height': 5, 'fontSize': 7,
+            'alignment': 'center',
         },
         {
             'name': f'{p}wk_label', 'type': 'text', 'content': '{wettkampftag_tag}. Wettkampf', 'readOnly': True,
-            'position': {'x': x + 60, 'y': y}, 'width': 70, 'height': 5, 'fontSize': 9, 'alignment': 'center',
+            'position': {'x': x + 120, 'y': y}, 'width': 40, 'height': 5, 'fontSize': 8, 'alignment': 'center',
         },
         {
             'name': f'{p}scheibe_label', 'type': 'text', 'content': f'Scheibe {{{p}scheibennummer}}',
             'readOnly': True,
-            'position': {'x': x + 130, 'y': y}, 'width': 60, 'height': 5, 'fontSize': 9, 'alignment': 'right',
+            'position': {'x': x + 160, 'y': y}, 'width': 30, 'height': 5, 'fontSize': 8, 'alignment': 'right',
         },
         # ── Box-Rahmen ───────────────────────────────────────────────────────────
         {
