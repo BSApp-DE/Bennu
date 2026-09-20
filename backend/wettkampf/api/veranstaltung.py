@@ -8,11 +8,14 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.utils import (
-    ausrichter_verein_ids, is_ausrichter, is_ligaleiter, ligaleiter_region_ids, verwaltete_liga_ids,
+    ausrichter_verein_ids, is_ausrichter, is_ligaleiter, is_sportleiter, ligaleiter_region_ids,
+    sportleiter_verein_ids, verwaltete_liga_ids,
 )
 from ._constants import _KO_SPIELPLAENE, _PDFME_DOKUMENTE, _SPIELPLAENE
 from ._helpers import _can
-from .druckvorlage import _abrechnung_druckdaten, _mannschaftsschild_druckdaten, _visible_queryset
+from .druckvorlage import (
+    _abrechnung_druckdaten, _finalbaum_druckdaten, _mannschaftsschild_druckdaten, _visible_queryset,
+)
 from ..models import (
     Liga, Mannschaft, Mannschaftsmitglied, Passe, Veranstaltung, VeranstaltungDruckVorlage, Wettkampftag,
 )
@@ -241,7 +244,11 @@ class VeranstaltungController:
         Sportleiter haben keinen Zugriff auf diesen Scope. Ausnahme 'mannschaftsschild' (Issue #15):
         zusätzlich Ausrichter, die mindestens einen Wettkampftag dieser Veranstaltung ausrichten
         (analog zur Ausrichter-Scoping-Konvention in `advance_bracket`) — die Schilder werden für
-        die reale Aufstellung am Wettkampftag gebraucht, nicht nur für die Ligaleiter-Verwaltung."""
+        die reale Aufstellung am Wettkampftag gebraucht, nicht nur für die Ligaleiter-Verwaltung.
+        Ausnahme 'finalbaum' (Issue #59): zusätzlich Ausrichter (wie 'mannschaftsschild') UND
+        Sportleiter mit mindestens einer eigenen Mannschaft in dieser Veranstaltung — derselbe
+        Nutzerkreis wie beim Schusszettel/Setzliste, da der Turnierbaum am Wettkampftag gebraucht
+        wird, nicht nur zur Ligaleiter-Verwaltung."""
         if dokument_typ not in _PDFME_DOKUMENTE:
             raise HttpError(400, f'Dokumenttyp noch nicht migriert. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')
         v = get_object_or_404(
@@ -254,12 +261,31 @@ class VeranstaltungController:
                 veranstaltung=v, ausrichter_id__in=ausrichter_verein_ids(request.user),
             ).exists()
         )
-        if not request.user.is_staff and not is_own and not is_own_ausrichter_mannschaftsschild:
+        # Finalbaum (Issue #59): breiterer Nutzerkreis als der Ligaleiter-only-Default dieser
+        # Route-Familie — Kampfrichter (Ausrichter) und Sportleiter brauchen den Ausdruck am
+        # Wettkampftag genauso wie beim Schusszettel/Setzliste, nicht nur die Ligaleiter-
+        # Verwaltung. Schwächt die bestehende enge Prüfung für mannschaftsschild/abrechnung nicht.
+        is_own_finalbaum = dokument_typ == 'finalbaum' and (
+            (is_ausrichter(request.user) and Wettkampftag.objects.filter(
+                veranstaltung=v, ausrichter_id__in=ausrichter_verein_ids(request.user),
+            ).exists())
+            or (is_sportleiter(request.user) and Mannschaft.objects.filter(
+                veranstaltung=v, verein_id__in=sportleiter_verein_ids(request.user),
+            ).exists())
+        )
+        if (
+                not request.user.is_staff and not is_own
+                and not is_own_ausrichter_mannschaftsschild and not is_own_finalbaum
+        ):
             raise HttpError(403, 'Forbidden')
         if dokument_typ == 'mannschaftsschild':
             return _mannschaftsschild_druckdaten(v)
         if dokument_typ == 'abrechnung':
             return _abrechnung_druckdaten(v)
+        if dokument_typ == 'finalbaum':
+            if v.liga.modus != Liga.Modus.KOSYSTEM:
+                raise HttpError(409, 'Finalbaum nur für KO-System-Ligen verfügbar')
+            return _finalbaum_druckdaten(v)
         raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')
 
     @route.post('', response=VeranstaltungSchema)

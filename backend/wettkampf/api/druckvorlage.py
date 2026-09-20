@@ -15,6 +15,7 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.utils import is_sportleiter, sportleiter_verein_ids, verwaltete_liga_ids
+from ._bracket import assemble_bracket
 from ._constants import _PDFME_DOKUMENTE
 from ._helpers import _can
 from .. import print_views
@@ -848,6 +849,41 @@ def _abrechnung_druckdaten(v: Veranstaltung) -> list[dict]:
         'gesamtsumme': f'{gesamtsumme:.2f} €',
         'tabelle': json.dumps(tabelle),
     }]
+
+
+_FINALBAUM_LABEL_PREFIXE = {
+    'Viertelfinale': 'vf', 'Halbfinale': 'hf', 'Finale': 'finale', 'Spiel um Platz 3': 'platz3',
+}
+
+
+def _finalbaum_druckdaten(v: Veranstaltung) -> list[dict]:
+    """PDFme-Merge-Daten für den Finalbaum-Druck (Issue #59): ein einziger Datensatz für den
+    kompletten KO-Turnierbaum einer Veranstaltung, analog `_abrechnung_druckdaten`. Nutzt
+    dieselbe Bracket-Assembly wie der öffentliche Bracket-Endpoint (`assemble_bracket`,
+    `_bracket.py`) — keine doppelte Runden-Labelling-/Bronze-vor-Gold-Logik.
+
+    Feldnamen sind flach je Runden-Präfix + Begegnung (z.B. `vf1_heim_name`,
+    `hf2_gast_satzpunkte`). Finale/„Spiel um Platz 3" haben immer genau eine Begegnung und
+    bekommen daher keine Nummer im Präfix (`finale_heim_name` statt `finale1_heim_name`).
+
+    Unbekannte Mannschaftsnamen (Sieger einer vorangehenden Runde steht noch nicht fest) werden
+    bewusst als leerer String ausgegeben — anders als beim Schusszettel-Platzhaltertext ("Sieger
+    aus Runde X, Begegnung Y") trägt der Kampfrichter hier den tatsächlichen Mannschaftsnamen von
+    Hand ein, sobald er feststeht. Satzpunkte analog: Wert falls im System bereits erfasst, sonst
+    leer.
+    """
+    result = assemble_bracket(v)
+    row: dict = {}
+    for runde in result['runden']:
+        base_prefix = _FINALBAUM_LABEL_PREFIXE.get(runde['label'], f"runde{runde['nr']}")
+        einzelne_begegnung = len(runde['matches']) == 1
+        for match in runde['matches']:
+            prefix = base_prefix if einzelne_begegnung else f"{base_prefix}{match['begegnung']}"
+            for seite in ('heim', 'gast'):
+                row[f'{prefix}_{seite}_name'] = match[seite]['mannschaft_name'] or ''
+                satzpunkte = match[seite]['satzpunkte']
+                row[f'{prefix}_{seite}_satzpunkte'] = str(satzpunkte) if satzpunkte is not None else ''
+    return [row]
 
 
 @api_controller('/druckvorlagen', auth=JWTAuth(), tags=['Druckvorlagen'])
