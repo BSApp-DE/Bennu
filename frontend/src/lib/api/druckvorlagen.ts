@@ -10,7 +10,8 @@ export type DokumentTyp =
 	| 'schusszettel'
 	| 'urkunde'
 	| 'mannschaftsschild'
-	| 'abrechnung';
+	| 'abrechnung'
+	| 'finalbaum';
 
 export type Sichtbarkeit = 'privat' | 'oeffentlich';
 

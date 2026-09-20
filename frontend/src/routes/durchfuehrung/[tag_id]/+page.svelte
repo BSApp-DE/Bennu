@@ -712,6 +712,16 @@
 							{$_('durchfuehrung.dok_mannschaftsschild')}
 						</Button>
 					{/if}
+					{#if veranstaltung?.liga_modus === 2}
+						<Button
+							color="outline-primary"
+							size="sm"
+							onclick={() => (druckModalDokumentTyp = 'finalbaum')}
+						>
+							<Icon name="diagram-2" class="me-1" />
+							{$_('durchfuehrung.dok_finalbaum')}
+						</Button>
+					{/if}
 				</div>
 			</CardBody>
 		</Card>
@@ -845,7 +855,7 @@
 	<DruckModal
 		open={true}
 		dokumentTyp={druckModalDokumentTyp}
-		scope={druckModalDokumentTyp === 'mannschaftsschild'
+		scope={druckModalDokumentTyp === 'mannschaftsschild' || druckModalDokumentTyp === 'finalbaum'
 			? { type: 'veranstaltung', id: veranstaltung.id }
 			: { type: 'wettkampftag', id: wettkampftagId }}
 		filename="{druckModalDokumentTyp}.pdf"

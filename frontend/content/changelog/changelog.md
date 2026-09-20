@@ -22,6 +22,7 @@ title: 'Changelog'
 - Beim Anlegen einer neuen Mannschaft wählst du jetzt direkt die Wettkampfklasse (z.B. Recurve, Compound) aus. Die Mannschaftsübersicht zeigt die Wettkampfklasse in einer eigenen Spalte an, und beim Einschreiben aus dem Pool werden dir nur noch Mannschaften der passenden Wettkampfklasse zur Auswahl angeboten.
 - In der Mannschaftsübersicht kannst du jetzt gezielt nach „Pool (ohne Veranstaltung)" filtern, um auf einen Blick zu sehen, welche gemeldeten Mannschaften noch keiner Veranstaltung zugeordnet sind.
 - Der gedruckte Schusszettel zeigt jetzt zusätzlich den Veranstaltungsnamen an — bei mehreren parallel laufenden Veranstaltungen lässt er sich dadurch eindeutig zuordnen.
+- Für Ligen im KO-System kannst du bei der Wettkampftag-Durchführung jetzt einen Finalbaum ausdrucken: der komplette Turnierbaum (Viertelfinale/Halbfinale/Finale/Spiel um Platz 3) zum handschriftlichen Mitschreiben, mit bereits bekannten Mannschaftsnamen vorgedruckt.
 
 ## v50 - 2026-09-20
 
