@@ -64,6 +64,12 @@ Direkt von hier lassen sich alle relevanten PDFs für diesen Wettkampftag öffne
 - **Urkunden** — nur Ligaleiter/Admin/Ausrichter (nicht Sportleiter)
 - **Mannschaftsschilder** — nur Ligaleiter/Admin/Ausrichter (nicht Sportleiter); gilt für
   die gesamte Veranstaltung, nicht nur diesen Wettkampftag
+- **Finalbaum** — nur bei Ligen im KO-System sichtbar (bei Ligen im Satzsystem gibt es keinen
+  Turnierbaum); zeigt den kompletten Turnierbaum (Viertelfinale/Halbfinale/Finale/Spiel um
+  Platz 3) zum handschriftlichen Mitschreiben am Wettkampftag — bereits bekannte
+  Mannschaftsnamen sind vorgedruckt, noch unbekannte Paarungen (Sieger einer Vorrunde steht
+  noch nicht fest) bleiben leer zum Selbst-Eintragen; gilt für die gesamte Veranstaltung,
+  nicht nur diesen Wettkampftag
 
 <Alert color="warning">
 	Das Öffnen der Schusszettel kann einen Moment dauern, da sie erst erzeugt werden müssen

@@ -593,6 +593,7 @@
 		"title": "Teams",
 		"titel_kurz": "Team",
 		"new": "New team",
+		"wettkampfklasse": "Discipline",
 		"edit_title": "Manage team",
 		"back": "Back to club",
 		"nummer": "No.",
@@ -672,7 +673,8 @@
 		"filter_verein": "Club",
 		"filter_veranstaltung": "Event",
 		"filter_alle_vereine": "All clubs",
-		"filter_alle_veranstaltungen": "All events"
+		"filter_alle_veranstaltungen": "All events",
+		"filter_pool": "Pool (no event)"
 	},
 	"mannschaft": {
 		"loading": "Loading…",
@@ -739,6 +741,7 @@
 		"dok_lizenzen": "Licenses",
 		"dok_urkunde": "Certificates",
 		"dok_mannschaftsschild": "Team Signs",
+		"dok_finalbaum": "Bracket",
 		"error_download": "Download failed.",
 		"generating": "is being generated…",
 		"status_kein_spielplan": "No schedule",

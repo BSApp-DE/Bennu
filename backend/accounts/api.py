@@ -1,3 +1,4 @@
+import hashlib
 import random
 import secrets
 
@@ -255,6 +256,21 @@ def _cookie_kwargs(request) -> dict:
     }
 
 
+# Kurzes Wiederverwendungsfenster gegen die Rotating-Refresh-Token-Race bei harten
+# Navigationen (page.goto()/Linkklick startet eine neue Seite, während der alten Seite
+# eigener Refresh-Call noch unterwegs ist — die neue Seite sendet dann u.U. den durch den
+# ersten Call bereits rotierten/geblacklisteten Cookie-Wert). Ohne Gnadenfenster würde der
+# zweite Call hart mit 401 abgelehnt und der Cookie gelöscht, obwohl die Session gültig ist.
+# 10s deckt die realistische Race-Fensterbreite komfortabel ab, hält das Wiederverwendungs-
+# Fenster für einen gestohlenen Alt-Token aber eng begrenzt (Standard-Mitigation bei
+# Rotating Refresh Tokens, z.B. Auth0 "Reuse Interval").
+_REFRESH_GRACE_SECONDS = 10
+
+
+def _refresh_grace_key(token_str: str) -> str:
+    return f'refresh_grace:{hashlib.sha256(token_str.encode()).hexdigest()}'
+
+
 class LoginSchema(Schema):
     username: str
     password: str
@@ -467,12 +483,26 @@ class AuthController:
             old_refresh = RefreshToken(token_str)
             user = User.objects.get(pk=old_refresh['user_id'])
         except (TokenError, User.DoesNotExist):
+            # Gnadenfenster (siehe _REFRESH_GRACE_SECONDS): dieser Token wurde ggf. erst vor
+            # Kurzem durch einen anderen, überlappenden Refresh-Call bereits rotiert — dann
+            # dieselben frisch ausgestellten Tokens erneut ausliefern statt hart abzulehnen.
+            grace = cache.get(_refresh_grace_key(token_str))
+            if grace is not None:
+                response.set_cookie(_REFRESH_COOKIE, grace['refresh'], **_cookie_kwargs(request))
+                return {'access': grace['access']}
             response.delete_cookie(_REFRESH_COOKIE, path=_COOKIE_PATH)
             raise HttpError(401, 'Refresh-Token ungültig oder abgelaufen')
         old_refresh.blacklist()
         new_refresh = RefreshToken.for_user(user)
-        response.set_cookie(_REFRESH_COOKIE, str(new_refresh), **_cookie_kwargs(request))
-        return {'access': str(new_refresh.access_token)}
+        new_access_str = str(new_refresh.access_token)
+        new_refresh_str = str(new_refresh)
+        cache.set(
+            _refresh_grace_key(token_str),
+            {'access': new_access_str, 'refresh': new_refresh_str},
+            timeout=_REFRESH_GRACE_SECONDS,
+        )
+        response.set_cookie(_REFRESH_COOKIE, new_refresh_str, **_cookie_kwargs(request))
+        return {'access': new_access_str}
 
     @route.post('/token-logout', response={204: None}, auth=None)
     def token_logout(self, request, response: HttpResponse):

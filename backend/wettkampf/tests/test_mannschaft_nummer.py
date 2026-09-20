@@ -62,7 +62,11 @@ class MannschaftNummerTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 200)
 
         # weitere Mannschaft desselben Vereins anlegen und zuordnen löst _renumber() aus
-        r_create = self.post_json(MANNSCHAFTEN_URL, {'verein_id': self.verein.id, 'sportjahr': 2025}, user=self.staff)
+        r_create = self.post_json(
+            MANNSCHAFTEN_URL,
+            {'verein_id': self.verein.id, 'sportjahr': 2025, 'disziplin_id': liga.disziplin_id},
+            user=self.staff,
+        )
         neue_id = r_create.json()['id']
         liga2 = self.make_liga(name='Liga2', disziplin=liga.disziplin)
         v2 = self.make_veranstaltung(name='V2', liga=liga2, ligaleiter=self.staff, sportjahr=2025)

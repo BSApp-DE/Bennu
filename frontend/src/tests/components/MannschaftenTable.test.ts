@@ -16,6 +16,8 @@ function mannschaft(overrides: Partial<Mannschaft> = {}): Mannschaft {
 		veranstaltung_phase: 2,
 		liga_id: 1,
 		liga_name: 'Testliga',
+		disziplin_id: 1,
+		disziplin_name: 'Recurve',
 		mitglieder_count: 3,
 		nummer_fixiert: false,
 		nummer_doppelt: false,

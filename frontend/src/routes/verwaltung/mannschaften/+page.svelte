@@ -4,7 +4,12 @@
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
-	import { wettkampfApi, type Mannschaft, type Veranstaltung } from '$lib/api/wettkampf';
+	import {
+		wettkampfApi,
+		type Mannschaft,
+		type Veranstaltung,
+		type Disziplin
+	} from '$lib/api/wettkampf';
 	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
 	import type { DokumentTyp } from '$lib/api/druckvorlagen';
 	import { toastFromError } from '$lib/stores/toast.svelte';
@@ -26,7 +31,8 @@
 	let vereine = $state<Verein[]>([]);
 	let selectedVereinId = $state<number | null>(null);
 	let veranstaltungen = $state<Veranstaltung[]>([]);
-	let selectedVeranstaltungId = $state<number | null>(null);
+	let selectedVeranstaltungId = $state<number | null | 'pool'>(null);
+	const poolSelected = $derived(selectedVeranstaltungId === 'pool');
 	let mannschaften = $state<Mannschaft[]>([]);
 	let mannschaftenLoading = $state(false);
 	let creatingMannschaft = $state(false);
@@ -34,6 +40,8 @@
 	let deletingMannschaft = $state(false);
 	let druckModalMannschaft = $state<{ id: number; dokumentTyp: DokumentTyp } | null>(null);
 	let initializing = $state(true);
+	let disziplinen = $state<Disziplin[]>([]);
+	let neueMannschaftDisziplinId = $state<number | null>(null);
 
 	// Positiver Check auf die Rollen, die diese Seite tatsächlich brauchen (Sportleiter,
 	// Ligaleiter, Admin) — statt eines negativen Ausrichter-Ausschlusses. Issue #33 wollte
@@ -85,6 +93,9 @@
 			) {
 				selectedVereinId = vereine[0].id;
 			}
+			disziplinen = await wettkampfApi.listDisziplinen(auth.accessToken!);
+			neueMannschaftDisziplinId =
+				(disziplinen.find((d) => d.name === 'Recurve') ?? disziplinen[0])?.id ?? null;
 			await loadVeranstaltungen();
 		} catch (e) {
 			toastFromError(e);
@@ -107,7 +118,9 @@
 			mannschaften = await wettkampfApi.listMannschaften(auth.accessToken!, {
 				verein_id: selectedVereinId ?? undefined,
 				sportjahr,
-				veranstaltung_id: selectedVeranstaltungId ?? undefined
+				...(poolSelected
+					? { pool: true }
+					: { veranstaltung_id: (selectedVeranstaltungId as number | null) ?? undefined })
 			});
 		} catch (e) {
 			toastFromError(e);
@@ -134,12 +147,13 @@
 	});
 
 	async function createMannschaft() {
-		if (!selectedVereinId) return;
+		if (!selectedVereinId || !neueMannschaftDisziplinId) return;
 		creatingMannschaft = true;
 		try {
 			await wettkampfApi.createMannschaft(auth.accessToken!, {
 				verein_id: selectedVereinId,
-				sportjahr: einstellungen.aktuellesSportjahr
+				sportjahr: einstellungen.aktuellesSportjahr,
+				disziplin_id: neueMannschaftDisziplinId
 			});
 			await loadMannschaften();
 		} catch (e) {
@@ -179,13 +193,30 @@
 				><Icon name="people-fill" class="me-1" />{$_('mannschaften_uebersicht.title')}</span
 			>
 			{#if canManageMannschaften && selectedVereinId !== null}
-				<Button color="success" size="sm" onclick={createMannschaft} disabled={creatingMannschaft}>
-					{#if creatingMannschaft}<Spinner size="sm" class="me-1" />{:else}<Icon
-							name="plus-lg"
-							class="me-1"
-						/>{/if}
-					{$_('mannschaften.new')}
-				</Button>
+				<div class="d-flex align-items-center gap-2">
+					<select
+						class="form-select form-select-sm"
+						style="width:auto"
+						aria-label={$_('mannschaften.wettkampfklasse')}
+						bind:value={neueMannschaftDisziplinId}
+					>
+						{#each disziplinen as d (d.id)}
+							<option value={d.id}>{d.name}</option>
+						{/each}
+					</select>
+					<Button
+						color="success"
+						size="sm"
+						onclick={createMannschaft}
+						disabled={creatingMannschaft || !neueMannschaftDisziplinId}
+					>
+						{#if creatingMannschaft}<Spinner size="sm" class="me-1" />{:else}<Icon
+								name="plus-lg"
+								class="me-1"
+							/>{/if}
+						{$_('mannschaften.new')}
+					</Button>
+				</div>
 			{/if}
 		</CardHeader>
 		<CardBody>
@@ -226,10 +257,14 @@
 					<select
 						id="filter-veranstaltung"
 						class="form-select form-select-sm"
-						bind:value={selectedVeranstaltungId}
+						value={selectedVeranstaltungId ?? ''}
+						onchange={(e) => {
+							const v = (e.target as HTMLSelectElement).value;
+							selectedVeranstaltungId = v === '' ? null : v === 'pool' ? 'pool' : Number(v);
+						}}
 					>
-						<option value={null}>{$_('mannschaften_uebersicht.filter_alle_veranstaltungen')}</option
-						>
+						<option value="">{$_('mannschaften_uebersicht.filter_alle_veranstaltungen')}</option>
+						<option value="pool">{$_('mannschaften_uebersicht.filter_pool')}</option>
 						{#each veranstaltungen as v (v.id)}
 							<option value={v.id}>{v.name}</option>
 						{/each}

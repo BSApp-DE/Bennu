@@ -10,7 +10,7 @@
 		type VereinBenutzer,
 		type VereinsEinladung
 	} from '$lib/api/vereinsverwaltung';
-	import { wettkampfApi, type Mannschaft } from '$lib/api/wettkampf';
+	import { wettkampfApi, type Mannschaft, type Disziplin } from '$lib/api/wettkampf';
 	import type { DokumentTyp } from '$lib/api/druckvorlagen';
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
 	import { APIError } from '$lib/api/client';
@@ -117,6 +117,8 @@
 	let creatingMannschaft = $state(false);
 	let deleteMannschaftTarget = $state<Mannschaft | null>(null);
 	let deletingMannschaft = $state(false);
+	let disziplinen = $state<Disziplin[]>([]);
+	let neueMannschaftDisziplinId = $state<number | null>(null);
 
 	const canDownloadMannschaftPdf = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_mannschaft'))
@@ -209,13 +211,14 @@
 	}
 
 	async function createMannschaft() {
-		if (!vereinId) return;
+		if (!vereinId || !neueMannschaftDisziplinId) return;
 		creatingMannschaft = true;
 		try {
 			const m = await wettkampfApi.createMannschaft(auth.accessToken!, {
 				verein_id: vereinId,
 				// Immer das zentral gesetzte Sportjahr verwenden — nicht das Ansicht-Jahr
-				sportjahr: einstellungen.aktuellesSportjahr
+				sportjahr: einstellungen.aktuellesSportjahr,
+				disziplin_id: neueMannschaftDisziplinId
 			});
 			// Neue Mannschaft direkt anhängen, Liste neu laden für korrekte Nummerierung
 			mannschaften = [...mannschaften, m];
@@ -255,6 +258,19 @@
 	// Lädt Mannschaften wenn Verein-Seite geladen ist und Jahr sich ändert
 	$effect(() => {
 		if (!isNew && auth.initialized) loadMannschaften();
+	});
+
+	// Disziplinen für das "Neue Mannschaft"-Dropdown einmalig laden, Default = "Recurve"
+	$effect(() => {
+		if (!isNew && auth.initialized && disziplinen.length === 0) {
+			wettkampfApi
+				.listDisziplinen(auth.accessToken!)
+				.then((d) => {
+					disziplinen = d;
+					neueMannschaftDisziplinId = (d.find((x) => x.name === 'Recurve') ?? d[0])?.id ?? null;
+				})
+				.catch(toastFromError);
+		}
 	});
 
 	// Neu laden bei Jahreswechsel
@@ -574,11 +590,21 @@
 						{/each}
 					</select>
 					{#if canManageMannschaften}
+						<select
+							class="form-select form-select-sm"
+							style="width:auto"
+							aria-label={$_('mannschaften.wettkampfklasse')}
+							bind:value={neueMannschaftDisziplinId}
+						>
+							{#each disziplinen as d (d.id)}
+								<option value={d.id}>{d.name}</option>
+							{/each}
+						</select>
 						<Button
 							color="success"
 							size="sm"
 							onclick={createMannschaft}
-							disabled={creatingMannschaft}
+							disabled={creatingMannschaft || !neueMannschaftDisziplinId}
 						>
 							{#if creatingMannschaft}<Spinner size="sm" class="me-1" />{:else}<Icon
 									name="plus-lg"

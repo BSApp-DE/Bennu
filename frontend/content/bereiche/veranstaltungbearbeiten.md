@@ -86,7 +86,8 @@ einzuschreiben:
   Liga, Liga darüber = Abstiegskandidaten, Liga darunter = Aufstiegskandidaten), optional
   inkl. Schützen (Rückennummern werden 1:1 übernommen)
 - **Aus Pool einschreiben** — schreibt eine bereits existierende, aber noch nicht gemeldete
-  Mannschaft desselben Sportjahres ein
+  Mannschaft desselben Sportjahres ein; die Auswahlliste zeigt dabei nur Mannschaften, deren
+  Wettkampfklasse zur Disziplin dieser Liga passt
 - **Platzhalter** — füllt einen freien Platz mit einer Platzhalter-Mannschaft (inkl. 3
   Schützen) auf, falls es noch nicht genug echte Meldungen gibt; der Platzhalter lässt sich
   später durch die tatsächliche Mannschaft ersetzen

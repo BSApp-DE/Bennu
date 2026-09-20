@@ -436,6 +436,7 @@ class MannschaftTests(BaseAPITestCase):
         r = self.post_json(MANNSCHAFTEN_URL, {
             'verein_id': self.verein.id,
             'sportjahr': 2025,
+            'disziplin_id': self.make_disziplin().id,
         }, user=self.staff)
         self.assertEqual(r.status_code, 200)
         self.assertTrue(Mannschaft.objects.filter(verein=self.verein, sportjahr=2025).exists())

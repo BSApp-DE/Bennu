@@ -917,16 +917,22 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
         # ── Äußere Kopfzeile (außerhalb der Box) ────────────────────────────────
         {
             'name': f'{p}team_name', 'type': 'text', 'content': f'{{{p}team_name}}', 'readOnly': True,
-            'position': {'x': x, 'y': y}, 'width': 90, 'height': 5, 'fontSize': 9,
+            'position': {'x': x, 'y': y}, 'width': 55, 'height': 5, 'fontSize': 8,
+        },
+        {
+            'name': f'{p}veranstaltung_name', 'type': 'text', 'content': '{veranstaltung_name}',
+            'readOnly': True,
+            'position': {'x': x + 55, 'y': y}, 'width': 65, 'height': 5, 'fontSize': 7,
+            'alignment': 'center',
         },
         {
             'name': f'{p}wk_label', 'type': 'text', 'content': '{wettkampftag_tag}. Wettkampf', 'readOnly': True,
-            'position': {'x': x + 60, 'y': y}, 'width': 70, 'height': 5, 'fontSize': 9, 'alignment': 'center',
+            'position': {'x': x + 120, 'y': y}, 'width': 40, 'height': 5, 'fontSize': 8, 'alignment': 'center',
         },
         {
             'name': f'{p}scheibe_label', 'type': 'text', 'content': f'Scheibe {{{p}scheibennummer}}',
             'readOnly': True,
-            'position': {'x': x + 130, 'y': y}, 'width': 60, 'height': 5, 'fontSize': 9, 'alignment': 'right',
+            'position': {'x': x + 160, 'y': y}, 'width': 30, 'height': 5, 'fontSize': 8, 'alignment': 'right',
         },
         # ── Box-Rahmen ───────────────────────────────────────────────────────────
         {
@@ -1287,6 +1293,107 @@ def _abrechnung_template() -> dict:
     }
 
 
+def _finalbaum_box(prefix: str, x: float, y: float, w: float, h: float) -> list[dict]:
+    """Eine Begegnungs-Box für den Finalbaum: Rahmen + zwei Zeilen (Heim/Gast), je eine
+    großzügige Namens-Fläche (unbekannte Slots werden von Hand eingetragen, siehe
+    `_finalbaum_druckdaten`) und ein schmales Satzpunkte-Feld rechts."""
+    row_h = h / 2
+    sp_w = 14
+    name_w = w - sp_w - 4
+    return [
+        {
+            'name': f'{prefix}_box', 'type': 'rectangle', 'readOnly': True,
+            'position': {'x': x, 'y': y}, 'width': w, 'height': h,
+            'color': '', 'borderWidth': 0.5, 'borderColor': '#000000',
+        },
+        {
+            'name': f'{prefix}_mitte_linie', 'type': 'line', 'readOnly': True, 'color': '#999999',
+            'position': {'x': x, 'y': y + row_h}, 'width': w, 'height': 0.3,
+        },
+        {
+            'name': f'{prefix}_heim_name', 'type': 'text', 'content': f'{{{prefix}_heim_name}}',
+            'readOnly': True,
+            'position': {'x': x + 2, 'y': y + 1}, 'width': name_w, 'height': row_h - 2,
+            'fontSize': 10, 'verticalAlignment': 'middle',
+        },
+        {
+            'name': f'{prefix}_heim_satzpunkte', 'type': 'text',
+            'content': f'{{{prefix}_heim_satzpunkte}}', 'readOnly': True,
+            'position': {'x': x + w - sp_w - 1, 'y': y + 1}, 'width': sp_w, 'height': row_h - 2,
+            'fontSize': 10, 'alignment': 'center', 'verticalAlignment': 'middle',
+        },
+        {
+            'name': f'{prefix}_gast_name', 'type': 'text', 'content': f'{{{prefix}_gast_name}}',
+            'readOnly': True,
+            'position': {'x': x + 2, 'y': y + row_h + 1}, 'width': name_w, 'height': row_h - 2,
+            'fontSize': 10, 'verticalAlignment': 'middle',
+        },
+        {
+            'name': f'{prefix}_gast_satzpunkte', 'type': 'text',
+            'content': f'{{{prefix}_gast_satzpunkte}}', 'readOnly': True,
+            'position': {'x': x + w - sp_w - 1, 'y': y + row_h + 1}, 'width': sp_w, 'height': row_h - 2,
+            'fontSize': 10, 'alignment': 'center', 'verticalAlignment': 'middle',
+        },
+    ]
+
+
+def _finalbaum_label(text: str, x: float, y: float, w: float) -> dict:
+    return {
+        'name': f'label_{text.lower().replace(" ", "_")}', 'type': 'text', 'content': text,
+        'readOnly': True,
+        'position': {'x': x, 'y': y}, 'width': w, 'height': 5,
+        'fontSize': 9, 'alignment': 'center', 'fontColor': '#555555',
+    }
+
+
+def _finalbaum_template() -> dict:
+    """Standard-Vorlage für den KO-Finalbaum (Issue #59): A4 **Querformat**, Baum-Anordnung
+    Viertelfinale → Halbfinale → Finale (links nach rechts), „Spiel um Platz 3" als eigener,
+    vom Hauptbaum abgesetzter Zweig darunter — analog zur Positionierung im öffentlichen
+    Bracket (`_bracket.assemble_bracket`, Bronze immer separat vom Gold-Pfad).
+
+    Ausgelegt auf die volle 8er-KO-Größe (einzige KO-Größe mit Viertelfinale, siehe
+    `_KO_SPIELPLAENE`). Bei einer 4er-KO-Veranstaltung liefert `_finalbaum_druckdaten` keine
+    `vf*`-Felder — die vier Viertelfinal-Boxen bleiben dann leer, was für eine Standard-Vorlage
+    ohne veranstaltungsspezifische Größe hinnehmbar ist (kann pro Liga im Designer angepasst
+    werden, wie bei allen anderen Standard-Vorlagen auch).
+    """
+    vf_x, hf_x, finale_x = 8, 98, 190
+    vf_w, hf_w, finale_w = 72, 72, 80
+    box_h, vf_gap = 36, 16
+
+    vf_ys = [8 + i * (box_h + vf_gap) for i in range(4)]
+
+    def _center_of(y_a: float, y_b: float, h: float) -> float:
+        return (y_a + (y_b + box_h)) / 2 - h / 2
+
+    hf_ys = [
+        _center_of(vf_ys[0], vf_ys[1], box_h),
+        _center_of(vf_ys[2], vf_ys[3], box_h),
+    ]
+    finale_h = 40
+    finale_y = _center_of(hf_ys[0], hf_ys[1], finale_h)
+    platz3_y = finale_y + finale_h + 30
+
+    schema = [
+        _finalbaum_label('Viertelfinale', vf_x, 2, vf_w),
+        _finalbaum_label('Halbfinale', hf_x, 2, hf_w),
+        _finalbaum_label('Finale', finale_x, 2, finale_w),
+        _finalbaum_label('Spiel um Platz 3', finale_x, platz3_y - 6, finale_w),
+    ]
+    for i, y in enumerate(vf_ys, start=1):
+        schema += _finalbaum_box(f'vf{i}', vf_x, y, vf_w, box_h)
+    for i, y in enumerate(hf_ys, start=1):
+        schema += _finalbaum_box(f'hf{i}', hf_x, y, hf_w, box_h)
+    schema += _finalbaum_box('finale', finale_x, finale_y, finale_w, finale_h)
+    schema += _finalbaum_box('platz3', finale_x, platz3_y, finale_w, box_h)
+
+    return {
+        'basePdf': {'width': 297, 'height': 210, 'padding': [0, 0, 0, 0]},
+        'schemas': [schema],
+    }
+
+
 DOKUMENTE: dict[str, Callable[[], dict]] = {
     'rueckennummern': _rueckennummern_template,
     'lizenzen': _lizenzen_template,
@@ -1298,6 +1405,7 @@ DOKUMENTE: dict[str, Callable[[], dict]] = {
     'urkunde': _urkunde_template,
     'mannschaftsschild': _mannschaftsschild_template,
     'abrechnung': _abrechnung_template,
+    'finalbaum': _finalbaum_template,
 }
 
 

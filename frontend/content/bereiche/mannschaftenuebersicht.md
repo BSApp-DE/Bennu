@@ -12,7 +12,9 @@ filterbar nach:
 - **Verein** — sichtbar für Ligaleiter und Admin, sowie für Sportleiter mit mehr als
   einem eigenen Verein (bei genau einem Verein ist der Filter ohnehin fix und wird nicht
   angezeigt)
-- **Veranstaltung**
+- **Veranstaltung** — neben einzelnen Veranstaltungen steht hier auch die Option
+  „Pool (ohne Veranstaltung)" zur Verfügung, die ausschließlich gemeldete, aber noch
+  keiner Veranstaltung zugeordnete Mannschaften anzeigt
 
 Ausrichter sehen diese Seite bewusst nicht, auch wenn sie sonst Mannschaften einsehen
 dürfen.

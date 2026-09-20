@@ -594,6 +594,7 @@
 		"title": "Mannschaften",
 		"titel_kurz": "Mannschaft",
 		"new": "Neue Mannschaft",
+		"wettkampfklasse": "Wettkampfklasse",
 		"edit_title": "Mannschaft verwalten",
 		"back": "Zurück zum Verein",
 		"nummer": "Nr.",
@@ -673,7 +674,8 @@
 		"filter_verein": "Verein",
 		"filter_veranstaltung": "Veranstaltung",
 		"filter_alle_vereine": "Alle Vereine",
-		"filter_alle_veranstaltungen": "Alle Veranstaltungen"
+		"filter_alle_veranstaltungen": "Alle Veranstaltungen",
+		"filter_pool": "Pool (ohne Veranstaltung)"
 	},
 	"mannschaft": {
 		"loading": "Laden…",
@@ -740,6 +742,7 @@
 		"dok_lizenzen": "Lizenzen",
 		"dok_urkunde": "Urkunden",
 		"dok_mannschaftsschild": "Mannschaftsschilder",
+		"dok_finalbaum": "Finalbaum",
 		"error_download": "Download fehlgeschlagen.",
 		"generating": "wird generiert…",
 		"status_kein_spielplan": "Kein Spielplan",

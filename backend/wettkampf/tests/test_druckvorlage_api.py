@@ -649,7 +649,7 @@ class SchusszettelDruckdatenTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 200)
         seite = r.json()[0]
         for key in (
-                'wettkampftag_tag', 'erste_team_name', 'erste_heim_name', 'erste_gast_name',
+                'wettkampftag_tag', 'veranstaltung_name', 'erste_team_name', 'erste_heim_name', 'erste_gast_name',
                 'erste_nr', 'erste_scheibennummer', 'erste_stechen_hinweis',
                 'erste_schuetzen_tabelle', 'erste_ringabzug_tabelle', 'erste_score_summary_tabelle',
                 'erste_summe_satz1', 'erste_summe_satz5',

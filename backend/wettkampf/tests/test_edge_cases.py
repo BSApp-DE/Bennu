@@ -211,11 +211,20 @@ class MannschaftRenumberTests(BaseAPITestCase):
         self.assertEqual(m2.nummer, 1)
 
     def test_create_mannschaft_numbers_correctly(self):
+        disziplin_id = self.make_disziplin().id
         # Erste Mannschaft
-        r1 = self.post_json(MANNSCHAFTEN_URL, {'verein_id': self.verein.id, 'sportjahr': 2025}, user=self.staff)
+        r1 = self.post_json(
+            MANNSCHAFTEN_URL,
+            {'verein_id': self.verein.id, 'sportjahr': 2025, 'disziplin_id': disziplin_id},
+            user=self.staff,
+        )
         self.assertEqual(r1.status_code, 200)
         # Zweite Mannschaft
-        r2 = self.post_json(MANNSCHAFTEN_URL, {'verein_id': self.verein.id, 'sportjahr': 2025}, user=self.staff)
+        r2 = self.post_json(
+            MANNSCHAFTEN_URL,
+            {'verein_id': self.verein.id, 'sportjahr': 2025, 'disziplin_id': disziplin_id},
+            user=self.staff,
+        )
         self.assertEqual(r2.status_code, 200)
         mannschaften = list(Mannschaft.objects.filter(verein=self.verein, sportjahr=2025).order_by('nummer'))
         self.assertEqual(mannschaften[0].nummer, 1)

@@ -50,6 +50,7 @@ vi.mock('$lib/api/vereinsverwaltung', () => ({
 vi.mock('$lib/api/wettkampf', () => ({
 	wettkampfApi: {
 		listMannschaften: vi.fn(() => Promise.resolve([])),
+		listDisziplinen: vi.fn(() => Promise.resolve([])),
 		createMannschaft: vi.fn(),
 		deleteMannschaft: vi.fn()
 	}
@@ -134,9 +135,7 @@ describe('Vereinsdetail — offene Einladungen (Issue #52)', () => {
 		const button = await screen.findByTitle('Einladung widerrufen');
 		await fireEvent.click(button);
 
-		await waitFor(() =>
-			expect(vereineApi.widerrufeEinladung).toHaveBeenCalledWith('token', 5, 1)
-		);
+		await waitFor(() => expect(vereineApi.widerrufeEinladung).toHaveBeenCalledWith('token', 5, 1));
 		await waitFor(() => expect(screen.queryByText('offen@example.de')).not.toBeInTheDocument());
 	});
 

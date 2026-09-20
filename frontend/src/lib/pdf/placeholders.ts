@@ -224,15 +224,48 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 		{ name: 'print_date', beschreibung: 'Datum der PDF-Erstellung', kind: 'text' },
 		{
 			name: 'ligaleiter_name',
-			beschreibung: 'Name (oder E-Mail) des verantwortlichen Ligaleiters, leer falls keiner gesetzt',
+			beschreibung:
+				'Name (oder E-Mail) des verantwortlichen Ligaleiters, leer falls keiner gesetzt',
 			kind: 'text'
 		},
-		{ name: 'gesamtsumme', beschreibung: 'Gesamtsumme über alle Mannschaften der Veranstaltung', kind: 'text' },
+		{
+			name: 'gesamtsumme',
+			beschreibung: 'Gesamtsumme über alle Mannschaften der Veranstaltung',
+			kind: 'text'
+		},
 		{
 			name: 'tabelle',
 			beschreibung:
 				'Vereinsnummer/Verein/Mannschaft-Tabelle: eine Zeile pro Mannschaft (Vereinsnr., Verein, Mannschaft, Wettkampftage, Startgeld/Tag, Gesamt), Platzhalter-Mannschaften ausgeschlossen',
 			kind: 'table'
 		}
+	],
+	finalbaum: [
+		...['vf1', 'vf2', 'vf3', 'vf4', 'hf1', 'hf2', 'finale', 'platz3'].flatMap(
+			(p): Placeholder[] => [
+				{
+					name: `${p}_heim_name`,
+					beschreibung:
+						'Name der Heim-Mannschaft (leer solange Sieger einer Vorrunde noch nicht feststeht)',
+					kind: 'text'
+				},
+				{
+					name: `${p}_gast_name`,
+					beschreibung:
+						'Name der Gast-Mannschaft (leer solange Sieger einer Vorrunde noch nicht feststeht)',
+					kind: 'text'
+				},
+				{
+					name: `${p}_heim_satzpunkte`,
+					beschreibung: 'Satzpunkte der Heim-Mannschaft, leer falls noch nicht erfasst',
+					kind: 'text'
+				},
+				{
+					name: `${p}_gast_satzpunkte`,
+					beschreibung: 'Satzpunkte der Gast-Mannschaft, leer falls noch nicht erfasst',
+					kind: 'text'
+				}
+			]
+		)
 	]
 };

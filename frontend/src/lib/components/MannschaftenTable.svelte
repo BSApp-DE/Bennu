@@ -33,8 +33,11 @@
 	}: Props = $props();
 
 	const columns = $derived.by(() => {
-		const cols: Column[] = [{ key: 'nummer', label: $_('mannschaften.nummer'), class: 'fw-semibold' }];
+		const cols: Column[] = [
+			{ key: 'nummer', label: $_('mannschaften.nummer'), class: 'fw-semibold' }
+		];
 		if (showVerein) cols.push({ key: 'verein_name', label: $_('vereine.title') });
+		cols.push({ key: 'disziplin_name', label: $_('mannschaften.wettkampfklasse') });
 		cols.push({
 			key: 'veranstaltung',
 			label: $_('mannschaften.veranstaltung'),
@@ -54,7 +57,9 @@
 	<DataTable data={mannschaften} {columns} {pageSize}>
 		{#snippet cell(row, key)}
 			{@const m = row as Mannschaft}
-			{#if key === 'veranstaltung'}
+			{#if key === 'disziplin_name'}
+				{m.disziplin_name ?? '—'}
+			{:else if key === 'veranstaltung'}
 				{#if m.veranstaltung_name}
 					<span class="badge bg-primary-subtle text-primary-emphasis">{m.liga_name}</span>
 					<span class="ms-1 small text-muted">{m.veranstaltung_name}</span>

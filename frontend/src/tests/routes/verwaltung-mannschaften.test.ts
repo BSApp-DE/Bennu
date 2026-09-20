@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import MannschaftenUebersichtPage from '../../routes/verwaltung/mannschaften/+page.svelte';
 
@@ -29,6 +30,7 @@ vi.mock('$lib/api/wettkampf', () => ({
 	wettkampfApi: {
 		listVeranstaltungen: vi.fn(),
 		listMannschaften: vi.fn(),
+		listDisziplinen: vi.fn(() => Promise.resolve([])),
 		createMannschaft: vi.fn(),
 		deleteMannschaft: vi.fn()
 	}
@@ -167,6 +169,57 @@ describe('Mannschaften-Übersicht (/verwaltung/mannschaften)', () => {
 				'tok',
 				expect.objectContaining({ verein_id: 1, sportjahr: 2025 })
 			);
+		});
+	});
+
+	it('Filter "Pool" lädt nur nicht zugeordnete Mannschaften (Issue #63)', async () => {
+		const user = userEvent.setup();
+		(vereineApi.listVereine as ReturnType<typeof vi.fn>).mockResolvedValue([VEREIN_A]);
+		(wettkampfApi.listMannschaften as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+		render(MannschaftenUebersichtPage);
+		await waitFor(() => {
+			expect(screen.getByLabelText('Veranstaltung')).toBeInTheDocument();
+		});
+
+		await user.selectOptions(screen.getByLabelText('Veranstaltung'), 'pool');
+
+		await waitFor(() => {
+			const lastCall = (wettkampfApi.listMannschaften as ReturnType<typeof vi.fn>).mock.calls.at(
+				-1
+			);
+			expect(lastCall?.[1]).toEqual(
+				expect.objectContaining({ verein_id: 1, sportjahr: 2025, pool: true })
+			);
+			expect(lastCall?.[1]).not.toHaveProperty('veranstaltung_id');
+		});
+	});
+
+	it('zurück zu "Alle Veranstaltungen" lädt wieder ohne Pool-Filter (Issue #63)', async () => {
+		const user = userEvent.setup();
+		(vereineApi.listVereine as ReturnType<typeof vi.fn>).mockResolvedValue([VEREIN_A]);
+		(wettkampfApi.listMannschaften as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+		render(MannschaftenUebersichtPage);
+		await waitFor(() => {
+			expect(screen.getByLabelText('Veranstaltung')).toBeInTheDocument();
+		});
+
+		await user.selectOptions(screen.getByLabelText('Veranstaltung'), 'pool');
+		await waitFor(() => {
+			const lastCall = (wettkampfApi.listMannschaften as ReturnType<typeof vi.fn>).mock.calls.at(
+				-1
+			);
+			expect(lastCall?.[1]).toEqual(expect.objectContaining({ pool: true }));
+		});
+
+		await user.selectOptions(screen.getByLabelText('Veranstaltung'), 'Alle Veranstaltungen');
+		await waitFor(() => {
+			const lastCall = (wettkampfApi.listMannschaften as ReturnType<typeof vi.fn>).mock.calls.at(
+				-1
+			);
+			expect(lastCall?.[1]).toEqual(
+				expect.objectContaining({ verein_id: 1, sportjahr: 2025, veranstaltung_id: undefined })
+			);
+			expect(lastCall?.[1]).not.toHaveProperty('pool');
 		});
 	});
 });

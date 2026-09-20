@@ -193,6 +193,8 @@ export interface Mannschaft {
 	veranstaltung_phase: number | null;
 	liga_id: number | null;
 	liga_name: string | null;
+	disziplin_id: number | null;
+	disziplin_name: string | null;
 	mitglieder_count: number;
 	/** Wurde die Nummer manuell festgelegt (überschreibt automatische Liga-Hierarchie-Vergabe)? */
 	nummer_fixiert: boolean;
@@ -206,6 +208,7 @@ export interface Mannschaft {
 export interface CreateMannschaftData {
 	verein_id: number;
 	sportjahr: number;
+	disziplin_id: number;
 }
 
 export interface UpdateMannschaftData {
