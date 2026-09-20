@@ -21,12 +21,15 @@ Ein Logo oder Wappen lässt sich hochladen und erscheint auf der öffentlichen V
 
 ## Mannschaften verwalten
 
-Über den Button <Button color="success" size="sm"><Icon name="plus-lg" /> Neue Mannschaft</Button>
-legst du eine weitere Mannschaft für deinen Verein an. Sie landet zunächst im **Pool** —
-noch ohne Zuordnung zu einer Veranstaltung/Liga. Der Ligaleiter entscheidet anschließend,
-ob und in welche Veranstaltung er die Mannschaft aufnimmt (z.B. weil dafür Bedarf für eine
-neue Liga besteht, oder als Nachmeldung zu einer bestehenden). Erst danach taucht die
-Mannschaft in einer Ligatabelle auf.
+Vor dem Anlegen wählst du im Dropdown die **Wettkampfklasse** (z.B. Recurve, Compound —
+vorbelegt mit „Recurve"). Über den Button
+<Button color="success" size="sm"><Icon name="plus-lg" /> Neue Mannschaft</Button>
+legst du damit eine weitere Mannschaft für deinen Verein an. Sie landet zunächst im **Pool** —
+noch ohne Zuordnung zu einer Veranstaltung/Liga, aber bereits mit der gewählten Wettkampfklasse
+sichtbar. Der Ligaleiter entscheidet anschließend, ob und in welche Veranstaltung er die
+Mannschaft aufnimmt — nur Veranstaltungen der passenden Disziplin sind möglich (z.B. weil dafür
+Bedarf für eine neue Liga besteht, oder als Nachmeldung zu einer bestehenden). Erst danach taucht
+die Mannschaft in einer Ligatabelle auf.
 
 Pro Mannschaft stehen vier Aktionen zur Verfügung:
 
