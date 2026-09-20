@@ -232,6 +232,8 @@ class MannschaftSchema(Schema):
     veranstaltung_phase: Optional[int] = None  # 1=Geplant, 2=Laufend, 3=Abgeschlossen
     liga_id: Optional[int] = None
     liga_name: Optional[str] = None
+    disziplin_id: Optional[int] = None
+    disziplin_name: Optional[str] = None
     mitglieder_count: int
     startposition: Optional[int] = None
     nummer_fixiert: bool = False
@@ -243,6 +245,7 @@ class MannschaftSchema(Schema):
 class CreateMannschaftSchema(Schema):
     verein_id: int
     sportjahr: int
+    disziplin_id: int
 
 
 class AssignMannschaftSchema(Schema):

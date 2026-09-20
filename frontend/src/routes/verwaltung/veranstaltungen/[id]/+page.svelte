@@ -94,7 +94,7 @@
 
 	// ── reference data ────────────────────────────────────────────────────────
 
-	let ligen = $state<{ id: number; name: string }[]>([]);
+	let ligen = $state<{ id: number; name: string; disziplin_id: number }[]>([]);
 
 	// ── wettkampftage ─────────────────────────────────────────────────────────
 
@@ -532,9 +532,12 @@
 				if (existing) {
 					mannschaftId = existing.id;
 				} else {
+					const disziplinId = ligen.find((l) => l.id === veranstaltung?.liga_id)?.disziplin_id;
+					if (!disziplinId) continue;
 					const created = await wettkampfApi.createMannschaft(auth.accessToken!, {
 						verein_id: vorjahr.verein_id,
-						sportjahr
+						sportjahr,
+						disziplin_id: disziplinId
 					});
 					mannschaftId = created.id;
 				}

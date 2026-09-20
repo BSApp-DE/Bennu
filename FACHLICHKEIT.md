@@ -99,6 +99,13 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
 ### Disziplin
 - Die **Disziplin** (z. B. Recurve, Compound) ist auf der **Liga** definiert, **nicht** auf dem Wettkampftag.
 - Wettkampftage erben die Disziplin implizit über `Liga → Veranstaltung → Wettkampftag`.
+- Seit Issue #62 kann eine **Pool-Mannschaft** (noch keiner Veranstaltung zugeordnet) ebenfalls eine
+  Disziplin tragen (`Mannschaft.disziplin`, nullable, `PROTECT`) — muss bei Meldung angegeben werden
+  (Frontend-Default „Recurve", Backend-Pflichtfeld ohne Default). Wird eine Mannschaft mit gesetzter
+  Disziplin einer Veranstaltung zugeordnet, deren Liga eine andere Disziplin hat, schlägt die
+  Zuordnung mit 409 fehl — die Zuordnung muss disziplinrein bleiben. Die automatische Mannschafts-
+  nummerierung (`_renumber`/`_nummer_doppelt_ids`) gruppiert Pool-Mannschaften entsprechend nach
+  ihrer eigenen Disziplin statt in einer gemeinsamen `None`-Gruppe.
 
 ### Veranstaltungs-Phase
 - Phase 1 = Geplant — Aufstellung änderbar, An-/Abmelden möglich

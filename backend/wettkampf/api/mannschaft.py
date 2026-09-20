@@ -1,7 +1,7 @@
 import logging
 from datetime import date as _date, timedelta
 
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from ninja import File
 from ninja.errors import HttpError
@@ -18,7 +18,7 @@ from vereinsverwaltung.utils import (
 from ._constants import _PDFME_DOKUMENTE
 from ._helpers import _can, _verify_raster_image
 from .druckvorlage import _lizenzen_druckdaten, _rueckennummern_druckdaten
-from ..models import Liga, Mannschaft, Mannschaftsmitglied, Veranstaltung, Wettkampftag
+from ..models import Disziplin, Liga, Mannschaft, Mannschaftsmitglied, Veranstaltung, Wettkampftag
 from ..schemas import (
     AssignMannschaftSchema, CreateMannschaftSchema, CreateMannschaftsmitgliedSchema,
     MannschaftSchema, MannschaftsmitgliedSchema, UebernehmeSchuetzenSchema, UpdateMannschaftSchema,
@@ -74,7 +74,7 @@ def _renumber(verein_id: int, sportjahr: int) -> None:
 
     groups: dict[int | None, list[Mannschaft]] = {}
     for m in teams:
-        disziplin_id = m.veranstaltung.liga.disziplin_id if m.veranstaltung_id else None
+        disziplin_id = m.veranstaltung.liga.disziplin_id if m.veranstaltung_id else m.disziplin_id
         groups.setdefault(disziplin_id, []).append(m)
 
     for group in groups.values():
@@ -102,7 +102,7 @@ def _nummer_doppelt_ids(verein_id: int, sportjahr: int) -> set[int]:
     )
     groups: dict[int | None, list[Mannschaft]] = {}
     for m in teams:
-        disziplin_id = m.veranstaltung.liga.disziplin_id if m.veranstaltung_id else None
+        disziplin_id = m.veranstaltung.liga.disziplin_id if m.veranstaltung_id else m.disziplin_id
         groups.setdefault(disziplin_id, []).append(m)
 
     doppelt: set[int] = set()
@@ -128,6 +128,8 @@ def _mannschaft_out(m: Mannschaft, doppelt_ids: set[int] | None = None) -> dict:
         'veranstaltung_phase': m.veranstaltung.phase if m.veranstaltung else None,
         'liga_id': m.veranstaltung.liga_id if m.veranstaltung else None,
         'liga_name': m.veranstaltung.liga.name if m.veranstaltung else None,
+        'disziplin_id': m.disziplin_id,
+        'disziplin_name': m.disziplin.name if m.disziplin else None,
         'mitglieder_count': getattr(m, 'mitglieder_count', None) or m.mitglieder.count(),
         'startposition': m.startposition,
         'nummer_fixiert': m.nummer_fixiert,
@@ -161,7 +163,7 @@ class MannschaftController:
     ):
         if not _can(request.user, 'wettkampf.view_mannschaft'):
             raise HttpError(403, 'Forbidden')
-        qs = Mannschaft.objects.select_related('verein', 'veranstaltung__liga').annotate(
+        qs = Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin').annotate(
             mitglieder_count=Count('mitglieder')
         )
         if verein_id:
@@ -174,6 +176,10 @@ class MannschaftController:
                 v = get_object_or_404(Veranstaltung.objects.select_related('liga__region'), id=veranstaltung_id)
                 region_ids = _region_subtree(v.liga.region_id)
                 qs = qs.filter(verein__region_id__in=region_ids)
+                # Issue #62 — nur zur Disziplin der Ziel-Liga passende (oder noch undefinierte,
+                # historische) Pool-Mannschaften anbieten; disziplinfremde würden beim Zuweisen
+                # ohnehin mit 409 abgelehnt.
+                qs = qs.filter(Q(disziplin_id=v.liga.disziplin_id) | Q(disziplin_id__isnull=True))
         elif veranstaltung_id:
             qs = qs.filter(veranstaltung_id=veranstaltung_id)
 
@@ -213,7 +219,7 @@ class MannschaftController:
     def get_mannschaft(self, request, mannschaft_id: int):
         if not _can(request.user, 'wettkampf.view_mannschaft'):
             raise HttpError(403, 'Forbidden')
-        qs = Mannschaft.objects.select_related('verein', 'veranstaltung__liga').annotate(
+        qs = Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin').annotate(
             mitglieder_count=Count('mitglieder')
         )
         if is_ligaleiter(request.user):
@@ -229,7 +235,7 @@ class MannschaftController:
         if not _can(request.user, 'wettkampf.change_mannschaft'):
             raise HttpError(403, 'Forbidden')
         m = get_object_or_404(
-            Mannschaft.objects.select_related('verein', 'veranstaltung__liga'),
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin'),
             id=mannschaft_id,
         )
         if is_ligaleiter(request.user) and m.verein.region_id not in ligaleiter_region_ids(request.user):
@@ -256,7 +262,7 @@ class MannschaftController:
         m.save(update_fields=update_fields)
         _renumber(m.verein_id, m.sportjahr)
         return _mannschaft_out(
-            Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin')
             .annotate(mitglieder_count=Count('mitglieder'))
             .get(id=m.id)
         )
@@ -268,11 +274,14 @@ class MannschaftController:
         verein = get_object_or_404(Verein, id=data.verein_id)
         if is_ligaleiter(request.user) and verein.region_id not in ligaleiter_region_ids(request.user):
             raise HttpError(403, 'Forbidden')
+        disziplin = get_object_or_404(Disziplin, id=data.disziplin_id)
         existing = Mannschaft.objects.filter(verein=verein, sportjahr=data.sportjahr).count()
-        m = Mannschaft.objects.create(verein=verein, sportjahr=data.sportjahr, nummer=existing + 1)
+        m = Mannschaft.objects.create(
+            verein=verein, sportjahr=data.sportjahr, nummer=existing + 1, disziplin=disziplin
+        )
         _renumber(verein.id, data.sportjahr)
         return _mannschaft_out(
-            Mannschaft.objects.select_related('verein', 'veranstaltung__liga').annotate(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin').annotate(
                 mitglieder_count=Count('mitglieder')
             ).get(id=m.id)
         )
@@ -286,7 +295,7 @@ class MannschaftController:
         if not _can(request.user, 'wettkampf.change_mannschaft'):
             raise HttpError(403, 'Forbidden')
         mann = get_object_or_404(
-            Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin')
             .prefetch_related('mitglieder__vereinsmitglied', 'veranstaltung__wettkampftage'),
             id=mannschaft_id,
         )
@@ -321,7 +330,7 @@ class MannschaftController:
     @route.post('/{mannschaft_id}/assign', response=MannschaftSchema)
     def assign_mannschaft(self, request, mannschaft_id: int, data: AssignMannschaftSchema):
         m = get_object_or_404(
-            Mannschaft.objects.select_related('verein', 'veranstaltung__liga'),
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin'),
             id=mannschaft_id,
         )
         v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=data.veranstaltung_id)
@@ -334,11 +343,13 @@ class MannschaftController:
             raise HttpError(409, f'Sportjahr stimmt nicht überein ({m.sportjahr} ≠ {v.sportjahr})')
         if Mannschaft.objects.filter(veranstaltung=v).count() >= v.groesse:
             raise HttpError(409, f'Veranstaltung ist voll ({v.groesse} Teams)')
+        if m.disziplin_id and m.disziplin_id != v.liga.disziplin_id:
+            raise HttpError(409, 'Wettkampfklasse der Mannschaft passt nicht zur Disziplin der Liga')
         m.veranstaltung = v
         m.save()
         _renumber(m.verein_id, m.sportjahr)
         return _mannschaft_out(
-            Mannschaft.objects.select_related('verein', 'veranstaltung__liga').annotate(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin').annotate(
                 mitglieder_count=Count('mitglieder')
             ).get(id=m.id)
         )
@@ -351,7 +362,7 @@ class MannschaftController:
         if not _can(request.user, 'wettkampf.add_mannschaftsmitglied'):
             raise HttpError(403, 'Forbidden')
         ziel = get_object_or_404(
-            Mannschaft.objects.select_related('verein', 'veranstaltung__liga'), id=ziel_mannschaft_id
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin'), id=ziel_mannschaft_id
         )
         quelle = get_object_or_404(Mannschaft.objects.select_related('verein'), id=data.quelle_mannschaft_id)
         if is_ligaleiter(request.user) and ziel.verein.region_id not in ligaleiter_region_ids(request.user):
@@ -369,7 +380,7 @@ class MannschaftController:
             for mm in Mannschaftsmitglied.objects.filter(mannschaft=quelle)
         ])
         return _mannschaft_out(
-            Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin')
             .annotate(mitglieder_count=Count('mitglieder'))
             .get(id=ziel.id)
         )
@@ -391,7 +402,7 @@ class MannschaftController:
         m.save()
         _renumber(verein_id, sportjahr)
         return _mannschaft_out(
-            Mannschaft.objects.select_related('verein', 'veranstaltung__liga').annotate(
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin').annotate(
                 mitglieder_count=Count('mitglieder')
             ).get(id=m.id)
         )
@@ -410,7 +421,7 @@ class MannschaftController:
     def upload_foto(self, request, mannschaft_id: int, foto: UploadedFile = File(...)):
         if not _can(request.user, 'wettkampf.change_mannschaft'):
             raise HttpError(403, 'Forbidden')
-        m = get_object_or_404(Mannschaft.objects.select_related('verein', 'veranstaltung__liga'), id=mannschaft_id)
+        m = get_object_or_404(Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin'), id=mannschaft_id)
         if is_ligaleiter(request.user) and m.verein.region_id not in ligaleiter_region_ids(request.user):
             raise HttpError(403, 'Forbidden')
         if is_sportleiter(request.user) and m.verein_id not in sportleiter_verein_ids(request.user):
@@ -429,7 +440,7 @@ class MannschaftController:
         m.foto = foto
         m.save(update_fields=['foto'])
         return _mannschaft_out(
-            Mannschaft.objects.select_related('verein', 'veranstaltung__liga')
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin')
             .annotate(mitglieder_count=Count('mitglieder'))
             .get(id=m.id)
         )
@@ -438,7 +449,7 @@ class MannschaftController:
     def delete_foto(self, request, mannschaft_id: int):
         if not _can(request.user, 'wettkampf.change_mannschaft'):
             raise HttpError(403, 'Forbidden')
-        m = get_object_or_404(Mannschaft.objects.select_related('verein', 'veranstaltung__liga'), id=mannschaft_id)
+        m = get_object_or_404(Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin'), id=mannschaft_id)
         if is_ligaleiter(request.user) and m.verein.region_id not in ligaleiter_region_ids(request.user):
             raise HttpError(403, 'Forbidden')
         if is_sportleiter(request.user) and m.verein_id not in sportleiter_verein_ids(request.user):
@@ -455,7 +466,7 @@ class MannschaftController:
                                                                           'wettkampf.add_mannschaftsmitglied')):
             raise HttpError(403, 'Forbidden')
         m = get_object_or_404(
-            Mannschaft.objects.select_related('verein', 'veranstaltung__liga'), id=mannschaft_id
+            Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin'), id=mannschaft_id
         )
         if is_ligaleiter(request.user) and m.verein.region_id not in ligaleiter_region_ids(request.user):
             raise HttpError(403, 'Forbidden')

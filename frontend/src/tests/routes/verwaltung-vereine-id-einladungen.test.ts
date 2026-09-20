@@ -50,6 +50,7 @@ vi.mock('$lib/api/vereinsverwaltung', () => ({
 vi.mock('$lib/api/wettkampf', () => ({
 	wettkampfApi: {
 		listMannschaften: vi.fn(() => Promise.resolve([])),
+		listDisziplinen: vi.fn(() => Promise.resolve([])),
 		createMannschaft: vi.fn(),
 		deleteMannschaft: vi.fn()
 	}

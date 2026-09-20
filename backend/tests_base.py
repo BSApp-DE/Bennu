@@ -140,7 +140,9 @@ class BaseAPITestCase(TestCase):
             datum=datetime.date(2025, 9, 1),
         )
 
-    def make_mannschaft(self, verein=None, veranstaltung=None, sportjahr=2025, nummer=1, startposition=None):
+    def make_mannschaft(
+        self, verein=None, veranstaltung=None, sportjahr=2025, nummer=1, startposition=None, disziplin=None
+    ):
         verein = verein or self.make_verein()
         kwargs = {
             'verein': verein,
@@ -151,4 +153,6 @@ class BaseAPITestCase(TestCase):
             kwargs['veranstaltung'] = veranstaltung
         if startposition is not None:
             kwargs['startposition'] = startposition
+        if disziplin is not None:
+            kwargs['disziplin'] = disziplin
         return Mannschaft.objects.create(**kwargs)

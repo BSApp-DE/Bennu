@@ -36,6 +36,7 @@ vi.mock('$lib/api/wettkampf', () => ({
 	wettkampfApi: {
 		listVeranstaltungen: vi.fn().mockResolvedValue([]),
 		listMannschaften: vi.fn().mockResolvedValue([]),
+		listDisziplinen: vi.fn().mockResolvedValue([]),
 		createMannschaft: vi.fn(),
 		deleteMannschaft: vi.fn()
 	}

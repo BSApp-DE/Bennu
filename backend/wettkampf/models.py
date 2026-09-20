@@ -139,6 +139,10 @@ class Mannschaft(models.Model):
         Veranstaltung, null=True, blank=True, on_delete=models.SET_NULL,
         related_name='mannschaften'
     )
+    disziplin = models.ForeignKey(
+        Disziplin, null=True, blank=True, on_delete=models.PROTECT,
+        related_name='mannschaften'
+    )
     startposition = models.PositiveSmallIntegerField(null=True, blank=True)
     nummer_fixiert = models.BooleanField(default=False)
     beschreibung = models.TextField(blank=True, default='')
