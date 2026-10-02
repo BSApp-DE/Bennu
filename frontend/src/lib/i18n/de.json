@@ -234,7 +234,7 @@
 		"region_error": "Die Regionen konnten nicht geladen werden. Bitte lade die Seite neu.",
 		"verein_nummer": "Vereinsnummer",
 		"verein_nummer_placeholder": "z. B. 12345",
-		"verein_nummer_hint": "Großbuchstaben und Ziffern. Die Vereinskennung besteht aus dem Regionskürzel und Deiner Vereinsnummer (max. 20 Zeichen).",
+		"verein_nummer_hint": "Die Vereinsnummer Deines Landesverbandes.",
 		"intro": "Du legst Deinen Verein neu an und wirst automatisch als Sportleiter zugeordnet. Der zuständige Ligaleiter wird informiert. Gehört Dein Verein schon zur App, lass Dich stattdessen vom dortigen Sportleiter einladen."
 	},
 	"passwort_vergessen": {

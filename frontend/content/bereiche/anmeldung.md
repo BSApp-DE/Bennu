@@ -38,12 +38,10 @@ Benötigt werden:
 - **Vereinsname** — maximal 50 Zeichen
 - **Region** — zur Auswahl stehen nur die untersten Regionen (ohne Unterregionen), da Vereine
   immer der untersten Region zugeordnet sind
-- **Vereinsnummer** — Großbuchstaben und Ziffern. Vor dem Eingabefeld siehst du das Kürzel der
-  gewählten Region; zusammen mit deiner Nummer ergibt es die Vereinskennung (höchstens 20
-  Zeichen)
+- **Vereinsnummer** — die Vereinsnummer deines Landesverbandes (Großbuchstaben und Ziffern)
 
 Erst wenn alle Felder ausgefüllt sind, lässt sich das Formular absenden. Heißt in der gewählten
-Region bereits ein Verein genauso oder ist die Vereinskennung schon vergeben, erscheint eine
+Region bereits ein Verein genauso oder ist die Vereinsnummer schon vergeben, erscheint eine
 entsprechende Meldung.
 
 Mit der Registrierung wird dein Verein sofort angelegt, du erhältst automatisch die Rolle

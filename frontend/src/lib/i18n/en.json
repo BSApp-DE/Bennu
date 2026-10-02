@@ -233,7 +233,7 @@
 		"region_error": "The regions could not be loaded. Please reload the page.",
 		"verein_nummer": "Club number",
 		"verein_nummer_placeholder": "e.g. 12345",
-		"verein_nummer_hint": "Capital letters and digits. The club identifier consists of the region code and your club number (max. 20 characters).",
+		"verein_nummer_hint": "The club number assigned by your state association.",
 		"intro": "You create your club and are automatically assigned to it as Sportleiter. The responsible league manager is informed. If your club already exists in the app, ask its Sportleiter for an invitation instead."
 	},
 	"passwort_vergessen": {
