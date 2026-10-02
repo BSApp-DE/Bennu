@@ -333,18 +333,15 @@
 		if (target === 3 && phase === 1) {
 			return $_('veranstaltungen.phase_confirm_sprung_abgeschlossen', { values });
 		}
-		const hint = $_(
-			isAdmin
-				? 'veranstaltungen.phase_confirm_admin_hint'
-				: 'veranstaltungen.phase_confirm_irreversible'
-		);
 		const base = $_(
 			target === 2
 				? 'veranstaltungen.phase_confirm_laufend'
 				: 'veranstaltungen.phase_confirm_abgeschlossen',
 			{ values }
 		);
-		return `${base} ${hint}`;
+		// Nur Nicht-Admins bekommen den Hinweis auf die Endgültigkeit; dass Admins die Phase
+		// zurücksetzen können, wird den Nutzern bewusst nicht erklärt.
+		return isAdmin ? base : `${base} ${$_('veranstaltungen.phase_confirm_irreversible')}`;
 	}
 
 	async function confirmPhase() {

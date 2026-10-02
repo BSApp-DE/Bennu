@@ -176,12 +176,12 @@ describe('Veranstaltungs-Formular — Bestätigung vor Phasenwechsel (Issue #82)
 		expect(phaseButton(3)!.disabled).toBe(false);
 	});
 
-	it('Admin vorwärts: Hinweis auf spätere Rücksetzung statt „nicht rückgängig"', async () => {
+	it('Admin vorwärts: weder „nicht rückgängig" noch Hinweis auf Rücksetzung', async () => {
 		setStaff(true);
 		await renderMitPhase(1);
 		await fireEvent.click(phaseButton(2)!);
 		const msg = await screen.findByText(/Du schaltest die Veranstaltung/);
-		expect(msg.textContent).toContain('später wieder zurücksetzen');
+		expect(msg.textContent).not.toContain('zurücksetzen');
 		expect(msg.textContent).not.toContain('nicht mehr rückgängig');
 	});
 
