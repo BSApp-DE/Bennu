@@ -24,6 +24,7 @@ title: 'Changelog'
 - Beim Umschalten einer Veranstaltung auf „Laufend" oder „Abgeschlossen" fragt die App jetzt vorher nach, nennt die Auswirkungen und weist darauf hin, dass sich der Schritt nicht mehr rückgängig machen lässt. Die Phasen lassen sich außerdem nur noch Schritt für Schritt vorwärts schalten.
 - Neue Vereine können sich jetzt selbst registrieren: Über „Als Verein registrieren" legst du deinen Verein mit Vereinsname, Region und Vereinsnummer an und wirst automatisch als Sportleiter zugeordnet. Der zuständige Ligaleiter wird per Nachricht informiert; Vereine, die schon in der App sind, erreichst du weiterhin über die Einladung des Sportleiters.
 - Bei einem Wettkampftag kannst du den ausrichtenden Verein jetzt eintragen, ohne ihm die Durchführung zu überlassen: Mit dem Häkchen „Ausrichter ist für die Durchführung berechtigt" legst du fest, ob dessen Benutzer den Tag durchführen dürfen. Ohne Häkchen bleibt der Verein als Austragungsort sichtbar und du übernimmst die Durchführung selbst.
+- Die Registrierung „Als Verein registrieren“ schützt sich jetzt automatisch im Hintergrund vor Spam-Bots — ohne Rätsel zum Lösen, ohne externen Dienst und ohne Cookies. Du merkst davon höchstens ein kurzes „Sicherheitsprüfung läuft…“ beim Absenden.
 
 ## v53 - 2026-09-20
 
