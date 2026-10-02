@@ -6,6 +6,7 @@ from pydantic import BaseModel, field_validator, model_validator
 # ORM-Validatoren greifen aber nur bei full_clean()/Formularen, nicht bei create_user(), daher
 # hier explizit auf Pydantic-Ebene erzwungen (u.a. keine Leerzeichen möglich).
 _USERNAME_RE = re.compile(r'^[\w.@+-]+$')
+_VEREIN_NUMMER_RE = re.compile(r'[A-Z0-9]{1,20}')
 
 
 def _validate_username(v: str) -> str:
@@ -82,9 +83,13 @@ class RegisterSchema(BaseModel):
     @field_validator('verein_nummer')
     @classmethod
     def verein_nummer_valid(cls, v: str) -> str:
-        v = v.strip()
-        if not v:
-            raise ValueError('Vereinsnummer darf nicht leer sein.')
+        # Issue #88 — dasselbe Format wie das Frontend erzwingen; .upper() normalisiert, damit die
+        # (case-sensitive) Duplikatprüfung auf der Vereinskennung konsistent greift.
+        v = v.strip().upper()
+        if not _VEREIN_NUMMER_RE.fullmatch(v):
+            raise ValueError(
+                'Die Vereinsnummer darf nur Großbuchstaben und Ziffern enthalten (max. 20 Zeichen).'
+            )
         return v
 
     @model_validator(mode='after')

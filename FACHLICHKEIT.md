@@ -170,7 +170,7 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
 
 ### Selbstregistrierung als Verein (Issue #79, Frontend: Issue #80)
 - Ein Sportleiter, dessen Verein noch nicht existiert, registriert sich selbst über `POST /api/auth/register` und legt dabei seinen Verein an. Weiterhin steuerbar über `ALLOW_REGISTRATION` (403 wenn aus) und das bestehende Registrierungs-Rate-Limit.
-- **Pflichtfelder zusätzlich zu Benutzerdaten:** `region_id`, `verein_name` (1–50 Zeichen, getrimmt), `verein_nummer` (nicht leer, getrimmt). Fehlende Felder → 422.
+- **Pflichtfelder zusätzlich zu Benutzerdaten:** `region_id`, `verein_name` (1–50 Zeichen, getrimmt), `verein_nummer` (getrimmt, Kleinbuchstaben werden großgeschrieben; nur Großbuchstaben und Ziffern, 1–20 Zeichen, sonst 422 — Issue #88, `abc12` und `ABC12` sind dieselbe Nummer). Fehlende Felder → 422.
 - **Region:** nur die **unterste** Region (ohne Unterregionen) — Vereine hängen immer an der untersten Region (Issue #89); Region mit Unterregionen → 400, unbekannte Region → 404.
 - **Identifier:** `region.get_volles_kuerzel()` + Vereinsnummer, max. 20 Zeichen (400 bei Überschreitung), 409 wenn bereits vergeben.
 - **Duplikat-Check:** 409, wenn in derselben Region bereits ein Verein mit gleichem Namen existiert (case-insensitive). Die Zuordnung zu einem **bestehenden** Verein läuft nicht über die Registrierung, sondern per Einladung durch dessen Sportleiter.
