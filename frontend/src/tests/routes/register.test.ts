@@ -10,6 +10,31 @@ const mockToasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock('$lib/stores/auth.svelte', () => ({ auth: mockAuth }));
 vi.mock('$lib/stores/config.svelte', () => ({ appConfig: mockAppConfig }));
 vi.mock('$lib/stores/toast.svelte', () => ({ toasts: mockToasts, toastFromError: vi.fn() }));
+// Issue #80 — das Formular lädt die untersten Regionen für die Region-Auswahl.
+vi.mock('$lib/api/public', () => ({
+	publicApi: {
+		getUntersteRegionen: vi.fn(() =>
+			Promise.resolve([
+				{
+					id: 7,
+					name: 'Stuttgart',
+					kuerzel: 'ST',
+					parent_id: 1,
+					logo_url: null,
+					kuerzel_volles: 'DWTST'
+				}
+			])
+		)
+	}
+}));
+
+// Issue #80 — zusätzliche Pflichtfelder (Verein anlegen) vor dem Absenden ausfüllen.
+async function fillVerein(user: ReturnType<typeof userEvent.setup>) {
+	await user.type(screen.getByLabelText(/vereinsname/i), 'TV Neu');
+	await screen.findByRole('option', { name: /DWTST — Stuttgart/ });
+	await user.selectOptions(screen.getByLabelText(/^region$/i), '7');
+	await user.type(screen.getByLabelText(/vereinsnummer/i), '001');
+}
 
 describe('Register Page', () => {
 	beforeEach(() => {
@@ -22,6 +47,9 @@ describe('Register Page', () => {
 
 	it('renders all registration form fields', () => {
 		render(RegisterPage);
+		expect(screen.getByLabelText(/vereinsname/i)).toBeInTheDocument();
+		expect(screen.getByLabelText(/^region$/i)).toBeInTheDocument();
+		expect(screen.getByLabelText(/vereinsnummer/i)).toBeInTheDocument();
 		expect(screen.getByLabelText(/benutzername/i)).toBeInTheDocument();
 		expect(screen.getByLabelText(/e-mail/i)).toBeInTheDocument();
 		expect(screen.getByLabelText(/^passwort$/i)).toBeInTheDocument();
@@ -36,6 +64,7 @@ describe('Register Page', () => {
 		await user.type(screen.getByLabelText(/e-mail/i), 'a@b.de');
 		await user.type(screen.getByLabelText(/^passwort$/i), 'pass1');
 		await user.type(screen.getByLabelText(/passwort bestätigen/i), 'pass2');
+		await fillVerein(user);
 		await user.click(screen.getByRole('button'));
 
 		expect(mockToasts.error).toHaveBeenCalled();
@@ -50,9 +79,18 @@ describe('Register Page', () => {
 		await user.type(screen.getByLabelText(/e-mail/i), 'a@b.de');
 		await user.type(screen.getByLabelText(/^passwort$/i), 'secret123');
 		await user.type(screen.getByLabelText(/passwort bestätigen/i), 'secret123');
+		await fillVerein(user);
 		await user.click(screen.getByRole('button'));
 
-		expect(mockAuth.register).toHaveBeenCalledWith('newuser', 'a@b.de', 'secret123', 'secret123');
+		expect(mockAuth.register).toHaveBeenCalledWith(
+			'newuser',
+			'a@b.de',
+			'secret123',
+			'secret123',
+			'TV Neu',
+			'001',
+			7
+		);
 	});
 
 	it('disables submit button when loading', () => {

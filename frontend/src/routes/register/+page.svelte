@@ -5,7 +5,18 @@
 	import { goto } from '$app/navigation';
 	import { APIError } from '$lib/api/client';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
-	import { Button, Form, Spinner } from '@sveltestrap/sveltestrap';
+	import { onMount } from 'svelte';
+	import { publicApi, type PublicRegion } from '$lib/api/public';
+	import {
+		Button,
+		Form,
+		FormGroup,
+		Input,
+		InputGroup,
+		InputGroupText,
+		Label,
+		Spinner
+	} from '@sveltestrap/sveltestrap';
 	import AuthCard from '$lib/components/AuthCard.svelte';
 	import FormField from '$lib/components/FormField.svelte';
 	import { normalizeUsername } from '$lib/utils/username';
@@ -14,8 +25,39 @@
 	let email = $state('');
 	let password = $state('');
 	let passwordConfirm = $state('');
+	let vereinName = $state('');
+	let vereinNummer = $state('');
+	let regionId = $state<number | null>(null);
+	let regionen = $state<PublicRegion[]>([]);
+	let regionenLoading = $state(true);
 	let success = $state(false);
 	let usernameHint = $state(false);
+
+	// Vereinskennung = voller Regionskürzel-Präfix + Vereinsnummer (max. 20 Zeichen, wie im Vereinsformular).
+	const identifierPrefix = $derived(regionen.find((r) => r.id === regionId)?.kuerzel_volles ?? '');
+	const nummerMaxLength = $derived(Math.max(1, 20 - identifierPrefix.length));
+	const canSubmit = $derived(
+		!!(
+			username &&
+			email &&
+			password &&
+			passwordConfirm &&
+			vereinName.trim() &&
+			regionId !== null &&
+			vereinNummer.trim()
+		)
+	);
+
+	onMount(async () => {
+		try {
+			const list = await publicApi.getUntersteRegionen();
+			regionen = [...list].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+		} catch (err) {
+			toastFromError(err);
+		} finally {
+			regionenLoading = false;
+		}
+	});
 
 	$effect(() => {
 		if (appConfig.loaded && !appConfig.allowRegistration) {
@@ -38,9 +80,18 @@
 			toasts.error($_('register.error_mismatch'));
 			return;
 		}
+		if (regionId === null) return;
 
 		try {
-			await auth.register(username, email, password, passwordConfirm);
+			await auth.register(
+				username,
+				email,
+				password,
+				passwordConfirm,
+				vereinName.trim(),
+				vereinNummer.trim(),
+				regionId as number
+			);
 			success = true;
 			setTimeout(() => goto('/login'), 2000);
 		} catch (err) {
@@ -54,6 +105,7 @@
 		<p class="text-center text-success fw-semibold">{$_('register.success')}</p>
 	{:else}
 		<Form onsubmit={handleSubmit}>
+			<p class="text-muted small">{$_('register.intro')}</p>
 			<FormField
 				id="username"
 				label={$_('register.username')}
@@ -96,7 +148,63 @@
 				autocomplete="new-password"
 				icon="lock"
 			/>
-			<Button type="submit" color="primary" class="w-100 mt-1" disabled={auth.loading}>
+			<hr />
+			<FormField
+				id="verein-name"
+				label={$_('register.verein_name')}
+				bind:value={vereinName}
+				placeholder={$_('register.verein_name_placeholder')}
+				required
+				icon="building"
+				maxlength={50}
+			/>
+			<FormGroup>
+				<Label for="region">{$_('register.region')}</Label>
+				<select
+					id="region"
+					class="form-select"
+					required
+					disabled={regionenLoading}
+					value={regionId ?? ''}
+					onchange={(e) => {
+						const v = e.currentTarget.value;
+						regionId = v === '' ? null : Number(v);
+					}}
+				>
+					<option value="">
+						{regionenLoading ? $_('register.region_loading') : $_('register.region_placeholder')}
+					</option>
+					{#each regionen as r (r.id)}
+						<option value={r.id}>{r.kuerzel_volles} — {r.name}</option>
+					{/each}
+				</select>
+				<div class="form-text text-muted">{$_('register.region_hint')}</div>
+			</FormGroup>
+			<FormGroup>
+				<Label for="verein-nummer">{$_('register.verein_nummer')}</Label>
+				<InputGroup>
+					{#if identifierPrefix}
+						<InputGroupText class="font-monospace">{identifierPrefix}</InputGroupText>
+					{/if}
+					<Input
+						id="verein-nummer"
+						type="text"
+						bind:value={vereinNummer}
+						placeholder={$_('register.verein_nummer_placeholder')}
+						required
+						pattern={'[A-Z0-9]{1,20}'}
+						maxlength={nummerMaxLength}
+						style="font-family: monospace"
+					/>
+				</InputGroup>
+				<div class="form-text text-muted">{$_('register.verein_nummer_hint')}</div>
+			</FormGroup>
+			<Button
+				type="submit"
+				color="primary"
+				class="w-100 mt-1"
+				disabled={auth.loading || !canSubmit}
+			>
 				{#if auth.loading}
 					<Spinner size="sm" class="me-2" />{$_('register.loading')}
 				{:else}

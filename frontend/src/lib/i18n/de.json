@@ -9,7 +9,7 @@
 	"nav": {
 		"logout": "Abmelden",
 		"login": "Anmelden",
-		"register": "Registrieren",
+		"register": "Als Verein registrieren",
 		"profile": "Profil",
 		"admin": "Administration",
 		"verwaltung": "Verwaltung",
@@ -211,7 +211,7 @@
 		"mfa_error_invalid": "Ungültiger oder abgelaufener Code."
 	},
 	"register": {
-		"title": "Registrieren",
+		"title": "Als Verein registrieren",
 		"username": "Benutzername",
 		"username_placeholder": "benutzername",
 		"email": "E-Mail",
@@ -222,9 +222,20 @@
 		"error_failed": "Registrierung fehlgeschlagen. Bitte erneut versuchen.",
 		"error_unexpected": "Ein unerwarteter Fehler ist aufgetreten.",
 		"loading": "Konto wird erstellt…",
-		"submit": "Registrieren",
+		"submit": "Verein registrieren",
 		"success": "Konto erstellt! Weiterleitung zur Anmeldung…",
-		"have_account": "Bereits ein Konto?"
+		"have_account": "Bereits ein Konto?",
+		"verein_name": "Vereinsname",
+		"verein_name_placeholder": "z. B. Bogensportverein Musterstadt",
+		"region": "Region",
+		"region_placeholder": "— Region wählen —",
+		"region_loading": "Regionen werden geladen…",
+		"region_hint": "Wähle die unterste Region, zu der Dein Verein gehört.",
+		"region_error": "Die Regionen konnten nicht geladen werden. Bitte lade die Seite neu.",
+		"verein_nummer": "Vereinsnummer",
+		"verein_nummer_placeholder": "z. B. 12345",
+		"verein_nummer_hint": "Großbuchstaben und Ziffern. Die Vereinskennung besteht aus dem Regionskürzel und Deiner Vereinsnummer (max. 20 Zeichen).",
+		"intro": "Du legst Deinen Verein neu an und wirst automatisch als Sportleiter zugeordnet. Der zuständige Ligaleiter wird informiert. Gehört Dein Verein schon zur App, lass Dich stattdessen vom dortigen Sportleiter einladen."
 	},
 	"passwort_vergessen": {
 		"title": "Passwort vergessen",

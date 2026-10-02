@@ -9,7 +9,7 @@
 	"nav": {
 		"logout": "Logout",
 		"login": "Login",
-		"register": "Register",
+		"register": "Register as a club",
 		"profile": "Profile",
 		"admin": "Administration",
 		"verwaltung": "Administration",
@@ -210,7 +210,7 @@
 		"mfa_error_invalid": "Invalid or expired code."
 	},
 	"register": {
-		"title": "Register",
+		"title": "Register as a club",
 		"username": "Username",
 		"username_placeholder": "your_username",
 		"email": "Email",
@@ -221,9 +221,20 @@
 		"error_failed": "Registration failed. Please try again.",
 		"error_unexpected": "An unexpected error occurred.",
 		"loading": "Creating account…",
-		"submit": "Register",
+		"submit": "Register club",
 		"success": "Account created! Redirecting to login…",
-		"have_account": "Already have an account?"
+		"have_account": "Already have an account?",
+		"verein_name": "Club name",
+		"verein_name_placeholder": "e.g. Sample City Archery Club",
+		"region": "Region",
+		"region_placeholder": "— Select region —",
+		"region_loading": "Loading regions…",
+		"region_hint": "Choose the lowest-level region your club belongs to.",
+		"region_error": "The regions could not be loaded. Please reload the page.",
+		"verein_nummer": "Club number",
+		"verein_nummer_placeholder": "e.g. 12345",
+		"verein_nummer_hint": "Capital letters and digits. The club identifier consists of the region code and your club number (max. 20 characters).",
+		"intro": "You create your club and are automatically assigned to it as Sportleiter. The responsible league manager is informed. If your club already exists in the app, ask its Sportleiter for an invitation instead."
 	},
 	"passwort_vergessen": {
 		"title": "Forgot password",

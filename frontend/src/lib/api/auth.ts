@@ -46,8 +46,24 @@ export const authApi = {
 
 	cookieLogout: () => apiClient.post<void>('/auth/token-logout', {}),
 
-	register: (username: string, email: string, password: string, password_confirm: string) =>
-		apiClient.post<User>('/auth/register', { username, email, password, password_confirm }),
+	register: (
+		username: string,
+		email: string,
+		password: string,
+		password_confirm: string,
+		verein_name: string,
+		verein_nummer: string,
+		region_id: number
+	) =>
+		apiClient.post<User>('/auth/register', {
+			username,
+			email,
+			password,
+			password_confirm,
+			verein_name,
+			verein_nummer,
+			region_id
+		}),
 
 	me: (token: string) => apiClient.get<User>('/auth/me', token),
 

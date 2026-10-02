@@ -21,7 +21,8 @@ import { setTokenRefresher, clearTokenRefresher } from '$lib/api/client';
 // (heutiges Verhalten, kein Rückschritt). In Produktion (HTTPS) wirkt der Fix vollständig.
 // `navigator.locks` kann in manchen Umgebungen (z.B. happy-dom in Vitest) als Property
 // existieren, aber `null` sein — daher Truthy-Check statt `'locks' in navigator`.
-const _authChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('auth-sync') : null;
+const _authChannel =
+	typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('auth-sync') : null;
 
 class AuthStore {
 	accessToken = $state<string | null>(null);
@@ -140,7 +141,8 @@ class AuthStore {
 				_authChannel?.postMessage({ type: 'token', access });
 				return access;
 			} catch (err) {
-				const fromSibling = this._recentBroadcastToken() ?? (await this._waitForBroadcastToken(2000));
+				const fromSibling =
+					this._recentBroadcastToken() ?? (await this._waitForBroadcastToken(2000));
 				if (fromSibling) return fromSibling;
 				throw err;
 			}
@@ -160,7 +162,10 @@ class AuthStore {
 	/**
 	 * Gibt bei Erfolg null zurück, bei MFA-Anforderung { mfa_token, method }.
 	 */
-	async login(username: string, password: string): Promise<{ mfa_token: string; method: string } | null> {
+	async login(
+		username: string,
+		password: string
+	): Promise<{ mfa_token: string; method: string } | null> {
 		this.loading = true;
 		try {
 			const result = await authApi.login(username, password);
@@ -187,10 +192,26 @@ class AuthStore {
 		}
 	}
 
-	async register(username: string, email: string, password: string, passwordConfirm: string) {
+	async register(
+		username: string,
+		email: string,
+		password: string,
+		passwordConfirm: string,
+		vereinName: string,
+		vereinNummer: string,
+		regionId: number
+	) {
 		this.loading = true;
 		try {
-			return await authApi.register(username, email, password, passwordConfirm);
+			return await authApi.register(
+				username,
+				email,
+				password,
+				passwordConfirm,
+				vereinName,
+				vereinNummer,
+				regionId
+			);
 		} finally {
 			this.loading = false;
 		}

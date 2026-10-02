@@ -198,6 +198,8 @@ export interface PublicRegion {
 	kuerzel: string;
 	parent_id: number | null;
 	logo_url: string | null;
+	/** Voller hierarchischer Kürzel-Präfix (z. B. für die Identifier-Vorschau bei der Registrierung). */
+	kuerzel_volles: string;
 }
 
 export interface PublicVereinMannschaftVa {
@@ -372,6 +374,9 @@ export const publicApi = {
 		),
 
 	listRegionen: () => apiClient.get<PublicRegion[]>('/public/regionen'),
+
+	/** Nur Regionen ohne Unterregionen — Vereine hängen immer an der untersten Region. */
+	getUntersteRegionen: () => apiClient.get<PublicRegion[]>('/public/regionen?nur_unterste=true'),
 
 	listVereine: () => apiClient.get<PublicVerein[]>('/public/vereine'),
 
