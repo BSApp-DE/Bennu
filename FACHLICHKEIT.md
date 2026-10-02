@@ -64,7 +64,7 @@ Neue Permissions bei neuen Features → **immer in `seed_roles.py` ergänzen**.
 - `wettkampf`: view/add/change/delete Match, Passe (für Durchführung)
 
 ### Ausrichter-Rechte
-- `vereinsverwaltung`: view Verein + Vereinsmitglied, add Vereinsmitglied (Nachmeldung)
+- `vereinsverwaltung`: view Verein + Vereinsmitglied, add Vereinsmitglied (Nachmeldung). **Vereinsmitglieder sind nur eingeschränkt sichtbar (Issue #83):** `GET /api/mitglieder` und `GET /api/mitglieder/{id}` liefern einem Ausrichter nur Mitglieder von Vereinen, die eine Mannschaft in einer Veranstaltung haben, bei der er einen Wettkampftag ausrichtet — und nur im Fenster Wettkampftag-Datum ±1 Tag (wie bei Nachmeldungen). Außerhalb des Fensters sieht er keine Vereinsmitglieder (Liste leer, Einzelabruf 403).
 - `wettkampf`: view Disziplin, Liga, Veranstaltung, Wettkampftag, Mannschaft, Mannschaftsmitglied
 - `wettkampf`: add/change Mannschaftsmitglied, view/change Match, view/add/change Passe
 - `wettkampf.run_wettkampftag` — Custom-Permission (Rollendiskriminator)
@@ -76,6 +76,8 @@ Neue Permissions bei neuen Features → **immer in `seed_roles.py` ergänzen**.
 | Ligaleiter | Alle Objekte in eigener Region (+ Sub-Regionen) | `verwaltete_ligen` → BFS Regionen |
 | Sportleiter | Nur eigene `zugeordnete_vereine` | `Verein.mitarbeiter` (ManyToMany) |
 | Ausrichter | Nur Wettkampftage wo Verein = Ausrichter | `Verein.mitarbeiter` (ManyToMany) |
+
+**Rollen-Scopes sind additiv (Issue #83):** Hat ein User mehrere Rollen (z. B. Sportleiter + Ausrichter), sieht er bei den Vereinsmitgliedern die **Vereinigung** der Scopes aller seiner Rollen, nicht nur den ersten Treffer. Umgesetzt in `vereinsverwaltung/utils.py:mitglieder_scope_q` (Ligaleiter: Region, Sportleiter: eigene Vereine, Ausrichter: `ausrichter_sichtbare_verein_ids`). Staff und User ohne eine dieser Rollen werden dort nicht eingeschränkt.
 
 ### Ausrichter-Zeitfenster (±1 Tag)
 Der Ausrichter darf schreibend auf Wettkampfdaten zugreifen **nur ±1 Tag um das Datum seines Wettkampftags** — Backend erzwingt das serverseitig:

@@ -1,3 +1,7 @@
+from datetime import date, timedelta
+
+from django.db.models import Q
+
 from .models import Region
 
 
@@ -19,6 +23,39 @@ def is_ausrichter(user) -> bool:
 
 def ausrichter_verein_ids(user) -> set[int]:
     return set(user.zugeordnete_vereine.values_list('id', flat=True))
+
+
+def ausrichter_sichtbare_verein_ids(user) -> set[int]:
+    """Issue #83 — Vereine, deren Mitglieder ein Ausrichter lesen darf: Vereine mit einer
+    Mannschaft in einer Veranstaltung, bei der er (über seinen zugeordneten Verein) einen
+    Wettkampftag ausrichtet, nur im Fenster Wettkampftag-Datum ±1 Tag (wie Nachmeldungen)."""
+    from wettkampf.models import Mannschaft
+
+    heute = date.today()
+    return set(
+        Mannschaft.objects.filter(
+            veranstaltung__wettkampftage__ausrichter_id__in=ausrichter_verein_ids(user),
+            veranstaltung__wettkampftage__datum__gte=heute - timedelta(days=1),
+            veranstaltung__wettkampftage__datum__lte=heute + timedelta(days=1),
+        ).values_list('verein_id', flat=True)
+    )
+
+
+def mitglieder_scope_q(user) -> Q | None:
+    """Issue #83 — Sichtbarkeits-Filter auf `Vereinsmitglied` für Ligaleiter/Sportleiter/Ausrichter.
+    Die Rollen-Scopes sind additiv (Vereinigung): ein User mit mehreren Rollen sieht alles,
+    was IRGENDEINE seiner Rollen erlaubt. `None` = kein Rollen-Scoping (Staff bzw. User ohne
+    eine dieser Rollen)."""
+    q: Q | None = None
+    if is_ligaleiter(user):
+        q = Q(verein__region_id__in=ligaleiter_region_ids(user))
+    if is_sportleiter(user):
+        teil = Q(verein_id__in=sportleiter_verein_ids(user))
+        q = teil if q is None else q | teil
+    if is_ausrichter(user):
+        teil = Q(verein_id__in=ausrichter_sichtbare_verein_ids(user))
+        q = teil if q is None else q | teil
+    return q
 
 
 def verwaltete_liga_ids(user) -> set[int]:

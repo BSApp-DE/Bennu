@@ -29,7 +29,7 @@ from .schemas import (
     VereinsmigliedSchema,
 )
 from .utils import is_ausrichter, ausrichter_verein_ids, is_ligaleiter, is_sportleiter, ligaleiter_region_ids, \
-    sportleiter_verein_ids
+    mitglieder_scope_q, sportleiter_verein_ids
 
 User = get_user_model()
 
@@ -582,11 +582,10 @@ class VereinsmigliedController:
         qs = Vereinsmitglied.objects.select_related('verein').all()
         if verein_id:
             qs = qs.filter(verein_id=verein_id)
-        if is_ligaleiter(request.user):
-            region_ids = ligaleiter_region_ids(request.user)
-            qs = qs.filter(verein__region_id__in=region_ids)
-        elif is_sportleiter(request.user):
-            qs = qs.filter(verein_id__in=sportleiter_verein_ids(request.user))
+        # Issue #83 — additiver Rollen-Scope (Ligaleiter ∪ Sportleiter ∪ Ausrichter).
+        scope = mitglieder_scope_q(request.user)
+        if scope is not None:
+            qs = qs.filter(scope)
         return [_mitglied_to_dict(m) for m in qs]
 
     @route.post('', response=VereinsmigliedSchema, auth=JWTAuth())
@@ -654,12 +653,9 @@ class VereinsmigliedController:
             m = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
         except Vereinsmitglied.DoesNotExist:
             raise HttpError(404, 'Mitglied not found')
-        if is_ligaleiter(request.user):
-            if m.verein.region_id not in ligaleiter_region_ids(request.user):
-                raise HttpError(403, 'Forbidden')
-        elif is_sportleiter(request.user):
-            if m.verein_id not in sportleiter_verein_ids(request.user):
-                raise HttpError(403, 'Forbidden')
+        scope = mitglieder_scope_q(request.user)
+        if scope is not None and not Vereinsmitglied.objects.filter(scope, pk=m.pk).exists():
+            raise HttpError(403, 'Forbidden')
         return _mitglied_to_dict(m)
 
     @route.patch('/{mitglied_id}', response=VereinsmigliedSchema, auth=JWTAuth())
