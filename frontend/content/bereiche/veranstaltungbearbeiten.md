@@ -51,12 +51,9 @@ wird umgeschaltet.
   werden.
 
 <Alert color="warning">
-	Als Ligaleiter kannst Du die Phase nur jeweils um einen Schritt <strong>vorwärts</strong>
-	schalten — ein Rücksprung in eine frühere Phase ist <strong>nicht möglich</strong>. Vor dem
-	Umschalten auf „Laufend" oder „Abgeschlossen" also prüfen, ob wirklich alles vorbereitet ist.
-	<strong>Administratoren</strong> sehen zusätzlich alle drei Phasen-Buttons und können die Phase
-	auch zurücksetzen oder eine Phase überspringen; die Bestätigungsabfrage weist dabei
-	ausdrücklich auf die Administrator-Aktion hin.
+	Ein Rücksprung in eine frühere Phase ist <strong>nicht möglich</strong> — es gibt dafür
+	bewusst keinen Button. Vor dem Umschalten auf „Laufend" oder „Abgeschlossen" also prüfen,
+	ob wirklich alles vorbereitet ist.
 </Alert>
 
 ## Abrechnung
