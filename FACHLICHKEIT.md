@@ -158,6 +158,16 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
 
 ---
 
+### Benutzer-Änderungshistorie (Issue #77)
+- Zweck: Administratoren sehen, wer wann einen Benutzer einem Verein zugeordnet/entfernt, Rollen oder Flags geändert, angelegt, gelöscht oder sein TOTP zurückgesetzt hat. Sichtbar **nur für `is_staff`**.
+- Modell `user_management.BenutzerAenderung`: FKs (`benutzer`, `akteur`, `verein`) sind `SET_NULL`, Namen werden als Schnappschuss mitgespeichert (`benutzer_name`, `akteur_name`, `verein_name`) — Einträge bleiben unbegrenzt erhalten und lesbar, auch nach Löschen von Benutzer/Verein.
+- Aktionen: `verein_zugeordnet`, `verein_entfernt`, `rolle_hinzugefuegt`, `rolle_entfernt`, `staff_geaendert`, `aktiv_geaendert`, `benutzer_angelegt`, `benutzer_geloescht`, `totp_zurueckgesetzt`.
+- **Rolle** ist eine globale Django-Gruppe am Benutzer (nicht pro Verein). Bei `verein_*` wird daher ein Schnappschuss der Gruppen zum Änderungszeitpunkt (kommagetrennt) in `rolle` gespeichert; bei `rolle_*` der Gruppenname. `staff_geaendert`/`aktiv_geaendert` legen `{"alt": …, "neu": …}` in `details` ab.
+- Protokolliert wird **nur bei tatsächlicher Änderung** (erneutes Zuordnen eines bereits zugeordneten Benutzers erzeugt keinen Eintrag) und in derselben Transaktion wie die Änderung. Akteur bei Registrierung per Einladung ist der Einlader (`eingeladen_von`).
+- Hook-Punkte: `vereinsverwaltung/api.py` (`add_verein_benutzer`, `remove_verein_benutzer`, `einladen` für Bestandsnutzer), `accounts/api.py` (`register_via_einladung`), `user_management/api.py` (`create_user`, `update_user`, `delete_user`, `reset_user_totp`). Helper: `user_management/historie.py`.
+- Endpoint: `GET /api/users/historie` (`is_staff`, sonst 403). Filter `benutzer_id`, `suche` (icontains auf `benutzer_name`-Schnappschuss), `aktion`, `verein_id`; Paginierung `limit` (Default 50, max. 200) / `offset`; Antwort `{items, total}`, neueste zuerst.
+- Nicht protokolliert: Löschen eines Vereins (FK wird NULL, Namen-Schnappschuss bleibt in alten Einträgen).
+
 ## Öffentliche Seiten (kein Login erforderlich)
 
 Öffentliche Seiten sind für Besucher ohne Konto — Fans, Schützen, Vereinsmitglieder ohne App-Account.

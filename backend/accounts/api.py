@@ -654,18 +654,30 @@ class AuthController:
         except DjangoValidationError as e:
             raise HttpError(400, ' '.join(e.messages))
 
-        user = User.objects.create_user(
-            username=data.username,
-            email=einladung.email,
-            password=data.password,
-        )
-        einladung.verein.mitarbeiter.add(user)
-        try:
-            gruppe = Group.objects.get(name=einladung.rolle)
-            user.groups.add(gruppe)
-        except Group.DoesNotExist:
-            pass
-        einladung.delete()
+        from django.db import transaction
+
+        from user_management.historie import gruppen_schnappschuss, protokolliere
+        from user_management.models import BenutzerAenderung
+
+        akteur = einladung.eingeladen_von
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=data.username,
+                email=einladung.email,
+                password=data.password,
+            )
+            protokolliere(user, akteur, BenutzerAenderung.Aktion.BENUTZER_ANGELEGT)
+            try:
+                gruppe = Group.objects.get(name=einladung.rolle)
+                user.groups.add(gruppe)
+                protokolliere(user, akteur, BenutzerAenderung.Aktion.ROLLE_HINZUGEFUEGT,
+                              rolle=gruppe.name)
+            except Group.DoesNotExist:
+                pass
+            einladung.verein.mitarbeiter.add(user)
+            protokolliere(user, akteur, BenutzerAenderung.Aktion.VEREIN_ZUGEORDNET,
+                          verein=einladung.verein, rolle=gruppen_schnappschuss(user))
+            einladung.delete()
 
         groups = list(user.groups.values_list('name', flat=True))
         return {'id': user.id, 'username': user.username, 'email': user.email,

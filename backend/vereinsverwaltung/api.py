@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from ninja import File
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
@@ -7,6 +8,9 @@ from ninja_jwt.authentication import JWTAuth
 
 from wettkampf.api import _svg_to_png
 from wettkampf.api._helpers import _verify_raster_image
+from user_management.historie import gruppen_schnappschuss, protokolliere
+from user_management.models import BenutzerAenderung
+
 from .models import Region, Verein, VereinsEinladung, Vereinsmitglied
 from .schemas import (
     CreateVereinSchema,
@@ -432,7 +436,11 @@ class VereinController:
             user = User.objects.get(pk=user_id)
         except User.DoesNotExist:
             raise HttpError(404, 'User not found')
-        verein.mitarbeiter.add(user)
+        with transaction.atomic():
+            if not verein.mitarbeiter.filter(pk=user.pk).exists():
+                verein.mitarbeiter.add(user)
+                protokolliere(user, request.user, BenutzerAenderung.Aktion.VEREIN_ZUGEORDNET,
+                              verein=verein, rolle=gruppen_schnappschuss(user))
         return 204, None
 
     @route.delete('/{verein_id}/benutzer/{user_id}', response={204: None}, auth=JWTAuth())
@@ -442,7 +450,12 @@ class VereinController:
         except Verein.DoesNotExist:
             raise HttpError(404, 'Verein not found')
         self._check_benutzer_permission(request, verein)
-        verein.mitarbeiter.remove(user_id)
+        with transaction.atomic():
+            user = verein.mitarbeiter.filter(pk=user_id).first()
+            if user is not None:
+                verein.mitarbeiter.remove(user)
+                protokolliere(user, request.user, BenutzerAenderung.Aktion.VEREIN_ENTFERNT,
+                              verein=verein, rolle=gruppen_schnappschuss(user))
         return 204, None
 
     @route.post('/{verein_id}/einladen', response=EinladungResultSchema, auth=JWTAuth())
@@ -465,12 +478,23 @@ class VereinController:
 
         existing_user = User.objects.filter(email__iexact=email).first()
         if existing_user:
-            verein.mitarbeiter.add(existing_user)
-            try:
-                gruppe = Group.objects.get(name=data.rolle)
-                existing_user.groups.add(gruppe)
-            except Group.DoesNotExist:
-                pass
+            with transaction.atomic():
+                war_zugeordnet = verein.mitarbeiter.filter(pk=existing_user.pk).exists()
+                verein.mitarbeiter.add(existing_user)
+                try:
+                    gruppe = Group.objects.get(name=data.rolle)
+                except Group.DoesNotExist:
+                    gruppe = None
+                hatte_rolle = gruppe is None or existing_user.groups.filter(pk=gruppe.pk).exists()
+                if gruppe is not None:
+                    existing_user.groups.add(gruppe)
+                if not hatte_rolle:
+                    protokolliere(existing_user, request.user,
+                                  BenutzerAenderung.Aktion.ROLLE_HINZUGEFUEGT, rolle=gruppe.name)
+                if not war_zugeordnet:
+                    protokolliere(existing_user, request.user,
+                                  BenutzerAenderung.Aktion.VEREIN_ZUGEORDNET, verein=verein,
+                                  rolle=gruppen_schnappschuss(existing_user))
             return {
                 'status': 'zugeordnet',
                 'message': f'{existing_user.username} wurde dem Verein zugeordnet und erhält die Rolle {data.rolle}.',
