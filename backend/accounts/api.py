@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import random
 import secrets
 
@@ -24,6 +25,7 @@ from .schemas import (
 )
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 def _user_out(user) -> dict:
@@ -535,14 +537,58 @@ class AuthController:
         except DjangoValidationError as e:
             raise HttpError(400, ' '.join(e.messages))
 
-        user = User.objects.create_user(
-            username=data.username,
-            email=data.email,
-            password=data.password,
-        )
+        # Issue #79 — Verein wird mit angelegt: erst alle Prüfungen, dann alles atomar anlegen.
+        from django.contrib.auth.models import Group
+        from django.db import transaction
+
+        from vereinsverwaltung.models import Region, Verein
+
+        try:
+            region = Region.objects.get(pk=data.region_id)
+        except Region.DoesNotExist:
+            raise HttpError(404, 'Region nicht gefunden.')
+        if Region.objects.filter(region_uebergeordnet=region).exists():
+            raise HttpError(
+                400, 'Bitte wähle die unterste Region Deines Vereins (diese Region hat Unterregionen).'
+            )
+        identifier = region.get_volles_kuerzel() + data.verein_nummer
+        if len(identifier) > 20:
+            raise HttpError(
+                400, f'Die Vereinsnummer ist zu lang (Kennung max. 20 Zeichen, hier {len(identifier)}).'
+            )
+        if Verein.objects.filter(identifier=identifier).exists():
+            raise HttpError(409, f'Die Vereinskennung „{identifier}“ ist bereits vergeben.')
+        if Verein.objects.filter(region=region, name__iexact=data.verein_name).exists():
+            raise HttpError(
+                409,
+                'Ein Verein mit diesem Namen existiert in dieser Region bereits. Die Zuordnung zu '
+                'einem bestehenden Verein erfolgt per Einladung durch dessen Sportleiter.',
+            )
+
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=data.username,
+                email=data.email,
+                password=data.password,
+            )
+            verein = Verein.objects.create(name=data.verein_name, identifier=identifier, region=region)
+            verein.mitarbeiter.add(user)
+            try:
+                user.groups.add(Group.objects.get(name='Sportleiter'))
+            except Group.DoesNotExist:
+                pass
         _record_register(request)
+
+        # Best effort — ein Fehler bei der Benachrichtigung darf die Registrierung nicht scheitern lassen.
+        try:
+            from nachrichten.utils import benachrichtige_ligaleiter_neuer_verein
+            benachrichtige_ligaleiter_neuer_verein(verein, user)
+        except Exception:
+            logger.exception('Ligaleiter-Benachrichtigung für neuen Verein %s fehlgeschlagen', verein.id)
+
         return {'id': user.id, 'username': user.username, 'email': user.email,
-                'is_staff': user.is_staff, 'groups': [], 'permissions': []}
+                'is_staff': user.is_staff, 'groups': list(user.groups.values_list('name', flat=True)),
+                'permissions': []}
 
     @route.post('/passwort-vergessen', response={204: None}, auth=None)
     def passwort_vergessen(self, request, data: PasswortVergessenSchema):

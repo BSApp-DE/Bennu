@@ -118,6 +118,8 @@ class PublicRegionSchema(Schema):
     kuerzel: str
     parent_id: Optional[int]
     logo_url: Optional[str]
+    # Issue #79 — voller hierarchischer Kürzel-Präfix (z. B. für die Identifier-Vorschau bei der Registrierung)
+    kuerzel_volles: str = ''
 
 
 class PublicVereinListSchema(Schema):
@@ -794,13 +796,23 @@ class PublicController:
     # ── Verein-Statistiken ────────────────────────────────────────────────────
 
     @route.get('/regionen', response=list[PublicRegionSchema])
-    def list_regionen_public(self, request):
+    def list_regionen_public(self, request, nur_unterste: bool = False):
         from vereinsverwaltung.models import Region
+        from vereinsverwaltung.utils import compute_volles_kuerzel_map
+
+        regionen = list(Region.objects.all())
+        kuerzel_map = compute_volles_kuerzel_map(regionen)
+        if nur_unterste:
+            # Issue #79 — Vereine hängen immer an der untersten Region: Regionen mit
+            # Unterregionen ausblenden (all_regions ist bereits geladen, kein Zusatz-Query).
+            parent_ids = {r.region_uebergeordnet_id for r in regionen if r.region_uebergeordnet_id}
+            regionen = [r for r in regionen if r.id not in parent_ids]
         return [
             {'id': r.id, 'name': r.region_name, 'kuerzel': r.region_kuerzel,
              'parent_id': r.region_uebergeordnet_id,
-             'logo_url': r.logo.url if r.logo else None}
-            for r in Region.objects.all()
+             'logo_url': r.logo.url if r.logo else None,
+             'kuerzel_volles': kuerzel_map.get(r.id, '')}
+            for r in regionen
         ]
 
     @route.get('/vereine', response=list[PublicVereinListSchema])

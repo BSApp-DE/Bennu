@@ -28,31 +28,13 @@ from .schemas import (
     VereinSchema,
     VereinsmigliedSchema,
 )
-from .utils import is_ausrichter, ausrichter_verein_ids, is_ligaleiter, is_sportleiter, ligaleiter_region_ids, \
+from .utils import compute_volles_kuerzel_map, is_ausrichter, ausrichter_verein_ids, is_ligaleiter, is_sportleiter, ligaleiter_region_ids, \
     mitglieder_scope_q, sportleiter_verein_ids
 
 User = get_user_model()
 
 
-def _compute_volles_kuerzel_map(regions: list) -> dict:
-    """Berechnet {region_id: volles_kuerzel} ohne N+1-Queries."""
-    id_map = {r.id: r for r in regions}
-    cache: dict[int, str] = {}
-
-    def get_kuerzel(rid: int) -> str:
-        if rid in cache:
-            return cache[rid]
-        r = id_map.get(rid)
-        if r is None:
-            return ''
-        if r.region_uebergeordnet_id is None:
-            result = r.region_kuerzel
-        else:
-            result = get_kuerzel(r.region_uebergeordnet_id) + r.region_kuerzel
-        cache[rid] = result
-        return result
-
-    return {r.id: get_kuerzel(r.id) for r in regions}
+_compute_volles_kuerzel_map = compute_volles_kuerzel_map
 
 
 def _region_descendant_ids(region: Region) -> set:

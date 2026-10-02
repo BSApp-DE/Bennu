@@ -5,6 +5,27 @@ from django.db.models import Q
 from .models import Region
 
 
+def compute_volles_kuerzel_map(regions: list) -> dict:
+    """Berechnet {region_id: volles_kuerzel} ohne N+1-Queries."""
+    id_map = {r.id: r for r in regions}
+    cache: dict[int, str] = {}
+
+    def get_kuerzel(rid: int) -> str:
+        if rid in cache:
+            return cache[rid]
+        r = id_map.get(rid)
+        if r is None:
+            return ''
+        if r.region_uebergeordnet_id is None:
+            result = r.region_kuerzel
+        else:
+            result = get_kuerzel(r.region_uebergeordnet_id) + r.region_kuerzel
+        cache[rid] = result
+        return result
+
+    return {r.id: get_kuerzel(r.id) for r in regions}
+
+
 def is_ligaleiter(user) -> bool:
     return not user.is_staff and user.has_perm('wettkampf.change_liga')
 

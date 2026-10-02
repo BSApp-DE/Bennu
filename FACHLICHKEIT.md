@@ -161,6 +161,16 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
 
 ---
 
+### Selbstregistrierung als Verein (Issue #79, Frontend: Issue #80)
+- Ein Sportleiter, dessen Verein noch nicht existiert, registriert sich selbst über `POST /api/auth/register` und legt dabei seinen Verein an. Weiterhin steuerbar über `ALLOW_REGISTRATION` (403 wenn aus) und das bestehende Registrierungs-Rate-Limit.
+- **Pflichtfelder zusätzlich zu Benutzerdaten:** `region_id`, `verein_name` (1–50 Zeichen, getrimmt), `verein_nummer` (nicht leer, getrimmt). Fehlende Felder → 422.
+- **Region:** nur die **unterste** Region (ohne Unterregionen) — Vereine hängen immer an der untersten Region (Issue #89); Region mit Unterregionen → 400, unbekannte Region → 404.
+- **Identifier:** `region.get_volles_kuerzel()` + Vereinsnummer, max. 20 Zeichen (400 bei Überschreitung), 409 wenn bereits vergeben.
+- **Duplikat-Check:** 409, wenn in derselben Region bereits ein Verein mit gleichem Namen existiert (case-insensitive). Die Zuordnung zu einem **bestehenden** Verein läuft nicht über die Registrierung, sondern per Einladung durch dessen Sportleiter.
+- **Atomar:** Benutzer, Verein, `Verein.mitarbeiter`-Zuordnung und Gruppe `Sportleiter` entstehen in einer Transaktion (Fehler → nichts angelegt). Kein Freischalt-Workflow — der Verein ist sofort aktiv.
+- **Ligaleiter-Benachrichtigung** (`nachrichten/utils.py:benachrichtige_ligaleiter_neuer_verein`, best effort — ein Fehler lässt die Registrierung nicht scheitern): System-Nachricht (`sender=None`) an `Liga.verantwortlicher` + `co_verantwortliche` aller Ligen, deren Region die Region des Vereins **oder eine übergeordnete Region** ist; dedupliziert, ohne den Akteur. Inhalt: Vereinsname, Identifier, Region, Benutzername des Sportleiters (keine E-Mail). Gemeinsame `broadcast_gruppe` bei mehreren Empfängern; kein Empfänger → kein Fehler.
+- **Öffentliche Regionsliste:** `GET /api/public/regionen?nur_unterste=true` liefert nur Regionen ohne Unterregionen (ohne Parameter unverändert) und enthält zusätzlich `kuerzel_volles` (voller hierarchischer Kürzel-Präfix, z. B. für die Identifier-Vorschau im Registrierungsformular).
+
 ### Benutzer-Änderungshistorie (Issue #77)
 - Zweck: Administratoren sehen, wer wann einen Benutzer einem Verein zugeordnet/entfernt, Rollen oder Flags geändert, angelegt, gelöscht oder sein TOTP zurückgesetzt hat. Sichtbar **nur für `is_staff`**.
 - Modell `user_management.BenutzerAenderung`: FKs (`benutzer`, `akteur`, `verein`) sind `SET_NULL`, Namen werden als Schnappschuss mitgespeichert (`benutzer_name`, `akteur_name`, `verein_name`) — Einträge bleiben unbegrenzt erhalten und lesbar, auch nach Löschen von Benutzer/Verein.

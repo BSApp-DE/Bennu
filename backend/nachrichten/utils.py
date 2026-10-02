@@ -104,6 +104,55 @@ def benachrichtige_ligaleiter_nachmeldung(mannschaft, vereinsmitglied, akteur) -
         send_immediate_notification_task(n.id)
 
 
+def benachrichtige_ligaleiter_neuer_verein(verein, akteur) -> None:
+    """Issue #79 — System-Nachricht (sender=None) an die zuständigen Ligaleiter, wenn sich ein
+    Sportleiter selbst registriert und dabei einen neuen Verein anlegt.
+
+    Empfänger: Liga.verantwortlicher + co_verantwortliche aller Ligen, deren Region die Region
+    des Vereins oder eine ihrer übergeordneten Regionen ist (analog zur BFS-Semantik von
+    `ligaleiter_region_ids`, nur in Gegenrichtung). Best effort: der Aufrufer fängt Exceptions ab,
+    ein Fehler hier darf die bereits erfolgte Registrierung nicht scheitern lassen.
+    """
+    from vereinsverwaltung.models import Region
+    from wettkampf.models import Liga
+
+    region_ids = set()
+    region_id = verein.region_id
+    while region_id is not None and region_id not in region_ids:
+        region_ids.add(region_id)
+        region_id = Region.objects.filter(pk=region_id).values_list(
+            'region_uebergeordnet_id', flat=True
+        ).first()
+
+    empfaenger_ids = set()
+    for liga in Liga.objects.filter(region_id__in=region_ids).prefetch_related('co_verantwortliche'):
+        if liga.verantwortlicher_id:
+            empfaenger_ids.add(liga.verantwortlicher_id)
+        empfaenger_ids.update(c.id for c in liga.co_verantwortliche.all())
+    empfaenger_ids.discard(akteur.id)
+    if not empfaenger_ids:
+        logger.debug(
+            'Neuer Verein %s (Region %s) ohne Ligaleiter-Empfänger', verein.id, verein.region_id
+        )
+        return
+
+    empfaenger_liste = list(User.objects.filter(id__in=empfaenger_ids))
+    betreff = f'Neuer Verein registriert: {verein.name}'
+    text = (
+        f'Der Verein „{verein.name}“ ({verein.identifier}) in der Region {verein.region.region_name} '
+        f'wurde neu registriert. Sportleiter: {akteur.username}.'
+    )
+    gruppe = uuid.uuid4() if len(empfaenger_liste) > 1 else None
+    erstellt = [
+        Nachricht.objects.create(
+            sender=None, empfaenger=empfaenger, betreff=betreff, text=text, broadcast_gruppe=gruppe,
+        )
+        for empfaenger in empfaenger_liste
+    ]
+    for n in erstellt:
+        send_immediate_notification_task(n.id)
+
+
 def ligaleiter_optionen_fuer(user) -> QuerySet:
     """Welche Ligaleiter darf ein Sportleiter/Ausrichter anschreiben — alle Ligen, an denen
     der eigene Verein per Mannschaft (über eine Veranstaltung) teilnimmt."""
