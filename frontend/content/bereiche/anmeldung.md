@@ -37,7 +37,8 @@ Benötigt werden:
 - **Benutzername, E-Mail-Adresse und Passwort** (zweimal, zur Bestätigung)
 - **Vereinsname** — maximal 50 Zeichen
 - **Region** — zur Auswahl stehen nur die untersten Regionen (ohne Unterregionen), da Vereine
-  immer der untersten Region zugeordnet sind
+  immer der untersten Region zugeordnet sind. Gibt es mehrere Regionen mit gleichem Namen,
+  steht die übergeordnete Region in Klammern dahinter
 - **Vereinsnummer** — die Vereinsnummer deines Landesverbandes (Großbuchstaben und Ziffern)
 
 Erst wenn alle Felder ausgefüllt sind, lässt sich das Formular absenden. Heißt in der gewählten

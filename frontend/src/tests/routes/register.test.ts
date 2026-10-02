@@ -13,6 +13,7 @@ vi.mock('$lib/stores/toast.svelte', () => ({ toasts: mockToasts, toastFromError:
 // Issue #80 — das Formular lädt die untersten Regionen für die Region-Auswahl.
 vi.mock('$lib/api/public', () => ({
 	publicApi: {
+		listRegionen: vi.fn(() => Promise.resolve([])),
 		getUntersteRegionen: vi.fn(() =>
 			Promise.resolve([
 				{

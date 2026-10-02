@@ -20,6 +20,8 @@
 	let vereinNummer = $state('');
 	let regionId = $state<number | null>(null);
 	let regionen = $state<PublicRegion[]>([]);
+	// Alle Regionen (nur zum Auflösen der übergeordneten Region bei gleichnamigen Einträgen).
+	let alleRegionen = $state<PublicRegion[]>([]);
 	let regionenLoading = $state(true);
 	let success = $state(false);
 	let usernameHint = $state(false);
@@ -40,10 +42,28 @@
 		)
 	);
 
+	// Gleichnamige Regionen: die übergeordnete Region in Klammern ergänzen, damit sie unterscheidbar sind.
+	function regionLabel(r: PublicRegion): string {
+		const gleichnamig = regionen.filter((x) => x.name === r.name).length > 1;
+		const parent = alleRegionen.find((x) => x.id === r.parent_id);
+		return gleichnamig && parent ? `${r.name} (${parent.name})` : r.name;
+	}
+
 	onMount(async () => {
+		// Die Elternnamen sind nur eine Beschriftungshilfe — scheitert das Laden, bleibt es bei den Namen.
+		const alle = publicApi
+			.listRegionen()
+			.then((list) => (alleRegionen = list))
+			.catch(() => undefined);
 		try {
 			const list = await publicApi.getUntersteRegionen();
-			regionen = [...list].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+			await alle;
+			const parentName = (r: PublicRegion) =>
+				alleRegionen.find((x) => x.id === r.parent_id)?.name ?? '';
+			regionen = [...list].sort(
+				(a, b) =>
+					a.name.localeCompare(b.name, 'de') || parentName(a).localeCompare(parentName(b), 'de')
+			);
 		} catch (err) {
 			toastFromError(err);
 		} finally {
@@ -167,7 +187,7 @@
 						{regionenLoading ? $_('register.region_loading') : $_('register.region_placeholder')}
 					</option>
 					{#each regionen as r (r.id)}
-						<option value={r.id}>{r.name}</option>
+						<option value={r.id}>{regionLabel(r)}</option>
 					{/each}
 				</select>
 				<div class="form-text text-muted">{$_('register.region_hint')}</div>

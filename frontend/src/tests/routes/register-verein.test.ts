@@ -8,7 +8,7 @@ import RegisterPage from '../../routes/register/+page.svelte';
 const mockAuth = vi.hoisted(() => ({ loading: false, register: vi.fn() }));
 const mockAppConfig = vi.hoisted(() => ({ allowRegistration: true, loaded: true }));
 const mockToasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), fromError: vi.fn() }));
-const mockPublicApi = vi.hoisted(() => ({ getUntersteRegionen: vi.fn() }));
+const mockPublicApi = vi.hoisted(() => ({ getUntersteRegionen: vi.fn(), listRegionen: vi.fn() }));
 const mockGoto = vi.hoisted(() => vi.fn());
 
 vi.mock('$lib/stores/auth.svelte', () => ({ auth: mockAuth }));
@@ -23,6 +23,20 @@ vi.mock('$app/navigation', () => ({ goto: mockGoto }));
 const REGIONEN = [
 	{ id: 2, name: 'Zollern', kuerzel: 'ZO', parent_id: 1, logo_url: null, kuerzel_volles: 'DWTZO' },
 	{ id: 7, name: 'Stuttgart', kuerzel: 'ST', parent_id: 1, logo_url: null, kuerzel_volles: 'DWTST' }
+];
+
+// Übergeordnete Regionen — nur zum Auflösen der Klammer-Beschriftung bei gleichnamigen Regionen.
+const ALLE_REGIONEN = [
+	{
+		id: 1,
+		name: 'Württemberg',
+		kuerzel: 'WT',
+		parent_id: null,
+		logo_url: null,
+		kuerzel_volles: 'DWT'
+	},
+	{ id: 9, name: 'Baden', kuerzel: 'BA', parent_id: null, logo_url: null, kuerzel_volles: 'DBA' },
+	...REGIONEN
 ];
 
 async function fillUser(user: ReturnType<typeof userEvent.setup>) {
@@ -44,6 +58,7 @@ describe('Register Page — Als Verein registrieren (Issue #80)', () => {
 		mockAppConfig.allowRegistration = true;
 		mockAppConfig.loaded = true;
 		mockPublicApi.getUntersteRegionen.mockResolvedValue(REGIONEN);
+		mockPublicApi.listRegionen.mockResolvedValue(ALLE_REGIONEN);
 	});
 
 	it('lädt die untersten Regionen und zeigt sie nach Name sortiert, ohne technisches Kürzel', async () => {
@@ -156,5 +171,54 @@ describe('Register Page — Als Verein registrieren (Issue #80)', () => {
 		render(RegisterPage);
 		await waitFor(() => expect(mockToasts.fromError).toHaveBeenCalledWith(err));
 		expect(screen.getByLabelText(/^region$/i)).toBeInTheDocument();
+	});
+
+	it('ergänzt bei gleichnamigen Regionen die übergeordnete Region in Klammern', async () => {
+		const gleichnamig = [
+			REGIONEN[1],
+			{
+				id: 11,
+				name: 'Stuttgart',
+				kuerzel: 'ST',
+				parent_id: 9,
+				logo_url: null,
+				kuerzel_volles: 'DBAST'
+			}
+		];
+		mockPublicApi.getUntersteRegionen.mockResolvedValue(gleichnamig);
+		render(RegisterPage);
+		expect(
+			await screen.findByRole('option', { name: 'Stuttgart (Württemberg)' })
+		).toBeInTheDocument();
+		expect(screen.getByRole('option', { name: 'Stuttgart (Baden)' })).toBeInTheDocument();
+		expect(screen.queryByRole('option', { name: 'Stuttgart' })).not.toBeInTheDocument();
+	});
+
+	it('lässt die Klammer bei eindeutigen Regionsnamen weg', async () => {
+		render(RegisterPage);
+		await waitForRegionen();
+		expect(screen.getByRole('option', { name: 'Zollern' })).toBeInTheDocument();
+		expect(screen.queryByRole('option', { name: /\(/ })).not.toBeInTheDocument();
+	});
+
+	it('zeigt auch ohne die vollständige Regionsliste die Namen und lädt weiter', async () => {
+		const gleichnamig = [
+			REGIONEN[1],
+			{
+				id: 11,
+				name: 'Stuttgart',
+				kuerzel: 'ST',
+				parent_id: 9,
+				logo_url: null,
+				kuerzel_volles: 'DBAST'
+			}
+		];
+		mockPublicApi.getUntersteRegionen.mockResolvedValue(gleichnamig);
+		mockPublicApi.listRegionen.mockRejectedValue(new Error('offline'));
+		render(RegisterPage);
+		await waitFor(() =>
+			expect(screen.getAllByRole('option', { name: 'Stuttgart' })).toHaveLength(2)
+		);
+		expect(mockToasts.fromError).not.toHaveBeenCalled();
 	});
 });
