@@ -208,7 +208,9 @@ class WettkampftagController:
                 from datetime import date as _date
                 if not wtag.datum or abs((wtag.datum - _date.today()).days) > 1:
                     raise HttpError(403, 'Bracket-Fortschaltung nur am Wettkampftag (±1 Tag) möglich')
-            elif not request.user.has_perm('wettkampf.change_match'):
+            else:
+                # Issue #87 — change_match (z. B. Ligaleiter) allein genügt nicht: Zuständigkeit ergibt
+                # sich ausschließlich über is_own (verwaltete_liga_ids); fremde Ligen sind ausgeschlossen.
                 raise HttpError(403, 'Forbidden')
         if not _is_ko_wettkampftag(wtag):
             raise HttpError(400, 'Bracket-Fortschaltung nur im KO-Modus verfügbar')
