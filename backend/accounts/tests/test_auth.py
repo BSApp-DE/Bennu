@@ -107,6 +107,7 @@ class LogoutTests(BaseAPITestCase):
 
 
 @override_settings(ALLOW_REGISTRATION=True)
+@override_settings(REGISTER_CAPTCHA_ENABLED=False)
 class RegisterTests(BaseAPITestCase):
 
     def setUp(self):

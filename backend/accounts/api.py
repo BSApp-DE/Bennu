@@ -18,9 +18,10 @@ from ninja_jwt.tokens import RefreshToken, TokenError
 
 from backend.request_utils import get_client_ip as _get_client_ip
 from nachrichten.models import Benachrichtigungseinstellung
+from . import captcha
 from .models import PasswortResetToken, UserTOTP
 from .schemas import (
-    ChangePasswordSchema, EinladungRegisterSchema, PasswortResetSchema, PasswortVergessenSchema, RegisterSchema,
+    CaptchaChallengeSchema, ChangePasswordSchema, EinladungRegisterSchema, PasswortResetSchema, PasswortVergessenSchema, RegisterSchema,
     UpdateProfileSchema, UserSchema,
 )
 
@@ -126,6 +127,23 @@ def _record_register(request) -> None:
         cache.incr(key)
     except ValueError:
         cache.set(key, 1, timeout=_REGISTER_RATE_WINDOW)
+
+
+_CAPTCHA_RATE_LIMIT = 30
+_CAPTCHA_RATE_WINDOW = 600  # 10 Minuten
+
+
+def _check_captcha_rate_limit(request) -> None:
+    if cache.get(f'captcha_issue:{_get_client_ip(request)}', 0) >= _CAPTCHA_RATE_LIMIT:
+        raise HttpError(429, 'Zu viele Anfragen. Bitte später erneut versuchen.')
+
+
+def _record_captcha_issue(request) -> None:
+    key = f'captcha_issue:{_get_client_ip(request)}'
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=_CAPTCHA_RATE_WINDOW)
 
 
 _PASSWORT_VERGESSEN_LIMIT = 5
@@ -517,12 +535,25 @@ class AuthController:
         response.delete_cookie(_REFRESH_COOKIE, path=_COOKIE_PATH)
         return 204, None
 
+    @route.get('/captcha', response=CaptchaChallengeSchema, auth=None)
+    def get_captcha(self, request):
+        if not getattr(settings, 'ALLOW_REGISTRATION', True):
+            raise HttpError(403, 'Registration is disabled')
+        _check_captcha_rate_limit(request)
+        _record_captcha_issue(request)
+        if not settings.REGISTER_CAPTCHA_ENABLED:
+            return {'enabled': False}
+        return {'enabled': True, **captcha.create_challenge()}
+
     @route.post('/register', response=UserSchema, auth=None)
     def register(self, request, data: RegisterSchema):
         if not getattr(settings, 'ALLOW_REGISTRATION', True):
             raise HttpError(403, 'Registration is disabled')
 
         _check_register_rate_limit(request)
+
+        if settings.REGISTER_CAPTCHA_ENABLED:
+            captcha.verify_solution(data.captcha, data.website)
 
         # Case-insensitiv prüfen — "Gero" und "gero" gelten als derselbe Benutzername
         # (Original-Schreibweise bleibt beim Speichern trotzdem erhalten).

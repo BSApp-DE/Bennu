@@ -18,6 +18,7 @@ PUBLIC_REGIONEN_URL = '/api/public/regionen'
 
 
 @override_settings(ALLOW_REGISTRATION=True)
+@override_settings(REGISTER_CAPTCHA_ENABLED=False)
 class RegisterVereinBase(BaseAPITestCase):
     def setUp(self):
         super().setUp()

@@ -35,6 +35,24 @@ class ChangePasswordSchema(BaseModel):
         return self
 
 
+class CaptchaChallengeSchema(BaseModel):
+    enabled: bool
+    salt: str = ''
+    difficulty: int = 0
+    issued_at: int = 0
+    expires_at: int = 0
+    signature: str = ''
+
+
+class CaptchaSolutionSchema(BaseModel):
+    salt: str
+    difficulty: int
+    issued_at: int
+    expires_at: int
+    signature: str
+    nonce: str
+
+
 class RegisterSchema(BaseModel):
     username: str
     email: str
@@ -44,6 +62,9 @@ class RegisterSchema(BaseModel):
     verein_name: str
     verein_nummer: str
     region_id: int
+    # Issue #85 — bewusst optional: Prüfung im Handler (403 gewinnt vor Validierung, abschaltbar).
+    captcha: CaptchaSolutionSchema | None = None
+    website: str | None = None  # Honeypot, muss leer bleiben
 
     @field_validator('username')
     @classmethod
