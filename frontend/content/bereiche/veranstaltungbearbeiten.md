@@ -35,7 +35,9 @@ Durchführung einer Liga in einem bestimmten Sportjahr.
 <Badge color="secondary">Geplant</Badge> → <Badge color="primary">Laufend</Badge> →
 <Badge color="success">Abgeschlossen</Badge>
 
-Die Phase wird manuell per Button umgeschaltet:
+Die Phase wird manuell per Button umgeschaltet. Vor jedem Wechsel erscheint eine
+Bestätigungsabfrage, die die Auswirkungen der neuen Phase nennt — erst mit „Phase wechseln"
+wird umgeschaltet.
 
 - **Geplant** — Vorbereitungsphase. Alle Felder sind änderbar, Mannschaften können frei
   ein- und ausgetragen (an-/abgemeldet) werden.
@@ -49,9 +51,12 @@ Die Phase wird manuell per Button umgeschaltet:
   werden.
 
 <Alert color="warning">
-	Ein Rücksprung in eine frühere Phase ist <strong>nicht möglich</strong> — es gibt dafür
-	bewusst keinen Button. Vor dem Umschalten auf „Laufend" oder „Abgeschlossen" also prüfen,
-	ob wirklich alles vorbereitet ist.
+	Als Ligaleiter kannst Du die Phase nur jeweils um einen Schritt <strong>vorwärts</strong>
+	schalten — ein Rücksprung in eine frühere Phase ist <strong>nicht möglich</strong>. Vor dem
+	Umschalten auf „Laufend" oder „Abgeschlossen" also prüfen, ob wirklich alles vorbereitet ist.
+	<strong>Administratoren</strong> sehen zusätzlich alle drei Phasen-Buttons und können die Phase
+	auch zurücksetzen oder eine Phase überspringen; die Bestätigungsabfrage weist dabei
+	ausdrücklich auf die Administrator-Aktion hin.
 </Alert>
 
 ## Abrechnung

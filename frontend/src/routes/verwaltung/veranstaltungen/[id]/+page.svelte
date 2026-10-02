@@ -118,6 +118,9 @@
 	let editTagData = $state<Partial<Wettkampftag>>({});
 	let savingTag = $state(false);
 	let deleteTagTarget = $state<Wettkampftag | null>(null);
+	// Issue #82 — Bestätigung vor Phasenwechsel (eigene ConfirmModal-Instanz, Konvention Issue #18/#20)
+	let phaseTarget = $state<1 | 2 | 3 | null>(null);
+	let phaseChanging = $state(false);
 	let deletingTag = $state(false);
 
 	// ── Mannschaften ─────────────────────────────────────────────────────────
@@ -300,16 +303,59 @@
 		}
 	}
 
-	async function setPhase(newPhase: 1 | 2 | 3) {
-		if (!veranstaltungId) return;
+	async function setPhase(newPhase: 1 | 2 | 3): Promise<boolean> {
+		if (!veranstaltungId) return false;
 		try {
 			await wettkampfApi.updateVeranstaltung(auth.accessToken!, veranstaltungId, {
 				phase: newPhase
 			});
 			phase = newPhase;
 			if (veranstaltung) veranstaltung = { ...veranstaltung, phase: newPhase };
+			return true;
 		} catch (e) {
 			toastFromError(e);
+			return false;
+		}
+	}
+
+	// Issue #82 — Phasenwechsel nur nach Bestätigung. Nicht-Admins gehen nur einen Schritt
+	// vorwärts (Backend erzwingt das, Issue #70); Admins dürfen auch zurück und springen.
+	const isAdmin = $derived(!!auth.user?.is_staff);
+
+	function phaseConfirmMessage(target: 1 | 2 | 3 | null): string {
+		if (target === null) return '';
+		const values = { name };
+		if (target < phase) {
+			return $_(`veranstaltungen.phase_confirm_zurueck_${target === 1 ? 'geplant' : 'laufend'}`, {
+				values
+			});
+		}
+		if (target === 3 && phase === 1) {
+			return $_('veranstaltungen.phase_confirm_sprung_abgeschlossen', { values });
+		}
+		const hint = $_(
+			isAdmin
+				? 'veranstaltungen.phase_confirm_admin_hint'
+				: 'veranstaltungen.phase_confirm_irreversible'
+		);
+		const base = $_(
+			target === 2
+				? 'veranstaltungen.phase_confirm_laufend'
+				: 'veranstaltungen.phase_confirm_abgeschlossen',
+			{ values }
+		);
+		return `${base} ${hint}`;
+	}
+
+	async function confirmPhase() {
+		const target = phaseTarget;
+		if (target === null) return;
+		phaseChanging = true;
+		try {
+			await setPhase(target);
+		} finally {
+			phaseChanging = false;
+			phaseTarget = null;
 		}
 	}
 
@@ -859,19 +905,32 @@
 			<Card class="mb-4 shadow-sm border-0">
 				<CardHeader class="bg-transparent fw-semibold">{$_('veranstaltungen.phase')}</CardHeader>
 				<CardBody class="d-flex gap-2 flex-wrap">
+					{#if isAdmin}
+						<Button
+							id="phase-btn-1"
+							color={phase === 1 ? 'secondary' : 'outline-secondary'}
+							size="sm"
+							disabled={phase === 1}
+							onclick={() => (phaseTarget = 1)}
+						>
+							{$_('veranstaltungen.phase_1')}
+						</Button>
+					{/if}
 					<Button
+						id="phase-btn-2"
 						color={phase === 2 ? 'primary' : 'outline-primary'}
 						size="sm"
-						disabled={phase !== 1}
-						onclick={() => setPhase(2)}
+						disabled={isAdmin ? phase === 2 : phase !== 1}
+						onclick={() => (phaseTarget = 2)}
 					>
 						{$_('veranstaltungen.phase_2')}
 					</Button>
 					<Button
+						id="phase-btn-3"
 						color={phase === 3 ? 'success' : 'outline-success'}
 						size="sm"
-						disabled={phase !== 2}
-						onclick={() => setPhase(3)}
+						disabled={isAdmin ? phase === 3 : phase !== 2}
+						onclick={() => (phaseTarget = 3)}
 					>
 						{$_('veranstaltungen.phase_3')}
 					</Button>
@@ -1694,6 +1753,24 @@
 	loading={resettingTemplate}
 	onConfirm={resetTemplate}
 	onCancel={() => (resetTemplateConfirmOpen = false)}
+/>
+
+<ConfirmModal
+	open={phaseTarget !== null}
+	title={$_('veranstaltungen.phase_confirm_title')}
+	message={phaseConfirmMessage(phaseTarget)}
+	confirmLabel={$_('veranstaltungen.phase_confirm_label')}
+	confirmColor={phaseTarget !== null && phaseTarget < phase
+		? 'warning'
+		: phaseTarget === 3
+			? 'success'
+			: 'primary'}
+	confirmIcon={phaseTarget !== null && phaseTarget < phase
+		? 'arrow-counterclockwise'
+		: 'arrow-right-circle'}
+	loading={phaseChanging}
+	onConfirm={confirmPhase}
+	onCancel={() => (phaseTarget = null)}
 />
 
 <ConfirmModal
