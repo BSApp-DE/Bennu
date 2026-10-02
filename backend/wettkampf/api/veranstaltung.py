@@ -315,8 +315,26 @@ class VeranstaltungController:
         is_own = v.liga_id in verwaltete_liga_ids(request.user)
         if not request.user.is_staff and not request.user.has_perm('wettkampf.change_veranstaltung') and not is_own:
             raise HttpError(403, 'Forbidden')
+        # Issue #70 — Phasenwechsel: Nicht-Admins nur genau einen Schritt vorwärts, Admins frei.
+        # Alles wird vor dem ersten Schreibzugriff geprüft, eine abgelehnte Anfrage ändert nichts.
+        # (Ungültige Werte außerhalb 1–3 weist bereits UpdateVeranstaltungSchema mit 422 ab.)
         if v.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
-            raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht mehr bearbeitet werden')
+            # Ausnahme: Admin darf eine abgeschlossene Veranstaltung ausschließlich durch
+            # Zurücksetzen der Phase wieder öffnen — jede andere Feldänderung bleibt gesperrt.
+            nur_phase_zurueck = (
+                request.user.is_staff
+                and data.phase is not None
+                and data.phase < v.phase
+                and data.model_dump(exclude_unset=True, exclude={'phase'}, exclude_none=True) == {}
+            )
+            if not nur_phase_zurueck:
+                raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht mehr bearbeitet werden')
+        phase_aendert = data.phase is not None and data.phase != v.phase
+        if phase_aendert and not request.user.is_staff and data.phase != v.phase + 1:
+            raise HttpError(
+                409,
+                'Phasenwechsel nur schrittweise vorwärts möglich (Geplant → Laufend → Abgeschlossen)',
+            )
         if data.name is not None:
             v.name = data.name
         if data.sportjahr is not None:
