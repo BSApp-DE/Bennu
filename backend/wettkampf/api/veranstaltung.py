@@ -8,7 +8,7 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.utils import (
-    ausrichter_verein_ids, is_ausrichter, is_ligaleiter, is_sportleiter, ligaleiter_region_ids,
+    ausrichter_wettkampftag_kwargs, is_ausrichter, is_ligaleiter, is_sportleiter, ligaleiter_region_ids,
     sportleiter_verein_ids, verwaltete_liga_ids,
 )
 from ._constants import _KO_SPIELPLAENE, _PDFME_DOKUMENTE, _SPIELPLAENE
@@ -258,7 +258,7 @@ class VeranstaltungController:
         is_own_ausrichter_mannschaftsschild = (
             dokument_typ == 'mannschaftsschild' and is_ausrichter(request.user)
             and Wettkampftag.objects.filter(
-                veranstaltung=v, ausrichter_id__in=ausrichter_verein_ids(request.user),
+                veranstaltung=v, **ausrichter_wettkampftag_kwargs(request.user),
             ).exists()
         )
         # Finalbaum (Issue #59): breiterer Nutzerkreis als der Ligaleiter-only-Default dieser
@@ -267,7 +267,7 @@ class VeranstaltungController:
         # Verwaltung. Schwächt die bestehende enge Prüfung für mannschaftsschild/abrechnung nicht.
         is_own_finalbaum = dokument_typ == 'finalbaum' and (
             (is_ausrichter(request.user) and Wettkampftag.objects.filter(
-                veranstaltung=v, ausrichter_id__in=ausrichter_verein_ids(request.user),
+                veranstaltung=v, **ausrichter_wettkampftag_kwargs(request.user),
             ).exists())
             or (is_sportleiter(request.user) and Mannschaft.objects.filter(
                 veranstaltung=v, verein_id__in=sportleiter_verein_ids(request.user),

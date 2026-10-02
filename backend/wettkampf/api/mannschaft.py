@@ -12,7 +12,7 @@ from ninja_jwt.authentication import JWTAuth
 from nachrichten.utils import benachrichtige_ligaleiter_nachmeldung
 from vereinsverwaltung.models import Verein, Vereinsmitglied
 from vereinsverwaltung.utils import (
-    ausrichter_verein_ids, is_ausrichter, is_ligaleiter, is_sportleiter,
+    ausrichter_verein_ids, ausrichter_wettkampftag_kwargs, is_ausrichter, is_ligaleiter, is_sportleiter,
     ligaleiter_region_ids, sportleiter_verein_ids, verwaltete_liga_ids,
 )
 from ._constants import _PDFME_DOKUMENTE
@@ -479,7 +479,7 @@ class MannschaftController:
             today = _date.today()
             aktiv = Wettkampftag.objects.filter(
                 veranstaltung=m.veranstaltung,
-                ausrichter_id__in=ausrichter_verein_ids(request.user),
+                **ausrichter_wettkampftag_kwargs(request.user),
                 datum__gte=today - timedelta(days=1),
                 datum__lte=today + timedelta(days=1),
             ).exists()

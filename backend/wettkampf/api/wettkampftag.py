@@ -7,7 +7,9 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.models import Verein
-from vereinsverwaltung.utils import ausrichter_verein_ids, is_ausrichter, is_ligaleiter, verwaltete_liga_ids
+from vereinsverwaltung.utils import (
+    ausrichter_wettkampftag_kwargs, darf_wettkampftag_ausrichten, is_ausrichter, is_ligaleiter, verwaltete_liga_ids,
+)
 from ._helpers import _can
 from .scoring import _advance_bracket_round, _is_ko_wettkampftag
 from ..models import Liga, Match, Veranstaltung, Wettkampftag, WettkampftagToken
@@ -37,6 +39,7 @@ def _wettkampftag_out(w: Wettkampftag) -> dict:
         'beginn': w.beginn,
         'ausrichter_id': w.ausrichter_id,
         'ausrichter_name': w.ausrichter.name if w.ausrichter else None,
+        'ausrichter_berechtigt': w.ausrichter_berechtigt,
         'total_matches': total,
         'scored_matches': scored,
         'liga_modus': w.veranstaltung.liga.modus,
@@ -57,7 +60,7 @@ class WettkampftagController:
             liga_ids = list(verwaltete_liga_ids(request.user))
             qs = qs.filter(veranstaltung__liga_id__in=liga_ids)
         elif is_ausrichter(request.user):
-            qs = qs.filter(ausrichter_id__in=ausrichter_verein_ids(request.user))
+            qs = qs.filter(**ausrichter_wettkampftag_kwargs(request.user))
         qs = qs.annotate(
             _total_matches=Count('matches', distinct=True),
             _scored_matches=Count('matches', filter=Q(matches__matchpunkte__isnull=False), distinct=True),
@@ -73,7 +76,7 @@ class WettkampftagController:
             liga_ids = list(verwaltete_liga_ids(request.user))
             qs = qs.filter(veranstaltung__liga_id__in=liga_ids)
         elif is_ausrichter(request.user):
-            qs = qs.filter(ausrichter_id__in=ausrichter_verein_ids(request.user))
+            qs = qs.filter(**ausrichter_wettkampftag_kwargs(request.user))
         w = get_object_or_404(qs, id=wettkampftag_id)
         return _wettkampftag_out(w)
 
@@ -102,6 +105,7 @@ class WettkampftagController:
             ortsinfo=data.ortsinfo,
             beginn=data.beginn,
             ausrichter=ausrichter,
+            ausrichter_berechtigt=data.ausrichter_berechtigt,
         )
         return _wettkampftag_out(
             Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter').get(id=w.id)
@@ -134,6 +138,8 @@ class WettkampftagController:
             w.beginn = data.beginn
         if 'ausrichter_id' in data.model_fields_set:
             w.ausrichter = get_object_or_404(Verein, id=data.ausrichter_id) if data.ausrichter_id else None
+        if data.ausrichter_berechtigt is not None:
+            w.ausrichter_berechtigt = data.ausrichter_berechtigt
         w.save()
         return _wettkampftag_out(
             Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter').get(id=w.id)
@@ -192,12 +198,18 @@ class WettkampftagController:
         )
         v = wtag.veranstaltung
         is_own = v.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not request.user.has_perm('wettkampf.change_match') and not is_own:
-            if not is_ausrichter(request.user) or wtag.ausrichter_id not in ausrichter_verein_ids(request.user):
+        if not request.user.is_staff and not is_own:
+            if is_ausrichter(request.user):
+                # Issue #72 — Die Rolle Ausrichter besitzt change_match (seed_roles.py); die frühere
+                # Bedingung `not has_perm('change_match')` übersprang deshalb den Wettkampftag-/
+                # Zeitfenster-Check für echte Ausrichter komplett. Ausrichter werden immer geprüft.
+                if not darf_wettkampftag_ausrichten(request.user, wtag):
+                    raise HttpError(403, 'Forbidden')
+                from datetime import date as _date
+                if not wtag.datum or abs((wtag.datum - _date.today()).days) > 1:
+                    raise HttpError(403, 'Bracket-Fortschaltung nur am Wettkampftag (±1 Tag) möglich')
+            elif not request.user.has_perm('wettkampf.change_match'):
                 raise HttpError(403, 'Forbidden')
-            from datetime import date as _date
-            if not wtag.datum or abs((wtag.datum - _date.today()).days) > 1:
-                raise HttpError(403, 'Bracket-Fortschaltung nur am Wettkampftag (±1 Tag) möglich')
         if not _is_ko_wettkampftag(wtag):
             raise HttpError(400, 'Bracket-Fortschaltung nur im KO-Modus verfügbar')
         if v.phase != Veranstaltung.Phase.LAUFEND:

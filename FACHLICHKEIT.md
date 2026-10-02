@@ -79,6 +79,13 @@ Neue Permissions bei neuen Features → **immer in `seed_roles.py` ergänzen**.
 
 **Rollen-Scopes sind additiv (Issue #83):** Hat ein User mehrere Rollen (z. B. Sportleiter + Ausrichter), sieht er bei den Vereinsmitgliedern die **Vereinigung** der Scopes aller seiner Rollen, nicht nur den ersten Treffer. Umgesetzt in `vereinsverwaltung/utils.py:mitglieder_scope_q` (Ligaleiter: Region, Sportleiter: eigene Vereine, Ausrichter: `ausrichter_sichtbare_verein_ids`). Staff und User ohne eine dieser Rollen werden dort nicht eingeschränkt.
 
+### Ausrichter-Berechtigung je Wettkampftag (Issue #72, Frontend: Issue #84)
+- `Wettkampftag.ausrichter` (Verein) und die Durchführungsrechte sind getrennt: Das Boolean-Feld `ausrichter_berechtigt` (Default `True`) legt fest, ob die Benutzer des Ausrichter-Vereins **diesen** Wettkampftag durchführen dürfen. Bei `False` bleibt der Verein als Austragungsort eingetragen und öffentlich sichtbar (Ausrichtername in Public-API, Druckdaten, Startseite), die Durchführung übernimmt der Ligaleiter selbst.
+- **Gesetzt** wird das Feld über `POST`/`PATCH /api/wettkampftage` von Ligaleiter (eigene Liga) und Admin (bzw. wer `change_wettkampftag` besitzt) — ein Ausrichter kann sich nicht selbst berechtigen.
+- **Wirkung bei `False`** (alles Ausrichter-Wettkampftag-Abgeleitete entfällt für diesen Tag): Tag in Liste/Detail unsichtbar (404), `advance_bracket`, Vorteil, `save_schusszettel`, Nachmeldung (`add_mitglied`, `create_mitglied`), Druckdaten `mannschaftsschild`/`finalbaum` und die durch den Tag begründete Sichtbarkeit von Vereinsmitgliedern (Issue #83). Hat derselbe Verein weitere berechtigte Tage der Veranstaltung, bleiben die daraus folgenden Rechte bestehen.
+- **Umsetzung:** Helper `ausrichter_wettkampftag_kwargs` / `darf_wettkampftag_ausrichten` in `vereinsverwaltung/utils.py` — überall dort, wo Ausrichter-Rechte aus `Wettkampftag.ausrichter` folgen, statt direkt `ausrichter_id in ausrichter_verein_ids(...)` zu prüfen. Ligaleiter, Admin und `change_wettkampftag`-Inhaber sind vom Flag nicht betroffen.
+- **Hinweis zu `advance_bracket`:** Die Rolle Ausrichter besitzt `change_match`; früher übersprang das die Wettkampftag-/Zeitfenster-Prüfung komplett. Ausrichter werden dort jetzt immer geprüft (Wettkampftag, Berechtigung, ±1 Tag).
+
 ### Ausrichter-Zeitfenster (±1 Tag)
 Der Ausrichter darf schreibend auf Wettkampfdaten zugreifen **nur ±1 Tag um das Datum seines Wettkampftags** — Backend erzwingt das serverseitig:
 - `save_schusszettel`: prüft `wettkampftag.datum ± 1 Tag` + Ausrichter-Zuständigkeit

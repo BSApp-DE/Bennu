@@ -115,6 +115,9 @@ class Wettkampftag(models.Model):
         on_delete=models.SET_NULL,
         related_name='ausgerichtete_wettkampftage',
     )
+    # Issue #72 — Der Ausrichter-Verein kann als Austragungsort eingetragen sein, ohne dass seine
+    # Benutzer den Tag durchführen dürfen (dann übernimmt der Ligaleiter die Durchführung).
+    ausrichter_berechtigt = models.BooleanField(default=True)
 
     class Meta:
         ordering = ['tag']

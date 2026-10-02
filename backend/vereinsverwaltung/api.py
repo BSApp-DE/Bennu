@@ -28,7 +28,7 @@ from .schemas import (
     VereinSchema,
     VereinsmigliedSchema,
 )
-from .utils import compute_volles_kuerzel_map, is_ausrichter, ausrichter_verein_ids, is_ligaleiter, is_sportleiter, ligaleiter_region_ids, \
+from .utils import compute_volles_kuerzel_map, is_ausrichter, ausrichter_wettkampftag_kwargs, is_ligaleiter, is_sportleiter, ligaleiter_region_ids, \
     mitglieder_scope_q, sportleiter_verein_ids
 
 User = get_user_model()
@@ -601,7 +601,7 @@ class VereinsmigliedController:
             from wettkampf.models import Wettkampftag
             today = _date.today()
             ok = Wettkampftag.objects.filter(
-                ausrichter_id__in=ausrichter_verein_ids(request.user),
+                **ausrichter_wettkampftag_kwargs(request.user),
                 datum__gte=today - timedelta(days=1),
                 datum__lte=today + timedelta(days=1),
                 veranstaltung__mannschaften__verein_id=data.verein_id,

@@ -46,6 +46,25 @@ def ausrichter_verein_ids(user) -> set[int]:
     return set(user.zugeordnete_vereine.values_list('id', flat=True))
 
 
+def ausrichter_wettkampftag_kwargs(user, prefix: str = '') -> dict:
+    """Issue #72 — Filter-Kwargs für Wettkampftage, die ein Ausrichter durchführen darf: sein
+    zugeordneter Verein ist `ausrichter` UND der Ligaleiter hat ihn nicht ausgeschlossen
+    (`ausrichter_berechtigt`). Mit `prefix` über Relationen nutzbar (z. B. 'veranstaltung__wettkampftage__');
+    alle Kwargs gehören in dasselbe `filter()`, damit sie sich auf denselben Wettkampftag beziehen."""
+    return {
+        f'{prefix}ausrichter_id__in': ausrichter_verein_ids(user),
+        f'{prefix}ausrichter_berechtigt': True,
+    }
+
+
+def darf_wettkampftag_ausrichten(user, wettkampftag) -> bool:
+    """Issue #72 — Einzelobjekt-Variante von `ausrichter_wettkampftag_kwargs`."""
+    return bool(
+        wettkampftag.ausrichter_berechtigt
+        and wettkampftag.ausrichter_id in ausrichter_verein_ids(user)
+    )
+
+
 def ausrichter_sichtbare_verein_ids(user) -> set[int]:
     """Issue #83 — Vereine, deren Mitglieder ein Ausrichter lesen darf: Vereine mit einer
     Mannschaft in einer Veranstaltung, bei der er (über seinen zugeordneten Verein) einen
@@ -55,7 +74,7 @@ def ausrichter_sichtbare_verein_ids(user) -> set[int]:
     heute = date.today()
     return set(
         Mannschaft.objects.filter(
-            veranstaltung__wettkampftage__ausrichter_id__in=ausrichter_verein_ids(user),
+            **ausrichter_wettkampftag_kwargs(user, 'veranstaltung__wettkampftage__'),
             veranstaltung__wettkampftage__datum__gte=heute - timedelta(days=1),
             veranstaltung__wettkampftage__datum__lte=heute + timedelta(days=1),
         ).values_list('verein_id', flat=True)
