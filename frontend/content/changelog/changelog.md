@@ -20,6 +20,7 @@ title: 'Changelog'
 ## Unreleased
 
 - Beim Aufheben der Zuweisung eines Benutzers zu einem Verein fragt die Vereinsverwaltung jetzt vorher nach. Die Abfrage nennt Benutzername, Rollen und Verein und weist darauf hin, dass nur die Zuordnung entfernt wird — Benutzerkonto und Rollen bleiben bestehen.
+- Administratoren sehen in der Benutzerverwaltung jetzt eine Änderungshistorie: wer hat wann einen Benutzer einem Verein zugeordnet oder davon entfernt, Rollen oder den Status geändert, Benutzer angelegt oder gelöscht. Du kannst die Historie über alle Benutzer durchsuchen (auch gelöschte) und nach Aktion filtern oder per „Historie" in der Benutzerzeile nur einen einzelnen Benutzer ansehen.
 
 ## v53 - 2026-09-20
 
