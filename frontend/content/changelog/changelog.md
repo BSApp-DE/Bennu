@@ -23,6 +23,7 @@ title: 'Changelog'
 - Administratoren sehen in der Benutzerverwaltung jetzt eine Änderungshistorie: wer hat wann einen Benutzer einem Verein zugeordnet oder davon entfernt, Rollen oder den Status geändert, Benutzer angelegt oder gelöscht. Du kannst die Historie über alle Benutzer durchsuchen (auch gelöschte) und nach Aktion filtern oder per „Historie" in der Benutzerzeile nur einen einzelnen Benutzer ansehen.
 - Beim Umschalten einer Veranstaltung auf „Laufend" oder „Abgeschlossen" fragt die App jetzt vorher nach, nennt die Auswirkungen und weist darauf hin, dass sich der Schritt nicht mehr rückgängig machen lässt. Die Phasen lassen sich außerdem nur noch Schritt für Schritt vorwärts schalten.
 - Neue Vereine können sich jetzt selbst registrieren: Über „Als Verein registrieren" legst du deinen Verein mit Vereinsname, Region und Vereinsnummer an und wirst automatisch als Sportleiter zugeordnet. Der zuständige Ligaleiter wird per Nachricht informiert; Vereine, die schon in der App sind, erreichst du weiterhin über die Einladung des Sportleiters.
+- Bei einem Wettkampftag kannst du den ausrichtenden Verein jetzt eintragen, ohne ihm die Durchführung zu überlassen: Mit dem Häkchen „Ausrichter ist für die Durchführung berechtigt" legst du fest, ob dessen Benutzer den Tag durchführen dürfen. Ohne Häkchen bleibt der Verein als Austragungsort sichtbar und du übernimmst die Durchführung selbst.
 
 ## v53 - 2026-09-20
 

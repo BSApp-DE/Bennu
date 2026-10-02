@@ -111,7 +111,8 @@
 		ortsname: '',
 		ortsinfo: '',
 		beginn: '',
-		ausrichter_id: null
+		ausrichter_id: null,
+		ausrichter_berechtigt: true
 	});
 	let newTag = $state<CreateWettkampftagData>(emptyTag());
 	let editingTagId = $state<number | null>(null);
@@ -363,7 +364,11 @@
 		if (!veranstaltungId || !newTag.datum) return;
 		savingTag = true;
 		try {
-			const created = await wettkampfApi.createWettkampftag(auth.accessToken!, newTag);
+			const created = await wettkampfApi.createWettkampftag(auth.accessToken!, {
+				...newTag,
+				// Ohne Ausrichter ist das Flag bedeutungslos — dann bleibt es beim Standard „berechtigt".
+				ausrichter_berechtigt: newTag.ausrichter_id ? newTag.ausrichter_berechtigt !== false : true
+			});
 			wettkampftage = [...wettkampftage, created].sort((a, b) => a.tag - b.tag);
 			showAddTag = false;
 			newTag = { ...emptyTag(), tag: wettkampftage.length + 1 };
@@ -391,7 +396,10 @@
 				ortsname: editTagData.ortsname,
 				ortsinfo: editTagData.ortsinfo,
 				beginn: editTagData.beginn,
-				ausrichter_id: editTagData.ausrichter_id
+				ausrichter_id: editTagData.ausrichter_id,
+				ausrichter_berechtigt: editTagData.ausrichter_id
+					? editTagData.ausrichter_berechtigt !== false
+					: true
 			});
 			wettkampftage = wettkampftage.map((w) => (w.id === updated.id ? updated : w));
 			editingTagId = null;
@@ -1073,6 +1081,24 @@
 												<option value={v.id}>{v.name}</option>
 											{/each}
 										</select>
+										<div class="form-check mt-1">
+											<input
+												class="form-check-input"
+												type="checkbox"
+												id="new-tag-ausrichter-berechtigt"
+												checked={newTag.ausrichter_id
+													? newTag.ausrichter_berechtigt !== false
+													: true}
+												disabled={!newTag.ausrichter_id}
+												onchange={(e) => (newTag.ausrichter_berechtigt = e.currentTarget.checked)}
+											/>
+											<label class="form-check-label small" for="new-tag-ausrichter-berechtigt">
+												{$_('veranstaltungen.wettkampftag_ausrichter_berechtigt')}
+											</label>
+										</div>
+										<div class="form-text">
+											{$_('veranstaltungen.wettkampftag_ausrichter_berechtigt_hint')}
+										</div>
 									</div>
 								</div>
 							</Form>
@@ -1133,6 +1159,28 @@
 															<option value={v.id}>{v.name}</option>
 														{/each}
 													</select>
+													<div
+														class="form-check mt-1"
+														title={$_('veranstaltungen.wettkampftag_ausrichter_berechtigt_hint')}
+													>
+														<input
+															class="form-check-input"
+															type="checkbox"
+															id="edit-tag-ausrichter-berechtigt-{w.id}"
+															checked={editTagData.ausrichter_id
+																? editTagData.ausrichter_berechtigt !== false
+																: true}
+															disabled={!editTagData.ausrichter_id}
+															onchange={(e) =>
+																(editTagData.ausrichter_berechtigt = e.currentTarget.checked)}
+														/>
+														<label
+															class="form-check-label small"
+															for="edit-tag-ausrichter-berechtigt-{w.id}"
+														>
+															{$_('veranstaltungen.wettkampftag_ausrichter_berechtigt')}
+														</label>
+													</div>
 												</td>
 												<td class="text-end">
 													<Button
@@ -1194,7 +1242,14 @@
 												<td>{w.datum}</td>
 												<td>{w.ortsname || '—'}</td>
 												<td>{w.beginn || '—'}</td>
-												<td class="text-muted small">{w.ausrichter_name || '—'}</td>
+												<td class="text-muted small">
+													{w.ausrichter_name || '—'}
+													{#if w.ausrichter_id && w.ausrichter_berechtigt === false}
+														<span class="badge bg-warning-subtle text-warning-emphasis ms-1">
+															{$_('veranstaltungen.wettkampftag_durchfuehrung_ligaleiter')}
+														</span>
+													{/if}
+												</td>
 												<td class="text-end">
 													{#if phase === 2}
 														<Button

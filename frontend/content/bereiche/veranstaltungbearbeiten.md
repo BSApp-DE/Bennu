@@ -76,6 +76,12 @@ fügst du einen Wettkampftag hinzu (Tag-Nr., Datum, Ort/Adresse, Beginn, Ausrich
 **Ausrichter** ist wichtig — nicht vergessen anzugeben, sonst hat später niemand Zugriff auf
 die Durchführung dieses Tages.
 
+Normalerweise darf der eingetragene Ausrichter den Tag auch durchführen. Möchtest du den Verein
+nur als Austragungsort eintragen und die Durchführung selbst übernehmen, nimmst du das Häkchen
+bei **Ausrichter ist für die Durchführung berechtigt** heraus. Der Verein bleibt dann als
+Ausrichter eingetragen und sichtbar, seine Benutzer können diesen Wettkampftag aber nicht
+durchführen — in der Liste steht dann der Hinweis „Durchführung durch Ligaleiter".
+
 Sobald die Veranstaltung läuft (Phase „Laufend"), erscheint pro Wettkampftag zusätzlich ein
 **Durchführen**-Button, der zur [Wettkampftag-Durchführung](/hilfe/durchfuehrungtag) führt.
 
