@@ -33,7 +33,7 @@ async function fillUser(user: ReturnType<typeof userEvent.setup>) {
 }
 
 async function waitForRegionen() {
-	await screen.findByRole('option', { name: /DWTST — Stuttgart/ });
+	await screen.findByRole('option', { name: 'Stuttgart' });
 }
 
 describe('Register Page — Als Verein registrieren (Issue #80)', () => {
@@ -46,15 +46,16 @@ describe('Register Page — Als Verein registrieren (Issue #80)', () => {
 		mockPublicApi.getUntersteRegionen.mockResolvedValue(REGIONEN);
 	});
 
-	it('lädt die untersten Regionen und zeigt sie nach Name sortiert mit vollem Kürzel', async () => {
+	it('lädt die untersten Regionen und zeigt sie nach Name sortiert, ohne technisches Kürzel', async () => {
 		render(RegisterPage);
 		await waitForRegionen();
 		expect(mockPublicApi.getUntersteRegionen).toHaveBeenCalledTimes(1);
-		const optionen = screen
-			.getAllByRole('option')
+		const select = screen.getByLabelText(/^region$/i);
+		const optionen = Array.from(select.querySelectorAll('option'))
 			.map((o) => o.textContent?.trim() ?? '')
-			.filter((t) => t.startsWith('DW'));
-		expect(optionen).toEqual(['DWTST — Stuttgart', 'DWTZO — Zollern']);
+			.filter((t) => t && !t.startsWith('—') && !t.startsWith('Regionen'));
+		expect(optionen).toEqual(['Stuttgart', 'Zollern']);
+		expect(screen.queryByText(/DWT/)).not.toBeInTheDocument();
 	});
 
 	it('zeigt den Seitentitel „Als Verein registrieren“', () => {
@@ -62,18 +63,13 @@ describe('Register Page — Als Verein registrieren (Issue #80)', () => {
 		expect(screen.getByText('Als Verein registrieren')).toBeInTheDocument();
 	});
 
-	it('zeigt den Regionskürzel-Präfix der gewählten Region live vor der Vereinsnummer', async () => {
+	it('zeigt den technischen Regionskürzel-Präfix dem Endanwender nicht an', async () => {
 		const user = userEvent.setup();
 		render(RegisterPage);
 		await waitForRegionen();
-		expect(screen.queryByText('DWTST')).not.toBeInTheDocument();
-
 		await user.selectOptions(screen.getByLabelText(/^region$/i), '7');
-		expect(screen.getByText('DWTST')).toBeInTheDocument();
-
-		await user.selectOptions(screen.getByLabelText(/^region$/i), '2');
-		expect(screen.getByText('DWTZO')).toBeInTheDocument();
-		expect(screen.queryByText('DWTST')).not.toBeInTheDocument();
+		expect(screen.queryByText(/DWT/)).not.toBeInTheDocument();
+		expect(screen.getByText('Die Vereinsnummer deines Landesverbandes.')).toBeInTheDocument();
 	});
 
 	it('begrenzt die Vereinsnummer so, dass die Kennung höchstens 20 Zeichen hat', async () => {

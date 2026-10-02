@@ -230,12 +230,12 @@
 		"region": "Region",
 		"region_placeholder": "— Region wählen —",
 		"region_loading": "Regionen werden geladen…",
-		"region_hint": "Wähle die unterste Region, zu der Dein Verein gehört.",
+		"region_hint": "Wähle die unterste Region, zu der dein Verein gehört.",
 		"region_error": "Die Regionen konnten nicht geladen werden. Bitte lade die Seite neu.",
 		"verein_nummer": "Vereinsnummer",
 		"verein_nummer_placeholder": "z. B. 12345",
-		"verein_nummer_hint": "Die Vereinsnummer Deines Landesverbandes.",
-		"intro": "Du legst Deinen Verein neu an und wirst automatisch als Sportleiter zugeordnet. Der zuständige Ligaleiter wird informiert. Gehört Dein Verein schon zur App, lass Dich stattdessen vom dortigen Sportleiter einladen."
+		"verein_nummer_hint": "Die Vereinsnummer deines Landesverbandes.",
+		"intro": "Du legst deinen Verein neu an und wirst automatisch als Sportleiter zugeordnet. Der zuständige Ligaleiter wird informiert. Gehört dein Verein schon zur App, lass dich stattdessen vom dortigen Sportleiter einladen."
 	},
 	"passwort_vergessen": {
 		"title": "Passwort vergessen",
@@ -462,8 +462,8 @@
 		"benutzer_add": "Benutzer zuweisen",
 		"benutzer_remove": "Zuweisung aufheben",
 		"benutzer_remove_confirm_title": "Zuweisung aufheben?",
-		"benutzer_remove_confirm": "Möchtest Du die Zuweisung von „{username}“ zum Verein „{verein}“ wirklich aufheben? Nur die Zuordnung zu diesem Verein wird entfernt – Benutzerkonto und Rollen bleiben bestehen.",
-		"benutzer_remove_confirm_roles": "Möchtest Du die Zuweisung von „{username}“ (Rollen: {roles}) zum Verein „{verein}“ wirklich aufheben? Nur die Zuordnung zu diesem Verein wird entfernt – Benutzerkonto und Rollen bleiben bestehen.",
+		"benutzer_remove_confirm": "Möchtest du die Zuweisung von „{username}“ zum Verein „{verein}“ wirklich aufheben? Nur die Zuordnung zu diesem Verein wird entfernt – Benutzerkonto und Rollen bleiben bestehen.",
+		"benutzer_remove_confirm_roles": "Möchtest du die Zuweisung von „{username}“ (Rollen: {roles}) zum Verein „{verein}“ wirklich aufheben? Nur die Zuordnung zu diesem Verein wird entfernt – Benutzerkonto und Rollen bleiben bestehen.",
 		"benutzer_remove_confirm_label": "Zuweisung aufheben",
 		"benutzer_none": "Noch keine Benutzer zugeordnet.",
 		"benutzer_select_placeholder": "— Benutzer auswählen —",

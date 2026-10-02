@@ -31,7 +31,7 @@ vi.mock('$lib/api/public', () => ({
 // Issue #80 — zusätzliche Pflichtfelder (Verein anlegen) vor dem Absenden ausfüllen.
 async function fillVerein(user: ReturnType<typeof userEvent.setup>) {
 	await user.type(screen.getByLabelText(/vereinsname/i), 'TV Neu');
-	await screen.findByRole('option', { name: /DWTST — Stuttgart/ });
+	await screen.findByRole('option', { name: 'Stuttgart' });
 	await user.selectOptions(screen.getByLabelText(/^region$/i), '7');
 	await user.type(screen.getByLabelText(/vereinsnummer/i), '001');
 }

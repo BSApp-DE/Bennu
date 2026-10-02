@@ -7,16 +7,7 @@
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import { onMount } from 'svelte';
 	import { publicApi, type PublicRegion } from '$lib/api/public';
-	import {
-		Button,
-		Form,
-		FormGroup,
-		Input,
-		InputGroup,
-		InputGroupText,
-		Label,
-		Spinner
-	} from '@sveltestrap/sveltestrap';
+	import { Button, Form, FormGroup, Input, Label, Spinner } from '@sveltestrap/sveltestrap';
 	import AuthCard from '$lib/components/AuthCard.svelte';
 	import FormField from '$lib/components/FormField.svelte';
 	import { normalizeUsername } from '$lib/utils/username';
@@ -33,7 +24,8 @@
 	let success = $state(false);
 	let usernameHint = $state(false);
 
-	// Vereinskennung = voller Regionskürzel-Präfix + Vereinsnummer (max. 20 Zeichen, wie im Vereinsformular).
+	// Die Vereinskennung (Regionskürzel-Präfix + Vereinsnummer, max. 20 Zeichen) bildet das Backend;
+	// dem Endanwender wird der Präfix bewusst nicht angezeigt, er begrenzt nur still die Eingabelänge.
 	const identifierPrefix = $derived(regionen.find((r) => r.id === regionId)?.kuerzel_volles ?? '');
 	const nummerMaxLength = $derived(Math.max(1, 20 - identifierPrefix.length));
 	const canSubmit = $derived(
@@ -175,28 +167,23 @@
 						{regionenLoading ? $_('register.region_loading') : $_('register.region_placeholder')}
 					</option>
 					{#each regionen as r (r.id)}
-						<option value={r.id}>{r.kuerzel_volles} — {r.name}</option>
+						<option value={r.id}>{r.name}</option>
 					{/each}
 				</select>
 				<div class="form-text text-muted">{$_('register.region_hint')}</div>
 			</FormGroup>
 			<FormGroup>
 				<Label for="verein-nummer">{$_('register.verein_nummer')}</Label>
-				<InputGroup>
-					{#if identifierPrefix}
-						<InputGroupText class="font-monospace">{identifierPrefix}</InputGroupText>
-					{/if}
-					<Input
-						id="verein-nummer"
-						type="text"
-						bind:value={vereinNummer}
-						placeholder={$_('register.verein_nummer_placeholder')}
-						required
-						pattern={'[A-Z0-9]{1,20}'}
-						maxlength={nummerMaxLength}
-						style="font-family: monospace"
-					/>
-				</InputGroup>
+				<Input
+					id="verein-nummer"
+					type="text"
+					bind:value={vereinNummer}
+					placeholder={$_('register.verein_nummer_placeholder')}
+					required
+					pattern={'[A-Z0-9]{1,20}'}
+					maxlength={nummerMaxLength}
+					style="font-family: monospace"
+				/>
 				<div class="form-text text-muted">{$_('register.verein_nummer_hint')}</div>
 			</FormGroup>
 			<Button

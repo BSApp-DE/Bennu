@@ -51,7 +51,7 @@ verschiedener Sportjahre wechseln.
 Weitere Sportleiter oder Ausrichter für diesen Verein einladen: E-Mail-Adresse eingeben und
 die Rolle (Sportleiter oder Ausrichter) auswählen.
 
-Über das X neben einem zugeordneten Benutzer hebst Du die Zuweisung zum Verein auf. Vorher
+Über das X neben einem zugeordneten Benutzer hebst du die Zuweisung zum Verein auf. Vorher
 erscheint eine Bestätigungsabfrage mit Benutzername, Rollen und Vereinsname — erst mit
 „Zuweisung aufheben" wird die Zuordnung entfernt. Es wird nur die Zuordnung zu diesem Verein
 aufgehoben; Benutzerkonto und Rollen bleiben erhalten.
