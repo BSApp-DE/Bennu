@@ -19,6 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Beim Aufheben der Zuweisung eines Benutzers zu einem Verein fragt die Vereinsverwaltung jetzt vorher nach. Die Abfrage nennt Benutzername, Rollen und Verein und weist darauf hin, dass nur die Zuordnung entfernt wird — Benutzerkonto und Rollen bleiben bestehen.
 - Beim Anlegen einer neuen Mannschaft wählst du jetzt direkt die Wettkampfklasse (z.B. Recurve, Compound) aus. Die Mannschaftsübersicht zeigt die Wettkampfklasse in einer eigenen Spalte an, und beim Einschreiben aus dem Pool werden dir nur noch Mannschaften der passenden Wettkampfklasse zur Auswahl angeboten.
 - In der Mannschaftsübersicht kannst du jetzt gezielt nach „Pool (ohne Veranstaltung)" filtern, um auf einen Blick zu sehen, welche gemeldeten Mannschaften noch keiner Veranstaltung zugeordnet sind.
 - Der gedruckte Schusszettel zeigt jetzt zusätzlich den Veranstaltungsnamen an — bei mehreren parallel laufenden Veranstaltungen lässt er sich dadurch eindeutig zuordnen.
