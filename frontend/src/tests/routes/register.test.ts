@@ -6,10 +6,27 @@ import RegisterPage from '../../routes/register/+page.svelte';
 const mockAuth = vi.hoisted(() => ({ loading: false, register: vi.fn() }));
 const mockAppConfig = vi.hoisted(() => ({ allowRegistration: true, loaded: true }));
 const mockToasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+const CAPTCHA_SOLUTION = vi.hoisted(() => ({
+	salt: 'abc',
+	difficulty: 8,
+	issued_at: 1,
+	expires_at: 2,
+	signature: 'sig',
+	nonce: '42'
+}));
 
 vi.mock('$lib/stores/auth.svelte', () => ({ auth: mockAuth }));
 vi.mock('$lib/stores/config.svelte', () => ({ appConfig: mockAppConfig }));
 vi.mock('$lib/stores/toast.svelte', () => ({ toasts: mockToasts, toastFromError: vi.fn() }));
+// Issue #86 — die Seite startet beim Öffnen die Captcha-Aufgabe; hier mit fester Lösung ersetzt.
+vi.mock('$lib/captcha', () => ({
+	CaptchaUnsupportedError: class extends Error {},
+	startCaptcha: () => ({
+		solution: () => Promise.resolve(CAPTCHA_SOLUTION),
+		refresh: () => {},
+		dispose: () => {}
+	})
+}));
 // Issue #80 — das Formular lädt die untersten Regionen für die Region-Auswahl.
 vi.mock('$lib/api/public', () => ({
 	publicApi: {
@@ -90,7 +107,9 @@ describe('Register Page', () => {
 			'secret123',
 			'TV Neu',
 			'001',
-			7
+			7,
+			CAPTCHA_SOLUTION,
+			''
 		);
 	});
 

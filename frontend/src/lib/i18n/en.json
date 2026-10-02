@@ -234,7 +234,10 @@
 		"verein_nummer": "Club number",
 		"verein_nummer_placeholder": "e.g. 12345",
 		"verein_nummer_hint": "The club number assigned by your state association.",
-		"intro": "You create your club and are automatically assigned to it as Sportleiter. The responsible league manager is informed. If your club already exists in the app, ask its Sportleiter for an invitation instead."
+		"intro": "You create your club and are automatically assigned to it as Sportleiter. The responsible league manager is informed. If your club already exists in the app, ask its Sportleiter for an invitation instead.",
+		"captcha_running": "Security check running…",
+		"captcha_unsupported": "Your browser does not support the automatic security check. Please use a current browser over a secure (https) connection.",
+		"captcha_error": "The security check could not be completed. Please reload the page and try again."
 	},
 	"passwort_vergessen": {
 		"title": "Forgot password",

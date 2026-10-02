@@ -45,6 +45,11 @@ Erst wenn alle Felder ausgefüllt sind, lässt sich das Formular absenden. Heiß
 Region bereits ein Verein genauso oder ist die Vereinsnummer schon vergeben, erscheint eine
 entsprechende Meldung.
 
+Beim Absenden prüft die App automatisch im Hintergrund, dass die Anfrage nicht von einem Bot
+stammt. Du musst dafür nichts lösen oder anklicken — dauert die Prüfung einmal etwas länger,
+erscheint kurz „Sicherheitsprüfung läuft…". Dafür brauchst du einen aktuellen Browser und eine
+sichere (https-)Verbindung.
+
 Mit der Registrierung wird dein Verein sofort angelegt, du erhältst automatisch die Rolle
 **Sportleiter** und bist deinem Verein zugeordnet. Der zuständige Ligaleiter wird per
 Nachricht über den neuen Verein informiert. Anschließend meldest du dich ganz normal an.

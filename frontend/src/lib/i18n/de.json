@@ -235,7 +235,10 @@
 		"verein_nummer": "Vereinsnummer",
 		"verein_nummer_placeholder": "z. B. 12345",
 		"verein_nummer_hint": "Die Vereinsnummer deines Landesverbandes.",
-		"intro": "Du legst deinen Verein neu an und wirst automatisch als Sportleiter zugeordnet. Der zuständige Ligaleiter wird informiert. Gehört dein Verein schon zur App, lass dich stattdessen vom dortigen Sportleiter einladen."
+		"intro": "Du legst deinen Verein neu an und wirst automatisch als Sportleiter zugeordnet. Der zuständige Ligaleiter wird informiert. Gehört dein Verein schon zur App, lass dich stattdessen vom dortigen Sportleiter einladen.",
+		"captcha_running": "Sicherheitsprüfung läuft…",
+		"captcha_unsupported": "Dein Browser unterstützt die automatische Sicherheitsprüfung nicht. Bitte nutze einen aktuellen Browser über eine sichere (https-)Verbindung.",
+		"captcha_error": "Die Sicherheitsprüfung konnte nicht durchgeführt werden. Bitte lade die Seite neu und versuche es erneut."
 	},
 	"passwort_vergessen": {
 		"title": "Passwort vergessen",

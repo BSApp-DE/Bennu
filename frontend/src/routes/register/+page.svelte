@@ -5,12 +5,13 @@
 	import { goto } from '$app/navigation';
 	import { APIError } from '$lib/api/client';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { publicApi, type PublicRegion } from '$lib/api/public';
 	import { Button, Form, FormGroup, Input, Label, Spinner } from '@sveltestrap/sveltestrap';
 	import AuthCard from '$lib/components/AuthCard.svelte';
 	import FormField from '$lib/components/FormField.svelte';
 	import { normalizeUsername } from '$lib/utils/username';
+	import { CaptchaUnsupportedError, startCaptcha, type CaptchaController } from '$lib/captcha';
 
 	let username = $state('');
 	let email = $state('');
@@ -25,6 +26,10 @@
 	let regionenLoading = $state(true);
 	let success = $state(false);
 	let usernameHint = $state(false);
+	// Issue #86 — unsichtbares Captcha: Honeypot (muss leer bleiben) + Proof-of-Work im Hintergrund.
+	let website = $state('');
+	let captchaBusy = $state(false);
+	let captcha: CaptchaController | null = null;
 
 	// Die Vereinskennung (Regionskürzel-Präfix + Vereinsnummer, max. 20 Zeichen) bildet das Backend;
 	// dem Endanwender wird der Präfix bewusst nicht angezeigt, er begrenzt nur still die Eingabelänge.
@@ -74,8 +79,12 @@
 	$effect(() => {
 		if (appConfig.loaded && !appConfig.allowRegistration) {
 			goto('/login');
+		} else if (appConfig.loaded && appConfig.allowRegistration && !captcha) {
+			captcha = startCaptcha();
 		}
 	});
+
+	onDestroy(() => captcha?.dispose());
 
 	$effect(() => {
 		const normalized = normalizeUsername(username);
@@ -95,6 +104,22 @@
 		if (regionId === null) return;
 
 		try {
+			captchaBusy = true;
+			let solution = null;
+			try {
+				solution = (await captcha?.solution()) ?? null;
+			} catch (err) {
+				toasts.error(
+					$_(
+						err instanceof CaptchaUnsupportedError
+							? 'register.captcha_unsupported'
+							: 'register.captcha_error'
+					)
+				);
+				return;
+			} finally {
+				captchaBusy = false;
+			}
 			await auth.register(
 				username,
 				email,
@@ -102,12 +127,17 @@
 				passwordConfirm,
 				vereinName.trim(),
 				vereinNummer.trim(),
-				regionId as number
+				regionId as number,
+				solution,
+				website
 			);
 			success = true;
 			setTimeout(() => goto('/login'), 2000);
 		} catch (err) {
 			toastFromError(err);
+		} finally {
+			// Eine Lösung gilt nur einmal (auch bei fehlgeschlagener Registrierung, z. B. 409).
+			captcha?.refresh();
 		}
 	}
 </script>
@@ -206,13 +236,26 @@
 				/>
 				<div class="form-text text-muted">{$_('register.verein_nummer_hint')}</div>
 			</FormGroup>
+			<!-- Honeypot (Issue #86): für Nutzer und Screenreader unsichtbar, nicht fokussierbar. -->
+			<div class="visually-hidden" aria-hidden="true">
+				<Input
+					type="text"
+					id="website"
+					name="website"
+					bind:value={website}
+					autocomplete="off"
+					tabindex={-1}
+				/>
+			</div>
 			<Button
 				type="submit"
 				color="primary"
 				class="w-100 mt-1"
-				disabled={auth.loading || !canSubmit}
+				disabled={auth.loading || captchaBusy || !canSubmit}
 			>
-				{#if auth.loading}
+				{#if captchaBusy}
+					<Spinner size="sm" class="me-2" />{$_('register.captcha_running')}
+				{:else if auth.loading}
 					<Spinner size="sm" class="me-2" />{$_('register.loading')}
 				{:else}
 					{$_('register.submit')}

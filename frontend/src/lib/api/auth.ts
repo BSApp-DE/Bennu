@@ -33,6 +33,25 @@ export interface TOTPSetup {
 	qr_b64: string;
 }
 
+// Issue #85/#86 — Captcha ohne Dienstleister (Proof-of-Work).
+export interface CaptchaChallenge {
+	enabled: boolean;
+	salt?: string;
+	difficulty?: number;
+	issued_at?: number;
+	expires_at?: number;
+	signature?: string;
+}
+
+export interface RegisterCaptcha {
+	salt: string;
+	difficulty: number;
+	issued_at: number;
+	expires_at: number;
+	signature: string;
+	nonce: string;
+}
+
 export const authApi = {
 	login: (username: string, password: string) =>
 		apiClient.post<LoginResult>('/auth/login', { username, password }),
@@ -53,7 +72,9 @@ export const authApi = {
 		password_confirm: string,
 		verein_name: string,
 		verein_nummer: string,
-		region_id: number
+		region_id: number,
+		captcha?: RegisterCaptcha | null,
+		website?: string
 	) =>
 		apiClient.post<User>('/auth/register', {
 			username,
@@ -62,8 +83,12 @@ export const authApi = {
 			password_confirm,
 			verein_name,
 			verein_nummer,
-			region_id
+			region_id,
+			captcha: captcha ?? null,
+			website: website ?? ''
 		}),
+
+	getCaptcha: () => apiClient.get<CaptchaChallenge>('/auth/captcha'),
 
 	me: (token: string) => apiClient.get<User>('/auth/me', token),
 

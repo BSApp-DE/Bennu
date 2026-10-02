@@ -10,6 +10,14 @@ const mockAppConfig = vi.hoisted(() => ({ allowRegistration: true, loaded: true 
 const mockToasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), fromError: vi.fn() }));
 const mockPublicApi = vi.hoisted(() => ({ getUntersteRegionen: vi.fn(), listRegionen: vi.fn() }));
 const mockGoto = vi.hoisted(() => vi.fn());
+const CAPTCHA_SOLUTION = vi.hoisted(() => ({
+	salt: 'abc',
+	difficulty: 8,
+	issued_at: 1,
+	expires_at: 2,
+	signature: 'sig',
+	nonce: '42'
+}));
 
 vi.mock('$lib/stores/auth.svelte', () => ({ auth: mockAuth }));
 vi.mock('$lib/stores/config.svelte', () => ({ appConfig: mockAppConfig }));
@@ -19,6 +27,15 @@ vi.mock('$lib/stores/toast.svelte', () => ({
 }));
 vi.mock('$lib/api/public', () => ({ publicApi: mockPublicApi }));
 vi.mock('$app/navigation', () => ({ goto: mockGoto }));
+// Issue #86 — die Seite startet beim Öffnen die Captcha-Aufgabe; hier mit fester Lösung ersetzt.
+vi.mock('$lib/captcha', () => ({
+	CaptchaUnsupportedError: class extends Error {},
+	startCaptcha: () => ({
+		solution: () => Promise.resolve(CAPTCHA_SOLUTION),
+		refresh: () => {},
+		dispose: () => {}
+	})
+}));
 
 const REGIONEN = [
 	{ id: 2, name: 'Zollern', kuerzel: 'ZO', parent_id: 1, logo_url: null, kuerzel_volles: 'DWTZO' },
@@ -136,7 +153,9 @@ describe('Register Page — Als Verein registrieren (Issue #80)', () => {
 					'secret123',
 					'TV Neu',
 					'001',
-					7
+					7,
+					CAPTCHA_SOLUTION,
+					''
 				)
 			);
 			expect(await screen.findByText(/konto erstellt/i)).toBeInTheDocument();

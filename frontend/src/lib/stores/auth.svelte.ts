@@ -1,5 +1,5 @@
 import { goto } from '$app/navigation';
-import { authApi, type User } from '$lib/api/auth';
+import { authApi, type RegisterCaptcha, type User } from '$lib/api/auth';
 import { setTokenRefresher, clearTokenRefresher } from '$lib/api/client';
 
 // Issue #16 — Multi-Tab-Race beim rotierenden Refresh-Token: NINJA_JWT rotiert bei jedem
@@ -199,7 +199,9 @@ class AuthStore {
 		passwordConfirm: string,
 		vereinName: string,
 		vereinNummer: string,
-		regionId: number
+		regionId: number,
+		captcha?: RegisterCaptcha | null,
+		website?: string
 	) {
 		this.loading = true;
 		try {
@@ -210,7 +212,9 @@ class AuthStore {
 				passwordConfirm,
 				vereinName,
 				vereinNummer,
-				regionId
+				regionId,
+				captcha,
+				website
 			);
 		} finally {
 			this.loading = false;
