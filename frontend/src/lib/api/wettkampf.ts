@@ -145,6 +145,8 @@ export interface Wettkampftag {
 	beginn: string;
 	ausrichter_id: number | null;
 	ausrichter_name: string | null;
+	/** `undefined` (ältere Antworten/Fixtures) gilt als `true` = berechtigt. */
+	ausrichter_berechtigt?: boolean;
 	total_matches: number;
 	scored_matches: number;
 	liga_modus: number;
@@ -167,6 +169,7 @@ export interface CreateWettkampftagData {
 	ortsinfo?: string;
 	beginn?: string;
 	ausrichter_id?: number | null;
+	ausrichter_berechtigt?: boolean;
 }
 
 export interface UpdateWettkampftagData {
@@ -178,6 +181,7 @@ export interface UpdateWettkampftagData {
 	ortsinfo?: string;
 	beginn?: string;
 	ausrichter_id?: number | null;
+	ausrichter_berechtigt?: boolean;
 }
 
 export interface Mannschaft {

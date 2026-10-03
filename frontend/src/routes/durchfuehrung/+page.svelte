@@ -108,7 +108,14 @@
 									<td>{t.datum || '—'}</td>
 									<td>{t.ortsname || '—'}</td>
 									<td>{t.beginn || '—'}</td>
-									<td class="text-muted small">{t.ausrichter_name || '—'}</td>
+									<td class="text-muted small">
+										{t.ausrichter_name || '—'}
+										{#if t.ausrichter_id && t.ausrichter_berechtigt === false}
+											<span class="badge bg-warning-subtle text-warning-emphasis ms-1">
+												{$_('veranstaltungen.wettkampftag_durchfuehrung_ligaleiter')}
+											</span>
+										{/if}
+									</td>
 									<td>
 										{#if status === 'kein_spielplan'}
 											<span class="badge bg-secondary-subtle text-secondary-emphasis">
@@ -122,7 +129,9 @@
 										{:else if status === 'teilweise'}
 											<span class="badge bg-warning-subtle text-warning-emphasis">
 												<Icon name="circle-half" class="me-1" style="font-size:0.6rem;" />
-												{$_('durchfuehrung.status_teilweise', { values: { done: t.scored_matches / 2, total: t.total_matches / 2 } })}
+												{$_('durchfuehrung.status_teilweise', {
+													values: { done: t.scored_matches / 2, total: t.total_matches / 2 }
+												})}
 											</span>
 										{:else}
 											<span class="badge bg-success-subtle text-success-emphasis">

@@ -111,13 +111,17 @@
 		ortsname: '',
 		ortsinfo: '',
 		beginn: '',
-		ausrichter_id: null
+		ausrichter_id: null,
+		ausrichter_berechtigt: true
 	});
 	let newTag = $state<CreateWettkampftagData>(emptyTag());
 	let editingTagId = $state<number | null>(null);
 	let editTagData = $state<Partial<Wettkampftag>>({});
 	let savingTag = $state(false);
 	let deleteTagTarget = $state<Wettkampftag | null>(null);
+	// Issue #82 — Bestätigung vor Phasenwechsel (eigene ConfirmModal-Instanz, Konvention Issue #18/#20)
+	let phaseTarget = $state<1 | 2 | 3 | null>(null);
+	let phaseChanging = $state(false);
 	let deletingTag = $state(false);
 
 	// ── Mannschaften ─────────────────────────────────────────────────────────
@@ -300,16 +304,56 @@
 		}
 	}
 
-	async function setPhase(newPhase: 1 | 2 | 3) {
-		if (!veranstaltungId) return;
+	async function setPhase(newPhase: 1 | 2 | 3): Promise<boolean> {
+		if (!veranstaltungId) return false;
 		try {
 			await wettkampfApi.updateVeranstaltung(auth.accessToken!, veranstaltungId, {
 				phase: newPhase
 			});
 			phase = newPhase;
 			if (veranstaltung) veranstaltung = { ...veranstaltung, phase: newPhase };
+			return true;
 		} catch (e) {
 			toastFromError(e);
+			return false;
+		}
+	}
+
+	// Issue #82 — Phasenwechsel nur nach Bestätigung. Nicht-Admins gehen nur einen Schritt
+	// vorwärts (Backend erzwingt das, Issue #70); Admins dürfen auch zurück und springen.
+	const isAdmin = $derived(!!auth.user?.is_staff);
+
+	function phaseConfirmMessage(target: 1 | 2 | 3 | null): string {
+		if (target === null) return '';
+		const values = { name };
+		if (target < phase) {
+			return $_(`veranstaltungen.phase_confirm_zurueck_${target === 1 ? 'geplant' : 'laufend'}`, {
+				values
+			});
+		}
+		if (target === 3 && phase === 1) {
+			return $_('veranstaltungen.phase_confirm_sprung_abgeschlossen', { values });
+		}
+		const base = $_(
+			target === 2
+				? 'veranstaltungen.phase_confirm_laufend'
+				: 'veranstaltungen.phase_confirm_abgeschlossen',
+			{ values }
+		);
+		// Nur Nicht-Admins bekommen den Hinweis auf die Endgültigkeit; dass Admins die Phase
+		// zurücksetzen können, wird den Nutzern bewusst nicht erklärt.
+		return isAdmin ? base : `${base} ${$_('veranstaltungen.phase_confirm_irreversible')}`;
+	}
+
+	async function confirmPhase() {
+		const target = phaseTarget;
+		if (target === null) return;
+		phaseChanging = true;
+		try {
+			await setPhase(target);
+		} finally {
+			phaseChanging = false;
+			phaseTarget = null;
 		}
 	}
 
@@ -320,7 +364,11 @@
 		if (!veranstaltungId || !newTag.datum) return;
 		savingTag = true;
 		try {
-			const created = await wettkampfApi.createWettkampftag(auth.accessToken!, newTag);
+			const created = await wettkampfApi.createWettkampftag(auth.accessToken!, {
+				...newTag,
+				// Ohne Ausrichter ist das Flag bedeutungslos — dann bleibt es beim Standard „berechtigt".
+				ausrichter_berechtigt: newTag.ausrichter_id ? newTag.ausrichter_berechtigt !== false : true
+			});
 			wettkampftage = [...wettkampftage, created].sort((a, b) => a.tag - b.tag);
 			showAddTag = false;
 			newTag = { ...emptyTag(), tag: wettkampftage.length + 1 };
@@ -348,7 +396,10 @@
 				ortsname: editTagData.ortsname,
 				ortsinfo: editTagData.ortsinfo,
 				beginn: editTagData.beginn,
-				ausrichter_id: editTagData.ausrichter_id
+				ausrichter_id: editTagData.ausrichter_id,
+				ausrichter_berechtigt: editTagData.ausrichter_id
+					? editTagData.ausrichter_berechtigt !== false
+					: true
 			});
 			wettkampftage = wettkampftage.map((w) => (w.id === updated.id ? updated : w));
 			editingTagId = null;
@@ -859,19 +910,32 @@
 			<Card class="mb-4 shadow-sm border-0">
 				<CardHeader class="bg-transparent fw-semibold">{$_('veranstaltungen.phase')}</CardHeader>
 				<CardBody class="d-flex gap-2 flex-wrap">
+					{#if isAdmin}
+						<Button
+							id="phase-btn-1"
+							color={phase === 1 ? 'secondary' : 'outline-secondary'}
+							size="sm"
+							disabled={phase === 1}
+							onclick={() => (phaseTarget = 1)}
+						>
+							{$_('veranstaltungen.phase_1')}
+						</Button>
+					{/if}
 					<Button
+						id="phase-btn-2"
 						color={phase === 2 ? 'primary' : 'outline-primary'}
 						size="sm"
-						disabled={phase !== 1}
-						onclick={() => setPhase(2)}
+						disabled={isAdmin ? phase === 2 : phase !== 1}
+						onclick={() => (phaseTarget = 2)}
 					>
 						{$_('veranstaltungen.phase_2')}
 					</Button>
 					<Button
+						id="phase-btn-3"
 						color={phase === 3 ? 'success' : 'outline-success'}
 						size="sm"
-						disabled={phase !== 2}
-						onclick={() => setPhase(3)}
+						disabled={isAdmin ? phase === 3 : phase !== 2}
+						onclick={() => (phaseTarget = 3)}
 					>
 						{$_('veranstaltungen.phase_3')}
 					</Button>
@@ -1017,6 +1081,24 @@
 												<option value={v.id}>{v.name}</option>
 											{/each}
 										</select>
+										<div class="form-check mt-1">
+											<input
+												class="form-check-input"
+												type="checkbox"
+												id="new-tag-ausrichter-berechtigt"
+												checked={newTag.ausrichter_id
+													? newTag.ausrichter_berechtigt !== false
+													: true}
+												disabled={!newTag.ausrichter_id}
+												onchange={(e) => (newTag.ausrichter_berechtigt = e.currentTarget.checked)}
+											/>
+											<label class="form-check-label small" for="new-tag-ausrichter-berechtigt">
+												{$_('veranstaltungen.wettkampftag_ausrichter_berechtigt')}
+											</label>
+										</div>
+										<div class="form-text">
+											{$_('veranstaltungen.wettkampftag_ausrichter_berechtigt_hint')}
+										</div>
 									</div>
 								</div>
 							</Form>
@@ -1077,6 +1159,28 @@
 															<option value={v.id}>{v.name}</option>
 														{/each}
 													</select>
+													<div
+														class="form-check mt-1"
+														title={$_('veranstaltungen.wettkampftag_ausrichter_berechtigt_hint')}
+													>
+														<input
+															class="form-check-input"
+															type="checkbox"
+															id="edit-tag-ausrichter-berechtigt-{w.id}"
+															checked={editTagData.ausrichter_id
+																? editTagData.ausrichter_berechtigt !== false
+																: true}
+															disabled={!editTagData.ausrichter_id}
+															onchange={(e) =>
+																(editTagData.ausrichter_berechtigt = e.currentTarget.checked)}
+														/>
+														<label
+															class="form-check-label small"
+															for="edit-tag-ausrichter-berechtigt-{w.id}"
+														>
+															{$_('veranstaltungen.wettkampftag_ausrichter_berechtigt')}
+														</label>
+													</div>
 												</td>
 												<td class="text-end">
 													<Button
@@ -1138,7 +1242,14 @@
 												<td>{w.datum}</td>
 												<td>{w.ortsname || '—'}</td>
 												<td>{w.beginn || '—'}</td>
-												<td class="text-muted small">{w.ausrichter_name || '—'}</td>
+												<td class="text-muted small">
+													{w.ausrichter_name || '—'}
+													{#if w.ausrichter_id && w.ausrichter_berechtigt === false}
+														<span class="badge bg-warning-subtle text-warning-emphasis ms-1">
+															{$_('veranstaltungen.wettkampftag_durchfuehrung_ligaleiter')}
+														</span>
+													{/if}
+												</td>
 												<td class="text-end">
 													{#if phase === 2}
 														<Button
@@ -1694,6 +1805,24 @@
 	loading={resettingTemplate}
 	onConfirm={resetTemplate}
 	onCancel={() => (resetTemplateConfirmOpen = false)}
+/>
+
+<ConfirmModal
+	open={phaseTarget !== null}
+	title={$_('veranstaltungen.phase_confirm_title')}
+	message={phaseConfirmMessage(phaseTarget)}
+	confirmLabel={$_('veranstaltungen.phase_confirm_label')}
+	confirmColor={phaseTarget !== null && phaseTarget < phase
+		? 'warning'
+		: phaseTarget === 3
+			? 'success'
+			: 'primary'}
+	confirmIcon={phaseTarget !== null && phaseTarget < phase
+		? 'arrow-counterclockwise'
+		: 'arrow-right-circle'}
+	loading={phaseChanging}
+	onConfirm={confirmPhase}
+	onCancel={() => (phaseTarget = null)}
 />
 
 <ConfirmModal

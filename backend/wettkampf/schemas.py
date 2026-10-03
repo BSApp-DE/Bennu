@@ -189,6 +189,7 @@ class WettkampftagSchema(Schema):
     beginn: str
     ausrichter_id: Optional[int] = None
     ausrichter_name: Optional[str] = None
+    ausrichter_berechtigt: bool = True
     total_matches: int = 0
     scored_matches: int = 0
     liga_modus: int
@@ -205,6 +206,7 @@ class CreateWettkampftagSchema(Schema):
     ortsinfo: str = ''
     beginn: str = ''
     ausrichter_id: Optional[int] = None
+    ausrichter_berechtigt: bool = True
 
 
 class UpdateWettkampftagSchema(Schema):
@@ -216,6 +218,7 @@ class UpdateWettkampftagSchema(Schema):
     ortsinfo: Optional[str] = None
     beginn: Optional[str] = None
     ausrichter_id: Optional[int] = None
+    ausrichter_berechtigt: Optional[bool] = None
 
 
 # ── Mannschaft ───────────────────────────────────────────────────────────────

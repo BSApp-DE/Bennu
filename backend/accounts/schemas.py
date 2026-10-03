@@ -6,6 +6,7 @@ from pydantic import BaseModel, field_validator, model_validator
 # ORM-Validatoren greifen aber nur bei full_clean()/Formularen, nicht bei create_user(), daher
 # hier explizit auf Pydantic-Ebene erzwungen (u.a. keine Leerzeichen möglich).
 _USERNAME_RE = re.compile(r'^[\w.@+-]+$')
+_VEREIN_NUMMER_RE = re.compile(r'[A-Z0-9]{1,20}')
 
 
 def _validate_username(v: str) -> str:
@@ -35,16 +36,61 @@ class ChangePasswordSchema(BaseModel):
         return self
 
 
+class CaptchaChallengeSchema(BaseModel):
+    enabled: bool
+    salt: str = ''
+    difficulty: int = 0
+    issued_at: int = 0
+    expires_at: int = 0
+    signature: str = ''
+
+
+class CaptchaSolutionSchema(BaseModel):
+    salt: str
+    difficulty: int
+    issued_at: int
+    expires_at: int
+    signature: str
+    nonce: str
+
+
 class RegisterSchema(BaseModel):
     username: str
     email: str
     password: str
     password_confirm: str
+    # Issue #79 — Selbstregistrierung legt den Verein des Sportleiters mit an.
+    verein_name: str
+    verein_nummer: str
+    region_id: int
+    # Issue #85 — bewusst optional: Prüfung im Handler (403 gewinnt vor Validierung, abschaltbar).
+    captcha: CaptchaSolutionSchema | None = None
+    website: str | None = None  # Honeypot, muss leer bleiben
 
     @field_validator('username')
     @classmethod
     def username_valid(cls, v: str) -> str:
         return _validate_username(v)
+
+    @field_validator('verein_name')
+    @classmethod
+    def verein_name_valid(cls, v: str) -> str:
+        v = v.strip()
+        if not 1 <= len(v) <= 50:
+            raise ValueError('Vereinsname muss 1 bis 50 Zeichen lang sein.')
+        return v
+
+    @field_validator('verein_nummer')
+    @classmethod
+    def verein_nummer_valid(cls, v: str) -> str:
+        # Issue #88 — dasselbe Format wie das Frontend erzwingen; .upper() normalisiert, damit die
+        # (case-sensitive) Duplikatprüfung auf der Vereinskennung konsistent greift.
+        v = v.strip().upper()
+        if not _VEREIN_NUMMER_RE.fullmatch(v):
+            raise ValueError(
+                'Die Vereinsnummer darf nur Großbuchstaben und Ziffern enthalten (max. 20 Zeichen).'
+            )
+        return v
 
     @model_validator(mode='after')
     def passwords_match(self) -> 'RegisterSchema':

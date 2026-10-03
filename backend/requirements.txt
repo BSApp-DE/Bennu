@@ -1,5 +1,5 @@
 # Web Framework
-django==6.0.7
+django==6.0.8
 django-ninja==1.6.2
 django-ninja-extra==0.31.5
 django-ninja-jwt==5.4.4
@@ -36,6 +36,8 @@ huey[backends]==3.2.1
 
 # Backup/Restore S3-Storage-Backend (BACKUP_STORAGE_BACKEND=s3)
 boto3==1.43.49
+# Transitiv via botocore — explizit gepinnt wegen CVE-2026-97687/97689 (fixed in 2.8.0)
+urllib3==2.8.0
 
 # Tests
 coverage==7.14.1

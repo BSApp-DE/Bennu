@@ -1,10 +1,14 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
+from django.db import transaction
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
+from .historie import gruppen_schnappschuss, protokolliere, protokolliere_gruppen_diff
+from .models import BenutzerAenderung
 from .schemas import (
+    BenutzerHistorieSchema,
     CreateGroupSchema,
     CreateUserSchema,
     GroupDetailSchema,
@@ -98,6 +102,50 @@ class UserController:
             qs = qs.filter(groups__name=group)
         return [_user_to_dict(u) for u in qs]
 
+    @route.get('/historie', response=BenutzerHistorieSchema, auth=JWTAuth())
+    def historie(
+        self,
+        request,
+        benutzer_id: int | None = None,
+        suche: str | None = None,
+        aktion: str | None = None,
+        verein_id: int | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ):
+        # Issue #77 — nur Administratoren. Vor '/{user_id}'-Routen registriert.
+        if not request.user.is_staff:
+            raise HttpError(403, 'Forbidden')
+        limit = max(1, min(limit, 200))
+        offset = max(0, offset)
+        qs = BenutzerAenderung.objects.all()
+        if benutzer_id is not None:
+            qs = qs.filter(benutzer_id=benutzer_id)
+        if suche:
+            qs = qs.filter(benutzer_name__icontains=suche)
+        if aktion:
+            qs = qs.filter(aktion=aktion)
+        if verein_id is not None:
+            qs = qs.filter(verein_id=verein_id)
+        total = qs.count()
+        items = [
+            {
+                'id': e.id,
+                'zeitpunkt': e.zeitpunkt,
+                'benutzer_id': e.benutzer_id,
+                'benutzer_name': e.benutzer_name,
+                'benutzer_geloescht': e.benutzer_id is None,
+                'akteur_name': e.akteur_name,
+                'aktion': e.aktion,
+                'verein_id': e.verein_id,
+                'verein_name': e.verein_name,
+                'rolle': e.rolle,
+                'details': e.details,
+            }
+            for e in qs[offset:offset + limit]
+        ]
+        return {'items': items, 'total': total}
+
     @route.post('', response=UserAdminSchema, auth=JWTAuth())
     def create_user(self, request, data: CreateUserSchema):
         if not (request.user.is_staff or request.user.has_perm('auth.add_user')):
@@ -110,15 +158,21 @@ class UserController:
         if not request.user.is_staff and data.is_staff:
             raise HttpError(403, 'Forbidden')
         _validate_group_assignment(request.user, data.groups)
-        user = User.objects.create_user(
-            username=data.username,
-            email=data.email,
-            password=data.password,
-            is_staff=data.is_staff,
-            is_active=data.is_active,
-        )
-        if data.groups:
-            user.groups.set(Group.objects.filter(pk__in=data.groups))
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=data.username,
+                email=data.email,
+                password=data.password,
+                is_staff=data.is_staff,
+                is_active=data.is_active,
+            )
+            protokolliere(user, request.user, BenutzerAenderung.Aktion.BENUTZER_ANGELEGT)
+            if data.groups:
+                user.groups.set(Group.objects.filter(pk__in=data.groups))
+                protokolliere_gruppen_diff(
+                    user, request.user, set(),
+                    set(user.groups.values_list('name', flat=True)),
+                )
         return _user_to_dict(user)
 
     @route.patch('/{user_id}', response=UserAdminSchema, auth=JWTAuth())
@@ -139,15 +193,29 @@ class UserController:
             if user.is_staff or user.is_superuser:
                 raise HttpError(403, 'Forbidden')
 
-        if data.is_staff is not None:
-            user.is_staff = data.is_staff
-        if data.is_active is not None:
-            user.is_active = data.is_active
-        user.save()
+        with transaction.atomic():
+            if data.is_staff is not None and data.is_staff != user.is_staff:
+                protokolliere(
+                    user, request.user, BenutzerAenderung.Aktion.STAFF_GEAENDERT,
+                    details={'alt': user.is_staff, 'neu': data.is_staff},
+                )
+            if data.is_active is not None and data.is_active != user.is_active:
+                protokolliere(
+                    user, request.user, BenutzerAenderung.Aktion.AKTIV_GEAENDERT,
+                    details={'alt': user.is_active, 'neu': data.is_active},
+                )
+            if data.is_staff is not None:
+                user.is_staff = data.is_staff
+            if data.is_active is not None:
+                user.is_active = data.is_active
+            user.save()
 
-        if data.groups is not None:
-            _validate_group_assignment(request.user, data.groups)
-            user.groups.set(Group.objects.filter(pk__in=data.groups))
+            if data.groups is not None:
+                _validate_group_assignment(request.user, data.groups)
+                vorher = set(user.groups.values_list('name', flat=True))
+                user.groups.set(Group.objects.filter(pk__in=data.groups))
+                nachher = set(user.groups.values_list('name', flat=True))
+                protokolliere_gruppen_diff(user, request.user, vorher, nachher)
 
         return _user_to_dict(user)
 
@@ -163,7 +231,10 @@ class UserController:
             raise HttpError(404, 'User not found')
         if not request.user.is_staff and (user.is_staff or user.is_superuser):
             raise HttpError(403, 'Forbidden')
-        user.delete()
+        with transaction.atomic():
+            protokolliere(user, request.user, BenutzerAenderung.Aktion.BENUTZER_GELOESCHT,
+                          rolle=gruppen_schnappschuss(user))
+            user.delete()
         return 204, None
 
     @route.delete('/{user_id}/totp', response={204: None}, auth=JWTAuth())
@@ -174,11 +245,13 @@ class UserController:
             user = User.objects.get(pk=user_id)
         except User.DoesNotExist:
             raise HttpError(404, 'User not found')
-        try:
-            from accounts.models import UserTOTP
-            user.totp.delete()
-        except Exception:
-            pass
+        with transaction.atomic():
+            try:
+                user.totp.delete()
+            except Exception:
+                pass
+            else:
+                protokolliere(user, request.user, BenutzerAenderung.Aktion.TOTP_ZURUECKGESETZT)
         return 204, None
 
 

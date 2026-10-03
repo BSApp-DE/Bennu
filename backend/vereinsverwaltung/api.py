@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from ninja import File
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
@@ -7,6 +8,9 @@ from ninja_jwt.authentication import JWTAuth
 
 from wettkampf.api import _svg_to_png
 from wettkampf.api._helpers import _verify_raster_image
+from user_management.historie import gruppen_schnappschuss, protokolliere
+from user_management.models import BenutzerAenderung
+
 from .models import Region, Verein, VereinsEinladung, Vereinsmitglied
 from .schemas import (
     CreateVereinSchema,
@@ -24,31 +28,13 @@ from .schemas import (
     VereinSchema,
     VereinsmigliedSchema,
 )
-from .utils import is_ausrichter, ausrichter_verein_ids, is_ligaleiter, is_sportleiter, ligaleiter_region_ids, \
-    sportleiter_verein_ids
+from .utils import compute_volles_kuerzel_map, is_ausrichter, ausrichter_wettkampftag_kwargs, is_ligaleiter, is_sportleiter, ligaleiter_region_ids, \
+    mitglieder_scope_q, sportleiter_verein_ids
 
 User = get_user_model()
 
 
-def _compute_volles_kuerzel_map(regions: list) -> dict:
-    """Berechnet {region_id: volles_kuerzel} ohne N+1-Queries."""
-    id_map = {r.id: r for r in regions}
-    cache: dict[int, str] = {}
-
-    def get_kuerzel(rid: int) -> str:
-        if rid in cache:
-            return cache[rid]
-        r = id_map.get(rid)
-        if r is None:
-            return ''
-        if r.region_uebergeordnet_id is None:
-            result = r.region_kuerzel
-        else:
-            result = get_kuerzel(r.region_uebergeordnet_id) + r.region_kuerzel
-        cache[rid] = result
-        return result
-
-    return {r.id: get_kuerzel(r.id) for r in regions}
+_compute_volles_kuerzel_map = compute_volles_kuerzel_map
 
 
 def _region_descendant_ids(region: Region) -> set:
@@ -432,7 +418,11 @@ class VereinController:
             user = User.objects.get(pk=user_id)
         except User.DoesNotExist:
             raise HttpError(404, 'User not found')
-        verein.mitarbeiter.add(user)
+        with transaction.atomic():
+            if not verein.mitarbeiter.filter(pk=user.pk).exists():
+                verein.mitarbeiter.add(user)
+                protokolliere(user, request.user, BenutzerAenderung.Aktion.VEREIN_ZUGEORDNET,
+                              verein=verein, rolle=gruppen_schnappschuss(user))
         return 204, None
 
     @route.delete('/{verein_id}/benutzer/{user_id}', response={204: None}, auth=JWTAuth())
@@ -442,7 +432,12 @@ class VereinController:
         except Verein.DoesNotExist:
             raise HttpError(404, 'Verein not found')
         self._check_benutzer_permission(request, verein)
-        verein.mitarbeiter.remove(user_id)
+        with transaction.atomic():
+            user = verein.mitarbeiter.filter(pk=user_id).first()
+            if user is not None:
+                verein.mitarbeiter.remove(user)
+                protokolliere(user, request.user, BenutzerAenderung.Aktion.VEREIN_ENTFERNT,
+                              verein=verein, rolle=gruppen_schnappschuss(user))
         return 204, None
 
     @route.post('/{verein_id}/einladen', response=EinladungResultSchema, auth=JWTAuth())
@@ -465,12 +460,23 @@ class VereinController:
 
         existing_user = User.objects.filter(email__iexact=email).first()
         if existing_user:
-            verein.mitarbeiter.add(existing_user)
-            try:
-                gruppe = Group.objects.get(name=data.rolle)
-                existing_user.groups.add(gruppe)
-            except Group.DoesNotExist:
-                pass
+            with transaction.atomic():
+                war_zugeordnet = verein.mitarbeiter.filter(pk=existing_user.pk).exists()
+                verein.mitarbeiter.add(existing_user)
+                try:
+                    gruppe = Group.objects.get(name=data.rolle)
+                except Group.DoesNotExist:
+                    gruppe = None
+                hatte_rolle = gruppe is None or existing_user.groups.filter(pk=gruppe.pk).exists()
+                if gruppe is not None:
+                    existing_user.groups.add(gruppe)
+                if not hatte_rolle:
+                    protokolliere(existing_user, request.user,
+                                  BenutzerAenderung.Aktion.ROLLE_HINZUGEFUEGT, rolle=gruppe.name)
+                if not war_zugeordnet:
+                    protokolliere(existing_user, request.user,
+                                  BenutzerAenderung.Aktion.VEREIN_ZUGEORDNET, verein=verein,
+                                  rolle=gruppen_schnappschuss(existing_user))
             return {
                 'status': 'zugeordnet',
                 'message': f'{existing_user.username} wurde dem Verein zugeordnet und erhält die Rolle {data.rolle}.',
@@ -558,11 +564,10 @@ class VereinsmigliedController:
         qs = Vereinsmitglied.objects.select_related('verein').all()
         if verein_id:
             qs = qs.filter(verein_id=verein_id)
-        if is_ligaleiter(request.user):
-            region_ids = ligaleiter_region_ids(request.user)
-            qs = qs.filter(verein__region_id__in=region_ids)
-        elif is_sportleiter(request.user):
-            qs = qs.filter(verein_id__in=sportleiter_verein_ids(request.user))
+        # Issue #83 — additiver Rollen-Scope (Ligaleiter ∪ Sportleiter ∪ Ausrichter).
+        scope = mitglieder_scope_q(request.user)
+        if scope is not None:
+            qs = qs.filter(scope)
         return [_mitglied_to_dict(m) for m in qs]
 
     @route.post('', response=VereinsmigliedSchema, auth=JWTAuth())
@@ -596,7 +601,7 @@ class VereinsmigliedController:
             from wettkampf.models import Wettkampftag
             today = _date.today()
             ok = Wettkampftag.objects.filter(
-                ausrichter_id__in=ausrichter_verein_ids(request.user),
+                **ausrichter_wettkampftag_kwargs(request.user),
                 datum__gte=today - timedelta(days=1),
                 datum__lte=today + timedelta(days=1),
                 veranstaltung__mannschaften__verein_id=data.verein_id,
@@ -630,12 +635,9 @@ class VereinsmigliedController:
             m = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
         except Vereinsmitglied.DoesNotExist:
             raise HttpError(404, 'Mitglied not found')
-        if is_ligaleiter(request.user):
-            if m.verein.region_id not in ligaleiter_region_ids(request.user):
-                raise HttpError(403, 'Forbidden')
-        elif is_sportleiter(request.user):
-            if m.verein_id not in sportleiter_verein_ids(request.user):
-                raise HttpError(403, 'Forbidden')
+        scope = mitglieder_scope_q(request.user)
+        if scope is not None and not Vereinsmitglied.objects.filter(scope, pk=m.pk).exists():
+            raise HttpError(403, 'Forbidden')
         return _mitglied_to_dict(m)
 
     @route.patch('/{mitglied_id}', response=VereinsmigliedSchema, auth=JWTAuth())

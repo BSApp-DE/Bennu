@@ -8,7 +8,7 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.utils import (
-    ausrichter_verein_ids, is_ausrichter, is_ligaleiter, is_sportleiter, ligaleiter_region_ids,
+    ausrichter_wettkampftag_kwargs, is_ausrichter, is_ligaleiter, is_sportleiter, ligaleiter_region_ids,
     sportleiter_verein_ids, verwaltete_liga_ids,
 )
 from ._constants import _KO_SPIELPLAENE, _PDFME_DOKUMENTE, _SPIELPLAENE
@@ -258,7 +258,7 @@ class VeranstaltungController:
         is_own_ausrichter_mannschaftsschild = (
             dokument_typ == 'mannschaftsschild' and is_ausrichter(request.user)
             and Wettkampftag.objects.filter(
-                veranstaltung=v, ausrichter_id__in=ausrichter_verein_ids(request.user),
+                veranstaltung=v, **ausrichter_wettkampftag_kwargs(request.user),
             ).exists()
         )
         # Finalbaum (Issue #59): breiterer Nutzerkreis als der Ligaleiter-only-Default dieser
@@ -267,7 +267,7 @@ class VeranstaltungController:
         # Verwaltung. Schwächt die bestehende enge Prüfung für mannschaftsschild/abrechnung nicht.
         is_own_finalbaum = dokument_typ == 'finalbaum' and (
             (is_ausrichter(request.user) and Wettkampftag.objects.filter(
-                veranstaltung=v, ausrichter_id__in=ausrichter_verein_ids(request.user),
+                veranstaltung=v, **ausrichter_wettkampftag_kwargs(request.user),
             ).exists())
             or (is_sportleiter(request.user) and Mannschaft.objects.filter(
                 veranstaltung=v, verein_id__in=sportleiter_verein_ids(request.user),
@@ -315,8 +315,26 @@ class VeranstaltungController:
         is_own = v.liga_id in verwaltete_liga_ids(request.user)
         if not request.user.is_staff and not request.user.has_perm('wettkampf.change_veranstaltung') and not is_own:
             raise HttpError(403, 'Forbidden')
+        # Issue #70 — Phasenwechsel: Nicht-Admins nur genau einen Schritt vorwärts, Admins frei.
+        # Alles wird vor dem ersten Schreibzugriff geprüft, eine abgelehnte Anfrage ändert nichts.
+        # (Ungültige Werte außerhalb 1–3 weist bereits UpdateVeranstaltungSchema mit 422 ab.)
         if v.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
-            raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht mehr bearbeitet werden')
+            # Ausnahme: Admin darf eine abgeschlossene Veranstaltung ausschließlich durch
+            # Zurücksetzen der Phase wieder öffnen — jede andere Feldänderung bleibt gesperrt.
+            nur_phase_zurueck = (
+                request.user.is_staff
+                and data.phase is not None
+                and data.phase < v.phase
+                and data.model_dump(exclude_unset=True, exclude={'phase'}, exclude_none=True) == {}
+            )
+            if not nur_phase_zurueck:
+                raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht mehr bearbeitet werden')
+        phase_aendert = data.phase is not None and data.phase != v.phase
+        if phase_aendert and not request.user.is_staff and data.phase != v.phase + 1:
+            raise HttpError(
+                409,
+                'Phasenwechsel nur schrittweise vorwärts möglich (Geplant → Laufend → Abgeschlossen)',
+            )
         if data.name is not None:
             v.name = data.name
         if data.sportjahr is not None:

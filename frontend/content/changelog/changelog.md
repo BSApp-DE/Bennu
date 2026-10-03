@@ -19,6 +19,15 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Beim Aufheben der Zuweisung eines Benutzers zu einem Verein fragt die Vereinsverwaltung jetzt vorher nach. Die Abfrage nennt Benutzername, Rollen und Verein und weist darauf hin, dass nur die Zuordnung entfernt wird — Benutzerkonto und Rollen bleiben bestehen.
+- Administratoren sehen in der Benutzerverwaltung jetzt eine Änderungshistorie: wer hat wann einen Benutzer einem Verein zugeordnet oder davon entfernt, Rollen oder den Status geändert, Benutzer angelegt oder gelöscht. Du kannst die Historie über alle Benutzer durchsuchen (auch gelöschte) und nach Aktion filtern oder per „Historie" in der Benutzerzeile nur einen einzelnen Benutzer ansehen.
+- Beim Umschalten einer Veranstaltung auf „Laufend" oder „Abgeschlossen" fragt die App jetzt vorher nach, nennt die Auswirkungen und weist darauf hin, dass sich der Schritt nicht mehr rückgängig machen lässt. Die Phasen lassen sich außerdem nur noch Schritt für Schritt vorwärts schalten.
+- Neue Vereine können sich jetzt selbst registrieren: Über „Als Verein registrieren" legst du deinen Verein mit Vereinsname, Region und Vereinsnummer an und wirst automatisch als Sportleiter zugeordnet. Der zuständige Ligaleiter wird per Nachricht informiert; Vereine, die schon in der App sind, erreichst du weiterhin über die Einladung des Sportleiters.
+- Bei einem Wettkampftag kannst du den ausrichtenden Verein jetzt eintragen, ohne ihm die Durchführung zu überlassen: Mit dem Häkchen „Ausrichter ist für die Durchführung berechtigt" legst du fest, ob dessen Benutzer den Tag durchführen dürfen. Ohne Häkchen bleibt der Verein als Austragungsort sichtbar und du übernimmst die Durchführung selbst.
+- Die Registrierung „Als Verein registrieren“ schützt sich jetzt automatisch im Hintergrund vor Spam-Bots — ohne Rätsel zum Lösen, ohne externen Dienst und ohne Cookies. Du merkst davon höchstens ein kurzes „Sicherheitsprüfung läuft…“ beim Absenden.
+
+## v53 - 2026-09-20
+
 - Beim Anlegen einer neuen Mannschaft wählst du jetzt direkt die Wettkampfklasse (z.B. Recurve, Compound) aus. Die Mannschaftsübersicht zeigt die Wettkampfklasse in einer eigenen Spalte an, und beim Einschreiben aus dem Pool werden dir nur noch Mannschaften der passenden Wettkampfklasse zur Auswahl angeboten.
 - In der Mannschaftsübersicht kannst du jetzt gezielt nach „Pool (ohne Veranstaltung)" filtern, um auf einen Blick zu sehen, welche gemeldeten Mannschaften noch keiner Veranstaltung zugeordnet sind.
 - Der gedruckte Schusszettel zeigt jetzt zusätzlich den Veranstaltungsnamen an — bei mehreren parallel laufenden Veranstaltungen lässt er sich dadurch eindeutig zuordnen.

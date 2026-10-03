@@ -299,6 +299,7 @@
 	let vereinBenutzer = $state<VereinBenutzer[]>([]);
 	let benutzerLoading = $state(false);
 	let removingBenutzerId = $state<number | null>(null);
+	let removeBenutzerTarget = $state<VereinBenutzer | null>(null);
 
 	// Offene Einladungen (Issue #52) — noch nicht angenommene Einladungen sichtbar
 	// machen, damit z.B. am nächsten Tag erkennbar ist, ob eine E-Mail-Adresse
@@ -379,6 +380,13 @@
 		} finally {
 			removingBenutzerId = null;
 		}
+	}
+
+	async function confirmRemoveBenutzer() {
+		const target = removeBenutzerTarget;
+		if (!target) return;
+		await removeBenutzer(target.id);
+		removeBenutzerTarget = null;
 	}
 
 	async function widerrufeEinladung(einladungId: number) {
@@ -684,7 +692,7 @@
 										color="outline-danger"
 										size="sm"
 										disabled={removingBenutzerId === u.id}
-										onclick={() => removeBenutzer(u.id)}
+										onclick={() => (removeBenutzerTarget = u)}
 										title={$_('vereine.benutzer_remove')}
 									>
 										{#if removingBenutzerId === u.id}
@@ -787,6 +795,28 @@
 	loading={deletingMannschaft}
 	onConfirm={confirmDeleteMannschaft}
 	onCancel={() => (deleteMannschaftTarget = null)}
+/>
+
+<ConfirmModal
+	open={removeBenutzerTarget !== null}
+	title={$_('vereine.benutzer_remove_confirm_title')}
+	message={$_(
+		removeBenutzerTarget?.groups.length
+			? 'vereine.benutzer_remove_confirm_roles'
+			: 'vereine.benutzer_remove_confirm',
+		{
+			values: {
+				username: removeBenutzerTarget?.username ?? '',
+				roles: removeBenutzerTarget?.groups.join(', ') ?? '',
+				verein: name
+			}
+		}
+	)}
+	confirmLabel={$_('vereine.benutzer_remove_confirm_label')}
+	confirmIcon="person-dash"
+	loading={removingBenutzerId !== null}
+	onConfirm={confirmRemoveBenutzer}
+	onCancel={() => (removeBenutzerTarget = null)}
 />
 
 {#if druckModalMannschaft !== null}

@@ -107,7 +107,18 @@ class LogoutTests(BaseAPITestCase):
 
 
 @override_settings(ALLOW_REGISTRATION=True)
+@override_settings(REGISTER_CAPTCHA_ENABLED=False)
 class RegisterTests(BaseAPITestCase):
+
+    def setUp(self):
+        super().setUp()
+        # Issue #79 — Registrierung legt den Verein des Sportleiters mit an.
+        self.region = self.make_region()
+        self.verein_felder = {
+            'verein_name': 'TV Neu',
+            'verein_nummer': '001',
+            'region_id': self.region.id,
+        }
 
     def test_register_success(self):
         r = self.post_json(REGISTER_URL, {
@@ -115,6 +126,7 @@ class RegisterTests(BaseAPITestCase):
             'email': 'new@test.de',
             'password': 'ValidPass123!',
             'password_confirm': 'ValidPass123!',
+            **self.verein_felder,
         })
         self.assertEqual(r.status_code, 200)
         data = r.json()
@@ -128,6 +140,7 @@ class RegisterTests(BaseAPITestCase):
             'email': 'other@test.de',
             'password': 'ValidPass123!',
             'password_confirm': 'ValidPass123!',
+            **self.verein_felder,
         })
         self.assertEqual(r.status_code, 400)
 
@@ -140,6 +153,7 @@ class RegisterTests(BaseAPITestCase):
             'email': 'other@test.de',
             'password': 'ValidPass123!',
             'password_confirm': 'ValidPass123!',
+            **self.verein_felder,
         })
         self.assertEqual(r.status_code, 400)
 
@@ -149,6 +163,7 @@ class RegisterTests(BaseAPITestCase):
             'email': 'spacey@test.de',
             'password': 'ValidPass123!',
             'password_confirm': 'ValidPass123!',
+            **self.verein_felder,
         })
         self.assertEqual(r.status_code, 422)
         self.assertFalse(User.objects.filter(username='user name').exists())
@@ -160,6 +175,7 @@ class RegisterTests(BaseAPITestCase):
             'email': 'same@test.de',
             'password': 'ValidPass123!',
             'password_confirm': 'ValidPass123!',
+            **self.verein_felder,
         })
         self.assertEqual(r.status_code, 400)
 
@@ -169,6 +185,7 @@ class RegisterTests(BaseAPITestCase):
             'email': 'weak@test.de',
             'password': '123',
             'password_confirm': '123',
+            **self.verein_felder,
         })
         self.assertEqual(r.status_code, 400)
 
@@ -178,6 +195,7 @@ class RegisterTests(BaseAPITestCase):
             'email': 'mismatch@test.de',
             'password': 'ValidPass123!',
             'password_confirm': 'OtherPass456!',
+            **self.verein_felder,
         })
         self.assertIn(r.status_code, [400, 422])
 
@@ -188,6 +206,7 @@ class RegisterTests(BaseAPITestCase):
             'email': 'blocked@test.de',
             'password': 'ValidPass123!',
             'password_confirm': 'ValidPass123!',
+            **self.verein_felder,
         })
         self.assertEqual(r.status_code, 403)
 

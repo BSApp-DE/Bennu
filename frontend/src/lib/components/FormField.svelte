@@ -10,6 +10,7 @@
 		required?: boolean;
 		autocomplete?: string;
 		icon?: string;
+		maxlength?: number;
 	}
 
 	let {
@@ -20,7 +21,8 @@
 		placeholder = '',
 		required = false,
 		autocomplete = '',
-		icon = ''
+		icon = '',
+		maxlength
 	}: Props = $props();
 </script>
 
@@ -35,6 +37,7 @@
 				bind:value
 				{placeholder}
 				{required}
+				{maxlength}
 				autocomplete={autocomplete as HTMLInputElement['autocomplete']}
 				class="form-control"
 			/>
@@ -46,6 +49,7 @@
 			bind:value
 			{placeholder}
 			{required}
+			{maxlength}
 			autocomplete={autocomplete as HTMLInputElement['autocomplete']}
 			class="form-control"
 		/>

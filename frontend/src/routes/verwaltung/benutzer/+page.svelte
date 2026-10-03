@@ -6,6 +6,7 @@
 	import { adminApi, type AdminPermission, type AdminRole, type AdminUser } from '$lib/api/admin';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import { isValidUsername } from '$lib/utils/username';
+	import BenutzerHistorieModal from '$lib/components/BenutzerHistorieModal.svelte';
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import {
@@ -185,6 +186,15 @@
 	// schnelles Wiederöffnen derselben Instanz) bereits wieder true ist. Bei
 	// Anlegen->sofort-Bearbeiten derselben Modal-Instanz blieb der Dialog-Inhalt
 	// dadurch dauerhaft unsichtbar, während der Backdrop sichtbar blieb.
+	// Issue #78 — zwei getrennte Instanzen (allgemein / pro Benutzer), gleiche Begründung.
+	let historieOpen = $state(false);
+	let historieUserOpen = $state(false);
+	let historieUser = $state<AdminUser | undefined>(undefined);
+	function openHistorieUser(user: AdminUser) {
+		historieUser = user;
+		historieUserOpen = true;
+	}
+
 	let createRoleModalOpen = $state(false);
 	let editRoleModalOpen = $state(false);
 	let editingRole = $state<AdminRole | null>(null);
@@ -379,11 +389,23 @@
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else if activeTab === 'users'}
-		{#if canCreateUser}
-			<div class="d-flex justify-content-end mb-3">
-				<Button color="success" size="sm" onclick={openCreateUser}>
-					<Icon name="person-plus" class="me-1" />{$_('admin.new_user')}
-				</Button>
+		{#if canCreateUser || auth.user?.is_staff}
+			<div class="d-flex justify-content-end gap-2 mb-3">
+				{#if auth.user?.is_staff}
+					<Button
+						id="historie-open"
+						color="secondary"
+						size="sm"
+						onclick={() => (historieOpen = true)}
+					>
+						<Icon name="clock-history" class="me-1" />{$_('admin.historie.button')}
+					</Button>
+				{/if}
+				{#if canCreateUser}
+					<Button color="success" size="sm" onclick={openCreateUser}>
+						<Icon name="person-plus" class="me-1" />{$_('admin.new_user')}
+					</Button>
+				{/if}
 			</div>
 		{/if}
 		<DataTable data={users} columns={userColumns}>
@@ -436,6 +458,17 @@
 							{:else}
 								<Icon name="shield-x" />
 							{/if}
+						</Button>
+					{/if}
+					{#if auth.user?.is_staff}
+						<Button
+							id="historie-user-{row.id}"
+							color="outline-secondary"
+							size="sm"
+							onclick={() => openHistorieUser(row)}
+							title={$_('admin.historie.button_row')}
+						>
+							<Icon name="clock-history" class="me-1" />{$_('admin.historie.button_row')}
 						</Button>
 					{/if}
 					{#if canEditUsers}
@@ -505,6 +538,16 @@
 		</DataTable>
 	{/if}
 </Container>
+
+<!-- Änderungshistorie (Issue #78) -->
+{#if auth.user?.is_staff}
+	<BenutzerHistorieModal isOpen={historieOpen} toggle={() => (historieOpen = false)} />
+	<BenutzerHistorieModal
+		isOpen={historieUserOpen}
+		toggle={() => (historieUserOpen = false)}
+		benutzer={historieUser}
+	/>
+{/if}
 
 <!-- Edit User Modal -->
 <Modal isOpen={editOpen} toggle={() => (editOpen = !editOpen)}>

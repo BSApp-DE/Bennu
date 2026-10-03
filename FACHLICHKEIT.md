@@ -64,7 +64,7 @@ Neue Permissions bei neuen Features → **immer in `seed_roles.py` ergänzen**.
 - `wettkampf`: view/add/change/delete Match, Passe (für Durchführung)
 
 ### Ausrichter-Rechte
-- `vereinsverwaltung`: view Verein + Vereinsmitglied, add Vereinsmitglied (Nachmeldung)
+- `vereinsverwaltung`: view Verein + Vereinsmitglied, add Vereinsmitglied (Nachmeldung). **Vereinsmitglieder sind nur eingeschränkt sichtbar (Issue #83):** `GET /api/mitglieder` und `GET /api/mitglieder/{id}` liefern einem Ausrichter nur Mitglieder von Vereinen, die eine Mannschaft in einer Veranstaltung haben, bei der er einen Wettkampftag ausrichtet — und nur im Fenster Wettkampftag-Datum ±1 Tag (wie bei Nachmeldungen). Außerhalb des Fensters sieht er keine Vereinsmitglieder (Liste leer, Einzelabruf 403).
 - `wettkampf`: view Disziplin, Liga, Veranstaltung, Wettkampftag, Mannschaft, Mannschaftsmitglied
 - `wettkampf`: add/change Mannschaftsmitglied, view/change Match, view/add/change Passe
 - `wettkampf.run_wettkampftag` — Custom-Permission (Rollendiskriminator)
@@ -76,6 +76,15 @@ Neue Permissions bei neuen Features → **immer in `seed_roles.py` ergänzen**.
 | Ligaleiter | Alle Objekte in eigener Region (+ Sub-Regionen) | `verwaltete_ligen` → BFS Regionen |
 | Sportleiter | Nur eigene `zugeordnete_vereine` | `Verein.mitarbeiter` (ManyToMany) |
 | Ausrichter | Nur Wettkampftage wo Verein = Ausrichter | `Verein.mitarbeiter` (ManyToMany) |
+
+**Rollen-Scopes sind additiv (Issue #83):** Hat ein User mehrere Rollen (z. B. Sportleiter + Ausrichter), sieht er bei den Vereinsmitgliedern die **Vereinigung** der Scopes aller seiner Rollen, nicht nur den ersten Treffer. Umgesetzt in `vereinsverwaltung/utils.py:mitglieder_scope_q` (Ligaleiter: Region, Sportleiter: eigene Vereine, Ausrichter: `ausrichter_sichtbare_verein_ids`). Staff und User ohne eine dieser Rollen werden dort nicht eingeschränkt.
+
+### Ausrichter-Berechtigung je Wettkampftag (Issue #72, Frontend: Issue #84)
+- `Wettkampftag.ausrichter` (Verein) und die Durchführungsrechte sind getrennt: Das Boolean-Feld `ausrichter_berechtigt` (Default `True`) legt fest, ob die Benutzer des Ausrichter-Vereins **diesen** Wettkampftag durchführen dürfen. Bei `False` bleibt der Verein als Austragungsort eingetragen und öffentlich sichtbar (Ausrichtername in Public-API, Druckdaten, Startseite), die Durchführung übernimmt der Ligaleiter selbst.
+- **Gesetzt** wird das Feld über `POST`/`PATCH /api/wettkampftage` von Ligaleiter (eigene Liga) und Admin (bzw. wer `change_wettkampftag` besitzt) — ein Ausrichter kann sich nicht selbst berechtigen.
+- **Wirkung bei `False`** (alles Ausrichter-Wettkampftag-Abgeleitete entfällt für diesen Tag): Tag in Liste/Detail unsichtbar (404), `advance_bracket`, Vorteil, `save_schusszettel`, Nachmeldung (`add_mitglied`, `create_mitglied`), Druckdaten `mannschaftsschild`/`finalbaum` und die durch den Tag begründete Sichtbarkeit von Vereinsmitgliedern (Issue #83). Hat derselbe Verein weitere berechtigte Tage der Veranstaltung, bleiben die daraus folgenden Rechte bestehen.
+- **Umsetzung:** Helper `ausrichter_wettkampftag_kwargs` / `darf_wettkampftag_ausrichten` in `vereinsverwaltung/utils.py` — überall dort, wo Ausrichter-Rechte aus `Wettkampftag.ausrichter` folgen, statt direkt `ausrichter_id in ausrichter_verein_ids(...)` zu prüfen. Ligaleiter, Admin und `change_wettkampftag`-Inhaber sind vom Flag nicht betroffen.
+- **Hinweis zu `advance_bracket`:** Die Rolle Ausrichter besitzt `change_match`; früher übersprang das die Wettkampftag-/Zeitfenster-Prüfung komplett. Ausrichter werden dort jetzt immer geprüft (Wettkampftag, Berechtigung, ±1 Tag).
 
 ### Ausrichter-Zeitfenster (±1 Tag)
 Der Ausrichter darf schreibend auf Wettkampfdaten zugreifen **nur ±1 Tag um das Datum seines Wettkampftags** — Backend erzwingt das serverseitig:
@@ -117,6 +126,7 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
   Hinzufügen-Formular derzeit noch pauschal per `isLocked = phase >= 2` mit — die Freischaltung dafür
   ist ein separater, noch offener Frontend-Fix (Schwester-Issue zu #34).
 - Phase 3 = Abgeschlossen
+- **Phasenwechsel-Regel (Issue #70, Backend erzwungen in `PATCH /api/veranstaltungen/{id}`):** Nicht-Admins (Ligaleiter u. a.) dürfen die Phase nur **genau einen Schritt vorwärts** setzen (Geplant → Laufend → Abgeschlossen); Rückwärts- und Sprung-Wechsel → 409. **Admins (`is_staff`) dürfen jeden Wechsel** (zurück und Sprünge). Gleiche Phase = No-Op; Werte außerhalb 1–3 weist das Schema mit 422 ab. Eine **abgeschlossene** Veranstaltung ist sonst gesperrt (409): Ein Admin darf sie ausschließlich per Request mit *nur* `phase` (kleinerer Wert) wieder öffnen — jede weitere Feldänderung im selben Request (auch von Admins) → 409, es wird nichts geschrieben. Die Bestätigungsabfrage im Frontend folgt in Issue #82.
 
 ### Mannschaft
 - Mannschaften existieren zuerst im **Pool** (kein Veranstaltungsbezug).
@@ -157,6 +167,33 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
 - Die Regionsverwaltung selbst (`/verwaltung/regionen`) sowie die Liga-Zuordnung (`/verwaltung/ligen/[id]`) zeigen weiterhin **alle** Regionen (auch übergeordnete) — Ligen können auf jeder Hierarchie-Ebene angesiedelt sein, nur Vereine nicht.
 
 ---
+
+### Selbstregistrierung als Verein (Issue #79, Frontend: Issue #80)
+- Ein Sportleiter, dessen Verein noch nicht existiert, registriert sich selbst über `POST /api/auth/register` und legt dabei seinen Verein an. Weiterhin steuerbar über `ALLOW_REGISTRATION` (403 wenn aus) und das bestehende Registrierungs-Rate-Limit.
+- **Pflichtfelder zusätzlich zu Benutzerdaten:** `region_id`, `verein_name` (1–50 Zeichen, getrimmt), `verein_nummer` (getrimmt, Kleinbuchstaben werden großgeschrieben; nur Großbuchstaben und Ziffern, 1–20 Zeichen, sonst 422 — Issue #88, `abc12` und `ABC12` sind dieselbe Nummer). Fehlende Felder → 422.
+- **Region:** nur die **unterste** Region (ohne Unterregionen) — Vereine hängen immer an der untersten Region (Issue #89); Region mit Unterregionen → 400, unbekannte Region → 404.
+- **Identifier:** `region.get_volles_kuerzel()` + Vereinsnummer, max. 20 Zeichen (400 bei Überschreitung), 409 wenn bereits vergeben.
+- **Duplikat-Check:** 409, wenn in derselben Region bereits ein Verein mit gleichem Namen existiert (case-insensitive). Die Zuordnung zu einem **bestehenden** Verein läuft nicht über die Registrierung, sondern per Einladung durch dessen Sportleiter.
+- **Atomar:** Benutzer, Verein, `Verein.mitarbeiter`-Zuordnung und Gruppe `Sportleiter` entstehen in einer Transaktion (Fehler → nichts angelegt). Kein Freischalt-Workflow — der Verein ist sofort aktiv.
+- **Ligaleiter-Benachrichtigung** (`nachrichten/utils.py:benachrichtige_ligaleiter_neuer_verein`, best effort — ein Fehler lässt die Registrierung nicht scheitern): System-Nachricht (`sender=None`) an `Liga.verantwortlicher` + `co_verantwortliche` aller Ligen, deren Region die Region des Vereins **oder eine übergeordnete Region** ist; dedupliziert, ohne den Akteur. Inhalt: Vereinsname, Identifier, Region, Benutzername des Sportleiters (keine E-Mail). Gemeinsame `broadcast_gruppe` bei mehreren Empfängern; kein Empfänger → kein Fehler.
+- **Öffentliche Regionsliste:** `GET /api/public/regionen?nur_unterste=true` liefert nur Regionen ohne Unterregionen (ohne Parameter unverändert) und enthält zusätzlich `kuerzel_volles` (voller hierarchischer Kürzel-Präfix, z. B. für die Identifier-Vorschau im Registrierungsformular).
+- **Captcha ohne Dienstleister (Issue #85, Frontend: Issue #86):** Schutz vor automatisiertem Spam ohne Drittanbieter, Cookies oder neue Abhängigkeiten. Modul `accounts/captcha.py`.
+  - `GET /api/auth/captcha` (öffentlich) liefert eine signierte, zustandslose Aufgabe `{enabled, salt, difficulty, issued_at, expires_at, signature}` (HMAC-SHA256 über alle Felder, Schlüssel aus `SECRET_KEY`); bei `REGISTER_CAPTCHA_ENABLED=False` nur `{enabled: false}`. 403 bei `ALLOW_REGISTRATION=False`, IP-Rate-Limit 30 Aufgaben / 10 Min (429).
+  - `POST /api/auth/register` erwartet zusätzlich `captcha` (Aufgabe + `nonce`) und das Honeypot-Feld `website` (muss leer bleiben). Das Frontend sucht eine Nonce, sodass `SHA-256(salt + nonce)` mindestens `difficulty` führende Null-Bits hat.
+  - **Prüfreihenfolge:** 403 (Registrierung aus) → 429 (Registrierungs-Rate-Limit) → Captcha (400) → bestehende Prüfungen. Captcha-Prüfung: Honeypot leer → Lösung vorhanden → Signatur (manipuliertes `difficulty` etc. scheitert) → nicht abgelaufen → Mindestzeit → Proof-of-Work → Einmal-Verwendung (Replay-Schutz über den Cache). Jeder Fehler liefert dieselbe 400-Meldung.
+  - **Einmalig:** Eine gelöste Aufgabe gilt genau für einen Versuch; das Frontend holt nach jedem Absenden eine neue. Mit mehreren Gunicorn-Workern ist dafür ein gemeinsamer Cache nötig (siehe MFA-Cache).
+  - **Env:** `REGISTER_CAPTCHA_ENABLED` (Default `True`), `REGISTER_CAPTCHA_DIFFICULTY` (1–28, Default 18), `REGISTER_CAPTCHA_MIN_SECONDS` (Default 3), `REGISTER_CAPTCHA_TTL_SECONDS` (Default 3600).
+  - **Grenzen:** Proof-of-Work erhöht nur die Kosten für Bots und hält entschlossene Angreifer nicht auf; das IP-Rate-Limit bleibt zusätzlich bestehen. Registrierung per Einladung ist unverändert.
+
+### Benutzer-Änderungshistorie (Issue #77)
+- Zweck: Administratoren sehen, wer wann einen Benutzer einem Verein zugeordnet/entfernt, Rollen oder Flags geändert, angelegt, gelöscht oder sein TOTP zurückgesetzt hat. Sichtbar **nur für `is_staff`**.
+- Modell `user_management.BenutzerAenderung`: FKs (`benutzer`, `akteur`, `verein`) sind `SET_NULL`, Namen werden als Schnappschuss mitgespeichert (`benutzer_name`, `akteur_name`, `verein_name`) — Einträge bleiben unbegrenzt erhalten und lesbar, auch nach Löschen von Benutzer/Verein.
+- Aktionen: `verein_zugeordnet`, `verein_entfernt`, `rolle_hinzugefuegt`, `rolle_entfernt`, `staff_geaendert`, `aktiv_geaendert`, `benutzer_angelegt`, `benutzer_geloescht`, `totp_zurueckgesetzt`.
+- **Rolle** ist eine globale Django-Gruppe am Benutzer (nicht pro Verein). Bei `verein_*` wird daher ein Schnappschuss der Gruppen zum Änderungszeitpunkt (kommagetrennt) in `rolle` gespeichert; bei `rolle_*` der Gruppenname. `staff_geaendert`/`aktiv_geaendert` legen `{"alt": …, "neu": …}` in `details` ab.
+- Protokolliert wird **nur bei tatsächlicher Änderung** (erneutes Zuordnen eines bereits zugeordneten Benutzers erzeugt keinen Eintrag) und in derselben Transaktion wie die Änderung. Akteur bei Registrierung per Einladung ist der Einlader (`eingeladen_von`).
+- Hook-Punkte: `vereinsverwaltung/api.py` (`add_verein_benutzer`, `remove_verein_benutzer`, `einladen` für Bestandsnutzer), `accounts/api.py` (`register_via_einladung`), `user_management/api.py` (`create_user`, `update_user`, `delete_user`, `reset_user_totp`). Helper: `user_management/historie.py`.
+- Endpoint: `GET /api/users/historie` (`is_staff`, sonst 403). Filter `benutzer_id`, `suche` (icontains auf `benutzer_name`-Schnappschuss), `aktion`, `verein_id`; Paginierung `limit` (Default 50, max. 200) / `offset`; Antwort `{items, total}`, neueste zuerst.
+- Nicht protokolliert: Löschen eines Vereins (FK wird NULL, Namen-Schnappschuss bleibt in alten Einträgen).
 
 ## Öffentliche Seiten (kein Login erforderlich)
 

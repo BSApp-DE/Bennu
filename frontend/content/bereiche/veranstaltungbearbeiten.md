@@ -35,7 +35,9 @@ Durchführung einer Liga in einem bestimmten Sportjahr.
 <Badge color="secondary">Geplant</Badge> → <Badge color="primary">Laufend</Badge> →
 <Badge color="success">Abgeschlossen</Badge>
 
-Die Phase wird manuell per Button umgeschaltet:
+Die Phase wird manuell per Button umgeschaltet. Vor jedem Wechsel erscheint eine
+Bestätigungsabfrage, die die Auswirkungen der neuen Phase nennt — erst mit „Phase wechseln"
+wird umgeschaltet.
 
 - **Geplant** — Vorbereitungsphase. Alle Felder sind änderbar, Mannschaften können frei
   ein- und ausgetragen (an-/abgemeldet) werden.
@@ -73,6 +75,12 @@ auswählen. Ohne Auswahl gilt die globale Standardvorlage des jeweiligen Dokumen
 fügst du einen Wettkampftag hinzu (Tag-Nr., Datum, Ort/Adresse, Beginn, Ausrichter). Der
 **Ausrichter** ist wichtig — nicht vergessen anzugeben, sonst hat später niemand Zugriff auf
 die Durchführung dieses Tages.
+
+Normalerweise darf der eingetragene Ausrichter den Tag auch durchführen. Möchtest du den Verein
+nur als Austragungsort eintragen und die Durchführung selbst übernehmen, nimmst du das Häkchen
+bei **Ausrichter ist für die Durchführung berechtigt** heraus. Der Verein bleibt dann als
+Ausrichter eingetragen und sichtbar, seine Benutzer können diesen Wettkampftag aber nicht
+durchführen — in der Liste steht dann der Hinweis „Durchführung durch Ligaleiter".
 
 Sobald die Veranstaltung läuft (Phase „Laufend"), erscheint pro Wettkampftag zusätzlich ein
 **Durchführen**-Button, der zur [Wettkampftag-Durchführung](/hilfe/durchfuehrungtag) führt.

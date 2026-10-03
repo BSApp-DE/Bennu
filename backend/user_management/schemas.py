@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, field_validator
 
 from accounts.schemas import _validate_username
@@ -54,3 +56,22 @@ class CreateGroupSchema(BaseModel):
 class UpdateGroupSchema(BaseModel):
     name: str | None = None
     permissions: list[int] | None = None
+
+
+class BenutzerAenderungSchema(BaseModel):
+    id: int
+    zeitpunkt: datetime
+    benutzer_id: int | None
+    benutzer_name: str
+    benutzer_geloescht: bool
+    akteur_name: str
+    aktion: str
+    verein_id: int | None
+    verein_name: str
+    rolle: str
+    details: dict
+
+
+class BenutzerHistorieSchema(BaseModel):
+    items: list[BenutzerAenderungSchema]
+    total: int

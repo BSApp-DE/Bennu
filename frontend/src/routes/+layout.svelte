@@ -24,6 +24,7 @@
 		DropdownToggle,
 		DropdownMenu,
 		DropdownItem,
+		Button,
 		Icon
 	} from '@sveltestrap/sveltestrap';
 	import ToastContainer from '$lib/components/ToastContainer.svelte';
@@ -200,13 +201,18 @@
 				</NavItem>
 				{#if appConfig.allowRegistration}
 					<NavItem class="mb-1 mb-md-0">
-						<NavLink
+						<!-- Bewusst ein Button statt NavLink: Bootstraps .nav-link setzt background:none und
+							überschreibt .btn-primary — der weiße Text wäre auf der weißen Navbar unsichtbar,
+							bis der Hover-Hintergrund greift. -->
+						<Button
 							href="/register"
-							class="btn btn-primary btn-sm text-white w-100 w-md-auto"
+							color="primary"
+							size="sm"
+							class="w-100 w-md-auto"
 							onclick={closeNav}
 						>
 							{$_('nav.register')}
-						</NavLink>
+						</Button>
 					</NavItem>
 				{/if}
 			{/if}

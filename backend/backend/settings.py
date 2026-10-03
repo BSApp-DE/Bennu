@@ -16,6 +16,14 @@ SECRET_KEY = _secret_key
 
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 ALLOW_REGISTRATION = os.getenv('ALLOW_REGISTRATION', 'False') == 'True'
+
+# Captcha ohne Dienstleister (Issue #85): Proof-of-Work + Honeypot + Mindestzeit für POST /api/auth/register.
+REGISTER_CAPTCHA_ENABLED = os.getenv('REGISTER_CAPTCHA_ENABLED', 'True') == 'True'
+REGISTER_CAPTCHA_DIFFICULTY = int(os.getenv('REGISTER_CAPTCHA_DIFFICULTY', '18'))
+if not 1 <= REGISTER_CAPTCHA_DIFFICULTY <= 28:
+    raise RuntimeError('REGISTER_CAPTCHA_DIFFICULTY muss zwischen 1 und 28 liegen. Aborting.')
+REGISTER_CAPTCHA_MIN_SECONDS = int(os.getenv('REGISTER_CAPTCHA_MIN_SECONDS', '3'))
+REGISTER_CAPTCHA_TTL_SECONDS = int(os.getenv('REGISTER_CAPTCHA_TTL_SECONDS', '3600'))
 IMPRESSUM_URL = os.getenv('IMPRESSUM_URL', '')
 DATENSCHUTZ_URL = os.getenv('DATENSCHUTZ_URL', '')
 APP_VERSION = os.getenv('APP_VERSION', 'dev')

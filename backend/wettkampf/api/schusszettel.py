@@ -5,7 +5,7 @@ from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
-from vereinsverwaltung.utils import ausrichter_verein_ids, is_ausrichter, is_ligaleiter, verwaltete_liga_ids
+from vereinsverwaltung.utils import darf_wettkampftag_ausrichten, is_ausrichter, is_ligaleiter, verwaltete_liga_ids
 from ._helpers import _can
 from .scoring import (
     _calc_satzpunkte_only, _calc_und_speichere_punkte, _is_ko_match,
@@ -65,7 +65,7 @@ class SchusszettelController:
 
         if is_ausrichter(request.user) and not request.user.has_perm('wettkampf.change_wettkampftag'):
             wtag = match_home.wettkampftag
-            if wtag.ausrichter_id not in ausrichter_verein_ids(request.user):
+            if not darf_wettkampftag_ausrichten(request.user, wtag):
                 raise HttpError(403, 'Forbidden')
             if not wtag.datum or abs((wtag.datum - _date.today()).days) > 1:
                 raise HttpError(403, 'Schusszettel können nur am Wettkampftag (±1 Tag) gespeichert werden')

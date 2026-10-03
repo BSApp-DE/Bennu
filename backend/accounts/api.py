@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import random
 import secrets
 
@@ -17,13 +18,15 @@ from ninja_jwt.tokens import RefreshToken, TokenError
 
 from backend.request_utils import get_client_ip as _get_client_ip
 from nachrichten.models import Benachrichtigungseinstellung
+from . import captcha
 from .models import PasswortResetToken, UserTOTP
 from .schemas import (
-    ChangePasswordSchema, EinladungRegisterSchema, PasswortResetSchema, PasswortVergessenSchema, RegisterSchema,
+    CaptchaChallengeSchema, ChangePasswordSchema, EinladungRegisterSchema, PasswortResetSchema, PasswortVergessenSchema, RegisterSchema,
     UpdateProfileSchema, UserSchema,
 )
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 def _user_out(user) -> dict:
@@ -124,6 +127,23 @@ def _record_register(request) -> None:
         cache.incr(key)
     except ValueError:
         cache.set(key, 1, timeout=_REGISTER_RATE_WINDOW)
+
+
+_CAPTCHA_RATE_LIMIT = 30
+_CAPTCHA_RATE_WINDOW = 600  # 10 Minuten
+
+
+def _check_captcha_rate_limit(request) -> None:
+    if cache.get(f'captcha_issue:{_get_client_ip(request)}', 0) >= _CAPTCHA_RATE_LIMIT:
+        raise HttpError(429, 'Zu viele Anfragen. Bitte später erneut versuchen.')
+
+
+def _record_captcha_issue(request) -> None:
+    key = f'captcha_issue:{_get_client_ip(request)}'
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=_CAPTCHA_RATE_WINDOW)
 
 
 _PASSWORT_VERGESSEN_LIMIT = 5
@@ -515,12 +535,25 @@ class AuthController:
         response.delete_cookie(_REFRESH_COOKIE, path=_COOKIE_PATH)
         return 204, None
 
+    @route.get('/captcha', response=CaptchaChallengeSchema, auth=None)
+    def get_captcha(self, request):
+        if not getattr(settings, 'ALLOW_REGISTRATION', True):
+            raise HttpError(403, 'Registration is disabled')
+        _check_captcha_rate_limit(request)
+        _record_captcha_issue(request)
+        if not settings.REGISTER_CAPTCHA_ENABLED:
+            return {'enabled': False}
+        return {'enabled': True, **captcha.create_challenge()}
+
     @route.post('/register', response=UserSchema, auth=None)
     def register(self, request, data: RegisterSchema):
         if not getattr(settings, 'ALLOW_REGISTRATION', True):
             raise HttpError(403, 'Registration is disabled')
 
         _check_register_rate_limit(request)
+
+        if settings.REGISTER_CAPTCHA_ENABLED:
+            captcha.verify_solution(data.captcha, data.website)
 
         # Case-insensitiv prüfen — "Gero" und "gero" gelten als derselbe Benutzername
         # (Original-Schreibweise bleibt beim Speichern trotzdem erhalten).
@@ -535,14 +568,58 @@ class AuthController:
         except DjangoValidationError as e:
             raise HttpError(400, ' '.join(e.messages))
 
-        user = User.objects.create_user(
-            username=data.username,
-            email=data.email,
-            password=data.password,
-        )
+        # Issue #79 — Verein wird mit angelegt: erst alle Prüfungen, dann alles atomar anlegen.
+        from django.contrib.auth.models import Group
+        from django.db import transaction
+
+        from vereinsverwaltung.models import Region, Verein
+
+        try:
+            region = Region.objects.get(pk=data.region_id)
+        except Region.DoesNotExist:
+            raise HttpError(404, 'Region nicht gefunden.')
+        if Region.objects.filter(region_uebergeordnet=region).exists():
+            raise HttpError(
+                400, 'Bitte wähle die unterste Region Deines Vereins (diese Region hat Unterregionen).'
+            )
+        identifier = region.get_volles_kuerzel() + data.verein_nummer
+        if len(identifier) > 20:
+            raise HttpError(
+                400, f'Die Vereinsnummer ist zu lang (Kennung max. 20 Zeichen, hier {len(identifier)}).'
+            )
+        if Verein.objects.filter(identifier=identifier).exists():
+            raise HttpError(409, f'Die Vereinskennung „{identifier}“ ist bereits vergeben.')
+        if Verein.objects.filter(region=region, name__iexact=data.verein_name).exists():
+            raise HttpError(
+                409,
+                'Ein Verein mit diesem Namen existiert in dieser Region bereits. Die Zuordnung zu '
+                'einem bestehenden Verein erfolgt per Einladung durch dessen Sportleiter.',
+            )
+
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=data.username,
+                email=data.email,
+                password=data.password,
+            )
+            verein = Verein.objects.create(name=data.verein_name, identifier=identifier, region=region)
+            verein.mitarbeiter.add(user)
+            try:
+                user.groups.add(Group.objects.get(name='Sportleiter'))
+            except Group.DoesNotExist:
+                pass
         _record_register(request)
+
+        # Best effort — ein Fehler bei der Benachrichtigung darf die Registrierung nicht scheitern lassen.
+        try:
+            from nachrichten.utils import benachrichtige_ligaleiter_neuer_verein
+            benachrichtige_ligaleiter_neuer_verein(verein, user)
+        except Exception:
+            logger.exception('Ligaleiter-Benachrichtigung für neuen Verein %s fehlgeschlagen', verein.id)
+
         return {'id': user.id, 'username': user.username, 'email': user.email,
-                'is_staff': user.is_staff, 'groups': [], 'permissions': []}
+                'is_staff': user.is_staff, 'groups': list(user.groups.values_list('name', flat=True)),
+                'permissions': []}
 
     @route.post('/passwort-vergessen', response={204: None}, auth=None)
     def passwort_vergessen(self, request, data: PasswortVergessenSchema):
@@ -654,18 +731,30 @@ class AuthController:
         except DjangoValidationError as e:
             raise HttpError(400, ' '.join(e.messages))
 
-        user = User.objects.create_user(
-            username=data.username,
-            email=einladung.email,
-            password=data.password,
-        )
-        einladung.verein.mitarbeiter.add(user)
-        try:
-            gruppe = Group.objects.get(name=einladung.rolle)
-            user.groups.add(gruppe)
-        except Group.DoesNotExist:
-            pass
-        einladung.delete()
+        from django.db import transaction
+
+        from user_management.historie import gruppen_schnappschuss, protokolliere
+        from user_management.models import BenutzerAenderung
+
+        akteur = einladung.eingeladen_von
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=data.username,
+                email=einladung.email,
+                password=data.password,
+            )
+            protokolliere(user, akteur, BenutzerAenderung.Aktion.BENUTZER_ANGELEGT)
+            try:
+                gruppe = Group.objects.get(name=einladung.rolle)
+                user.groups.add(gruppe)
+                protokolliere(user, akteur, BenutzerAenderung.Aktion.ROLLE_HINZUGEFUEGT,
+                              rolle=gruppe.name)
+            except Group.DoesNotExist:
+                pass
+            einladung.verein.mitarbeiter.add(user)
+            protokolliere(user, akteur, BenutzerAenderung.Aktion.VEREIN_ZUGEORDNET,
+                          verein=einladung.verein, rolle=gruppen_schnappschuss(user))
+            einladung.delete()
 
         groups = list(user.groups.values_list('name', flat=True))
         return {'id': user.id, 'username': user.username, 'email': user.email,

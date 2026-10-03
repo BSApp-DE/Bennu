@@ -15,6 +15,7 @@
 		message?: string;
 		confirmLabel?: string;
 		confirmColor?: string;
+		confirmIcon?: string;
 		/** Optionale zweite Aktion zwischen Abbrechen und Confirm (z.B. eine weniger
 		 * destruktive Alternative). Wird nur gerendert, wenn onSecondary gesetzt ist. */
 		secondaryLabel?: string;
@@ -32,6 +33,7 @@
 		message = '',
 		confirmLabel = 'Löschen',
 		confirmColor = 'danger',
+		confirmIcon = 'trash',
 		secondaryLabel = '',
 		secondaryColor = 'primary',
 		secondaryIcon = 'arrow-repeat',
@@ -94,7 +96,7 @@
 		{/if}
 		<Button color={confirmColor} disabled={loading} onclick={onConfirm}>
 			{#if loading}<Spinner size="sm" class="me-1" />{/if}
-			<Icon name="trash" class="me-1" />{confirmLabel}
+			<Icon name={confirmIcon} class="me-1" />{confirmLabel}
 		</Button>
 	</ModalFooter>
 </Modal>
