@@ -10,6 +10,7 @@
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import FormFooter from '$lib/components/FormFooter.svelte';
 	import MitgliedFormFields from '$lib/components/MitgliedFormFields.svelte';
+	import { istGueltigesGeburtsjahr } from '$lib/utils/geburtsjahr';
 	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 	import {
 		Container,
@@ -41,7 +42,7 @@
 	// form fields
 	let vorname = $state('');
 	let nachname = $state('');
-	let geburtsdatum = $state('');
+	let geburtsjahr = $state<number | null>(null);
 	let nationalitaet = $state('DE');
 	let mitgliedsnummerSuffix = $state('');
 	let vereinId = $state<number | null>(null);
@@ -81,7 +82,7 @@
 				const m = await vereineApi.getMitglied(auth.accessToken!, Number(routeId));
 				vorname = m.vorname;
 				nachname = m.nachname;
-				geburtsdatum = m.geburtsdatum;
+				geburtsjahr = m.geburtsjahr;
 				nationalitaet = m.nationalitaet;
 				vereinId = m.verein_id;
 				// Mitgliedsnummer in Prefix (Vereinsidentifier) + Suffix (eigene Nummer) aufteilen
@@ -107,7 +108,7 @@
 			const data = {
 				vorname,
 				nachname,
-				geburtsdatum,
+				geburtsjahr: geburtsjahr as number,
 				nationalitaet,
 				mitgliedsnummer: mitgliedsnummerPrefix + mitgliedsnummerSuffix,
 				verein_id: vereinId,
@@ -131,7 +132,7 @@
 	}
 
 	const canSave = $derived(
-		!!vorname && !!nachname && !!geburtsdatum && !!nationalitaet &&
+		!!vorname && !!nachname && istGueltigesGeburtsjahr(geburtsjahr) && !!nationalitaet &&
 		!!mitgliedsnummerSuffix && !!vereinId && !!beitrittsdatum
 	);
 
@@ -209,7 +210,7 @@
 					<MitgliedFormFields
 						bind:vorname
 						bind:nachname
-						bind:geburtsdatum
+						bind:geburtsjahr
 						bind:nationalitaet
 						bind:mitgliedsnummerSuffix
 						bind:beitrittsdatum

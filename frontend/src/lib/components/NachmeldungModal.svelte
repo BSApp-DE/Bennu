@@ -14,6 +14,7 @@
 	import { vereineApi, type Vereinsmitglied } from '$lib/api/vereinsverwaltung';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import MitgliedFormFields from '$lib/components/MitgliedFormFields.svelte';
+	import { aktuellesJahr, istGueltigesGeburtsjahr } from '$lib/utils/geburtsjahr';
 
 	interface Props {
 		open?: boolean;
@@ -38,7 +39,7 @@
 
 	let newVorname = $state('');
 	let newNachname = $state('');
-	let newGeburtsdatum = $state('');
+	let newGeburtsjahr = $state<number | null>(null);
 	let newMitgliedsnummerSuffix = $state('');
 	let newMitgliedsnummerPrefix = $state('');
 	let newNationalitaet = $state('DE');
@@ -128,15 +129,20 @@
 			let vmId: number;
 
 			if (mode === 'neu') {
-				if (!newVorname || !newNachname || !newGeburtsdatum || !newMitgliedsnummerSuffix) {
+				if (!newVorname || !newNachname || !newGeburtsjahr || !newMitgliedsnummerSuffix) {
 					toasts.error('Bitte alle Pflichtfelder ausfüllen.');
+					saving = false;
+					return;
+				}
+				if (!istGueltigesGeburtsjahr(newGeburtsjahr)) {
+					toasts.error(`Das Geburtsjahr muss zwischen 1900 und ${aktuellesJahr()} liegen.`);
 					saving = false;
 					return;
 				}
 				const created = await vereineApi.createMitglied(auth.accessToken!, {
 					vorname: newVorname,
 					nachname: newNachname,
-					geburtsdatum: newGeburtsdatum,
+					geburtsjahr: newGeburtsjahr,
 					nationalitaet: newNationalitaet,
 					mitgliedsnummer: newMitgliedsnummerPrefix + newMitgliedsnummerSuffix,
 					verein_id: selectedMannschaft.verein_id,
@@ -175,7 +181,7 @@
 		rueckennummer = null;
 		newVorname = '';
 		newNachname = '';
-		newGeburtsdatum = '';
+		newGeburtsjahr = null;
 		newMitgliedsnummerSuffix = '';
 		newMitgliedsnummerPrefix = '';
 		newNationalitaet = 'DE';
@@ -275,7 +281,7 @@
 						<MitgliedFormFields
 							bind:vorname={newVorname}
 							bind:nachname={newNachname}
-							bind:geburtsdatum={newGeburtsdatum}
+							bind:geburtsjahr={newGeburtsjahr}
 							bind:nationalitaet={newNationalitaet}
 							bind:mitgliedsnummerSuffix={newMitgliedsnummerSuffix}
 							bind:beitrittsdatum={newBeitrittsdatum}

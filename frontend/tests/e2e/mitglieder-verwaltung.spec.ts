@@ -27,7 +27,7 @@ test.describe('Mitglieder (Verwaltung CRUD)', () => {
 		await mitglieder.fillForm({
 			vorname,
 			nachname,
-			geburtsdatum: '1990-01-01',
+			geburtsjahr: 1990,
 			mitgliedsnummerSuffix: `E2E${SUFFIX}`,
 			verein: VEREIN_NAMEN[0],
 			beitrittsdatum: '2020-01-01'
@@ -90,7 +90,7 @@ test.describe('Mitglieder (Verwaltung CRUD)', () => {
 		await mitglieder.fillForm({
 			vorname,
 			nachname,
-			geburtsdatum: '1990-01-01',
+			geburtsjahr: 1990,
 			mitgliedsnummerSuffix: `DSGVO${SUFFIX}`,
 			verein: vereinName,
 			beitrittsdatum: '2020-01-01'
@@ -109,7 +109,7 @@ test.describe('Mitglieder (Verwaltung CRUD)', () => {
 		await mitglieder.deleteRow(vorname);
 		await mitglieder.expectToast(/anonymisiert/);
 		// Name bleibt erhalten (siehe Backend-Kommentar „Name bleibt für Ergebnislisten
-		// erhalten") — Zeile ist weiterhin vorhanden, nur Mitgliedsnummer/Geburtsdatum/
+		// erhalten") — Zeile ist weiterhin vorhanden, nur Mitgliedsnummer/Geburtsjahr/
 		// Nationalität wurden serverseitig zurückgesetzt. Anonymisierte Mitglieder sind
 		// standardmäßig ausgeblendet (Issue #23) — Schieberegler vor der Sichtbarkeits-
 		// prüfung aktivieren.

@@ -31,14 +31,14 @@ export class MitgliederPage extends BasePage {
 	async fillForm(opts: {
 		vorname: string;
 		nachname: string;
-		geburtsdatum: string;
+		geburtsjahr: number;
 		mitgliedsnummerSuffix: string;
 		verein: string;
 		beitrittsdatum: string;
 	}) {
 		await this.page.locator('#vorname').fill(opts.vorname);
 		await this.page.locator('#nachname').fill(opts.nachname);
-		await this.page.locator('#geburtsdatum').fill(opts.geburtsdatum);
+		await this.page.locator('#geburtsjahr').fill(String(opts.geburtsjahr));
 		await this.page.locator('#mitgliedsnummer').fill(opts.mitgliedsnummerSuffix);
 		await this.page.locator('#verein').selectOption({ label: opts.verein });
 		await this.page.locator('#beitrittsdatum').fill(opts.beitrittsdatum);

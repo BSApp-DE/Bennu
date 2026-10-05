@@ -19,6 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Bei Vereinsmitgliedern wird aus Gründen der Datensparsamkeit nur noch das Geburtsjahr statt des vollständigen Geburtsdatums erfasst. Beim Anlegen, Bearbeiten und Nachmelden trägst du das Jahr vierstellig ein; bei bestehenden Mitgliedern wurde das Jahr automatisch übernommen, Tag und Monat werden nicht mehr gespeichert.
 - Beim Aufheben der Zuweisung eines Benutzers zu einem Verein fragt die Vereinsverwaltung jetzt vorher nach. Die Abfrage nennt Benutzername, Rollen und Verein und weist darauf hin, dass nur die Zuordnung entfernt wird — Benutzerkonto und Rollen bleiben bestehen.
 - Administratoren sehen in der Benutzerverwaltung jetzt eine Änderungshistorie: wer hat wann einen Benutzer einem Verein zugeordnet oder davon entfernt, Rollen oder den Status geändert, Benutzer angelegt oder gelöscht. Du kannst die Historie über alle Benutzer durchsuchen (auch gelöschte) und nach Aktion filtern oder per „Historie" in der Benutzerzeile nur einen einzelnen Benutzer ansehen.
 - Beim Umschalten einer Veranstaltung auf „Laufend" oder „Abgeschlossen" fragt die App jetzt vorher nach, nennt die Auswirkungen und weist darauf hin, dass sich der Schritt nicht mehr rückgängig machen lässt. Die Phasen lassen sich außerdem nur noch Schritt für Schritt vorwärts schalten.

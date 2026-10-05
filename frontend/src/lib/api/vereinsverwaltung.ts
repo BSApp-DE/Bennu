@@ -62,7 +62,7 @@ export interface Vereinsmitglied {
 	id: number;
 	vorname: string;
 	nachname: string;
-	geburtsdatum: string; // YYYY-MM-DD
+	geburtsjahr: number; // Datensparsamkeit (Issue #91): nur das Jahr, 1900 bis aktuelles Jahr
 	nationalitaet: string; // ISO-2
 	mitgliedsnummer: string;
 	verein_id: number;
@@ -76,7 +76,7 @@ export interface Vereinsmitglied {
 export interface CreateVereinsmitgliedData {
 	vorname: string;
 	nachname: string;
-	geburtsdatum: string;
+	geburtsjahr: number;
 	nationalitaet: string;
 	mitgliedsnummer: string;
 	verein_id: number;
@@ -111,7 +111,7 @@ export interface VereinsEinladung {
 export interface UpdateVereinsmitgliedData {
 	vorname?: string;
 	nachname?: string;
-	geburtsdatum?: string;
+	geburtsjahr?: number;
 	nationalitaet?: string;
 	mitgliedsnummer?: string;
 	verein_id?: number;
