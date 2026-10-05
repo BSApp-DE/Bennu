@@ -412,7 +412,7 @@ class VeranstaltungController:
                 defaults={
                     'vorname': 'Platzhalter',
                     'nachname': f'Schütze {i}',
-                    'geburtsdatum': datetime.date(1900, 1, 1),
+                    'geburtsjahr': 1900,
                     'nationalitaet': 'XX',
                     'verein': platz_verein,
                     'beitrittsdatum': datetime.date(1900, 1, 1),

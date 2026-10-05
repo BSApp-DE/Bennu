@@ -152,7 +152,7 @@ class Command(BaseCommand):
                     defaults={
                         'vorname': vorname,
                         'nachname': nachname,
-                        'geburtsdatum': date(1985, 1, 1),
+                        'geburtsjahr': 1985,
                         'nationalitaet': 'DE',
                         'verein': verein,
                         'beitrittsdatum': date(2020, 1, 1),

@@ -3,7 +3,16 @@ import datetime
 import nh3
 from pydantic import BaseModel, Field, field_validator
 
+from .models import GEBURTSJAHR_MIN, aktuelles_jahr
+
 _ALLOWED_HTML_TAGS = {'p', 'br', 'strong', 'em', 'h2', 'h3', 'ul', 'ol', 'li'}
+
+
+def _validate_geburtsjahr(v: int | None) -> int | None:
+    """Datensparsamkeit (Issue #91): Geburtsjahr von 1900 bis zum aktuellen Jahr (dynamisch)."""
+    if v is not None and not (GEBURTSJAHR_MIN <= v <= aktuelles_jahr()):
+        raise ValueError(f'Geburtsjahr muss zwischen {GEBURTSJAHR_MIN} und {aktuelles_jahr()} liegen')
+    return v
 
 
 class RegionSchema(BaseModel):
@@ -96,7 +105,7 @@ class VereinsmigliedSchema(BaseModel):
     id: int
     vorname: str
     nachname: str
-    geburtsdatum: datetime.date
+    geburtsjahr: int
     nationalitaet: str
     mitgliedsnummer: str
     verein_id: int
@@ -110,11 +119,16 @@ class VereinsmigliedSchema(BaseModel):
 class CreateVereinsmitgliedSchema(BaseModel):
     vorname: str
     nachname: str
-    geburtsdatum: datetime.date
+    geburtsjahr: int
     nationalitaet: str
     mitgliedsnummer: str
     verein_id: int
     beitrittsdatum: datetime.date
+
+    @field_validator('geburtsjahr')
+    @classmethod
+    def validate_geburtsjahr(cls, v: int) -> int:
+        return _validate_geburtsjahr(v)
 
 
 class EinladungSchema(BaseModel):
@@ -170,12 +184,17 @@ class DeleteMitgliedResultSchema(BaseModel):
 class UpdateVereinsmitgliedSchema(BaseModel):
     vorname: str | None = None
     nachname: str | None = None
-    geburtsdatum: datetime.date | None = None
+    geburtsjahr: int | None = None
     nationalitaet: str | None = None
     mitgliedsnummer: str | None = None
     verein_id: int | None = None
     beitrittsdatum: datetime.date | None = None
     bio: str | None = None
+
+    @field_validator('geburtsjahr')
+    @classmethod
+    def validate_geburtsjahr(cls, v: int | None) -> int | None:
+        return _validate_geburtsjahr(v)
 
     @field_validator('bio', mode='before')
     @classmethod

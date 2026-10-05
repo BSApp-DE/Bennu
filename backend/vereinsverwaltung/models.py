@@ -1,8 +1,16 @@
 import uuid
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
+
+GEBURTSJAHR_MIN = 1900
+
+
+def aktuelles_jahr() -> int:
+    """Obergrenze für das Geburtsjahr (dynamisch; als Modul-Funktion, damit Migrationen sie referenzieren können)."""
+    return timezone.localdate().year
 
 
 class Region(models.Model):
@@ -56,7 +64,10 @@ class Verein(models.Model):
 class Vereinsmitglied(models.Model):
     vorname = models.CharField(max_length=50)
     nachname = models.CharField(max_length=50)
-    geburtsdatum = models.DateField()
+    # Datensparsamkeit (Issue #91): nur das Geburtsjahr wird gespeichert, kein volles Geburtsdatum.
+    geburtsjahr = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(GEBURTSJAHR_MIN), MaxValueValidator(aktuelles_jahr)]
+    )
     nationalitaet = models.CharField(max_length=2)  # ISO-2-Code
     mitgliedsnummer = models.CharField(max_length=50, unique=True)
     verein = models.ForeignKey(Verein, on_delete=models.PROTECT, related_name='mitglieder')

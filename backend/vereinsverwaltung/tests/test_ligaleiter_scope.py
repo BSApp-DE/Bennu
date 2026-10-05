@@ -58,7 +58,7 @@ class LigaleiterCreateMitgliedTests(LigaleiterScopeBase):
     def _mitglied_data(self, verein_id, nr='LLTEST01'):
         return {
             'vorname': 'Test', 'nachname': 'Schütze',
-            'geburtsdatum': '1995-01-01', 'nationalitaet': 'DE',
+            'geburtsjahr': 1995, 'nationalitaet': 'DE',
             'mitgliedsnummer': nr, 'verein_id': verein_id,
             'beitrittsdatum': '2020-01-01',
         }
@@ -101,7 +101,7 @@ class DeleteMitgliedDsgvoTests(LigaleiterScopeBase):
         self.assertEqual(self.mitglied.vorname, 'Hans')
         self.assertEqual(self.mitglied.nachname, 'Muster')
         self.assertIsNone(self.mitglied.user)
-        self.assertEqual(self.mitglied.geburtsdatum, datetime.date(1900, 1, 1))
+        self.assertEqual(self.mitglied.geburtsjahr, 1900)
         self.assertEqual(self.mitglied.nationalitaet, 'XX')
         self.assertEqual(self.mitglied.mitgliedsnummer, f'DSGVO-{self.mitglied.pk}')
 

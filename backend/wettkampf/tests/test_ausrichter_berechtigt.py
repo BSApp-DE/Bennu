@@ -177,7 +177,7 @@ class AusrichterBerechtigtZugriffTests(AusrichterBerechtigtBase):
 
     def test_create_mitglied(self):
         data = {
-            'vorname': 'Neu', 'nachname': 'Schütze', 'geburtsdatum': '1999-01-01', 'nationalitaet': 'DE',
+            'vorname': 'Neu', 'nachname': 'Schütze', 'geburtsjahr': 1999, 'nationalitaet': 'DE',
             'mitgliedsnummer': 'AB001', 'verein_id': self.gast.id, 'beitrittsdatum': '2020-01-01',
         }
         self.sperre()

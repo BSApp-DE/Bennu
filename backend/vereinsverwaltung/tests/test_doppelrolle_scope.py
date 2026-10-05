@@ -43,7 +43,7 @@ class DoppelrolleSportleiterAusrichterTests(BaseAPITestCase):
     def _mitglied_data(self, verein_id, nr='DR001'):
         return {
             'vorname': 'Neu', 'nachname': 'Schütze',
-            'geburtsdatum': '1999-01-01', 'nationalitaet': 'DE',
+            'geburtsjahr': 1999, 'nationalitaet': 'DE',
             'mitgliedsnummer': nr, 'verein_id': verein_id,
             'beitrittsdatum': '2020-01-01',
         }

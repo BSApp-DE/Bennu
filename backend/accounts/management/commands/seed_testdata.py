@@ -388,17 +388,16 @@ class Command(BaseCommand):
                 mitgliedsnummer = f"TEST{i + 1:03d}-{j + 1:02d}"
                 vorname = VORNAMEN[(i * 5 + j) % len(VORNAMEN)]
                 nachname = NACHNAMEN[(i * 7 + j * 3) % len(NACHNAMEN)]
-                geburtsdatum = date(
-                    1970 + rng.randint(0, 40),
-                    rng.randint(1, 12),
-                    rng.randint(1, 28),
-                )
+                geburtsjahr = 1970 + rng.randint(0, 40)
+                # Monat/Tag werden nicht mehr gespeichert (Issue #91); die Zufallsaufrufe bleiben,
+                # damit die übrigen Seed-Daten reproduzierbar identisch bleiben.
+                rng.randint(1, 12), rng.randint(1, 28)
                 vm, created = Vereinsmitglied.objects.get_or_create(
                     mitgliedsnummer=mitgliedsnummer,
                     defaults={
                         "vorname": vorname,
                         "nachname": nachname,
-                        "geburtsdatum": geburtsdatum,
+                        "geburtsjahr": geburtsjahr,
                         "nationalitaet": "DE",
                         "verein": verein,
                         "beitrittsdatum": date(2020, 1, 1),
@@ -711,13 +710,14 @@ class Command(BaseCommand):
                 nr = f'{prefix}{i + 1:03d}-{j + 1:02d}'
                 vorname = VORNAMEN[(i * 5 + j + 20) % len(VORNAMEN)]
                 nachname = NACHNAMEN[(i * 7 + j * 3 + 15) % len(NACHNAMEN)]
-                geburtsdatum = date(1975 + rng.randint(0, 35), rng.randint(1, 12), rng.randint(1, 28))
+                geburtsjahr = 1975 + rng.randint(0, 35)
+                rng.randint(1, 12), rng.randint(1, 28)  # Zufallsfolge unverändert (Issue #91)
                 vm, created = Vereinsmitglied.objects.get_or_create(
                     mitgliedsnummer=nr,
                     defaults={
                         'vorname': vorname,
                         'nachname': nachname,
-                        'geburtsdatum': geburtsdatum,
+                        'geburtsjahr': geburtsjahr,
                         'nationalitaet': 'DE',
                         'verein': verein,
                         'beitrittsdatum': date(2020, 1, 1),
@@ -893,7 +893,7 @@ class Command(BaseCommand):
                     defaults={
                         'vorname': VORNAMEN[(i * 3 + j) % len(VORNAMEN)],
                         'nachname': NACHNAMEN[(i * 5 + j) % len(NACHNAMEN)],
-                        'geburtsdatum': date(1990, 1, 1),
+                        'geburtsjahr': 1990,
                         'nationalitaet': 'DE',
                         'verein': verein,
                         'beitrittsdatum': date(2020, 1, 1),

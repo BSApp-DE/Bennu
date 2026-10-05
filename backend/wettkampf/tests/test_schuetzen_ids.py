@@ -37,7 +37,7 @@ class ExternSchuetzenIdsTests(BaseAPITestCase):
         for i in range(3):
             vm = Vereinsmitglied.objects.create(
                 vorname=f'H{i}', nachname='Heim',
-                geburtsdatum=datetime.date(1990, 1, 1),
+                geburtsjahr=1990,
                 nationalitaet='DE', mitgliedsnummer=f'H00{i}',
                 verein=self.v1, beitrittsdatum=datetime.date(2020, 1, 1),
             )
@@ -88,7 +88,7 @@ class ExternSchuetzenIdsTests(BaseAPITestCase):
         """ID aus einer fremden Mannschaft → 404."""
         vm_away = Vereinsmitglied.objects.create(
             vorname='X', nachname='Away',
-            geburtsdatum=datetime.date(1990, 1, 1),
+            geburtsjahr=1990,
             nationalitaet='DE', mitgliedsnummer='A001',
             verein=self.v2, beitrittsdatum=datetime.date(2020, 1, 1),
         )

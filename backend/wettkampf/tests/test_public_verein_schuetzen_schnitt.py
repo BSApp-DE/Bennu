@@ -35,7 +35,7 @@ class VereinSchuetzenSchnittSetup(BaseAPITestCase):
 
         self.vm = Vereinsmitglied.objects.create(
             vorname='Anna', nachname='Alpha',
-            geburtsdatum=datetime.date(1990, 1, 1), nationalitaet='DE',
+            geburtsjahr=1990, nationalitaet='DE',
             mitgliedsnummer='A001', verein=self.verein, beitrittsdatum=datetime.date(2020, 1, 1),
         )
 

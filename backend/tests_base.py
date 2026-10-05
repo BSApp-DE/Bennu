@@ -95,7 +95,7 @@ class BaseAPITestCase(TestCase):
         return Vereinsmitglied.objects.create(
             vorname=vorname,
             nachname=nachname,
-            geburtsdatum=datetime.date(1990, 1, 1),
+            geburtsjahr=1990,
             nationalitaet='DE',
             mitgliedsnummer=nr,
             verein=verein,

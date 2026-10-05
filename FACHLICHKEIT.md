@@ -150,10 +150,15 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
 
 ### DSGVO-Löschregel (Vereinsmitglieder)
 - Vereinsmitglieder, die bereits in einer Mannschaft eingesetzt wurden (`Mannschaftsmitglied`), **können nicht gelöscht werden** — historische Wettkampfdaten würden fehlen.
-- Stattdessen werden die Personendaten **anonymisiert**: Geburtsdatum/Nationalität/Mitgliedsnummer/Beitrittsdatum/Bio/Foto werden überschrieben bzw. gelöscht, Benutzerkonto-Verlinkung entfernt.
+- Stattdessen werden die Personendaten **anonymisiert**: Geburtsjahr (auf 1900)/Nationalität/Mitgliedsnummer/Beitrittsdatum/Bio/Foto werden überschrieben bzw. gelöscht, Benutzerkonto-Verlinkung entfernt.
 - **Ausnahme:** `vorname`/`nachname` bleiben unverändert erhalten — sie werden benötigt, um historische Ergebnislisten (Match-Details, Vereins-Schützentabelle, Statistiken) weiterhin nachvollziehbar darzustellen. Diese Ausnahme gilt ausschließlich für `Vereinsmitglied`/Schützen.
 - Das Frontend zeigt eine gelbe Warnung mit dem Hinweis auf die DSGVO-Anonymisierung.
 - Mitglieder ohne Mannschafts-Einsatz werden normal gelöscht (204).
+
+### Datensparsamkeit: Geburtsjahr statt Geburtsdatum (Issue #91)
+- Von Vereinsmitgliedern wird **nur das Geburtsjahr** gespeichert (`Vereinsmitglied.geburtsjahr`, ganze Zahl von 1900 bis zum aktuellen Jahr, Backend erzwingt das mit 422). Ein volles Geburtsdatum existiert nicht mehr.
+- **Altdaten:** Die Migration (`vereinsverwaltung` 0011–0013, vorsorglich in drei Transaktionen geteilt, gegen PostgreSQL 17 geprüft) übernimmt das Jahr aus dem bisherigen Geburtsdatum; Monat und Tag gehen dabei unwiderruflich verloren. Bereits anonymisierte Altfälle (Platzhalter 1900-01-01) bleiben bei 1900. Rückwärts setzt die Migration den 1. Januar des Jahres.
+- Platzhalter-Schützen, DSGVO-Anonymisierung und Importe verwenden 1900 als neutralen Wert. Die Externe API und die öffentliche API haben das Geburtsdatum nie ausgegeben und sind nicht betroffen.
 
 ### Kampfrichterlizenz
 - Das Feld `kampfrichter` (bool) am Vereinsmitglied darf **nur gesetzt werden**, wenn das Mitglied mit einem Benutzerkonto verknüpft ist.

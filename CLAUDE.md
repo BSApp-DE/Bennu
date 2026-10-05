@@ -451,7 +451,7 @@ try:
 except ProtectedError:
     obj.vorname = 'Anonym'
     obj.nachname = '[DSGVO-gelöscht]'
-    obj.geburtsdatum = date(1900, 1, 1)
+    obj.geburtsjahr = 1900
     obj.user = None
     # ... weitere Felder
     obj.save()

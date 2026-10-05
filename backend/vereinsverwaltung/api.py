@@ -542,7 +542,7 @@ def _mitglied_to_dict(m: Vereinsmitglied) -> dict:
         'id': m.id,
         'vorname': m.vorname,
         'nachname': m.nachname,
-        'geburtsdatum': m.geburtsdatum,
+        'geburtsjahr': m.geburtsjahr,
         'nationalitaet': m.nationalitaet,
         'mitgliedsnummer': m.mitgliedsnummer,
         'verein_id': m.verein_id,
@@ -618,7 +618,7 @@ class VereinsmigliedController:
         mitglied = Vereinsmitglied.objects.create(
             vorname=data.vorname,
             nachname=data.nachname,
-            geburtsdatum=data.geburtsdatum,
+            geburtsjahr=data.geburtsjahr,
             nationalitaet=data.nationalitaet,
             mitgliedsnummer=mitgliedsnummer,
             verein=verein,
@@ -656,8 +656,8 @@ class VereinsmigliedController:
             mitglied.vorname = data.vorname
         if data.nachname is not None:
             mitglied.nachname = data.nachname
-        if data.geburtsdatum is not None:
-            mitglied.geburtsdatum = data.geburtsdatum
+        if data.geburtsjahr is not None:
+            mitglied.geburtsjahr = data.geburtsjahr
         if data.nationalitaet is not None:
             mitglied.nationalitaet = data.nationalitaet
         if data.mitgliedsnummer is not None:
@@ -698,7 +698,7 @@ class VereinsmigliedController:
         except ProtectedError:
             # Mitglied ist in einer Mannschaft — DSGVO-Anonymisierung statt Löschung
             # (Name bleibt für Ergebnislisten erhalten)
-            mitglied.geburtsdatum = date(1900, 1, 1)
+            mitglied.geburtsjahr = 1900
             mitglied.nationalitaet = 'XX'
             mitglied.mitgliedsnummer = f'DSGVO-{mitglied.pk}'
             mitglied.beitrittsdatum = date(1900, 1, 1)
