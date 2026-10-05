@@ -10,7 +10,7 @@ Reproduzierbar mit den Skripten unter [`tools/perf/`](../tools/perf/README.md).
 | **P1** | **Persistente DB-Verbindungen** (`CONN_MAX_AGE`, eine Zeile in `settings.py`) — **umgesetzt in Issue #101** (siehe 3.6) | Leichte Anfragen 18–23 ms → 2–3 ms, Durchsatz 24 → 130–265 req/s; Statistik-Endpoint 100 → 22 ms | **S** |
 | **P2** | **N+1-Queries in vier Admin-Listen beseitigen** (Vereine, Mannschaften, Veranstaltungen, Ligen) + Wettkampftage-Zählung | Vereine/Mannschaften 282 → ca. 3 Queries; Mannschaften-Liste 780 ms → Schätzung < 80 ms | **M** |
 | **P3** | **Cache für öffentliche Berechnungen** (Tabelle, Statistik, Ergebnisse, Tabellenverlauf) mit Invalidierung beim Speichern von Ergebnissen | Tabelle 70–95 ms → Schätzung 3–5 ms; Tabellenverlauf 380 ms → Schätzung 3–5 ms | **L** |
-| **P4** | **Tabellenverlauf berechnen ohne N-fache Tabellen-Neuberechnung** | 77 Queries / 380–485 ms, wächst mit Anzahl Tage und Saisons | **M** |
+| **P4** | **Tabellenverlauf berechnen ohne N-fache Tabellen-Neuberechnung** — **umgesetzt in Issue #103** (siehe 3.7) | 77 Queries / 380–485 ms, wächst mit Anzahl Tage und Saisons | **M** |
 | **P5** | **Pagination + Server-Suche** für Mitglieder (671 KB) und Nachrichten (139 KB); Wettkampftage-Liste und Spielplan nur mit Filter laden | Antwortgröße steigt linear mit Datenbestand | **M** |
 | P6 | Indizes: kein Handlungsbedarf (alle FKs indiziert, keine Seq-Scans auf großen Tabellen) | – | – |
 
@@ -167,6 +167,22 @@ Lesart: Alle Endpoints mit geringer eigener Rechenzeit profitieren stark (Ligen-
 
 **Grenzen:** Die zwei Gunicorn-Instanzen teilen sich das 512-MB-Limit des App-Containers (Speicher zeitweise am Limit, kein OOM-Kill); ein Messpunkt (Tabellenverlauf, 4 parallel) wurde deshalb einmal wiederholt. Absolute Zeiten wie immer nur relativ bewerten.
 
+### 3.7 Nachmessung nach Issue #103 (umgesetzt)
+
+`_get_tabelle` besteht seit Issue #103 aus `_lade_tabellen_daten` (Datenbank) und `_berechne_tabelle` (reine Berechnung, keine Queries); `_get_tabelle` ist ein dünner Wrapper mit unverändertem Ergebnis, alle anderen Aufrufer sind unberührt. Der Tabellenverlauf lädt je Veranstaltung Matches und Passen **einmal** und berechnet den Stand nach jedem Wettkampftag im Speicher; die Wettkampftage aller Veranstaltungen kommen in einer Query. Erwartete Queries: `4 + 5 × Saisons`.
+
+Gemessen im Perf-Stack (gleiche Daten und CPU-Quote wie 3.1 bis 3.6), alter und neuer Algorithmus nacheinander im selben Container (Median von 7 Läufen, in-process, warm):
+
+| Verein (Saisons) | alt (Schleife mit `_get_tabelle` je Tag) | neu | Faktor |
+|---|---|---|---|
+| Verein 1 (2) | 44 Queries · 316 ms | **14 Queries · 133 ms** | 2,4 |
+| Verein 50 (2) | 44 Queries · 336 ms | **14 Queries · 155 ms** | 2,2 |
+| Verein 120 (4) | 96 Queries · 842 ms | **24 Queries · 305 ms** | 2,8 |
+
+**Äquivalenz auf den Perf-Daten:** Für alle 140 Vereine liefern alte und neue Berechnung exakt dieselbe Antwort (0 Abweichungen). Zusätzlich stellt `wettkampf/tests/test_tabellenverlauf.py` die Gleichheit mit einer Referenzimplementierung des früheren Endpoints für 4er-, 6er- und 8er-Ligen mit Gleichständen, Vorteil, Zweitmannschaften und mehreren Saisons sicher.
+
+**Durchsatz über Gunicorn** (neue Verbindung je Request, Verein 1): 7,8 req/s bei p50 114 ms (1 parallel), 7,4 req/s bei p50 499 ms (4 parallel). Zum Vergleich 3.5 (vor #101 und #103): 2,5 req/s bei p50 384 ms (1 parallel) und 2,3 req/s bei p50 1 605 ms (4 parallel), das ist ungefähr eine Verdreifachung des Durchsatzes. Die verbleibende Zeit ist Python-Rechenarbeit: je Wettkampftag wird die Tabelle neu gerechnet (nur ohne erneutes Laden). Eine inkrementelle Berechnung wäre ein weiterer Schritt; sinnvoller ist der Cache aus Issue #104, der den Endpoint bei Wiederholung auf wenige Millisekunden bringt.
+
 ## 4. Befunde im Detail
 
 ### P1 – Persistente DB-Verbindungen (Hoch, Aufwand S) — umgesetzt (Issue #101)
@@ -188,7 +204,7 @@ Zielwerte (Schätzung): jeweils 3–6 Queries statt 28–282. Regressionsschutz 
 ### P3 – Cache für öffentliche Berechnungen (Hoch, Aufwand L)
 Teure, selten ändernde, öffentlich abrufbare Antworten: Tabelle (96 ms), Statistik Schnitte/alle/Pfeilwerte (89–107 ms), Match-Detail (87 ms), Ergebnisliste-Druckdaten (63 ms), Tabellenverlauf (485 ms), Ergebnisse (20 ms). Sie ändern sich nur, wenn Ergebnisse gespeichert werden. Bewertung und Empfehlung siehe Abschnitt 5.
 
-### P4 – Tabellenverlauf (Mittel, Aufwand M)
+### P4 – Tabellenverlauf (Mittel, Aufwand M) — umgesetzt (Issue #103)
 `get_verein_tabellenverlauf` ruft für jeden Wettkampftag mit Ergebnissen und für jede Saison der Vereins-Mannschaften `_get_tabelle(va, before_tag=wt.tag + 1)` auf (`wettkampf/public_api.py:950`). Jede Tabelle lädt alle Matches und Passen der Veranstaltung erneut. Aufwand wächst mit Tagen × Saisons × Spielvolumen (hier: 77 Queries, 485 ms bei 2 Saisons; bei 10 Saisons Schätzung ca. das Fünffache). Besser: Matches einer Veranstaltung einmal laden und die Tagesstände inkrementell berechnen. Alternativ nur als Cache (P3) lösen, wenn eine Umstellung der Berechnung zu riskant ist (Tie-Breaker-Logik in `_get_tabelle`).
 
 ### P5 – Pagination und Antwortgrößen (Mittel, Aufwand M)

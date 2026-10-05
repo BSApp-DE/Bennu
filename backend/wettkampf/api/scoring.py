@@ -1,6 +1,7 @@
 """Reine Berechnungs- und Scoring-Logik ohne API-Layer."""
 import functools
 from collections import defaultdict
+from typing import NamedTuple
 
 from django.db.models import Max
 from ninja.errors import HttpError
@@ -334,15 +335,23 @@ def _matches_to_begegnungen(wtag: Wettkampftag) -> list[dict]:
     return result
 
 
-def _get_tabelle(
-        veranstaltung, before_tag: int | None = None, vorteil_wettkampftag: Wettkampftag | None = None
-) -> list[dict]:
-    """Aktuelle Tabelle einer Veranstaltung berechnen.
+class _TabellenDaten(NamedTuple):
+    """Für die Tabellenberechnung geladene Daten einer Veranstaltung (Issue #103)."""
+    mannschaften: list[Mannschaft]
+    vorteil_ids: set[int]
+    # gewertete Matches (matchpunkte gesetzt), sortiert nach wettkampftag_id, nr, begegnung
+    matches: list[Match]
+    passen_by_match: dict
 
-    `vorteil_wettkampftag` bestimmt, welcher Wettkampftag-Kontext für den manuellen
-    Tabellen-Vorteil (MannschaftVorteil) herangezogen wird. Wird kein Wettkampftag
-    explizit übergeben, wird automatisch der aktuellste Wettkampftag der Veranstaltung
-    verwendet (der Vorteil ist bewusst nicht dauerhaft, sondern an einen Tag gebunden).
+
+def _lade_tabellen_daten(
+        veranstaltung, vorteil_wettkampftag: Wettkampftag | None = None, before_tag: int | None = None
+) -> _TabellenDaten:
+    """Lädt alles, was `_berechne_tabelle` braucht (Mannschaften, Vorteil, gewertete Matches, Passen).
+
+    Mit `before_tag` werden nur Matches von Wettkampftagen mit `tag < before_tag` geladen (wie bisher
+    `_get_tabelle`). Ohne `before_tag` kommen alle gewerteten Matches — dann lässt sich der Stand nach
+    jedem Wettkampftag mit EINEM Ladevorgang berechnen (Tabellenverlauf).
     """
     mannschaften = list(
         Mannschaft.objects.filter(veranstaltung=veranstaltung).select_related('verein')
@@ -356,15 +365,6 @@ def _get_tabelle(
             MannschaftVorteil.objects.filter(wettkampftag=vorteil_wettkampftag).values_list('mannschaft_id', flat=True)
         )
 
-    stats: dict[int, dict] = {
-        m.id: {
-            'mp': 0, 'mp_neg': 0, 'sp_pos': 0, 'sp_neg': 0, 'sp_net': 0,
-            'satz_summen': [], 'startposition': m.startposition,
-        }
-        for m in mannschaften
-    }
-    head_to_head: dict[tuple, tuple] = {}
-
     match_qs = Match.objects.filter(
         wettkampftag__veranstaltung=veranstaltung,
         matchpunkte__isnull=False,
@@ -376,6 +376,33 @@ def _get_tabelle(
     passen_by_match: dict = defaultdict(list)
     for p in Passe.objects.filter(match__in=matches):
         passen_by_match[p.match_id].append(p)
+
+    return _TabellenDaten(mannschaften, vorteil_ids, matches, passen_by_match)
+
+
+def _berechne_tabelle(daten: _TabellenDaten, before_tag: int | None = None) -> list[dict]:
+    """Tabelle aus bereits geladenen Daten berechnen (reine Berechnung, keine Queries).
+
+    `before_tag` berücksichtigt nur Matches von Wettkampftagen mit `tag < before_tag` (Filter im
+    Speicher; bereits mit `before_tag` geladene Daten bleiben davon unberührt).
+    """
+    # Kopie: die Sortierung unten arbeitet in place und darf die geladenen Daten nicht verändern,
+    # sonst hinge das Ergebnis bei Gleichstand von der Reihenfolge früherer Aufrufe ab.
+    mannschaften = list(daten.mannschaften)
+    vorteil_ids = daten.vorteil_ids
+    passen_by_match = daten.passen_by_match
+    matches = daten.matches
+    if before_tag is not None:
+        matches = [m for m in matches if m.wettkampftag.tag < before_tag]
+
+    stats: dict[int, dict] = {
+        m.id: {
+            'mp': 0, 'mp_neg': 0, 'sp_pos': 0, 'sp_neg': 0, 'sp_net': 0,
+            'satz_summen': [], 'startposition': m.startposition,
+        }
+        for m in mannschaften
+    }
+    head_to_head: dict[tuple, tuple] = {}
 
     grouped: dict = defaultdict(list)
     for m in matches:
@@ -452,6 +479,25 @@ def _get_tabelle(
         }
         for pos, m in enumerate(mannschaften, 1)
     ]
+
+
+
+def _get_tabelle(
+        veranstaltung, before_tag: int | None = None, vorteil_wettkampftag: Wettkampftag | None = None
+) -> list[dict]:
+    """Aktuelle Tabelle einer Veranstaltung berechnen.
+
+    `vorteil_wettkampftag` bestimmt, welcher Wettkampftag-Kontext für den manuellen
+    Tabellen-Vorteil (MannschaftVorteil) herangezogen wird. Wird kein Wettkampftag
+    explizit übergeben, wird automatisch der aktuellste Wettkampftag der Veranstaltung
+    verwendet (der Vorteil ist bewusst nicht dauerhaft, sondern an einen Tag gebunden).
+
+    Seit Issue #103 besteht die Funktion aus `_lade_tabellen_daten` + `_berechne_tabelle`; sie
+    liefert unverändert dasselbe Ergebnis. Wer mehrere Stände derselben Veranstaltung braucht
+    (z. B. der Tabellenverlauf), lädt die Daten einmal und ruft `_berechne_tabelle` je Stand auf.
+    """
+    daten = _lade_tabellen_daten(veranstaltung, vorteil_wettkampftag, before_tag)
+    return _berechne_tabelle(daten)
 
 
 def _get_ranked_mannschaften(

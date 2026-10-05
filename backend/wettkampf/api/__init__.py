@@ -6,7 +6,7 @@ from .mannschaft import MannschaftController, MannschaftsmitgliedController
 from .schusszettel import SchusszettelController
 # Re-exports for external consumers (public_api.py, extern_api.py, print_views.py, tests, seed scripts)
 from .scoring import (
-    _get_tabelle, _calc_satz_summe, _calc_und_speichere_punkte, _calc_satzpunkte_only, _is_ko_match,
+    _get_tabelle, _lade_tabellen_daten, _berechne_tabelle, _calc_satz_summe, _calc_und_speichere_punkte, _calc_satzpunkte_only, _is_ko_match,
 )
 from .spielplan import TabelleController, SpielplanController
 from .veranstaltung import VeranstaltungController, _validate_spielplan_template, _is_valid_custom_spielplan

@@ -7,7 +7,7 @@ from ninja import Schema
 from ninja_extra import api_controller, route
 
 from einstellungen.models import AppSetting
-from .api import _get_tabelle, _calc_satz_summe
+from .api import _get_tabelle, _lade_tabellen_daten, _berechne_tabelle, _calc_satz_summe
 from .api._bracket import assemble_bracket
 from .models import Liga, Veranstaltung, Wettkampftag, Match, Passe, Mannschaft
 from .schemas import TabellenEintragSchema
@@ -975,6 +975,16 @@ class PublicController:
             .distinct()
         )
 
+        # Wettkampftage mit Ergebnissen aller betroffenen Veranstaltungen in EINER Query (Issue #103)
+        wtage_je_va: dict[int, list] = defaultdict(list)
+        for wt in (
+                Wettkampftag.objects
+                .filter(veranstaltung_id__in={m.veranstaltung_id for m in mannschaften}, id__in=wtage_with_results)
+                .order_by('tag')
+        ):
+            wtage_je_va[wt.veranstaltung_id].append(wt)
+
+        punkte_je_va: dict[int, list] = {}
         by_liga: dict = {}
         for m in mannschaften:
             va = m.veranstaltung
@@ -985,19 +995,20 @@ class PublicController:
                 by_liga[liga_id] = {'liga_id': liga_id, 'liga_name': liga.name, 'serien': {}}
 
             sj = va.sportjahr
-            wtage = list(
-                Wettkampftag.objects
-                .filter(veranstaltung=va, id__in=wtage_with_results)
-                .order_by('tag')
-            )
-
-            punkte = []
-            for wt in wtage:
-                tabelle = _get_tabelle(va, before_tag=wt.tag + 1)
-                for entry in tabelle:
-                    if entry['verein_id'] == verein_id:
-                        punkte.append({'tag': wt.tag, 'platz': entry['position']})
-                        break
+            # Pro Veranstaltung werden Matches/Passen einmal geladen; der Stand nach jedem Tag wird aus
+            # diesen Daten berechnet (vorher: komplette Tabelle je Wettkampftag neu aus der DB).
+            # Hat der Verein zwei Mannschaften in derselben Veranstaltung, gilt dasselbe Ergebnis.
+            if va.id not in punkte_je_va:
+                punkte_je_va[va.id] = []
+                wtage = wtage_je_va.get(va.id, [])
+                if wtage:
+                    daten = _lade_tabellen_daten(va)
+                    for wt in wtage:
+                        for entry in _berechne_tabelle(daten, before_tag=wt.tag + 1):
+                            if entry['verein_id'] == verein_id:
+                                punkte_je_va[va.id].append({'tag': wt.tag, 'platz': entry['position']})
+                                break
+            punkte = punkte_je_va[va.id]
 
             if punkte:
                 by_liga[liga_id]['serien'][sj] = {
