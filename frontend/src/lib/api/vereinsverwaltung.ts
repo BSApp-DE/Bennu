@@ -71,6 +71,10 @@ export interface Vereinsmitglied {
 	bio: string;
 	foto_url: string | null;
 	user_id: number | null;
+	/** DSGVO-Status (Issue #92): gesetzt, sobald das Mitglied per Löschen anonymisiert wurde. */
+	dsgvo_geloescht_am: string | null;
+	/** Gesetzt, sobald auch Vor- und Nachname überschrieben wurden (zweiter Löschschritt). */
+	vollstaendig_anonymisiert_am: string | null;
 }
 
 export interface CreateVereinsmitgliedData {
@@ -161,6 +165,10 @@ export const vereineApi = {
 
 	updateMitglied: (token: string, id: number, data: UpdateVereinsmitgliedData) =>
 		apiClient.patch<Vereinsmitglied>(`/mitglieder/${id}`, data, token),
+
+	/** Zweiter DSGVO-Löschschritt (Issue #92): überschreibt Vor-/Nachname, nicht rückgängig zu machen. */
+	anonymisiereMitglied: (token: string, id: number) =>
+		apiClient.post<Vereinsmitglied>(`/mitglieder/${id}/anonymisieren`, {}, token),
 
 	deleteMitglied: (token: string, id: number) =>
 		apiClient.delete<{ status: string; message: string } | undefined>(`/mitglieder/${id}`, token),

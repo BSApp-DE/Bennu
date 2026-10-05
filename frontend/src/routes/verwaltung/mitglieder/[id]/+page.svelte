@@ -8,6 +8,7 @@
 	import { APIError } from '$lib/api/client';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
+	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import FormFooter from '$lib/components/FormFooter.svelte';
 	import MitgliedFormFields from '$lib/components/MitgliedFormFields.svelte';
 	import { istGueltigesGeburtsjahr } from '$lib/utils/geburtsjahr';
@@ -23,7 +24,8 @@
 		Input,
 		Spinner,
 		Button,
-		Icon
+		Icon,
+		Alert
 	} from '@sveltestrap/sveltestrap';
 
 	const routeId = $derived($page.params.id);
@@ -60,6 +62,20 @@
 	let loading = $state(true);
 	let saving = $state(false);
 
+	// DSGVO-Status (Issue #92/#94): Schritt 1 = per Löschen anonymisiert (Name bleibt),
+	// Schritt 2 = vollständig anonymisiert (Name überschrieben). Ab Schritt 1 sperrt das Backend
+	// jede Bearbeitung (409) — die Seite zeigt solche Mitglieder deshalb nur noch lesend.
+	let dsgvoGeloescht = $state(false);
+	let vollstaendigAnonymisiert = $state(false);
+	let showAnonymisierenConfirm = $state(false);
+	let anonymisierenLaeuft = $state(false);
+	const canAnonymisieren = $derived(
+		!isNew &&
+			dsgvoGeloescht &&
+			!vollstaendigAnonymisiert &&
+			!!(auth.user?.is_staff || auth.hasPermission('vereinsverwaltung.delete_vereinsmitglied'))
+	);
+
 	// Vereins-Identifier als Prefix — wird live aus dem ausgewählten Verein abgeleitet
 	const mitgliedsnummerPrefix = $derived(vereine.find((v) => v.id === vereinId)?.identifier ?? '');
 
@@ -76,6 +92,9 @@
 
 	async function loadData() {
 		loading = true;
+		dsgvoGeloescht = false;
+		vollstaendigAnonymisiert = false;
+		showAnonymisierenConfirm = false;
 		try {
 			vereine = await vereineApi.listVereine(auth.accessToken!);
 			if (!isNew) {
@@ -91,6 +110,8 @@
 				beitrittsdatum = m.beitrittsdatum;
 				bio = m.bio;
 				fotoUrl = m.foto_url;
+				dsgvoGeloescht = m.dsgvo_geloescht_am != null;
+				vollstaendigAnonymisiert = m.vollstaendig_anonymisiert_am != null;
 			} else {
 				vereinId = vereine[0]?.id ?? null;
 			}
@@ -132,9 +153,25 @@
 	}
 
 	const canSave = $derived(
-		!!vorname && !!nachname && istGueltigesGeburtsjahr(geburtsjahr) && !!nationalitaet &&
+		!dsgvoGeloescht &&
+			!!vorname && !!nachname && istGueltigesGeburtsjahr(geburtsjahr) && !!nationalitaet &&
 		!!mitgliedsnummerSuffix && !!vereinId && !!beitrittsdatum
 	);
+
+	async function anonymisieren() {
+		anonymisierenLaeuft = true;
+		try {
+			await vereineApi.anonymisiereMitglied(auth.accessToken!, Number(routeId));
+			toasts.success($_('mitglieder.anonymisieren_success'));
+			await loadData();
+		} catch (e) {
+			// 403 (keine Berechtigung) und 409 (Voraussetzung fehlt) tragen die Backend-Meldung
+			showAnonymisierenConfirm = false;
+			toastFromError(e);
+		} finally {
+			anonymisierenLaeuft = false;
+		}
+	}
 
 	async function saveBio() {
 		savingBio = true;
@@ -206,25 +243,49 @@
 					<Spinner />
 				</div>
 			{:else}
+				{#if vollstaendigAnonymisiert}
+					<Alert color="secondary" id="hinweis-vollstaendig-anonymisiert">
+						<Icon name="person-x" class="me-1" />{$_('mitglieder.anonymisiert_hinweis')}
+					</Alert>
+				{:else if dsgvoGeloescht}
+					<Alert color="warning" id="hinweis-dsgvo-geloescht">
+						<p class="mb-2">
+							<Icon name="exclamation-triangle" class="me-1" />{$_('mitglieder.dsgvo_geloescht_hinweis')}
+						</p>
+						{#if canAnonymisieren}
+							<Button
+								id="anonymisieren-mitglied"
+								color="danger"
+								size="sm"
+								onclick={() => (showAnonymisierenConfirm = true)}
+							>
+								<Icon name="person-x" class="me-1" />{$_('mitglieder.anonymisieren')}
+							</Button>
+						{/if}
+					</Alert>
+				{/if}
 				<Form onsubmit={(e) => { e.preventDefault(); save(); }}>
-					<MitgliedFormFields
-						bind:vorname
-						bind:nachname
-						bind:geburtsjahr
-						bind:nationalitaet
-						bind:mitgliedsnummerSuffix
-						bind:beitrittsdatum
-						{mitgliedsnummerPrefix}
-					/>
+					<!-- Ab dem ersten DSGVO-Schritt sperrt das Backend die Bearbeitung (409): Felder nur lesend -->
+					<fieldset disabled={dsgvoGeloescht} class="border-0 p-0 m-0" style="min-width: 0">
+						<MitgliedFormFields
+							bind:vorname
+							bind:nachname
+							bind:geburtsjahr
+							bind:nationalitaet
+							bind:mitgliedsnummerSuffix
+							bind:beitrittsdatum
+							{mitgliedsnummerPrefix}
+						/>
 
-					<FormGroup>
-						<Label for="verein">{$_('mitglieder.verein')} *</Label>
-						<Input id="verein" type="select" bind:value={vereinId} required>
-							{#each vereine as v (v.id)}
-								<option value={v.id}>{v.name}</option>
-							{/each}
-						</Input>
-					</FormGroup>
+						<FormGroup>
+							<Label for="verein">{$_('mitglieder.verein')} *</Label>
+							<Input id="verein" type="select" bind:value={vereinId} required>
+								{#each vereine as v (v.id)}
+									<option value={v.id}>{v.name}</option>
+								{/each}
+							</Input>
+						</FormGroup>
+					</fieldset>
 
 					<FormFooter
 						{saving}
@@ -239,7 +300,7 @@
 		</CardBody>
 	</Card>
 
-	{#if !isNew && !loading}
+	{#if !isNew && !loading && !dsgvoGeloescht}
 		<!-- Bio -->
 		<Card class="mt-4 shadow-sm border-0">
 			<CardHeader class="bg-transparent fw-semibold">
@@ -306,4 +367,17 @@
 			</CardBody>
 		</Card>
 	{/if}
+	<ConfirmModal
+		open={showAnonymisierenConfirm}
+		title={$_('mitglieder.anonymisieren_title')}
+		message={$_('mitglieder.anonymisieren_confirm', {
+			values: { name: `${vorname} ${nachname}`.trim() }
+		})}
+		confirmLabel={$_('mitglieder.anonymisieren_confirm_button')}
+		confirmColor="danger"
+		confirmIcon="person-x"
+		loading={anonymisierenLaeuft}
+		onConfirm={anonymisieren}
+		onCancel={() => (showAnonymisierenConfirm = false)}
+	/>
 </Container>

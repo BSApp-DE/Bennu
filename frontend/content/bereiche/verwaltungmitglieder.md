@@ -21,4 +21,6 @@ deiner Vereine als Tabelle — sortierbar und über das Suchfeld filterbar.
   erhalten** — Ergebnislisten sind eine öffentliche, redaktionelle Veröffentlichung von
   Wettkampfergebnissen (vergleichbar mit einem Zeitungsartikel) und bleiben unter dem
   echten Namen nachvollziehbar. Über die Checkbox „Anonymisierte anzeigen" lassen sich
-  diese Einträge ein-/ausblenden.
+  diese Einträge ein-/ausblenden. Verlangt die Person ausdrücklich auch die Löschung ihres
+  Namens, öffnest du das anonymisierte Mitglied und wählst dort „Vollständig
+  anonymisieren" (siehe [Vereinsmitglied bearbeiten](/hilfe/mitgliedbearbeiten)).
