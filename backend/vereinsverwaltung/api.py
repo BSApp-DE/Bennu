@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.utils import timezone
 from ninja import File
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
@@ -11,7 +12,7 @@ from wettkampf.api._helpers import _verify_raster_image
 from user_management.historie import gruppen_schnappschuss, protokolliere
 from user_management.models import BenutzerAenderung
 
-from .models import Region, Verein, VereinsEinladung, Vereinsmitglied
+from .models import ANONYM_NACHNAME, ANONYM_VORNAME, Region, Verein, VereinsEinladung, Vereinsmitglied
 from .schemas import (
     CreateVereinSchema,
     CreateVereinsmitgliedSchema,
@@ -551,7 +552,28 @@ def _mitglied_to_dict(m: Vereinsmitglied) -> dict:
         'bio': m.bio,
         'foto_url': m.foto.url if m.foto else None,
         'user_id': m.user_id,
+        'dsgvo_geloescht_am': m.dsgvo_geloescht_am,
+        'vollstaendig_anonymisiert_am': m.vollstaendig_anonymisiert_am,
     }
+
+
+def _pruefe_loeschen_scope(user, mitglied: Vereinsmitglied) -> None:
+    """Rollen-Scoping für das Löschen/Anonymisieren eines Mitglieds (gemeinsam für `delete_mitglied`
+    und `anonymisiere_mitglied`, damit beide Schritte nie auseinanderlaufen): Ligaleiter nur in der
+    eigenen Region, Sportleiter nur im eigenen Verein; Staff unbeschränkt."""
+    if is_ligaleiter(user) and mitglied.verein.region_id not in ligaleiter_region_ids(user):
+        raise HttpError(403, 'Forbidden')
+    if is_sportleiter(user) and mitglied.verein_id not in sportleiter_verein_ids(user):
+        raise HttpError(403, 'Forbidden')
+
+
+def _sperre_dsgvo_geloescht(mitglied: Vereinsmitglied) -> None:
+    """Ein per DSGVO gelöschtes Mitglied darf nicht mehr bearbeitet werden (Issue #92) — sonst
+    ließen sich anonymisierte Personendaten über die API wieder zurückschreiben."""
+    if mitglied.dsgvo_geloescht_am is not None:
+        raise HttpError(
+            409, 'Das Mitglied wurde gemäß DSGVO gelöscht bzw. anonymisiert und kann nicht mehr bearbeitet werden.'
+        )
 
 
 @api_controller('/mitglieder', tags=['Vereinsmitglieder'])
@@ -652,6 +674,7 @@ class VereinsmigliedController:
             raise HttpError(403, 'Forbidden')
         if is_sportleiter(request.user) and mitglied.verein_id not in sportleiter_verein_ids(request.user):
             raise HttpError(403, 'Forbidden')
+        _sperre_dsgvo_geloescht(mitglied)
         if data.vorname is not None:
             mitglied.vorname = data.vorname
         if data.nachname is not None:
@@ -688,10 +711,7 @@ class VereinsmigliedController:
             mitglied = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
         except Vereinsmitglied.DoesNotExist:
             raise HttpError(404, 'Mitglied not found')
-        if is_ligaleiter(request.user) and mitglied.verein.region_id not in ligaleiter_region_ids(request.user):
-            raise HttpError(403, 'Forbidden')
-        if is_sportleiter(request.user) and mitglied.verein_id not in sportleiter_verein_ids(request.user):
-            raise HttpError(403, 'Forbidden')
+        _pruefe_loeschen_scope(request.user, mitglied)
         try:
             mitglied.delete()
             return 204, None
@@ -707,6 +727,8 @@ class VereinsmigliedController:
                 mitglied.foto.delete(save=False)
                 mitglied.foto = None
             mitglied.user = None
+            if mitglied.dsgvo_geloescht_am is None:
+                mitglied.dsgvo_geloescht_am = timezone.now()
             mitglied.save()
             return 200, {
                 'status': 'anonymisiert',
@@ -715,6 +737,40 @@ class VereinsmigliedController:
                     'Die persönlichen Daten wurden gemäß DSGVO anonymisiert.'
                 ),
             }
+
+    @route.post('/{mitglied_id}/anonymisieren', response=VereinsmigliedSchema, auth=JWTAuth())
+    def anonymisiere_mitglied(self, request, mitglied_id: int):
+        """Zweiter DSGVO-Löschschritt (Issue #92): Vor- und Nachname eines bereits per Löschen
+        anonymisierten Mitglieds werden überschrieben. Nicht rückgängig zu machen. Gleiche
+        Berechtigung und gleiches Scoping wie `delete_mitglied`."""
+        if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.delete_vereinsmitglied')):
+            raise HttpError(403, 'Forbidden')
+        try:
+            mitglied = Vereinsmitglied.objects.select_related('verein').get(pk=mitglied_id)
+        except Vereinsmitglied.DoesNotExist:
+            raise HttpError(404, 'Mitglied not found')
+        _pruefe_loeschen_scope(request.user, mitglied)
+
+        with transaction.atomic():
+            # Zeile sperren: zwei gleichzeitige Aufrufe dürfen den Namen nicht doppelt ersetzen
+            mitglied = (
+                Vereinsmitglied.objects.select_for_update(of=('self',)).select_related('verein').get(pk=mitglied_id)
+            )
+            if mitglied.dsgvo_geloescht_am is None:
+                raise HttpError(409, 'Das Mitglied muss zuerst gelöscht (DSGVO-anonymisiert) werden.')
+            if mitglied.vollstaendig_anonymisiert_am is not None:
+                return _mitglied_to_dict(mitglied)  # idempotent: bereits vollständig anonymisiert
+
+            alter_vorname, alter_nachname = mitglied.vorname, mitglied.nachname
+            mitglied.vorname = ANONYM_VORNAME
+            mitglied.nachname = ANONYM_NACHNAME
+            mitglied.vollstaendig_anonymisiert_am = timezone.now()
+            mitglied.save(update_fields=['vorname', 'nachname', 'vollstaendig_anonymisiert_am'])
+
+            # Automatische Nachmelde-Nachrichten enthalten den Klartext-Namen (nachrichten/utils.py)
+            from nachrichten.utils import anonymisiere_namen_in_nachmeldungen
+            anonymisiere_namen_in_nachmeldungen(alter_vorname, alter_nachname)
+        return _mitglied_to_dict(mitglied)
 
     @route.patch('/{mitglied_id}/foto', response=VereinsmigliedSchema, auth=JWTAuth())
     def upload_foto(self, request, mitglied_id: int, foto: UploadedFile = File(...)):
@@ -728,6 +784,7 @@ class VereinsmigliedController:
             raise HttpError(403, 'Forbidden')
         if is_sportleiter(request.user) and mitglied.verein_id not in sportleiter_verein_ids(request.user):
             raise HttpError(403, 'Forbidden')
+        _sperre_dsgvo_geloescht(mitglied)
         allowed = {'image/jpeg', 'image/png', 'image/webp'}
         if foto.content_type not in allowed:
             raise HttpError(400, 'Nur JPG, PNG oder WebP erlaubt.')

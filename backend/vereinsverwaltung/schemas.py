@@ -114,6 +114,10 @@ class VereinsmigliedSchema(BaseModel):
     bio: str = ''
     foto_url: str | None = None
     user_id: int | None = None
+    # DSGVO-Status (Issue #92): gesetzt, sobald das Mitglied per Löschen anonymisiert bzw. danach
+    # vollständig (inkl. Name) anonymisiert wurde.
+    dsgvo_geloescht_am: datetime.datetime | None = None
+    vollstaendig_anonymisiert_am: datetime.datetime | None = None
 
 
 class CreateVereinsmitgliedSchema(BaseModel):

@@ -7,6 +7,10 @@ from django.utils import timezone
 
 GEBURTSJAHR_MIN = 1900
 
+# Platzhalter nach der vollständigen DSGVO-Anonymisierung (Issue #92)
+ANONYM_VORNAME = 'Anonym'
+ANONYM_NACHNAME = '[DSGVO-gelöscht]'
+
 
 def aktuelles_jahr() -> int:
     """Obergrenze für das Geburtsjahr (dynamisch; als Modul-Funktion, damit Migrationen sie referenzieren können)."""
@@ -78,6 +82,12 @@ class Vereinsmitglied(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.SET_NULL, related_name='vereinsmitglied'
     )
+    # DSGVO-Löschung in zwei Schritten (Issue #92): 1. Löschen eines Mitglieds mit Mannschaftseinsatz
+    # anonymisiert die Personendaten, der Name bleibt (Ergebnislisten); 2. optional vollständige
+    # Anonymisierung inkl. Vor-/Nachname. Die Zeitstempel sind der verlässliche Status (statt
+    # des früheren Hinweises über das Präfix `DSGVO-` der Mitgliedsnummer).
+    dsgvo_geloescht_am = models.DateTimeField(null=True, blank=True)
+    vollstaendig_anonymisiert_am = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['nachname', 'vorname']

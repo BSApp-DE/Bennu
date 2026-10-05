@@ -460,6 +460,8 @@ except ProtectedError:
 
 Django Ninja unterstützt mehrere Response-Codes: `response={204: None, 200: MeinSchema}`. Frontend muss beide Fälle behandeln (204 = gelöscht, 200 + status = anonymisiert).
 
+**Zweiter Schritt bei Vereinsmitgliedern (Issue #92):** `POST /api/mitglieder/{id}/anonymisieren` überschreibt zusätzlich Vor-/Nachname (`ANONYM_VORNAME` / `ANONYM_NACHNAME` in `vereinsverwaltung/models.py`). Status über `dsgvo_geloescht_am` / `vollstaendig_anonymisiert_am` (nicht über das Präfix der Mitgliedsnummer prüfen). Ab dem ersten Schritt sind `PATCH /api/mitglieder/{id}` und Foto-Upload mit 409 gesperrt. Details siehe `FACHLICHKEIT.md` (DSGVO-Löschregel).
+
 ### Rate-Limiting (Django Cache)
 ```python
 from django.core.cache import cache

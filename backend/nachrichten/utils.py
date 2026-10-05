@@ -49,6 +49,27 @@ def kann_nachricht_senden_an(sender, empfaenger) -> bool:
     return False
 
 
+def anonymisiere_namen_in_nachmeldungen(alter_vorname: str, alter_nachname: str) -> int:
+    """Issue #92 — ersetzt den Klartext-Namen eines vollständig DSGVO-anonymisierten Mitglieds in den
+    automatischen Nachmelde-Nachrichten (`benachrichtige_ligaleiter_nachmeldung`) durch den Platzhalter.
+
+    Betroffen sind nur System-Nachrichten (`sender=None`, Betreff "Nachmeldung: …"), deren Text mit
+    genau dem erzeugten Muster "<Vorname> <Nachname> wurde während der laufenden …" beginnt.
+    Frei geschriebene Nachrichten von Nutzern werden NICHT durchsucht. Bei zwei gleichnamigen
+    Mitgliedern werden die Nachrichten beider ersetzt (bewusst zugunsten des Datenschutzes).
+    Bereits versendete Benachrichtigungs-E-Mails enthalten nie den Nachrichtentext. Gibt die Anzahl
+    angepasster Nachrichten zurück."""
+    from vereinsverwaltung.models import ANONYM_NACHNAME, ANONYM_VORNAME
+
+    alt = f'{alter_vorname} {alter_nachname} wurde während der laufenden '
+    neu = f'{ANONYM_VORNAME} {ANONYM_NACHNAME} wurde während der laufenden '
+    anzahl = 0
+    for n in Nachricht.objects.filter(sender__isnull=True, betreff__startswith='Nachmeldung:', text__startswith=alt):
+        Nachricht.objects.filter(pk=n.pk).update(text=neu + n.text[len(alt):])
+        anzahl += 1
+    return anzahl
+
+
 def sportleiter_der_veranstaltung(veranstaltung) -> QuerySet:
     """Alle Sportleiter-User, deren Verein eine Mannschaft in der gegebenen Veranstaltung hat."""
     verein_ids = list(
