@@ -21,10 +21,9 @@ describe('MitgliedFormFields – Geburtsjahr (Issue #93)', () => {
 		expect(feld).toHaveAttribute('max', String(aktuellesJahr()));
 	});
 
-	it('zeigt den Hinweis zur Datensparsamkeit mit dem aktuellen Jahr', () => {
+	it('zeigt keinen zusätzlichen Hinweistext unter dem Feld', () => {
 		render(Wrapper);
-		expect(screen.getByText(new RegExp(`1900 bis ${aktuellesJahr()}`))).toBeInTheDocument();
-		expect(screen.getByText(/nur das Jahr gespeichert/)).toBeInTheDocument();
+		expect(screen.queryByText(/Datensparsamkeit/)).not.toBeInTheDocument();
 	});
 
 	it('übernimmt die Eingabe als Zahl', async () => {

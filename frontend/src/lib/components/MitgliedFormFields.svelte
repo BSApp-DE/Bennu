@@ -79,8 +79,6 @@
 				placeholder="1990"
 				required
 			/>
-			<FormText>{$_('mitglieder.geburtsjahr_hint', { values: { jahr: aktuellesJahr() } })}</FormText
-			>
 		</FormGroup>
 	</div>
 	<div class="col-md-6">

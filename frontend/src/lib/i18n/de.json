@@ -616,7 +616,6 @@
 		"nachname": "Nachname",
 		"nachname_placeholder": "Mustermann",
 		"geburtsjahr": "Geburtsjahr",
-		"geburtsjahr_hint": "Vierstellig, von 1900 bis {jahr}. Aus Gründen der Datensparsamkeit wird nur das Jahr gespeichert.",
 		"mitgliedsnummer": "Mitgliedsnummer",
 		"mitgliedsnummer_placeholder": "12345",
 		"mitgliedsnummer_hint": "Mind. eine Ziffer, alphanumerisch + - _, max 50 Zeichen. Leerzeichen werden automatisch entfernt.",

@@ -615,7 +615,6 @@
 		"nachname": "Last name",
 		"nachname_placeholder": "Doe",
 		"geburtsjahr": "Year of birth",
-		"geburtsjahr_hint": "Four digits, from 1900 to {jahr}. Only the year is stored (data minimisation).",
 		"mitgliedsnummer": "Member number",
 		"mitgliedsnummer_placeholder": "12345",
 		"mitgliedsnummer_hint": "At least one digit, alphanumeric + - _, max 50 characters. Spaces are stripped automatically.",
