@@ -253,6 +253,7 @@ Copy `.env.example` to `.env` in the repo root. Key variables:
 - `ALLOW_REGISTRATION` — set to `False` to disable public sign-up
 - `CORS_ALLOWED_ORIGINS` — add frontend origin in production
 - `CACHE_BACKEND` / `CACHE_LOCATION` — optional; Default: `LocMemCache`. In Prod mit mehreren Gunicorn-Workern Redis/Memcached empfohlen (Rate-Limiter zählt sonst pro Prozess)
+- `DB_CONN_MAX_AGE` — optional, nur mit `DB_ENGINE` (PostgreSQL); Sekunden, Default `60` (Issue #101). Persistente DB-Verbindungen statt einer neuen Verbindung pro Request (spart ca. 9-10 ms CPU je Request, siehe `docs/performance-analyse.md`); `0` stellt das alte Verhalten wieder her. `CONN_HEALTH_CHECKS` ist dort fest aktiv. Die SQLite-Konfiguration (Dev/Tests) bleibt unverändert.
 
 In Docker the frontend API URL is hardcoded to `/api` (same origin); the Vite dev server proxies `/api` → `http://localhost:8000` locally so no env var is needed in dev either.
 

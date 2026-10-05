@@ -56,6 +56,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD muss gesetzt sein}
       DB_HOST: db
       DB_PORT: "5432"
+      # Persistente DB-Verbindungen in Sekunden (Issue #101); 0 = pro Request neu verbinden
+      DB_CONN_MAX_AGE: ${DB_CONN_MAX_AGE:-60}
 
       # Cache: DB-Backend — wird von allen Gunicorn-Workern geteilt (wichtig für MFA-Tokens)
       CACHE_BACKEND: django.core.cache.backends.db.DatabaseCache

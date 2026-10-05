@@ -117,6 +117,13 @@ if os.getenv('DB_ENGINE'):
             'PASSWORD': os.getenv('DB_PASSWORD', ''),
             'HOST': os.getenv('DB_HOST', 'db'),
             'PORT': os.getenv('DB_PORT', '5432'),
+            # Persistente DB-Verbindungen (Issue #101): ohne CONN_MAX_AGE öffnet Django pro Request
+            # eine neue Verbindung (SCRAM-Anmeldung, ca. 9-10 ms CPU je Request, siehe
+            # docs/performance-analyse.md). Sekunden; 0 = Verbindung nach jedem Request schließen
+            # (altes Verhalten). Gunicorn nutzt synchrone Worker, daher nur wenige offene Verbindungen.
+            'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '60')),
+            # Prüft vor Wiederverwendung, ob die Verbindung noch lebt (z. B. nach DB-Neustart).
+            'CONN_HEALTH_CHECKS': True,
         }
     }
 else:

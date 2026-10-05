@@ -34,10 +34,16 @@ Ergebnisse landen als JSON in `tools/perf/out/` (nicht versioniert).
 - **Redis als Cache:** vor `up` setzen
   `PERF_CACHE_BACKEND=django.core.cache.backends.redis.RedisCache PERF_CACHE_LOCATION=redis://redis:6379/1`
   (Standard ist wie in Prod `DatabaseCache`).
-- **Persistente DB-Verbindungen (P1):** `perf_settings.py` setzt nur `CONN_MAX_AGE=60`.
-  Zweite Gunicorn-Instanz im Container starten:
-  `docker compose -f tools/perf/docker-compose.perf.yml exec -d app sh -c 'PYTHONPATH=/perf DJANGO_SETTINGS_MODULE=perf_settings gunicorn backend.wsgi:application --bind 0.0.0.0:8001 --workers 2'`
-  und im Container gegen Port 8001 statt 8000 messen.
+- **Persistente DB-Verbindungen (Issue #101):** Seit #101 gilt in `settings.py` der Default
+  `DB_CONN_MAX_AGE=60`; die Perf-Umgebung übernimmt ihn. Für den Vergleich mit dem alten Verhalten
+  entweder den ganzen Stack mit `PERF_DB_CONN_MAX_AGE=0 docker compose ... up -d` starten oder eine
+  zweite Gunicorn-Instanz im Container (Port 8001) mit `DB_CONN_MAX_AGE=0` danebenstellen:
+  `docker compose -f tools/perf/docker-compose.perf.yml exec -d -e DB_CONN_MAX_AGE=0 app sh -c 'gunicorn backend.wsgi:application --bind 0.0.0.0:8001 --workers 2'`
+  und im Container gegen 8000 (neu) und 8001 (alt) messen. Achtung: zwei Instanzen teilen sich das
+  RAM-Limit des Containers.
+- **`perf_settings.py`:** Frühere Gegenprobe (setzte nur `CONN_MAX_AGE=60`, als der Default noch 0 war).
+  Bleibt als Referenz für den ursprünglichen Vorher/Nachher-Vergleich in `docs/performance-analyse.md`
+  (3.5) erhalten, wird für neue Messungen nicht mehr gebraucht.
 
 ## Hinweise
 - Zeiten gelten für die CPU-Quote des Containers (Worst Case: beide Prod-Stacks ausgelastet). Absolute Werte nur relativ

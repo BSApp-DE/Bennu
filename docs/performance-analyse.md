@@ -7,7 +7,7 @@ Reproduzierbar mit den Skripten unter [`tools/perf/`](../tools/perf/README.md).
 
 | # | Maßnahme | Wirkung (gemessen) | Aufwand |
 |---|---|---|---|
-| **P1** | **Persistente DB-Verbindungen** (`CONN_MAX_AGE`, eine Zeile in `settings.py`) | Leichte Anfragen 18–23 ms → 2–3 ms, Durchsatz 24 → 130–265 req/s; Statistik-Endpoint 100 → 22 ms | **S** |
+| **P1** | **Persistente DB-Verbindungen** (`CONN_MAX_AGE`, eine Zeile in `settings.py`) — **umgesetzt in Issue #101** (siehe 3.6) | Leichte Anfragen 18–23 ms → 2–3 ms, Durchsatz 24 → 130–265 req/s; Statistik-Endpoint 100 → 22 ms | **S** |
 | **P2** | **N+1-Queries in vier Admin-Listen beseitigen** (Vereine, Mannschaften, Veranstaltungen, Ligen) + Wettkampftage-Zählung | Vereine/Mannschaften 282 → ca. 3 Queries; Mannschaften-Liste 780 ms → Schätzung < 80 ms | **M** |
 | **P3** | **Cache für öffentliche Berechnungen** (Tabelle, Statistik, Ergebnisse, Tabellenverlauf) mit Invalidierung beim Speichern von Ergebnissen | Tabelle 70–95 ms → Schätzung 3–5 ms; Tabellenverlauf 380 ms → Schätzung 3–5 ms | **L** |
 | **P4** | **Tabellenverlauf berechnen ohne N-fache Tabellen-Neuberechnung** | 77 Queries / 380–485 ms, wächst mit Anzahl Tage und Saisons | **M** |
@@ -144,9 +144,32 @@ Ohne `CONN_MAX_AGE` (Django-Default 0) baut jeder Request eine neue Postgres-Ver
 
 Gunicorn läuft mit synchronen Workern (2 pro App-Container, also nur 2 dauerhaft offene Postgres-Verbindungen je Stack), deshalb ist `CONN_MAX_AGE` risikoarm. `CONN_HEALTH_CHECKS=True` fängt serverseitig geschlossene Verbindungen ab. Hinweis: Die Django-Testsuite ist davon nicht betroffen.
 
+### 3.6 Nachmessung nach Issue #101 (umgesetzt)
+
+Seit Issue #101 setzt `settings.py` im PostgreSQL-Zweig `CONN_MAX_AGE = 60` (per `DB_CONN_MAX_AGE` änderbar, `0` = altes Verhalten) und `CONN_HEALTH_CHECKS = True`. Gemessen im Perf-Stack mit den **echten** Settings (kein `perf_settings.py` mehr nötig): Die Standard-Instanz (Port 8000) nutzt den neuen Default 60, eine zweite Gunicorn-Instanz im selben Container (Port 8001) wurde mit `DB_CONN_MAX_AGE=0` gestartet. Gleiche Methode, gleiche Daten und gleiche CPU-Quote wie in 3.5, jeweils neue Verbindung je Request (40 Requests je Lauf); Werte als req/s · p50:
+
+| Endpoint | Parallel | `DB_CONN_MAX_AGE=0` (altes Verhalten) | `60` (neuer Default) |
+|---|---|---|---|
+| Ligen-Liste (öffentlich) | 1 | 23,0 · 22,7 ms | **147,8 · 3,9 ms** |
+| | 4 | 25,1 · 183 ms | **127,8 · 12,4 ms** |
+| Tabelle (öffentlich, Bundesliga 2025) | 1 | 11,0 · 90 ms | **17,6 · 60 ms** |
+| | 4 | 11,1 · 328 ms | **16,9 · 203 ms** |
+| Statistik Schnitte alle (öffentlich) | 1 | 11,6 · 94 ms | **23,6 · 20 ms** |
+| | 4 | 10,3 · 395 ms | **26,5 · 116 ms** |
+| Ergebnisse eines Tages (öffentlich) | 1 | 15,8 · 61 ms | **45,7 · 16 ms** |
+| | 4 | 16,4 · 211 ms | **37,8 · 93 ms** |
+| Mannschaften-Liste (Admin) | 1 | 1,3 · 809 ms | 1,3 · 785 ms |
+| Verein Tabellenverlauf | 1 / 4 | 2,5 · 384 ms / 2,3 · 1 605 ms | 2,6 · 352 ms / 2,7 · 1 501 ms |
+
+Lesart: Alle Endpoints mit geringer eigener Rechenzeit profitieren stark (Ligen-Liste 6-fach, Statistik und Ergebnisse 2- bis 3-fach). Die rechenlastigen Endpoints (Mannschaften-Liste mit 282 Queries, Tabellenverlauf) ändern sich kaum, denn dort dominiert die Anwendungslogik; sie sind Ziel von #102 und #103. Zur Gegenkontrolle lief zusätzlich `tools/perf/measure_http.py` gegen den Standard-Stack: Ligen-Liste 210 bis 284 req/s bei p50 4 bis 15 ms (vorher 26 req/s, p50 23 bis 312 ms); die übrigen Werte dieses Laufs sind wegen anderer Veranstaltungs-IDs und des `docker stats`-Samplers nicht direkt mit 3.4 vergleichbar.
+
+**Backup/Restore (geprüft):** Gegen PostgreSQL 17 hielt ein zweiter Prozess wie ein Gunicorn-Worker eine untätige persistente Verbindung (Zustand `idle`, nicht in einer Transaktion), während `create_backup` und `restore_backup` (Methode `dumpdata`: `flush` + `loaddata`) liefen. Der Restore lief ohne Blockade durch, der Datenstand stimmte (nach dem Backup angelegte Daten verschwanden), und die offene Verbindung blieb dieselbe, nutzbar und sah die wiederhergestellten Daten. Die `pg_restore`-Variante ist im Produktions-Image mangels `postgresql-client` nicht nutzbar.
+
+**Grenzen:** Die zwei Gunicorn-Instanzen teilen sich das 512-MB-Limit des App-Containers (Speicher zeitweise am Limit, kein OOM-Kill); ein Messpunkt (Tabellenverlauf, 4 parallel) wurde deshalb einmal wiederholt. Absolute Zeiten wie immer nur relativ bewerten.
+
 ## 4. Befunde im Detail
 
-### P1 – Persistente DB-Verbindungen (Hoch, Aufwand S)
+### P1 – Persistente DB-Verbindungen (Hoch, Aufwand S) — umgesetzt (Issue #101)
 `settings.py` setzt für `DATABASES` kein `CONN_MAX_AGE`. Messung siehe 3.5. Empfehlung: `CONN_MAX_AGE` (z. B. 60 s) und `CONN_HEALTH_CHECKS=True` per Env konfigurierbar. Danach alle weiteren Messungen wiederholen, weil sich die Rangfolge verschiebt.
 
 ### P2 – N+1 in Admin-Listen (Hoch, Aufwand M)
