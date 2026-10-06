@@ -255,7 +255,7 @@ class ImportAltdatenFullImportTests(TestCase):
             self._run_import(path)
             vm = Vereinsmitglied.objects.get(vorname="Max", nachname="Müller")
             self.assertEqual(vm.nationalitaet, "DE")
-            self.assertEqual(vm.geburtsdatum.year, 1900)
+            self.assertEqual(vm.geburtsjahr, 1900)
             self.assertEqual(vm.beitrittsdatum.year, 1900)
             self.assertTrue(vm.mitgliedsnummer.startswith("ALT-"))
         finally:

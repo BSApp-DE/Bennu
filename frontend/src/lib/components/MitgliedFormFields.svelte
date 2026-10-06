@@ -2,11 +2,12 @@
 	import { _ } from 'svelte-i18n';
 	import { FormGroup, Label, Input, FormText } from '@sveltestrap/sveltestrap';
 	import { NATIONEN } from '$lib/i18n/nationen';
+	import { GEBURTSJAHR_MIN, aktuellesJahr } from '$lib/utils/geburtsjahr';
 
 	interface Props {
 		vorname: string;
 		nachname: string;
-		geburtsdatum: string;
+		geburtsjahr: number | null;
 		nationalitaet: string;
 		mitgliedsnummerSuffix: string;
 		mitgliedsnummerPrefix: string;
@@ -16,7 +17,7 @@
 	let {
 		vorname = $bindable(),
 		nachname = $bindable(),
-		geburtsdatum = $bindable(),
+		geburtsjahr = $bindable(),
 		nationalitaet = $bindable(),
 		mitgliedsnummerSuffix = $bindable(),
 		// Präfix-Anzeige entfernt (Issue #22) — Prop bleibt Teil der API, da Aufrufer
@@ -67,8 +68,17 @@
 <div class="row g-3">
 	<div class="col-md-6">
 		<FormGroup>
-			<Label for="geburtsdatum">{$_('mitglieder.geburtsdatum')} *</Label>
-			<Input id="geburtsdatum" type="date" bind:value={geburtsdatum} required />
+			<Label for="geburtsjahr">{$_('mitglieder.geburtsjahr')} *</Label>
+			<Input
+				id="geburtsjahr"
+				type="number"
+				bind:value={geburtsjahr}
+				min={GEBURTSJAHR_MIN}
+				max={aktuellesJahr()}
+				step={1}
+				placeholder="1990"
+				required
+			/>
 		</FormGroup>
 	</div>
 	<div class="col-md-6">

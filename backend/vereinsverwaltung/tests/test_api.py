@@ -350,7 +350,7 @@ class VereinsmigliedTests(BaseAPITestCase):
         return {
             'vorname': 'Anna',
             'nachname': 'Muster',
-            'geburtsdatum': '1995-05-15',
+            'geburtsjahr': 1995,
             'nationalitaet': 'DE',
             'mitgliedsnummer': nr,
             'verein_id': self.verein.id,

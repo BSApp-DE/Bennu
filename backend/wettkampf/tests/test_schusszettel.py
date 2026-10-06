@@ -35,12 +35,12 @@ class FullMatchSetup(BaseAPITestCase):
         )
         self.vm_home = Vereinsmitglied.objects.create(
             vorname='Hans', nachname='Heim',
-            geburtsdatum=datetime.date(1990, 1, 1), nationalitaet='DE',
+            geburtsjahr=1990, nationalitaet='DE',
             mitgliedsnummer='H001', verein=self.v1, beitrittsdatum=datetime.date(2020, 1, 1),
         )
         self.vm_away = Vereinsmitglied.objects.create(
             vorname='Gerd', nachname='Gast',
-            geburtsdatum=datetime.date(1990, 1, 1), nationalitaet='DE',
+            geburtsjahr=1990, nationalitaet='DE',
             mitgliedsnummer='G001', verein=self.v2, beitrittsdatum=datetime.date(2020, 1, 1),
         )
         self.mm_home = Mannschaftsmitglied.objects.create(
@@ -75,7 +75,7 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
     def test_add_mitglied(self):
         vm2 = Vereinsmitglied.objects.create(
             vorname='Eva', nachname='Extra',
-            geburtsdatum=datetime.date(1995, 3, 3), nationalitaet='DE',
+            geburtsjahr=1995, nationalitaet='DE',
             mitgliedsnummer='E001', verein=self.v1, beitrittsdatum=datetime.date(2021, 1, 1),
         )
         r = self.post_json(
@@ -99,7 +99,7 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
         self.veranstaltung.save()
         vm_new = Vereinsmitglied.objects.create(
             vorname='Max', nachname='Neu',
-            geburtsdatum=datetime.date(1998, 1, 1), nationalitaet='DE',
+            geburtsjahr=1998, nationalitaet='DE',
             mitgliedsnummer='N001', verein=self.v1, beitrittsdatum=datetime.date(2022, 1, 1),
         )
         r = self.post_json(
@@ -117,7 +117,7 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
         self.veranstaltung.liga.save()
         vm_new = Vereinsmitglied.objects.create(
             vorname='Nachmelde', nachname='Schuetze',
-            geburtsdatum=datetime.date(1999, 1, 1), nationalitaet='DE',
+            geburtsjahr=1999, nationalitaet='DE',
             mitgliedsnummer='NM001', verein=self.v1, beitrittsdatum=datetime.date(2023, 1, 1),
         )
         r = self.post_json(
@@ -138,7 +138,7 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
         self.veranstaltung.save()
         vm_new = Vereinsmitglied.objects.create(
             vorname='Geplant', nachname='Schuetze',
-            geburtsdatum=datetime.date(1999, 1, 1), nationalitaet='DE',
+            geburtsjahr=1999, nationalitaet='DE',
             mitgliedsnummer='GP001', verein=self.v1, beitrittsdatum=datetime.date(2023, 1, 1),
         )
         r = self.post_json(
@@ -157,7 +157,7 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
         self.veranstaltung.liga.save()
         vm_new = Vereinsmitglied.objects.create(
             vorname='Fehler', nachname='Schuetze',
-            geburtsdatum=datetime.date(1999, 1, 1), nationalitaet='DE',
+            geburtsjahr=1999, nationalitaet='DE',
             mitgliedsnummer='FE001', verein=self.v1, beitrittsdatum=datetime.date(2023, 1, 1),
         )
         with patch(

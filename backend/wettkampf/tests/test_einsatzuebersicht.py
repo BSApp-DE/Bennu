@@ -47,7 +47,7 @@ class EinsatzuebersichtSetup(BaseAPITestCase):
 
         self.vm = Vereinsmitglied.objects.create(
             vorname='Max', nachname='Mustermann',
-            geburtsdatum=datetime.date(1990, 1, 1), nationalitaet='DE',
+            geburtsjahr=1990, nationalitaet='DE',
             mitgliedsnummer='M001', verein=self.verein, beitrittsdatum=datetime.date(2020, 1, 1),
         )
         self.mm = Mannschaftsmitglied.objects.create(

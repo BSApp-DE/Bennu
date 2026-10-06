@@ -1,0 +1,82 @@
+# Perf-Messumgebung (Issue #100) — bildet EINEN Produktions-Stack nach.
+#
+# Annahme: Der Prod-Server hat 2 CPU / 2 GB RAM und hostet zwei getrennte Stacks (je App, Postgres,
+# Redis, Worker). Pro Stack bleibt damit rechnerisch ca. 1 CPU / 1 GB für ALLES zusammen. Die Limits
+# unten verteilen dieses Budget auf App (0.6 CPU / 512 MB), Postgres (0.3 CPU / 384 MB) und Redis
+# (0.1 CPU / 64 MB). Der Worker (Huey) ist im Leerlauf und wird nicht mitgemessen (ca. 100 MB Reserve).
+# CPU-Limits sind Obergrenzen: bei nur einem aktiven Stack kann Prod schneller sein, bei zwei aktiven
+# Stacks entspricht dies dem Worst Case. Absolute Zeiten daher nur relativ (vorher/nachher) bewerten.
+#
+# Start:  docker compose -f tools/perf/docker-compose.perf.yml up -d --build
+# Daten:  docker compose -f tools/perf/docker-compose.perf.yml exec app python /perf/generate_data.py
+# Ende:   docker compose -f tools/perf/docker-compose.perf.yml down -v
+name: bsapp-perf
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: bsapp
+      POSTGRES_USER: bsapp
+      POSTGRES_PASSWORD: perf-only-password
+    cpus: 0.3
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bsapp -d bsapp"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    cpus: 0.1
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: ../..
+      dockerfile: tools/perf/Dockerfile.perf
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    cpus: 0.6
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:8010:8000"
+    volumes:
+      - ./:/perf
+    environment:
+      # Wegwerf-Werte nur für diese lokale Messumgebung, niemals in produktive Konfiguration übernehmen.
+      SECRET_KEY: perf-only-not-a-secret
+      DEBUG: "False"
+      ALLOWED_HOSTS: localhost,127.0.0.1,testserver
+      ALLOW_REGISTRATION: "False"
+      DB_ENGINE: django.db.backends.postgresql
+      DB_NAME: bsapp
+      DB_USER: bsapp
+      DB_PASSWORD: perf-only-password
+      DB_HOST: db
+      DB_PORT: "5432"
+      # Ist-Zustand Prod (docker-compose.yml): DatabaseCache. Für die Cache-Variante überschreiben:
+      #   PERF_CACHE_BACKEND=django.core.cache.backends.redis.RedisCache PERF_CACHE_LOCATION=redis://redis:6379/1
+      # Persistente DB-Verbindungen (Issue #101): Default wie Prod (60). Für den Vergleich mit dem
+      # alten Verhalten: PERF_DB_CONN_MAX_AGE=0
+      DB_CONN_MAX_AGE: ${PERF_DB_CONN_MAX_AGE:-60}
+      CACHE_BACKEND: ${PERF_CACHE_BACKEND:-django.core.cache.backends.db.DatabaseCache}
+      CACHE_LOCATION: ${PERF_CACHE_LOCATION:-django_cache}
+      REDIS_URL: redis://redis:6379/0
+      FRONTEND_URL: http://localhost:8010
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py createcachetable &&
+             python manage.py seed_roles &&
+             python manage.py seed_disziplinen &&
+             python manage.py seed_druckvorlagen &&
+             exec gunicorn backend.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 30 --log-level warning"

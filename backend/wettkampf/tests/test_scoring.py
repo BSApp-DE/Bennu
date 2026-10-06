@@ -47,11 +47,11 @@ class ScoringSetup(BaseAPITestCase):
                                                 veranstaltung=self.veranstaltung)
 
         vm1 = Vereinsmitglied.objects.create(
-            vorname='A', nachname='Home', geburtsdatum=datetime.date(1990, 1, 1),
+            vorname='A', nachname='Home', geburtsjahr=1990,
             nationalitaet='DE', mitgliedsnummer='H001', verein=self.v1, beitrittsdatum=datetime.date(2020, 1, 1),
         )
         vm2 = Vereinsmitglied.objects.create(
-            vorname='B', nachname='Away', geburtsdatum=datetime.date(1990, 1, 1),
+            vorname='B', nachname='Away', geburtsjahr=1990,
             nationalitaet='DE', mitgliedsnummer='A001', verein=self.v2, beitrittsdatum=datetime.date(2020, 1, 1),
         )
         self.mm_home = Mannschaftsmitglied.objects.create(mannschaft=self.m_home, vereinsmitglied=vm1, rueckennummer=1)

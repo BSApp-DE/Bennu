@@ -150,10 +150,23 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
 
 ### DSGVO-Löschregel (Vereinsmitglieder)
 - Vereinsmitglieder, die bereits in einer Mannschaft eingesetzt wurden (`Mannschaftsmitglied`), **können nicht gelöscht werden** — historische Wettkampfdaten würden fehlen.
-- Stattdessen werden die Personendaten **anonymisiert**: Geburtsdatum/Nationalität/Mitgliedsnummer/Beitrittsdatum/Bio/Foto werden überschrieben bzw. gelöscht, Benutzerkonto-Verlinkung entfernt.
+- Stattdessen werden die Personendaten **anonymisiert**: Geburtsjahr (auf 1900)/Nationalität/Mitgliedsnummer/Beitrittsdatum/Bio/Foto werden überschrieben bzw. gelöscht, Benutzerkonto-Verlinkung entfernt.
 - **Ausnahme:** `vorname`/`nachname` bleiben unverändert erhalten — sie werden benötigt, um historische Ergebnislisten (Match-Details, Vereins-Schützentabelle, Statistiken) weiterhin nachvollziehbar darzustellen. Diese Ausnahme gilt ausschließlich für `Vereinsmitglied`/Schützen.
 - Das Frontend zeigt eine gelbe Warnung mit dem Hinweis auf die DSGVO-Anonymisierung.
 - Mitglieder ohne Mannschafts-Einsatz werden normal gelöscht (204).
+
+**Zweiter Löschschritt: vollständige Anonymisierung (Issue #92)**
+- Ist der Name nicht mehr erforderlich (z. B. die Person verlangt ausdrücklich auch die Löschung ihres Namens), kann ein bereits DSGVO-gelöschtes Mitglied **vollständig anonymisiert** werden: `POST /api/mitglieder/{id}/anonymisieren` überschreibt `vorname` mit `Anonym` und `nachname` mit `[DSGVO-gelöscht]`. Der Schritt ist **nicht rückgängig zu machen**; Ergebnislisten, Statistiken, Mannschaften und Druckdaten (öffentliche API, Externe API, PDFs) zeigen danach den Platzhalter, weil sie den Namen live aus `Vereinsmitglied` lesen.
+- **Berechtigt** sind dieselben Rollen wie beim ersten Schritt (`delete_vereinsmitglied`): Admin, Ligaleiter (nur Mitglieder der eigenen Region) und Sportleiter (nur eigener Verein). Das Scoping liegt in einem gemeinsamen Helper (`_pruefe_loeschen_scope`), damit beide Schritte nie auseinanderlaufen.
+- **Status** über zwei Zeitstempel am `Vereinsmitglied` (statt wie früher am Präfix `DSGVO-` der Mitgliedsnummer erkennbar): `dsgvo_geloescht_am` (Schritt 1) und `vollstaendig_anonymisiert_am` (Schritt 2); beide stehen im Mitglieder-Response. Altfälle mit `DSGVO-`-Mitgliedsnummer wurden per Migration 0014 mit `dsgvo_geloescht_am` markiert (Migrationszeitpunkt, das echte Löschdatum wurde nie protokolliert).
+- **Regeln:** Schritt 2 ohne Schritt 1 → 409. Ein erneuter Aufruf ist idempotent (200, nichts ändert sich). **Ab Schritt 1 sind `PATCH /api/mitglieder/{id}` und das Foto-Hochladen gesperrt (409)**, damit anonymisierte Personendaten nicht über die API zurückgeschrieben werden können (Foto löschen bleibt erlaubt).
+- **Frontend (Issue #94):** Auf `/verwaltung/mitglieder/[id]` zeigt ein Hinweis den DSGVO-Status; für berechtigte Nutzer erscheint bei Mitgliedern nach Schritt 1 der rote Button „Vollständig anonymisieren" mit Bestätigungs-Modal (nicht rückgängig). Ab Schritt 1 sind Formular, Biografie und Foto nur lesend (das Backend sperrt Änderungen mit 409). Der Filter „Anonymisierte anzeigen" in der Mitgliederliste (`#show-anonymisierte`) arbeitet mit `dsgvo_geloescht_am` statt mit dem Präfix der Mitgliedsnummer.
+- **Automatische Nachmelde-Nachrichten:** Der Text der System-Nachricht an Ligaleiter bei Nachmeldungen enthält den Klartext-Namen (siehe Messaging-System). Beim vollständigen Anonymisieren wird er in diesen Nachrichten (`sender=None`, Betreff „Nachmeldung: …", Text beginnt mit `<Vorname> <Nachname> wurde während der laufenden …`) durch den Platzhalter ersetzt (`nachrichten/utils.py:anonymisiere_namen_in_nachmeldungen`). **Grenzen:** frei von Nutzern geschriebene Nachrichten werden nicht durchsucht; bei gleichnamigen Mitgliedern werden die Nachmelde-Nachrichten beider ersetzt (zugunsten des Datenschutzes); das Benutzerkonto (Benutzername, E-Mail) ist nicht Teil dieses Schritts.
+
+### Datensparsamkeit: Geburtsjahr statt Geburtsdatum (Issue #91)
+- Von Vereinsmitgliedern wird **nur das Geburtsjahr** gespeichert (`Vereinsmitglied.geburtsjahr`, ganze Zahl von 1900 bis zum aktuellen Jahr, Backend erzwingt das mit 422). Ein volles Geburtsdatum existiert nicht mehr.
+- **Altdaten:** Die Migration (`vereinsverwaltung` 0011–0013, vorsorglich in drei Transaktionen geteilt, gegen PostgreSQL 17 geprüft) übernimmt das Jahr aus dem bisherigen Geburtsdatum; Monat und Tag gehen dabei unwiderruflich verloren. Bereits anonymisierte Altfälle (Platzhalter 1900-01-01) bleiben bei 1900. Rückwärts setzt die Migration den 1. Januar des Jahres.
+- Platzhalter-Schützen, DSGVO-Anonymisierung und Importe verwenden 1900 als neutralen Wert. Die Externe API und die öffentliche API haben das Geburtsdatum nie ausgegeben und sind nicht betroffen.
 
 ### Kampfrichterlizenz
 - Das Feld `kampfrichter` (bool) am Vereinsmitglied darf **nur gesetzt werden**, wenn das Mitglied mit einem Benutzerkonto verknüpft ist.

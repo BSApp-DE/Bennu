@@ -24,7 +24,7 @@ class MannschaftsmitgliedScopingTests(BaseAPITestCase):
         self.mannschaft_fremd = self.make_mannschaft(verein=self.verein_fremd, sportjahr=2025)
         self.vm_fremd = Vereinsmitglied.objects.create(
             vorname='Fremd', nachname='Schuetze',
-            geburtsdatum=datetime.date(1990, 1, 1), nationalitaet='DE',
+            geburtsjahr=1990, nationalitaet='DE',
             mitgliedsnummer='FR001', verein=self.verein_fremd, beitrittsdatum=datetime.date(2020, 1, 1),
         )
         self.mm_fremd = Mannschaftsmitglied.objects.create(
@@ -70,7 +70,7 @@ class MannschaftsmitgliedScopingTests(BaseAPITestCase):
     def test_add_mitglied_staff_erlaubt(self):
         vm2 = Vereinsmitglied.objects.create(
             vorname='Zweiter', nachname='Fremd',
-            geburtsdatum=datetime.date(1990, 1, 1), nationalitaet='DE',
+            geburtsjahr=1990, nationalitaet='DE',
             mitgliedsnummer='FR002', verein=self.verein_fremd, beitrittsdatum=datetime.date(2020, 1, 1),
         )
         r = self.post_json(
@@ -134,7 +134,7 @@ class MannschaftsmitgliedScopingTests(BaseAPITestCase):
         sportleiter = self._make_sportleiter()
         vm_eigen = Vereinsmitglied.objects.create(
             vorname='Eigen', nachname='Schuetze',
-            geburtsdatum=datetime.date(1990, 1, 1), nationalitaet='DE',
+            geburtsjahr=1990, nationalitaet='DE',
             mitgliedsnummer='EI001', verein=self.verein_eigen, beitrittsdatum=datetime.date(2020, 1, 1),
         )
         mannschaft_eigen = self.make_mannschaft(verein=self.verein_eigen, sportjahr=2025)

@@ -28,12 +28,12 @@ class StatistikAlleSetup(BaseAPITestCase):
         )
         self.vm1 = Vereinsmitglied.objects.create(
             vorname='Anna', nachname='Alpha',
-            geburtsdatum=datetime.date(1990, 1, 1), nationalitaet='DE',
+            geburtsjahr=1990, nationalitaet='DE',
             mitgliedsnummer='A001', verein=self.v1, beitrittsdatum=datetime.date(2020, 1, 1),
         )
         self.vm2 = Vereinsmitglied.objects.create(
             vorname='Bernd', nachname='Beta',
-            geburtsdatum=datetime.date(1990, 1, 1), nationalitaet='DE',
+            geburtsjahr=1990, nationalitaet='DE',
             mitgliedsnummer='B001', verein=self.v2, beitrittsdatum=datetime.date(2020, 1, 1),
         )
         self.mm1 = Mannschaftsmitglied.objects.create(

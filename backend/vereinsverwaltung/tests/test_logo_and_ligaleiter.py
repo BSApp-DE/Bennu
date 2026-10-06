@@ -129,7 +129,7 @@ class MitgliedCreateEdgeCaseTests(BaseAPITestCase):
         r = self.post_json(MITGLIEDER_URL, {
             'vorname': 'X',
             'nachname': 'Y',
-            'geburtsdatum': '1990-01-01',
+            'geburtsjahr': 1990,
             'nationalitaet': 'DE',
             'mitgliedsnummer': 'BADV001',
             'verein_id': 999999,

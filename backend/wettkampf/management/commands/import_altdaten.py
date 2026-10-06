@@ -1074,7 +1074,7 @@ class Command(BaseCommand):
             vm = Vereinsmitglied.objects.create(
                 vorname=vorname,
                 nachname=nachname,
-                geburtsdatum=date(1900, 1, 1),
+                geburtsjahr=1900,
                 nationalitaet="DE",
                 mitgliedsnummer=f"ALT-{alt_id}",
                 verein=verein,

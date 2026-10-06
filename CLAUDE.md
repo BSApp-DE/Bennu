@@ -253,6 +253,7 @@ Copy `.env.example` to `.env` in the repo root. Key variables:
 - `ALLOW_REGISTRATION` — set to `False` to disable public sign-up
 - `CORS_ALLOWED_ORIGINS` — add frontend origin in production
 - `CACHE_BACKEND` / `CACHE_LOCATION` — optional; Default: `LocMemCache`. In Prod mit mehreren Gunicorn-Workern Redis/Memcached empfohlen (Rate-Limiter zählt sonst pro Prozess)
+- `DB_CONN_MAX_AGE` — optional, nur mit `DB_ENGINE` (PostgreSQL); Sekunden, Default `60` (Issue #101). Persistente DB-Verbindungen statt einer neuen Verbindung pro Request (spart ca. 9-10 ms CPU je Request, siehe `docs/performance-analyse.md`); `0` stellt das alte Verhalten wieder her. `CONN_HEALTH_CHECKS` ist dort fest aktiv. Die SQLite-Konfiguration (Dev/Tests) bleibt unverändert.
 
 In Docker the frontend API URL is hardcoded to `/api` (same origin); the Vite dev server proxies `/api` → `http://localhost:8000` locally so no env var is needed in dev either.
 
@@ -451,7 +452,7 @@ try:
 except ProtectedError:
     obj.vorname = 'Anonym'
     obj.nachname = '[DSGVO-gelöscht]'
-    obj.geburtsdatum = date(1900, 1, 1)
+    obj.geburtsjahr = 1900
     obj.user = None
     # ... weitere Felder
     obj.save()
@@ -459,6 +460,8 @@ except ProtectedError:
 ```
 
 Django Ninja unterstützt mehrere Response-Codes: `response={204: None, 200: MeinSchema}`. Frontend muss beide Fälle behandeln (204 = gelöscht, 200 + status = anonymisiert).
+
+**Zweiter Schritt bei Vereinsmitgliedern (Issue #92):** `POST /api/mitglieder/{id}/anonymisieren` überschreibt zusätzlich Vor-/Nachname (`ANONYM_VORNAME` / `ANONYM_NACHNAME` in `vereinsverwaltung/models.py`). Status über `dsgvo_geloescht_am` / `vollstaendig_anonymisiert_am` (nicht über das Präfix der Mitgliedsnummer prüfen). Ab dem ersten Schritt sind `PATCH /api/mitglieder/{id}` und Foto-Upload mit 409 gesperrt. Details siehe `FACHLICHKEIT.md` (DSGVO-Löschregel).
 
 ### Rate-Limiting (Django Cache)
 ```python

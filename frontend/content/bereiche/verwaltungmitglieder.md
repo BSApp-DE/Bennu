@@ -16,9 +16,11 @@ deiner Vereine als Tabelle — sortierbar und über das Suchfeld filterbar.
   — öffnet das [Bearbeitungsformular](/hilfe/mitgliedbearbeiten)
 - **Löschen** <Button color="outline-danger" size="sm"><Icon name="trash" /></Button> —
   wurde das Mitglied bereits in einer Mannschaft eingesetzt, wird es nicht gelöscht,
-  sondern anonymisiert: Geburtsdatum, Nationalität, Mitgliedsnummer und Beitrittsdatum
+  sondern anonymisiert: Geburtsjahr, Nationalität, Mitgliedsnummer und Beitrittsdatum
   werden zurückgesetzt, Biografie und Foto entfernt. **Vor- und Nachname bleiben
   erhalten** — Ergebnislisten sind eine öffentliche, redaktionelle Veröffentlichung von
   Wettkampfergebnissen (vergleichbar mit einem Zeitungsartikel) und bleiben unter dem
   echten Namen nachvollziehbar. Über die Checkbox „Anonymisierte anzeigen" lassen sich
-  diese Einträge ein-/ausblenden.
+  diese Einträge ein-/ausblenden. Verlangt die Person ausdrücklich auch die Löschung ihres
+  Namens, öffnest du das anonymisierte Mitglied und wählst dort „Vollständig
+  anonymisieren" (siehe [Vereinsmitglied bearbeiten](/hilfe/mitgliedbearbeiten)).

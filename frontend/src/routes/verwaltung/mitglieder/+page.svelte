@@ -29,14 +29,12 @@
 	let loading = $state(true);
 	let deleteTarget = $state<Vereinsmitglied | null>(null);
 	let deleting = $state(false);
-	// DSGVO-anonymisierte Mitglieder (Mitgliedsnummer "DSGVO-{pk}", siehe delete_mitglied in
-	// vereinsverwaltung/api.py) standardmäßig ausblenden — rein clientseitiger Filter,
-	// kein Persist über Reloads hinweg (Issue #23).
+	// DSGVO-gelöschte Mitglieder (Status `dsgvo_geloescht_am`, gesetzt von delete_mitglied in
+	// vereinsverwaltung/api.py, Issue #92 — nicht mehr am Präfix der Mitgliedsnummer erkannt)
+	// standardmäßig ausblenden — rein clientseitiger Filter, kein Persist über Reloads (Issue #23).
 	let showAnonymisierte = $state(false);
 	const visibleMitglieder = $derived(
-		showAnonymisierte
-			? mitglieder
-			: mitglieder.filter((m) => !m.mitgliedsnummer.startsWith('DSGVO-'))
+		showAnonymisierte ? mitglieder : mitglieder.filter((m) => m.dsgvo_geloescht_am == null)
 	);
 
 	const columns: Column[] = $derived([
