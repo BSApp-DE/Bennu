@@ -155,11 +155,13 @@ security-scan:
     # AGPL/CC-BY-SA(-NC) "forbidden" (→ CRITICAL) zu — beide fallen unter den Severity-Filter
     # unten. Bekannte Lücke: EUPL/SSPL sind im Classifier nicht kategorisiert (→ "unknown",
     # nicht CRITICAL/HIGH) — in einem Django/SvelteKit-Stack aber unüblich.
+    # --skip-dirs tools: Dev-/Mess-Werkzeug (tools/perf, Issue #100) — kein Teil des Produktiv-Images
+    # (steht in .dockerignore), daher keine Fehlkonfig-Funde (z.B. DS-0002 fehlendes USER) dort relevant.
     # --ignore-unfixed: Debian/Distro-CVEs ohne verfügbaren Patch (Status "affected"/
     # "will_not_fix"/"fix_deferred", Fixed Version leer) blockieren sonst die Pipeline
     # dauerhaft, ohne dass wir etwas reparieren könnten — sobald ein Fix erscheint, greift
     # der Scan wieder. Gilt nicht für license-Findings (kein Fix-Konzept), stört dort also nicht.
-    - trivy fs --scanners vuln,secret,config,license --license-full --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 .
+    - trivy fs --skip-dirs tools --scanners vuln,secret,config,license --license-full --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 .
     # Baut das Produktiv-Image lokal (kein Push) und scannt es — deckt Schwachstellen im
     # Base-Image und den per apt/pip/npm installierten Paketen ab, die ein reiner
     # Dependency-Scan der Lockfiles nicht sieht. Kein Lizenz-Scan hier: würde nur die
