@@ -32,8 +32,9 @@ keine Veranstaltung und keine Mannschaft.
    - Öffne eine Seite der Verwaltung und klicke das Hilfe-Symbol (Fragezeichen). Welcher
      Artikel öffnet sich?
 5. **Rollenwechsel:** Melde Dich ab und als `training_sportleiter` wieder an.
-   - Vergleiche die Kacheln unter **Verwaltung** mit denen des Ligaleiters.
-   - Was fehlt? Warum?
+   - Vergleiche die Kacheln unter **Verwaltung** mit denen des Ligaleiters. (Der Sportleiter
+     sieht nur *Vereine*, *Vereinsmitglieder* und *Mannschaften*.)
+   - In der Navbar fehlt außerdem **Durchführung**. Was fehlt noch? Warum?
 
 ## Kontrolle
 
@@ -45,8 +46,8 @@ keine Veranstaltung und keine Mannschaft.
 
 - Zum Einstieg lohnt der Vergleich Ligaleiter ↔ Sportleiter: Sportleiter pflegen nur den
   eigenen Verein, dessen Mitglieder und Mannschaften; Ligen, Veranstaltungen und
-  Druckvorlagen verwaltet der Ligaleiter. Schau vorab einmal selbst, welche Kacheln der
-  Sportleiter in Deiner Version sieht.
+  Druckvorlagen verwaltet der Ligaleiter. Der Sportleiter sieht nur den Bereich
+  Vereinsverwaltung (Vereine, Vereinsmitglieder, Mannschaften) und keine Durchführung.
 - „Durchführung“ ist leer, solange keine Veranstaltung in der Phase **Laufend** existiert.
 - Hilfeartikel: [Startbildschirm](/hilfe/startbildschirm), [Verwaltung](/hilfe/verwaltung),
   [Profil](/hilfe/profile).

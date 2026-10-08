@@ -12,7 +12,7 @@
 ./training/gruppen.sh reset 7
 ```
 
-Veranstaltung in der Phase **Laufend**, Tag 1 ist heute. Die Runden 1 bis 3 sind
+Veranstaltung in der Phase **Laufend**, Tag 1 ist heute. Die Matches 1 bis 3 sind
 ausgewertet. Der Kader von „Schützenverein Lehrgang“ hat 4 Schützen.
 
 ## Material
@@ -34,7 +34,7 @@ ausgewertet. Der Kader von „Schützenverein Lehrgang“ hat 4 Schützen.
 ### Teil A — als Ausrichter
 
 1. Melde Dich als `training_ausrichter` an, öffne **Durchführung → Tag 1**.
-2. Öffne **Nachmeldung**. Wähle die Mannschaft **Schützenverein Lehrgang 1**.
+2. Klicke im Bereich **Nachmeldung** auf **Schütze nachmelden**. Wähle die Mannschaft **Schützenverein Lehrgang 1**.
 3. Wähle **Neues Mitglied anlegen**, trage die Daten vom Meldezettel ein und speichere die
    Nachmeldung. Rückennummer ist vorbelegt (5).
    - Warum darfst Du als Ausrichter einen Schützen eines *fremden* Vereins anlegen? (Nur am

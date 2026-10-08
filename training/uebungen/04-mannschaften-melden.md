@@ -39,7 +39,8 @@
    Filter **Pool (ohne Veranstaltung)**. Wie viele Mannschaften liegen im Pool?
 6. Öffne **Verwaltung → Veranstaltungen → Bearbeiten** und scrolle zu **Gemeldete
    Mannschaften**.
-7. Schreibe über **Aus Pool einschreiben** alle vier Mannschaften ein.
+7. Klicke **Aus Pool einschreiben**, wähle im Feld **Mannschaft aus Pool wählen** eine
+   Mannschaft und bestätige mit **Einschreiben**. Wiederhole das, bis alle vier eingeschrieben sind.
    - Welche Anzeige erscheint, wenn alle Plätze belegt sind (z. B. „4 / 4 Teams gemeldet“)?
    - Wie werden die Mannschaftsnummern vergeben? Was bewirkt das Schloss-Symbol?
 8. Melde eine Mannschaft wieder **ab**: Sie geht zurück in den Pool — das geht nur, solange
@@ -56,7 +57,8 @@
 
 - Rolle ist hier wichtig: Der Sportleiter sieht nur seinen Verein. Teil B zeigt die
   Gesamtsicht. Wenn die Gruppe schnell ist, kann sie die **Einsatzübersicht** und den
-  Broadcast **Nachricht an alle** (an die Sportleiter aller gemeldeten Vereine) ansehen.
+  Button **Sportleiter der Veranstaltung anschreiben** (Nachricht an die Sportleiter aller
+  gemeldeten Vereine) ansehen.
 - Die **Mannschaftsnummer** bleibt 1, weil jeder Verein genau eine Mannschaft hat.
 - Hilfeartikel: [Verein bearbeiten](/hilfe/vereinbearbeiten),
   [Mannschaftsverwaltung](/hilfe/mannschaftverwalten),

@@ -18,35 +18,35 @@ noch **keine** Ergebnisse. Tag 1 ist heute — Du liegst im Zeitfenster des Ausr
 ## Material
 
 `material/schusszettel-uebung6.pdf` (ausdrucken, 2 Seiten) — die ausgefüllten Zettel von
-**Runde 1, Begegnung 1 und 2**:
+**Match 1, Begegnung #1 und #2**:
 
 | Seite | Begegnung | Heim | Gast |
 |---|---|---|---|
-| 1 | Runde 1, Begegnung 1 | SV Trainingsheim | SC Demobogen |
-| 2 | Runde 1, Begegnung 2 | BSC Übungsplatz | Schützenverein Lehrgang |
+| 1 | Match 1, Begegnung #1 | SV Trainingsheim | SC Demobogen |
+| 2 | Match 1, Begegnung #2 | BSC Übungsplatz | Schützenverein Lehrgang |
 
 Auf dem Zettel sind je Satz die Pfeilwerte der Schützen 1 bis 3 und eventuelle Strafpunkte
-notiert. Sätze, die nicht mehr gespielt wurden (Begegnung bereits entschieden), sind
+(in der App **Ringabz.**, Ringabzug) notiert. Sätze, die nicht mehr gespielt wurden (Begegnung bereits entschieden), sind
 ausgegraut — die trägst Du nicht ein.
 
 ## Aufgabe
 
 1. Melde Dich als `training_ausrichter` an und öffne **Durchführung**. Öffne Tag 1 über
-   **Durchführen**.
+   **Durchführung**.
    - Welche Bereiche siehst Du? Was fehlt im Vergleich zum Ligaleiter (z. B. App-Zugangscode,
      Startaufstellung ändern)?
-2. Öffne bei **Runde 1, Begegnung 1** den **Schusszettel**.
+2. Öffne bei **Match 1, Begegnung #1** (SV Trainingsheim – SC Demobogen) den **Schusszettel**.
 3. **Schützenauswahl:** Wähle für beide Mannschaften die Schützen **Nr. 1, 2 und 3** — über
-   die Nummer im grauen Feld neben dem „#“ oder per Klick der Reihe nach. Dann **Weiter zur
-   Eingabe**.
+   die Nummer im Feld **Nr.:** eintippen und mit Enter bestätigen oder die Schützen-Schaltflächen
+   der Reihe nach anklicken. Dann **Weiter zur Eingabe**.
 4. **Eingabe:** Trage die Pfeilwerte vom Papier ein, Satz für Satz und Schütze für Schütze.
    Der Cursor springt selbst weiter.
    - **0–9** tragen den Wert ein, **+** trägt direkt eine **10** ein.
    - **-** springt zur anderen Mannschaft, **Rücktaste** löscht einen Wert.
 5. **Speichern.** Das Backend berechnet Satz- und Matchpunkte selbst. Vergleiche mit der
    Lösung (siehe unten).
-6. Wiederhole 2–5 für **Runde 1, Begegnung 2**. Hier hat der Gast in **Satz 2 zwei
-   Strafpunkte** — trage sie im Strafpunkte-Feld des Satzes ein (positive Zahl).
+6. Wiederhole 2–5 für **Match 1, Begegnung #2**. Hier hat der Gast in **Satz 2 zwei
+   Strafpunkte** — trage sie in der Zeile **Ringabz.** unter Satz 2 ein (positive Zahl).
 7. Wechsle mit **Nächster/Vorheriger** zwischen den Begegnungen. Was passiert, wenn Du
    ungespeicherte Änderungen hast?
 8. Sieh Dir danach die **Ligatabelle** auf der Tag-Seite an.
@@ -55,8 +55,8 @@ ausgegraut — die trägst Du nicht ein.
 
 | Begegnung | Satzpunkte | Matchpunkte |
 |---|---|---|
-| Runde 1, Begegnung 1 — SV Trainingsheim : SC Demobogen | 1 : 7 | 0 : 2 |
-| Runde 1, Begegnung 2 — BSC Übungsplatz : Schützenverein Lehrgang | 6 : 4 | 2 : 0 |
+| Match 1, Begegnung #1 — SV Trainingsheim : SC Demobogen | 1 : 7 | 0 : 2 |
+| Match 1, Begegnung #2 — BSC Übungsplatz : Schützenverein Lehrgang | 6 : 4 | 2 : 0 |
 
 Tabelle danach: SC Demobogen und BSC Übungsplatz haben je 2 Matchpunkte, SV Trainingsheim
 und Schützenverein Lehrgang 0.
@@ -67,7 +67,7 @@ vergleiche satzweise mit dem Zettel.
 ## Trainer-Hinweise
 
 - Die Teilnehmer geben **nur 2 von 12 Begegnungen** ein. Der Reset vor Übung 7 liefert die
-  Ergebnisse der Runden 1 bis 3 (und die Werte von Runde 1 sind identisch zu den Zetteln).
+  Ergebnisse der Matches 1 bis 3 (die Werte von Match 1 sind identisch zu den Zetteln).
 - Der Ausrichter hat nur im Zeitfenster **Tag-Datum ± 1 Tag** Schreibrechte; außerhalb
   steht „Außerhalb Zeitfenster“.
 - Wer die Schützen nachträglich ändert, verliert beim Speichern alle bereits eingetragenen

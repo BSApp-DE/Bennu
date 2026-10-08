@@ -12,13 +12,15 @@
 ./training/gruppen.sh reset 8
 ```
 
-Veranstaltung in der Phase **Laufend**, **alle 6 Runden von Tag 1** sind ausgewertet.
+Veranstaltung in der Phase **Laufend**, **alle 6 Matches von Tag 1** sind ausgewertet.
 Tag 2 hat bewusst keinen Spielplan (nicht Teil der Schulung).
 
 ## Aufgabe
 
 1. **Tabelle lesen:** Öffne **Durchführung → Tag 1**.
    - Welche Mannschaft führt, wie viele Matchpunkte hat sie, wie ist die Satzpunkt-Differenz?
+   - Was bedeutet die Angabe in Klammern hinter den Matchpunkten (z. B. „8 (8:4)“)? (Gewonnene :
+     abgegebene Matchpunkte.)
    - Wie ist die Tabelle sortiert, wenn zwei Mannschaften gleich viele Matchpunkte haben?
 2. **Öffentliche Tabelle:** Öffne in einem privaten Fenster (ohne Anmeldung) die
    Ligaübersicht → „Trainingsliga Recurve“.
@@ -36,7 +38,7 @@ Tag 2 hat bewusst keinen Spielplan (nicht Teil der Schulung).
 
 ## Kontrolle
 
-Erwartete Tabelle nach allen 6 Runden von Tag 1:
+Erwartete Tabelle nach allen 6 Matches von Tag 1:
 
 | Platz | Mannschaft | Matchpunkte | Satzpunkt-Differenz |
 |---|---|---|---|
@@ -51,7 +53,7 @@ Die öffentliche Tabelle zeigt dieselben Werte.
 
 - Pfeilwerte und Ergebnisse sind fest vorgegeben (`_training_daten.py`), die Tabelle ist
   daher bei jeder Gruppe identisch.
-- Zwei Begegnungen enden 5:5 (Runde 4 Begegnung 1, Runde 6 Begegnung 2) — Anlass, kurz den
+- Zwei Begegnungen enden 5:5 (Match 4 Begegnung #1, Match 6 Begegnung #2) — Anlass, kurz den
   Punkteschlüssel zu wiederholen: Satzsieg 2, Gleichstand 1; 6 Satzpunkte gewinnen das Match
   (2 Matchpunkte); 5:5 = je 1 Matchpunkt.
 - Kommt Zeit übrig: manueller **Vorteil** bei Gleichstand in Matchpunkten und Satzdifferenz

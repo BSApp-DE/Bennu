@@ -18,18 +18,18 @@ sind zugeordnet. Tag 1 ist heute. Es gibt noch keine Startaufstellung und keinen
 ## Aufgabe
 
 1. **Phase umschalten:** Öffne **Verwaltung → Veranstaltungen → Bearbeiten** und schalte
-   die Phase auf **Laufend**. Lies die Bestätigungsabfrage genau, bevor Du bestätigst.
+   die Phase über die Schaltfläche **Laufend** im Bereich **Phase**. Lies die Bestätigungsabfrage genau, bevor Du bestätigst.
    - Was ist ab jetzt gesperrt? Was ist weiterhin möglich?
    - Warum gibt es keinen Rückschritt?
 2. **Durchführung öffnen:** Öffne **Durchführung**. Welche Wettkampftage siehst Du, und mit
-   welchem Spielplan-Status? Öffne Tag 1 über den blauen **Durchführen**-Button.
-3. **Startaufstellung:** Ordne die vier Mannschaften per Drag & Drop so, dass **SC
-   Demobogen** auf Platz 1 steht, und speichere die Startaufstellung. Sie legt fest, welche
+   welchem Spielplan-Status (z. B. „Kein Spielplan“)? Öffne Tag 1 über den blauen Button **Durchführung** (Play-Symbol).
+3. **Startaufstellung festlegen:** Ordne die vier Mannschaften per Drag & Drop so, dass **SC
+   Demobogen** auf Platz 1 steht, und speichere mit **Startaufstellung speichern**. Sie legt fest, welche
    Mannschaft in welche Position des Spielplans einsortiert wird.
-4. **Spielplan erstellen:** Erzeuge mit dem grünen Plus den Spielplan.
-   - Wie viele Runden und Begegnungen entstehen? (Liga mit 4 Mannschaften: 6 Runden zu je 2
-     Begegnungen.)
-   - Wer spielt in Runde 1 gegen wen?
+4. **Spielplan erstellen:** Klicke den grünen Button **Spielplan erstellen**.
+   - Wie viele Matches und Begegnungen entstehen? (Liga mit 4 Mannschaften: **Match 1 bis 6**
+     mit je 2 Begegnungen **#1** und **#2**.)
+   - Wer spielt in Match 1 gegen wen?
 5. **Druckdaten:** Öffne unter **Druckdaten** diese PDFs und sieh Dir jedes kurz an:
    Schusszettel, Setzliste, Bogenkontrollliste, Meldezettel, Lizenzen, Rückennummern.
    - Das Erzeugen des Schusszettels kann einen Moment dauern. Warum?
@@ -38,8 +38,8 @@ sind zugeordnet. Tag 1 ist heute. Es gibt noch keine Startaufstellung und keinen
 
 ## Kontrolle
 
-- Veranstaltung steht auf **Laufend**, Tag 1 hat 12 Begegnungen (6 Runden × 2).
-- Du hast die Schusszettel der ersten Runde geöffnet.
+- Veranstaltung steht auf **Laufend**, Tag 1 hat 12 Begegnungen (6 Matches × 2).
+- Du hast die Schusszettel (PDF) geöffnet.
 - Du kannst erklären, wer den Spielplan erstellt (Ligaleiter) und wer später die Ergebnisse
   einträgt (Ausrichter).
 

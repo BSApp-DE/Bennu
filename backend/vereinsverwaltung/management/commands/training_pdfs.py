@@ -82,7 +82,7 @@ class Command(BaseCommand):
         seiten = []
         loesung = [
             '# Lösung Übung 6 (nur Trainer)\n',
-            f'Erwartetes Ergebnis von Tag 1, Runde {runde} — gleiche Werte wie im Seed für Übung 7/8.\n',
+            f'Erwartetes Ergebnis von Tag 1, Match {runde} — gleiche Werte wie im Seed für Übung 7/8.\n',
             '| Begegnung | Heim | Gast | Satzpunkte | Matchpunkte |',
             '|---|---|---|---|---|',
         ]
@@ -91,7 +91,7 @@ class Command(BaseCommand):
             home_idx, away_idx = home_pos - 1, away_pos - 1
             sp_h, sp_a, mp_h, mp_a = satz_und_matchpunkte(daten)
             loesung.append(
-                f'| {begegnung} | {VEREIN_NAMEN[home_idx]} | {VEREIN_NAMEN[away_idx]} '
+                f'| #{begegnung} | {VEREIN_NAMEN[home_idx]} | {VEREIN_NAMEN[away_idx]} '
                 f'| {sp_h}:{sp_a} | {mp_h}:{mp_a} |'
             )
             seiten.append(self._schusszettel_seite(runde, begegnung, daten, home_idx, away_idx))
@@ -109,13 +109,13 @@ class Command(BaseCommand):
         y += 60
         d.text(
             (RAND, y),
-            f'{LIGA_NAME} · Wettkampftag 1 · Runde {runde} · Begegnung {begegnung}',
+            f'{LIGA_NAME} · Wettkampftag 1 · Match {runde} · Begegnung #{begegnung}',
             font=self.f_normal, fill=GRAU,
         )
         y += 70
         d.text(
             (RAND, y),
-            'Schützen Nr. 1–3 (Rückennummer) wählen · Pfeilwerte und Strafpunkte genau so eintragen.',
+            'Schützen Nr. 1–3 wählen · Pfeilwerte und Ringabzug (Strafpunkte) genau so eintragen.',
             font=self.f_klein, fill=GRAU,
         )
         y += 70
@@ -148,7 +148,7 @@ class Command(BaseCommand):
             d.text((x0 + 8, y + 8), f'#{s + 1} {name}'[:20], font=self.f_klein, fill=SCHWARZ)
             d.text((x0 + 14, y + 56), 'Pfeil 1', font=self.f_klein, fill=GRAU)
             d.text((x0 + zelle_w + 14, y + 56), 'Pfeil 2', font=self.f_klein, fill=GRAU)
-        d.text((xs[7] + 14, y + 34), 'Strafpunkte', font=self.f_klein, fill=SCHWARZ)
+        d.text((xs[7] + 14, y + 34), 'Ringabz.', font=self.f_klein, fill=SCHWARZ)
         y += 100
 
         gespielt = len(daten['saetze'])
