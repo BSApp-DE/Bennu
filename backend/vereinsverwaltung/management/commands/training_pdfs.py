@@ -195,7 +195,7 @@ class Command(BaseCommand):
             ('Nachname', 'Brandt'),
             ('Geburtsjahr', '1992'),
             ('Nationalität', 'DE'),
-            ('Mitgliedsnummer (Teil, den Du eintippst)', '-06'),
+            ('Mitgliedsnummer', '-06'),
             ('Beitrittsdatum', 'heutiges Datum'),
             ('Rückennummer in der Mannschaft', '5'),
         ]
@@ -204,10 +204,4 @@ class Command(BaseCommand):
             d.text((RAND + 20, y + 28), label, font=self.f_klein, fill=GRAU)
             d.text((RAND + 640, y + 24), wert, font=self.f_fett, fill=SCHWARZ)
             y += 90
-        y += 50
-        d.text(
-            (RAND, y),
-            'Hinweis: Der Verein-Teil der Mitgliedsnummer (TRAIN003) wird automatisch ergänzt.',
-            font=self.f_klein, fill=GRAU,
-        )
         bild.save(pdf_pfad, 'PDF', resolution=DPI)

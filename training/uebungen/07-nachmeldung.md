@@ -25,7 +25,7 @@ ausgewertet. Der Kader von „Schützenverein Lehrgang“ hat 4 Schützen.
 | Name | Mira Brandt |
 | Geburtsjahr | 1992 |
 | Nationalität | DE |
-| Mitgliedsnummer (Teil, den Du eintippst) | `-06` |
+| Mitgliedsnummer | `-06` |
 | Beitrittsdatum | heute |
 | Rückennummer | 5 |
 
@@ -63,10 +63,8 @@ ausgewertet. Der Kader von „Schützenverein Lehrgang“ hat 4 Schützen.
 ## Trainer-Hinweise
 
 - Neben „Neues Mitglied anlegen“ gibt es **Vorhandenes Mitglied**: Das fünfte Mitglied des
-  Vereins (`TRAIN003-05`) ist bereits angelegt, aber nicht in der Mannschaft. Gruppen, die
+  Vereins ist bereits angelegt, aber nicht in der Mannschaft. Gruppen, die
   schnell sind, können das als Zusatzübung nachmelden.
-- Die Mitgliedsnummer ist systemweit eindeutig. `-06` ist frei, weil der Seed für jeden
-  Verein nur `-01` bis `-05` anlegt.
 - Nachmeldungen sind bis zur Phase **Abgeschlossen** möglich (danach 409).
 - Hilfeartikel: [Wettkampftag durchführen — Nachmeldung](/hilfe/durchfuehrungtag),
   [Mannschaftsverwaltung](/hilfe/mannschaftverwalten).

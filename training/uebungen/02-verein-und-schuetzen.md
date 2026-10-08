@@ -24,9 +24,6 @@ Zwei neue Schützen:
 | Sabine | Voigt | 1988 | DE | `-06` | heute |
 | Tom | Lindner | 2001 | DE | `-07` | heute |
 
-> Der Verein-Teil der Mitgliedsnummer (`TRAIN001`) wird automatisch ergänzt, Du tippst nur
-> den Rest ein (z. B. `-06`).
-
 ## Aufgabe
 
 1. Öffne **Verwaltung → Vereinsmitglieder**. Wie viele Mitglieder siehst Du? Sortiere nach
@@ -51,7 +48,5 @@ Zwei neue Schützen:
 - Ein Mitglied *ohne* bisherigen Einsatz wird richtig gelöscht. Hatte es einen Einsatz in
   einer Mannschaft, wird es **anonymisiert** statt gelöscht (DSGVO, Ergebnislisten bleiben
   nachvollziehbar) — das zeigst Du nur im Vortrag, Übung 9 entfällt bewusst.
-- Mitgliedsnummern sind systemweit eindeutig. `-06` für Sabine ist frei, weil der Seed nur
-  `-01` bis `-05` anlegt.
 - Hilfeartikel: [Vereinsmitglieder](/hilfe/verwaltungmitglieder),
   [Mitglied bearbeiten](/hilfe/mitgliedbearbeiten), [Verein bearbeiten](/hilfe/vereinbearbeiten).
