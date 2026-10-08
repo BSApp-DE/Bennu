@@ -124,6 +124,29 @@ class SeedTrainingUebungTests(TestCase):
         # Jede Begegnung ist entschieden oder 5:5-Gleichstand (Matchpunkte vergeben).
         self.assertFalse(Match.objects.filter(matchpunkte=None).exists())
 
+    def test_uebung_8_zwei_mannschaften_gleichauf_fuer_den_stern(self):
+        from wettkampf.api.scoring import _get_tabelle
+
+        self.seed(8)
+        tabelle = _get_tabelle(Veranstaltung.objects.get())
+        werte = [(e['verein_name'], e['matchpunkte'], e['satzpunkte_netto']) for e in tabelle]
+        self.assertEqual(werte, [
+            ('SC Demobogen', 9, 12),
+            ('SV Trainingsheim', 6, -2),
+            ('BSC Übungsplatz', 6, -2),
+            ('Schützenverein Lehrgang', 3, -8),
+        ])
+        # Genau ein Gleichstand (Platz 2/3) → die App zeigt dort den Stern (manueller Vorteil)
+        schluessel = [(e['matchpunkte'], e['satzpunkte_netto']) for e in tabelle]
+        self.assertEqual(len(schluessel) - len(set(schluessel)), 1)
+        self.assertFalse(any(e['hat_vorteil'] for e in tabelle))
+
+    def test_uebung_6_und_7_bleiben_vom_stern_unberuehrt(self):
+        # Match 1–3 (Übung 6/7) dürfen sich durch die Satz-Vorgabe für Match 4 nicht ändern.
+        self.assertEqual(begegnung_saetze(1, 1)['saetze'][0]['home'], [(7, 5), (10, 5), (8, 7)])
+        self.seed(7)
+        self.assertEqual({m.nr for m in Match.objects.exclude(satzpunkte=None)}, {1, 2, 3})
+
     def test_ringabzug_aus_vorgabe_wird_gespeichert(self):
         self.seed(7)
         # Runde 1, Begegnung 2: Gast (gerade Scheibennummer) hat in Satz 2 den Ringabzug von 10 Ringen.

@@ -71,7 +71,7 @@ Passwort: der Wert von `TRAINING_PASSWORD`. Es gibt keine MFA.
 | 5 | Wettkampftag vorbereiten | Ligaleiter | 15 Min. | [05](uebungen/05-wettkampftag-vorbereiten.md) |
 | 6 | Ergebnisse per Schusszettel eingeben | Ausrichter | 15 Min. | [06](uebungen/06-ergebnisse-eingeben.md) |
 | 7 | Nachmeldung am Wettkampftag | Ausrichter, Ligaleiter | 10 Min. | [07](uebungen/07-nachmeldung.md) |
-| 8 | Tabelle und Auswertung | Ligaleiter | 10 Min. | [08](uebungen/08-tabelle-auswertung.md) |
+| 8 | Tabelle und Auswertung (inkl. Stern/Vorteil) | Ligaleiter | 15 Min. | [08](uebungen/08-tabelle-auswertung.md) |
 | Demo | Externe Scoring-App (nur Trainer zeigt) | Trainer | 5–10 Min. | [Demo](uebungen/demo-externe-app.md) |
 
 Die Übungen bauen fachlich aufeinander auf, **technisch aber nicht**: jede hat ihren
@@ -94,7 +94,7 @@ darüber, Liga darunter und abgeschlossenen Vorjahressaisons.
 | 4:05 | Vortrag: Schusszettel, Ergebnisse → **Übung 6** |
 | 4:40 | Vortrag: Nachmeldung → **Übung 7** |
 | 5:05 | Vortrag: Tabelle, Statistiken, Abschluss → **Übung 8** |
-| 5:30 | Demo externe App, DSGVO-Löschung (nur Vortrag), Fragen |
+| 5:35 | Demo externe App, DSGVO-Löschung (nur Vortrag), Fragen |
 
 Plane pro Übung zusätzlich 5 Minuten Besprechung (Kontrollfragen) und Reset ein. Ist die
 Zeit knapp, entfällt Übung 1 oder 8 zuerst; Übung 4b lässt sich als Vorführung am Beamer halten.

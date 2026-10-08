@@ -20,6 +20,17 @@ STRAFPUNKTE = {
 }
 
 
+# Satz-Vorgaben für einzelne Begegnungen: je Satz wer ihn gewinnt (H = Heim, A = Gast, U = unentschieden).
+# Match 4, Begegnung #1 (SC Demobogen – SV Trainingsheim) endet 6:4 für Demobogen. Dadurch liegen am Ende
+# SV Trainingsheim und BSC Übungsplatz in Matchpunkten UND Satzpunkt-Differenz gleichauf (Platz 2/3): In der
+# Tabelle erscheint der Stern (manueller Vorteil) — Stoff für Übung 8. Match 1–3 bleiben unverändert, damit
+# Übung 6 und 7 nicht betroffen sind. Pfeilwerte werden weiterhin aus dem Zufallsgenerator gezogen, bis sie
+# zur Vorgabe passen (deterministisch, pro Begegnung eigener Generator).
+SATZ_VORGABEN = {
+    (4, 1): ['H', 'A', 'H', 'A', 'H'],
+}
+
+
 def _pfeile(rng) -> tuple[int, int]:
     """Zwei Pfeilwerte eines Schützen, immer erst der höhere, dann der niedrigere (z. B. 9, 7)."""
     p1, p2 = rng.randint(5, 10), rng.randint(5, 10)
@@ -53,12 +64,17 @@ def begegnung_saetze(runde: int, begegnung: int) -> dict:
     saetze = []
     sp_home = sp_away = 0
     for satz_nr in range(1, MAX_SAETZE + 1):
-        home = [_pfeile(rng) for _ in range(SCHUETZEN_PRO_SATZ)]
-        away = [_pfeile(rng) for _ in range(SCHUETZEN_PRO_SATZ)]
+        vorgabe = SATZ_VORGABEN.get((runde, begegnung), [])
+        soll = vorgabe[satz_nr - 1] if satz_nr <= len(vorgabe) else None
+        while True:
+            home = [_pfeile(rng) for _ in range(SCHUETZEN_PRO_SATZ)]
+            away = [_pfeile(rng) for _ in range(SCHUETZEN_PRO_SATZ)]
+            s_home = _satzsumme(home, straf['home'][satz_nr - 1])
+            s_away = _satzsumme(away, straf['away'][satz_nr - 1])
+            ist = 'H' if s_home > s_away else ('A' if s_away > s_home else 'U')
+            if soll is None or ist == soll:
+                break
         saetze.append({'home': home, 'away': away})
-
-        s_home = _satzsumme(home, straf['home'][satz_nr - 1])
-        s_away = _satzsumme(away, straf['away'][satz_nr - 1])
         if s_home > s_away:
             sp_home += 2
         elif s_away > s_home:
