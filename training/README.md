@@ -1,0 +1,129 @@
+# Schulung — Ablauf, Vorbereitung, Übungen
+
+Dieser Ordner enthält alles für die Schulung der Liga-App: pro Gruppe eine eigene Instanz,
+nach jedem Vortragsblock eine Übung. Zielgruppe sind Ligaleiter, die auch die Sicht der
+Sportleiter und Ausrichter kennenlernen, um ihren Sportleitern helfen zu können.
+
+```
+training/
+  README.md                 diese Datei
+  gruppen.sh                Instanzen starten, zurücksetzen, stoppen (Bash, Ubuntu)
+  uebungen/                 eine Datei pro Übung (Aufgabe, Ausgangszustand, Kontrolle)
+  material/                 druckbare PDFs (Schusszettel, Meldezettel), Lösungen
+```
+
+## Vorbereitung (einmalig, ca. 10 Minuten)
+
+1. `.env` im Repo-Root anlegen (`cp .env.example .env`) und mindestens setzen:
+   - `SECRET_KEY=…` (beliebig, lang)
+   - `TRAINING_PASSWORD=…` (Passwort der drei Demo-User, in allen Gruppen gleich)
+2. Port-Freigabe, falls eine Firewall läuft (4 Gruppen = Port 8001–8004):
+   `sudo ufw allow 8001:8004/tcp`
+3. Material ausdrucken: `material/schusszettel-uebung6.pdf` (2 Seiten) und
+   `material/nachmeldung-uebung7.pdf` — je einmal pro Gruppe.
+
+## Am Schulungstag
+
+```bash
+./training/gruppen.sh start 4      # baut das Image, startet Gruppe 1–4 (Port 8001–8004)
+./training/gruppen.sh reset 1      # alle Gruppen auf den Zustand VOR Übung 1
+./training/gruppen.sh status       # URLs der Gruppen (zum Aufschreiben/Verteilen)
+./training/gruppen.sh logins       # Zugangsdaten zum Austeilen
+```
+
+Vor **jeder** Übung setzt Du alle Gruppen auf den Ausgangszustand zurück:
+
+```bash
+./training/gruppen.sh reset <Übungsnummer>       # alle Gruppen
+./training/gruppen.sh reset <Übungsnummer> 3     # nur Gruppe 3 (z. B. für Nachzügler)
+```
+
+Der Reset löscht alle fachlichen Daten und baut den Zustand vor der Übung neu auf — so
+startet jede Gruppe mit denselben Daten, auch wenn eine Übung vorher nicht geklappt hat.
+Die Demo-User bleiben bestehen: Teilnehmer bleiben eingeloggt, müssen aber die Seite
+neu laden (F5).
+
+Nach der Schulung: `./training/gruppen.sh stop`.
+
+### Zugänge
+
+| Rolle | Benutzername | Hinweis |
+|---|---|---|
+| Ligaleiter | `training_ligaleiter` | Verantwortlich für die „Trainingsliga Recurve“ |
+| Sportleiter | `training_sportleiter` | Gehört zum Verein „SV Trainingsheim“ |
+| Ausrichter | `training_ausrichter` | Gehört zum Verein „SV Trainingsheim“, richtet Tag 1 aus |
+
+Passwort: der Wert von `TRAINING_PASSWORD`. Es gibt keine MFA.
+
+## Übersicht der Übungen
+
+| # | Übung | Rolle | Dauer | Datei |
+|---|---|---|---|---|
+| 1 | Orientierung: Menü, Hilfe, öffentliche Seiten | Ligaleiter, Sportleiter | 10 Min. | [01](uebungen/01-orientierung.md) |
+| 2 | Verein und Schützen verwalten | Sportleiter | 10 Min. | [02](uebungen/02-verein-und-schuetzen.md) |
+| 3 | Liga pflegen, Veranstaltung aufsetzen | Ligaleiter | 15 Min. | [03](uebungen/03-veranstaltung-aufsetzen.md) |
+| 4 | Mannschaften melden und einschreiben | Sportleiter, Ligaleiter | 15 Min. | [04](uebungen/04-mannschaften-melden.md) |
+| 5 | Wettkampftag vorbereiten | Ligaleiter | 15 Min. | [05](uebungen/05-wettkampftag-vorbereiten.md) |
+| 6 | Ergebnisse per Schusszettel eingeben | Ausrichter | 15 Min. | [06](uebungen/06-ergebnisse-eingeben.md) |
+| 7 | Nachmeldung am Wettkampftag | Ausrichter, Ligaleiter | 10 Min. | [07](uebungen/07-nachmeldung.md) |
+| 8 | Tabelle und Auswertung | Ligaleiter | 10 Min. | [08](uebungen/08-tabelle-auswertung.md) |
+| Demo | Externe Scoring-App (nur Trainer zeigt) | Trainer | 5–10 Min. | [Demo](uebungen/demo-externe-app.md) |
+
+Die Übungen bauen fachlich aufeinander auf, **technisch aber nicht**: jede hat ihren
+eigenen Reset-Zustand.
+
+### Zeitplan-Vorschlag (ca. 5 Stunden)
+
+| Zeit | Block |
+|---|---|
+| 0:00 | Begrüßung, Gruppen bilden, Zugänge verteilen (`logins`, `status`) |
+| 0:20 | Vortrag: Rollen, Menüführung, Hilfe → **Übung 1** |
+| 0:50 | Vortrag: Vereine und Mitglieder → **Übung 2** |
+| 1:20 | Pause |
+| 1:35 | Vortrag: Ligen, Veranstaltungen, Phasen → **Übung 3** |
+| 2:10 | Vortrag: Mannschaftsmeldung → **Übung 4** |
+| 2:45 | Pause |
+| 3:00 | Vortrag: Wettkampftag, Spielplan → **Übung 5** |
+| 3:30 | Vortrag: Schusszettel, Ergebnisse → **Übung 6** |
+| 4:05 | Vortrag: Nachmeldung → **Übung 7** |
+| 4:30 | Vortrag: Tabelle, Statistiken, Abschluss → **Übung 8** |
+| 4:55 | Demo externe App, DSGVO-Löschung (nur Vortrag), Fragen |
+
+Plane pro Übung zusätzlich 5 Minuten Besprechung (Kontrollfragen) und Reset ein. Ist die
+Zeit knapp, entfällt Übung 1 oder 8 zuerst.
+
+## Hinweise für den Trainer
+
+- **Zeitfenster des Ausrichters:** Der Seed legt Tag 1 auf den heutigen Tag. Ein Ausrichter
+  darf nur ±1 Tag um das Datum schreiben (Schusszettel, Nachmeldung). Läuft eine Instanz
+  über mehrere Tage, vor der Schulung einmal `reset` ausführen.
+- **Mannschaftsgröße:** Die Liga hat 4 Mannschaften (Ligagröße 4 → 6 Runden mit je 2
+  Begegnungen). Kader sind 4–5 Schützen, je Begegnung treten 3 an.
+- **Ergebnisse:** Alle Pfeilwerte sind fest vorgegeben (`material/schusszettel-uebung6.pdf`).
+  Die Seeds für Übung 7 und 8 schreiben dieselben Werte, deshalb passt das Ergebnis der
+  Teilnehmer zur Tabelle der nächsten Übung. Erwartete Werte: [loesung-uebung6.md](material/loesung-uebung6.md).
+- **Daten sind nicht persistent:** Ein `docker compose down` oder Neustart verwirft die
+  SQLite-Datenbank (gewollt). Danach `reset <n>` ausführen.
+- **Hochgeladene Dateien** (Logos, Fotos) bleiben nach einem Reset im Container liegen,
+  tauchen aber nirgends mehr auf. `gruppen.sh stop` räumt sie weg.
+
+## Material neu erzeugen
+
+Ändert sich der Seed (z. B. Namen, Pfeilwerte), müssen die PDFs neu erzeugt werden:
+
+```bash
+cd backend
+python manage.py training_pdfs          # schreibt nach ../training/material
+```
+
+Das Kommando braucht eine Systemschrift mit Umlauten (Arial oder DejaVu Sans). Es nutzt
+dieselben Daten wie `seed_training_uebung`, die Papierzettel passen also immer zum Seed.
+
+## Technik im Überblick
+
+- `docker-compose.training.yml` startet eine schlanke Instanz (SQLite, kein Redis/Worker).
+  `gruppen.sh` startet sie mehrfach mit unterschiedlichem Projektnamen und Port.
+- `python manage.py seed_training_uebung <1-8>` löscht alle fachlichen Daten und baut den
+  Zustand vor der Übung auf (`backend/vereinsverwaltung/management/commands/`). Es läuft
+  nur mit `DEBUG=True` (in der Trainings-Compose gesetzt).
+- Manuell ohne Skript: `docker compose -p gruppe1 -f docker-compose.training.yml exec app python manage.py seed_training_uebung 4`
