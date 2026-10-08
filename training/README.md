@@ -10,6 +10,7 @@ training/
   gruppen.sh                Instanzen starten, zurücksetzen, stoppen (Bash, Ubuntu)
   uebungen/                 Trainer: eine Datei pro Übung (Ausgangszustand, Hinweise, Lösungen)
   teilnehmer/               Teilnehmer: Arbeitsheft (PDF), Blatt je Übung, Schusszettel, Meldezettel
+  werkzeuge/                Playwright-Skript, das den Schusszettel im Original-Layout der App erzeugt
 ```
 
 ## Vorbereitung (einmalig, ca. 10 Minuten)
@@ -119,8 +120,26 @@ cd backend
 python manage.py training_pdfs          # schreibt nach ../training/teilnehmer und ../training/uebungen
 ```
 
-Das Kommando braucht eine Systemschrift mit Umlauten (Arial oder DejaVu Sans). Es nutzt
-dieselben Daten wie `seed_training_uebung`, die Papierzettel passen also immer zum Seed.
+Das Kommando braucht eine Systemschrift mit Umlauten (Arial oder DejaVu Sans). Es erzeugt
+Arbeitsheft, Teilnehmerblätter, Meldezettel (Übung 7) und die Lösung. Es nutzt dieselben Daten
+wie `seed_training_uebung`, die Papierzettel passen also immer zum Seed.
+
+### Schusszettel (Übung 6) neu erzeugen
+
+Der Schusszettel ist **der echte Druck der App** (Original-Layout, mit eingetragenen Pfeilwerten),
+nicht von uns nachgebaut. Ändern sich Seed oder Vorlage, erzeugst Du ihn so neu — gegen eine
+Wegwerf-Datenbank, denn der Seed löscht alle Daten:
+
+```bash
+python manage.py seed_training_uebung 6        # Zustand vor Übung 6
+cd backend && python manage.py training_pdfs   # schreibt werkzeuge/schusszettel-daten.json
+cd .. && TRAINING_PASSWORD=... node training/werkzeuge/schusszettel-exportieren.cjs
+```
+
+Das Skript trägt Match 1 (Begegnung #1 und #2) per Playwright ein und lädt den Druck über
+„Druckdaten → Schusszettel“ herunter. Heraus kommt ein PDF mit allen 12 Begegnungen; für die
+Übung brauchst Du nur die **Seiten 1 und 2** (in `teilnehmer/schusszettel-uebung6.pdf`). Details
+und Voraussetzungen stehen im Kopf der Datei.
 
 ## Technik im Überblick
 

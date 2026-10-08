@@ -20,7 +20,8 @@ noch **keine** Ergebnisse. Tag 1 ist heute — Du liegst im Zeitfenster des Ausr
 ## Material
 
 `teilnehmer/schusszettel-uebung6.pdf` (ausdrucken, 2 Seiten) — die ausgefüllten Zettel von
-**Match 1, Begegnung #1 und #2**:
+**Match 1, Begegnung #1 und #2**, im Original-Layout der App (Druck „Schusszettel“ mit
+eingetragenen Werten):
 
 | Seite | Begegnung | Heim | Gast |
 |---|---|---|---|
