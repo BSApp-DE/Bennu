@@ -81,11 +81,19 @@ class SeedTrainingUebungTests(TestCase):
         # Jede Begegnung ist entschieden oder 5:5-Gleichstand (Matchpunkte vergeben).
         self.assertFalse(Match.objects.filter(matchpunkte=None).exists())
 
-    def test_strafpunkte_aus_vorgabe_werden_gespeichert(self):
+    def test_ringabzug_aus_vorgabe_wird_gespeichert(self):
         self.seed(7)
-        # Runde 1, Begegnung 2: Gast (gerade Scheibennummer) hat in Satz 2 zwei Strafpunkte.
+        # Runde 1, Begegnung 2: Gast (gerade Scheibennummer) hat in Satz 2 den Ringabzug von 10 Ringen.
         away = Match.objects.get(nr=1, begegnung=2, scheibennummer=4)
-        self.assertEqual(away.strafpunkte_satz2, 2)
+        self.assertEqual(away.strafpunkte_satz2, 10)
+
+    def test_pfeilwerte_je_schuetze_hoeher_zuerst(self):
+        for runde in (1, 2, 3):
+            for begegnung in (1, 2):
+                for satz in begegnung_saetze(runde, begegnung)['saetze']:
+                    for seite in ('home', 'away'):
+                        for p1, p2 in satz[seite]:
+                            self.assertGreaterEqual(p1, p2)
 
     def test_ergebnisse_sind_deterministisch(self):
         self.assertEqual(begegnung_saetze(1, 1), begegnung_saetze(1, 1))

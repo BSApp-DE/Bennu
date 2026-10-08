@@ -11,12 +11,19 @@ import random
 SCHUETZEN_PRO_SATZ = 3
 MAX_SAETZE = 5
 
-# Strafpunkte-Demo (Übung 6): Begegnung (Runde, Begegnung) → {'home'|'away': {Satz: Punkte}}.
-# Wird bewusst in der ersten Runde eingetragen, damit die Teilnehmer das Strafpunkte-Feld
-# am Schusszettel einmal selbst benutzen müssen.
+# Ringabzug-Demo (Übung 6): Begegnung (Runde, Begegnung) → {'home'|'away': {Satz: Ringe}}.
+# Den Abzug gibt es fachlich nur in einer Höhe: 10 Ringe. Er wird bewusst in der ersten Runde
+# eingetragen, damit die Teilnehmer das Feld am Schusszettel einmal selbst benutzen müssen.
+RINGABZUG = 10
 STRAFPUNKTE = {
-    (1, 2): {'away': {2: 2}},
+    (1, 2): {'away': {2: RINGABZUG}},
 }
+
+
+def _pfeile(rng) -> tuple[int, int]:
+    """Zwei Pfeilwerte eines Schützen, immer erst der höhere, dann der niedrigere (z. B. 9, 7)."""
+    p1, p2 = rng.randint(5, 10), rng.randint(5, 10)
+    return max(p1, p2), min(p1, p2)
 
 
 def _satzsumme(arrows: list[tuple[int, int]], straf: int) -> int:
@@ -46,8 +53,8 @@ def begegnung_saetze(runde: int, begegnung: int) -> dict:
     saetze = []
     sp_home = sp_away = 0
     for satz_nr in range(1, MAX_SAETZE + 1):
-        home = [(rng.randint(5, 10), rng.randint(5, 10)) for _ in range(SCHUETZEN_PRO_SATZ)]
-        away = [(rng.randint(5, 10), rng.randint(5, 10)) for _ in range(SCHUETZEN_PRO_SATZ)]
+        home = [_pfeile(rng) for _ in range(SCHUETZEN_PRO_SATZ)]
+        away = [_pfeile(rng) for _ in range(SCHUETZEN_PRO_SATZ)]
         saetze.append({'home': home, 'away': away})
 
         s_home = _satzsumme(home, straf['home'][satz_nr - 1])

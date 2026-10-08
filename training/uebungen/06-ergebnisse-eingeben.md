@@ -28,8 +28,8 @@ eingetragenen Werten):
 | 1 | Match 1, Begegnung #1 | SV Trainingsheim | SC Demobogen |
 | 2 | Match 1, Begegnung #2 | BSC Übungsplatz | Schützenverein Lehrgang |
 
-Auf dem Zettel sind je Satz die Pfeilwerte der Schützen 1 bis 3 und eventuelle Strafpunkte
-(in der App **Ringabz.**, Ringabzug) notiert. Sätze, die nicht mehr gespielt wurden (Begegnung bereits entschieden), sind
+Auf dem Zettel sind je Satz die Pfeilwerte der Schützen 1 bis 3 und ein eventueller
+Ringabzug (in der App **Ringabz.**) notiert. Sätze, die nicht mehr gespielt wurden (Begegnung bereits entschieden), sind
 ausgegraut — die trägst Du nicht ein.
 
 ## Aufgabe
@@ -43,13 +43,14 @@ ausgegraut — die trägst Du nicht ein.
    die Nummer im Feld **Nr.:** eintippen und mit Enter bestätigen oder die Schützen-Schaltflächen
    der Reihe nach anklicken. Dann **Weiter zur Eingabe**.
 4. **Eingabe:** Trage die Pfeilwerte vom Papier ein, Satz für Satz und Schütze für Schütze.
+   Je Schütze erst der **höhere**, dann der niedrigere Wert (9, 7 — nicht 7, 9).
    Der Cursor springt selbst weiter.
    - **0–9** tragen den Wert ein, **+** trägt direkt eine **10** ein.
    - **-** springt zur anderen Mannschaft, **Rücktaste** löscht einen Wert.
 5. **Speichern.** Das Backend berechnet Satz- und Matchpunkte selbst. Vergleiche mit der
    Lösung (siehe unten).
-6. Wiederhole 2–5 für **Match 1, Begegnung #2**. Hier hat der Gast in **Satz 2 zwei
-   Strafpunkte** — trage sie in der Zeile **Ringabz.** unter Satz 2 ein (positive Zahl).
+6. Wiederhole 2–5 für **Match 1, Begegnung #2**. Hier hat der Gast in **Satz 2 einen
+   Ringabzug von 10 Ringen** — trage **10** in der Zeile **Ringabz.** unter Satz 2 ein.
 7. Wechsle mit **Nächster/Vorheriger** zwischen den Begegnungen. Was passiert, wenn Du
    ungespeicherte Änderungen hast?
 8. Sieh Dir danach die **Ligatabelle** auf der Tag-Seite an.
@@ -75,6 +76,8 @@ vergleiche satzweise mit dem Zettel.
   steht „Außerhalb Zeitfenster“.
 - Wer die Schützen nachträglich ändert, verliert beim Speichern alle bereits eingetragenen
   Pfeilwerte der Begegnung (Warnung im Schusszettel).
+- Fachregeln: Je Schütze steht erst der höhere, dann der niedrigere Pfeilwert. Den Ringabzug gibt es nur
+  in einer Höhe: **10 Ringe**.
 - Pro Begegnung treten 3 Schützen je Seite an, im Kader sind 4–5 — der Rest ist Ersatz.
 - Lösungen für den Trainer: [loesung-uebung6.md](loesung-uebung6.md).
 - Hilfeartikel: [Schusszettel](/hilfe/schusszettel),
