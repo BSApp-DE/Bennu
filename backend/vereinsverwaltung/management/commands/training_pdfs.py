@@ -46,6 +46,8 @@ FONT_KANDIDATEN_BOLD = (
     '/Library/Fonts/Arial Bold.ttf',
 )
 SCHWARZ, GRAU, HELLGRAU = (0, 0, 0), (110, 110, 110), (230, 230, 230)
+GOLD = (195, 153, 83)
+LOGO_PFAD = Path(__file__).resolve().parents[4] / 'frontend' / 'src' / 'lib' / 'assets' / 'liga-logo.png'
 
 
 def _font(kandidaten, groesse):
@@ -82,6 +84,11 @@ class Command(BaseCommand):
 
     # ── Teilnehmerblätter ────────────────────────────────────────────────────
 
+    def _logo(self, groesse: int) -> Image.Image:
+        if not LOGO_PFAD.exists():
+            raise CommandError(f'App-Logo nicht gefunden: {LOGO_PFAD}')
+        return Image.open(LOGO_PFAD).convert('RGBA').resize((groesse, groesse), Image.LANCZOS)
+
     def _umbruch(self, text: str, font, breite: int) -> list[str]:
         zeilen, aktuell = [], ''
         for wort in text.split():
@@ -99,10 +106,12 @@ class Command(BaseCommand):
         bild = Image.new('RGB', SEITE, 'white')
         d = ImageDraw.Draw(bild)
         breite = SEITE[0] - 2 * RAND
+        logo = self._logo(96)
+        bild.paste(logo, (SEITE[0] - RAND - 96, RAND), logo)
         y = RAND
         d.text((RAND, y), f'Übung {h["nr"]} · {h["dauer"]}', font=self.f_klein, fill=GRAU)
         y += 40
-        for zeile in self._umbruch(h['titel'], self.f_gross, breite):
+        for zeile in self._umbruch(h['titel'], self.f_gross, breite - 130):
             d.text((RAND, y), zeile, font=self.f_gross, fill=SCHWARZ)
             y += 56
         y += 10
@@ -168,18 +177,45 @@ class Command(BaseCommand):
                 ky += 40
         if ky > SEITE[1] - RAND:
             raise CommandError(f'Übung {h["nr"]}: Inhalt passt nicht auf eine Seite.')
+
+        # Platz für eigene Notizen: die restliche Seite mit Schreiblinien füllen (helles Papier)
+        ny = y + hoehe + 50
+        if SEITE[1] - RAND - ny >= 160:
+            d.text((RAND, ny), 'Notizen', font=self.f_fett, fill=GRAU)
+            ly = ny + 90
+            while ly < SEITE[1] - RAND:
+                d.line([RAND, ly, RAND + breite, ly], fill=(200, 200, 200), width=2)
+                ly += 64
+        return bild
+
+    def _titelseite(self) -> Image.Image:
+        bild = Image.new('RGB', SEITE, 'white')
+        d = ImageDraw.Draw(bild)
+        breite = SEITE[0] - 2 * RAND
+        logo = self._logo(300)
+        bild.paste(logo, (RAND, RAND), logo)
+        y = RAND + 360
+        d.text((RAND, y), 'Schulung Liga-App', font=_font(FONT_KANDIDATEN_BOLD, 80), fill=SCHWARZ)
+        y += 110
+        d.text((RAND, y), 'Arbeitsheft mit allen Übungen', font=_font(FONT_KANDIDATEN, 44), fill=GRAU)
+        y += 80
+        d.rectangle([RAND, y, RAND + 220, y + 8], fill=GOLD)
+        y += 70
+        for nr, titel in ((h['nr'], h['titel']) for h in HANDOUTS):
+            d.text((RAND, y), f'Übung {nr}', font=self.f_fett, fill=SCHWARZ)
+            d.text((RAND + 190, y), titel, font=self.f_normal, fill=SCHWARZ)
+            d.text((RAND + breite - 110, y), f'Seite {nr + 1}', font=self.f_klein, fill=GRAU)
+            y += 52
+        y = SEITE[1] - RAND - 330
+        for zeile in ('Name:', 'Gruppe:', 'Adresse Deiner Gruppe:'):
+            d.text((RAND, y), zeile, font=self.f_normal, fill=SCHWARZ)
+            d.line([RAND + 380, y + 36, RAND + breite, y + 36], fill=(150, 150, 150), width=2)
+            y += 90
+        d.text((RAND, y + 10), 'Das Passwort steht auf dem Zettel Deiner Gruppe.', font=self.f_klein, fill=GRAU)
         return bild
 
     def _arbeitsheft(self, pdf_pfad: Path):
-        titel = Image.new('RGB', SEITE, (27, 42, 46))
-        d = ImageDraw.Draw(titel)
-        hell, gedimmt = (246, 243, 234), (201, 211, 207)
-        d.text((RAND, 560), 'Schulung Liga-App', font=_font(FONT_KANDIDATEN_BOLD, 80), fill=hell)
-        d.text((RAND, 680), 'Arbeitsheft mit allen Übungen', font=_font(FONT_KANDIDATEN, 44), fill=gedimmt)
-        d.text((RAND, 1450), 'Adresse Deiner Gruppe: ______________________________',
-               font=self.f_normal, fill=hell)
-        d.text((RAND, 1520), 'Passwort: steht auf dem Zettel Deiner Gruppe', font=self.f_normal, fill=hell)
-        seiten = [titel] + [self._handout_seite(h) for h in HANDOUTS]
+        seiten = [self._titelseite()] + [self._handout_seite(h) for h in HANDOUTS]
         seiten[0].save(pdf_pfad, 'PDF', resolution=DPI, save_all=True, append_images=seiten[1:])
 
     def _handout_markdown(self, ordner: Path):
