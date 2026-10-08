@@ -264,10 +264,15 @@ Die Schusszettel-Seite (`/durchfuehrung/[tag_id]/schusszettel/[match_id]`) läuf
 
 ### Phase 2 — Eingabe
 - Pfeilwerte (0–10) je Schütze, Satz (1–5) und Pfeil (P1/P2) — gesamt 60 Werte pro Begegnung
-- **Reihenfolge je Schütze:** erst der höhere, dann der niedrigere Pfeilwert (P1 ≥ P2, z. B. 9 und 7, nicht 7 und 9)
+- **Reihenfolge je Schütze (Regelwerk, nicht vom Programm erzwungen):** erst der höhere, dann der niedrigere Pfeilwert
+  (z. B. 9 und 7, nicht 7 und 9)
 - Cursor wandert automatisch vorwärts (Satz für Satz, Schütze für Schütze)
-- Ringabzug (Strafe) je Satz separat eingebbar (Zeile „Ringabz.“). **Es gibt nur einen Ringabzug von genau 10 Ringen**
-  (kein anderer Wert); er wird von der Satzsumme abgezogen (technisch `strafpunkte_satz1…5` am Match)
+- Strafpunkte/Ringabzug je Satz separat eingebbar (Zeile „Ringabz.“), Abzug von der Satzsumme (technisch
+  `strafpunkte_satz1…5` am Match). Nach aktuellem Regelwerk sind es 10 Ringe je Vergehen, bei mehreren Vergehen
+  entsprechend ein Vielfaches (2 × 10).
+- **Bewusste Entscheidung:** Das Programm prüft diese Regelwerk-Werte nicht (freie Eingabe, keine Validierung auf
+  10 oder auf die Pfeil-Reihenfolge). Das Regelwerk müssen die Verantwortlichen kennen, nicht das Programm —
+  so erfordern kleine Regeländerungen keine Programmänderung. Keine Validierung dafür einbauen.
 - Speichern: schreibt alle Passen + Strafpunkte ins Backend; Punkte (Satz-/Matchpunkte) werden serverseitig berechnet
 
 ### Schützen nachträglich ändern
