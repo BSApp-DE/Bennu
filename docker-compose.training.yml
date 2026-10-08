@@ -20,6 +20,9 @@
 services:
   app:
     build: .
+    # Gemeinsamer Image-Name: mehrere Gruppen-Projekte (`-p gruppe1`, `-p gruppe2`, …) teilen
+    # sich ein Image statt je Projekt neu zu bauen (siehe training/gruppen.sh).
+    image: ${TRAINING_IMAGE:-liga-training}
     restart: unless-stopped
     ports:
       - "${PORT:-8000}:8000"
