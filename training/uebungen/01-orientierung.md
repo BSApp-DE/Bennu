@@ -1,5 +1,7 @@
 # Übung 1 — Orientierung: Menü, Hilfe, öffentliche Seiten
 
+> **Trainer-Unterlage.** Das Blatt für die Teilnehmer (ohne Technik und Befehle) ist [../teilnehmer/uebung-1.md](../teilnehmer/uebung-1.md).
+
 | | |
 |---|---|
 | **Rolle** | erst Ligaleiter (`training_ligaleiter`), dann Sportleiter (`training_sportleiter`) |

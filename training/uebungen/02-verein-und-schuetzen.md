@@ -1,5 +1,7 @@
 # Übung 2 — Verein und Schützen verwalten
 
+> **Trainer-Unterlage.** Das Blatt für die Teilnehmer (ohne Technik und Befehle) ist [../teilnehmer/uebung-2.md](../teilnehmer/uebung-2.md).
+
 | | |
 |---|---|
 | **Rolle** | Sportleiter (`training_sportleiter`) — Verein „SV Trainingsheim“ |

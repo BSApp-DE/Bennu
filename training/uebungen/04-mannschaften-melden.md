@@ -1,5 +1,7 @@
 # Übung 4 — Mannschaften melden und einschreiben
 
+> **Trainer-Unterlage.** Das Blatt für die Teilnehmer (ohne Technik und Befehle) ist [../teilnehmer/uebung-4.md](../teilnehmer/uebung-4.md).
+
 | | |
 |---|---|
 | **Rolle** | Teil A: Sportleiter (`training_sportleiter`), Teil B: Ligaleiter (`training_ligaleiter`) |

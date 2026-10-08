@@ -1,5 +1,7 @@
 # Übung 8 — Tabelle und Auswertung
 
+> **Trainer-Unterlage.** Das Blatt für die Teilnehmer (ohne Technik und Befehle) ist [../teilnehmer/uebung-8.md](../teilnehmer/uebung-8.md).
+
 | | |
 |---|---|
 | **Rolle** | Ligaleiter (`training_ligaleiter`), danach die öffentliche Sicht ohne Anmeldung |

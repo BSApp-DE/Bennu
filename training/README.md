@@ -8,8 +8,8 @@ Sportleiter und Ausrichter kennenlernen, um ihren Sportleitern helfen zu können
 training/
   README.md                 diese Datei
   gruppen.sh                Instanzen starten, zurücksetzen, stoppen (Bash, Ubuntu)
-  uebungen/                 eine Datei pro Übung (Aufgabe, Ausgangszustand, Kontrolle)
-  material/                 druckbare PDFs (Schusszettel, Meldezettel), Lösungen
+  uebungen/                 Trainer: eine Datei pro Übung (Ausgangszustand, Hinweise, Lösungen)
+  teilnehmer/               Teilnehmer: Arbeitsheft (PDF), Blatt je Übung, Schusszettel, Meldezettel
 ```
 
 ## Vorbereitung (einmalig, ca. 10 Minuten)
@@ -19,8 +19,11 @@ training/
    - `TRAINING_PASSWORD=…` (Passwort der drei Demo-User, in allen Gruppen gleich)
 2. Port-Freigabe, falls eine Firewall läuft (4 Gruppen = Port 8001–8004):
    `sudo ufw allow 8001:8004/tcp`
-3. Material ausdrucken: `material/schusszettel-uebung6.pdf` (2 Seiten) und
-   `material/nachmeldung-uebung7.pdf` — je einmal pro Gruppe.
+3. Material ausdrucken (je einmal pro Gruppe bzw. Teilnehmer):
+   - `teilnehmer/arbeitsheft.pdf` — alle Übungen, ein Blatt je Übung
+   - `teilnehmer/schusszettel-uebung6.pdf` (2 Seiten)
+   - `teilnehmer/meldezettel-uebung7.pdf`
+   Das Lösungsblatt `uebungen/loesung-uebung6.md` bleibt beim Trainer.
 
 ## Am Schulungstag
 
@@ -99,9 +102,9 @@ Zeit knapp, entfällt Übung 1 oder 8 zuerst.
   über mehrere Tage, vor der Schulung einmal `reset` ausführen.
 - **Mannschaftsgröße:** Die Liga hat 4 Mannschaften (Ligagröße 4 → 6 Runden mit je 2
   Begegnungen). Kader sind 4–5 Schützen, je Begegnung treten 3 an.
-- **Ergebnisse:** Alle Pfeilwerte sind fest vorgegeben (`material/schusszettel-uebung6.pdf`).
+- **Ergebnisse:** Alle Pfeilwerte sind fest vorgegeben (`teilnehmer/schusszettel-uebung6.pdf`).
   Die Seeds für Übung 7 und 8 schreiben dieselben Werte, deshalb passt das Ergebnis der
-  Teilnehmer zur Tabelle der nächsten Übung. Erwartete Werte: [loesung-uebung6.md](material/loesung-uebung6.md).
+  Teilnehmer zur Tabelle der nächsten Übung. Erwartete Werte: [loesung-uebung6.md](uebungen/loesung-uebung6.md).
 - **Daten sind nicht persistent:** Ein `docker compose down` oder Neustart verwirft die
   SQLite-Datenbank (gewollt). Danach `reset <n>` ausführen.
 - **Hochgeladene Dateien** (Logos, Fotos) bleiben nach einem Reset im Container liegen,
@@ -113,7 +116,7 @@ Zeit knapp, entfällt Übung 1 oder 8 zuerst.
 
 ```bash
 cd backend
-python manage.py training_pdfs          # schreibt nach ../training/material
+python manage.py training_pdfs          # schreibt nach ../training/teilnehmer und ../training/uebungen
 ```
 
 Das Kommando braucht eine Systemschrift mit Umlauten (Arial oder DejaVu Sans). Es nutzt

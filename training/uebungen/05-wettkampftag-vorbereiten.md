@@ -1,5 +1,7 @@
 # Übung 5 — Wettkampftag vorbereiten
 
+> **Trainer-Unterlage.** Das Blatt für die Teilnehmer (ohne Technik und Befehle) ist [../teilnehmer/uebung-5.md](../teilnehmer/uebung-5.md).
+
 | | |
 |---|---|
 | **Rolle** | Ligaleiter (`training_ligaleiter`) |

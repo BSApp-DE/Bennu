@@ -1,16 +1,19 @@
 """
-Management-Command: python manage.py training_pdfs [--out ../training/material]
+Management-Command: python manage.py training_pdfs [--out ../training]
 
-Erzeugt die druckbaren Schulungsmaterialien (Übung 6/7) — Dev-Werkzeug, läuft nicht auf der
-Trainingsinstanz selbst:
-  - schusszettel-uebung6.pdf  ausgefüllte Papier-Schusszettel (Runde 1, beide Begegnungen)
-  - nachmeldung-uebung7.pdf   Meldezettel für die Nachmeldung
-  - loesung-uebung6.md        erwartetes Ergebnis (für den Trainer)
+Erzeugt die druckbaren Schulungsmaterialien — Dev-Werkzeug, läuft nicht auf der
+Trainingsinstanz selbst. Für Teilnehmer (`<out>/teilnehmer/`, ohne Technik und Befehle):
+  - arbeitsheft.pdf           ein Blatt je Übung (Rolle, Material, Aufgaben, Kontrolle)
+  - uebung-<n>.md             dasselbe als Markdown, je Übung
+  - schusszettel-uebung6.pdf  ausgefüllte Papier-Schusszettel (Match 1, beide Begegnungen)
+  - meldezettel-uebung7.pdf   Meldezettel für die Nachmeldung
+Für den Trainer (`<out>/uebungen/`):
+  - loesung-uebung6.md        erwartetes Ergebnis
 
 Die Pfeilwerte stammen aus `_training_daten` — identisch mit den Ergebnissen, die
-`seed_training_uebung 7/8` für dieselben Begegnungen schreibt. Die PDFs werden mit Pillow
-gezeichnet (keine zusätzliche Abhängigkeit); dafür wird eine Systemschrift mit Umlauten
-gebraucht (Arial bzw. DejaVu Sans).
+`seed_training_uebung 7/8` für dieselben Begegnungen schreibt; die Blätter stammen aus
+`_training_handouts`. Die PDFs werden mit Pillow gezeichnet (keine zusätzliche Abhängigkeit);
+dafür wird eine Systemschrift mit Umlauten gebraucht (Arial bzw. DejaVu Sans).
 """
 
 from pathlib import Path
@@ -20,6 +23,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from wettkampf.api._constants import _SPIELPLAENE
 from ._training_daten import begegnung_saetze, satz_und_matchpunkte
+from ._training_handouts import HANDOUTS, LOGINS
 from .seed_training import LIGA_NAME, NACHNAMEN, VEREIN_NAMEN, VORNAMEN
 from .seed_training_uebung import KADER_GROESSE
 
@@ -56,22 +60,153 @@ def schuetze(verein_idx: int, j: int) -> str:
 
 
 class Command(BaseCommand):
-    help = 'Erzeugt die druckbaren Schulungsmaterialien (Schusszettel, Meldezettel, Lösung).'
+    help = 'Erzeugt die druckbaren Schulungsmaterialien (Arbeitsheft, Zettel, Lösung).'
 
     def add_arguments(self, parser):
-        parser.add_argument('--out', default='../training/material', help='Zielordner')
+        parser.add_argument('--out', default='../training', help='Training-Ordner')
 
     def handle(self, *args, **options):
         out = Path(options['out'])
-        out.mkdir(parents=True, exist_ok=True)
+        teilnehmer = out / 'teilnehmer'
+        trainer = out / 'uebungen'
+        teilnehmer.mkdir(parents=True, exist_ok=True)
+        trainer.mkdir(parents=True, exist_ok=True)
         self.f_normal = _font(FONT_KANDIDATEN, 30)
         self.f_klein = _font(FONT_KANDIDATEN, 24)
         self.f_gross = _font(FONT_KANDIDATEN_BOLD, 42)
         self.f_fett = _font(FONT_KANDIDATEN_BOLD, 30)
 
-        self._schusszettel(out / 'schusszettel-uebung6.pdf', out / 'loesung-uebung6.md')
-        self._nachmeldung(out / 'nachmeldung-uebung7.pdf')
+        self._schusszettel(teilnehmer / 'schusszettel-uebung6.pdf', trainer / 'loesung-uebung6.md')
+        self._nachmeldung(teilnehmer / 'meldezettel-uebung7.pdf')
+        self._arbeitsheft(teilnehmer / 'arbeitsheft.pdf')
+        self._handout_markdown(teilnehmer)
         self.stdout.write(self.style.SUCCESS(f'✓ Material nach {out.resolve()} geschrieben.'))
+
+    # ── Teilnehmerblätter ────────────────────────────────────────────────────
+
+    def _umbruch(self, text: str, font, breite: int) -> list[str]:
+        zeilen, aktuell = [], ''
+        for wort in text.split():
+            probe = f'{aktuell} {wort}'.strip()
+            if font.getlength(probe) <= breite:
+                aktuell = probe
+            else:
+                zeilen.append(aktuell)
+                aktuell = wort
+        if aktuell:
+            zeilen.append(aktuell)
+        return zeilen
+
+    def _handout_seite(self, h: dict) -> Image.Image:
+        bild = Image.new('RGB', SEITE, 'white')
+        d = ImageDraw.Draw(bild)
+        breite = SEITE[0] - 2 * RAND
+        y = RAND
+        d.text((RAND, y), f'Übung {h["nr"]} · {h["dauer"]}', font=self.f_klein, fill=GRAU)
+        y += 40
+        for zeile in self._umbruch(h['titel'], self.f_gross, breite):
+            d.text((RAND, y), zeile, font=self.f_gross, fill=SCHWARZ)
+            y += 56
+        y += 10
+        logins = ', '.join(LOGINS[k] for k in h['logins'])
+        d.rectangle([RAND, y, RAND + breite, y + 110], fill=HELLGRAU)
+        d.text((RAND + 20, y + 14), f'Rolle: {h["rolle"]}', font=self.f_fett, fill=SCHWARZ)
+        d.text((RAND + 20, y + 62), f'Benutzername: {logins}', font=self.f_normal, fill=SCHWARZ)
+        y += 140
+        for zeile in self._umbruch(h['ziel'], self.f_normal, breite):
+            d.text((RAND, y), zeile, font=self.f_normal, fill=SCHWARZ)
+            y += 42
+        y += 24
+
+        for tab in h['material']:
+            d.text((RAND, y), tab['titel'], font=self.f_fett, fill=SCHWARZ)
+            y += 46
+            spalten = len(tab['kopf'])
+            alle_zeilen = [tab['kopf']] + tab['zeilen']
+            # Spaltenbreite = längster Zelleninhalt + Polster; Restbreite gleichmäßig verteilt
+            bedarf = [
+                max(
+                    (self.f_fett if i == 0 else self.f_klein).getlength(zeile[c])
+                    for i, zeile in enumerate(alle_zeilen)
+                ) + 28
+                for c in range(spalten)
+            ]
+            extra = max(0, breite - sum(bedarf)) / spalten
+            spalten_w = [int(w + extra) for w in bedarf]
+            gesamt_w = sum(spalten_w)
+            for i, zeile in enumerate(alle_zeilen):
+                kopf = i == 0
+                if kopf:
+                    d.rectangle([RAND, y, RAND + gesamt_w, y + 50], fill=HELLGRAU)
+                d.rectangle([RAND, y, RAND + gesamt_w, y + 50], outline=SCHWARZ, width=1)
+                x = RAND
+                for c, text in enumerate(zeile):
+                    font = self.f_fett if kopf else self.f_klein
+                    d.text((x + 8, y + 12), text, font=font, fill=SCHWARZ)
+                    x += spalten_w[c]
+                y += 50
+            y += 30
+
+        d.text((RAND, y), 'Aufgaben', font=self.f_fett, fill=SCHWARZ)
+        y += 50
+        for n, aufgabe in enumerate(h['aufgaben'], start=1):
+            d.text((RAND, y), f'{n}.', font=self.f_fett, fill=SCHWARZ)
+            for zeile in self._umbruch(aufgabe, self.f_normal, breite - 60):
+                d.text((RAND + 60, y), zeile, font=self.f_normal, fill=SCHWARZ)
+                y += 40
+            y += 14
+
+        y += 10
+        hoehe = 60 + sum(
+            len(self._umbruch(k, self.f_normal, breite - 100)) * 40 for k in h['kontrolle']
+        )
+        d.rectangle([RAND, y, RAND + breite, y + hoehe], outline=SCHWARZ, width=2)
+        d.rectangle([RAND, y, RAND + 12, y + hoehe], fill=(195, 153, 83))
+        d.text((RAND + 36, y + 12), 'Kontrolle', font=self.f_fett, fill=SCHWARZ)
+        ky = y + 56
+        for kontrolle in h['kontrolle']:
+            for zeile in self._umbruch(kontrolle, self.f_normal, breite - 100):
+                d.text((RAND + 36, ky), zeile, font=self.f_normal, fill=SCHWARZ)
+                ky += 40
+        if ky > SEITE[1] - RAND:
+            raise CommandError(f'Übung {h["nr"]}: Inhalt passt nicht auf eine Seite.')
+        return bild
+
+    def _arbeitsheft(self, pdf_pfad: Path):
+        titel = Image.new('RGB', SEITE, (27, 42, 46))
+        d = ImageDraw.Draw(titel)
+        hell, gedimmt = (246, 243, 234), (201, 211, 207)
+        d.text((RAND, 560), 'Schulung Liga-App', font=_font(FONT_KANDIDATEN_BOLD, 80), fill=hell)
+        d.text((RAND, 680), 'Arbeitsheft mit allen Übungen', font=_font(FONT_KANDIDATEN, 44), fill=gedimmt)
+        d.text((RAND, 1450), 'Adresse Deiner Gruppe: ______________________________',
+               font=self.f_normal, fill=hell)
+        d.text((RAND, 1520), 'Passwort: steht auf dem Zettel Deiner Gruppe', font=self.f_normal, fill=hell)
+        seiten = [titel] + [self._handout_seite(h) for h in HANDOUTS]
+        seiten[0].save(pdf_pfad, 'PDF', resolution=DPI, save_all=True, append_images=seiten[1:])
+
+    def _handout_markdown(self, ordner: Path):
+        for h in HANDOUTS:
+            logins = ', '.join(f'`{LOGINS[k]}`' for k in h['logins'])
+            zeilen = [
+                f'# Übung {h["nr"]} — {h["titel"]}',
+                '',
+                f'**Rolle:** {h["rolle"]} · **Benutzername:** {logins} · **Dauer:** {h["dauer"]}',
+                '',
+                f'**Ziel:** {h["ziel"]}',
+                '',
+            ]
+            for tab in h['material']:
+                zeilen += [f'## {tab["titel"]}', '']
+                zeilen.append('| ' + ' | '.join(tab['kopf']) + ' |')
+                zeilen.append('|' + '---|' * len(tab['kopf']))
+                for zeile in tab['zeilen']:
+                    zeilen.append('| ' + ' | '.join(zeile) + ' |')
+                zeilen.append('')
+            zeilen += ['## Aufgaben', '']
+            zeilen += [f'{n}. {a}' for n, a in enumerate(h['aufgaben'], start=1)]
+            zeilen += ['', '## Kontrolle', '']
+            zeilen += [f'- {k}' for k in h['kontrolle']]
+            (ordner / f'uebung-{h["nr"]}.md').write_text('\n'.join(zeilen) + '\n', encoding='utf-8')
 
     # ── Schusszettel ─────────────────────────────────────────────────────────
 

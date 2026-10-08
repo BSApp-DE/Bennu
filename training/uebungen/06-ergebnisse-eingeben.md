@@ -1,5 +1,7 @@
 # Übung 6 — Ergebnisse per Schusszettel eingeben
 
+> **Trainer-Unterlage.** Das Blatt für die Teilnehmer (ohne Technik und Befehle) ist [../teilnehmer/uebung-6.md](../teilnehmer/uebung-6.md).
+
 | | |
 |---|---|
 | **Rolle** | Ausrichter (`training_ausrichter`) — richtet Tag 1 beim SV Trainingsheim aus |
@@ -17,7 +19,7 @@ noch **keine** Ergebnisse. Tag 1 ist heute — Du liegst im Zeitfenster des Ausr
 
 ## Material
 
-`material/schusszettel-uebung6.pdf` (ausdrucken, 2 Seiten) — die ausgefüllten Zettel von
+`teilnehmer/schusszettel-uebung6.pdf` (ausdrucken, 2 Seiten) — die ausgefüllten Zettel von
 **Match 1, Begegnung #1 und #2**:
 
 | Seite | Begegnung | Heim | Gast |
@@ -73,6 +75,6 @@ vergleiche satzweise mit dem Zettel.
 - Wer die Schützen nachträglich ändert, verliert beim Speichern alle bereits eingetragenen
   Pfeilwerte der Begegnung (Warnung im Schusszettel).
 - Pro Begegnung treten 3 Schützen je Seite an, im Kader sind 4–5 — der Rest ist Ersatz.
-- Lösungen für den Trainer: [material/loesung-uebung6.md](../material/loesung-uebung6.md).
+- Lösungen für den Trainer: [loesung-uebung6.md](loesung-uebung6.md).
 - Hilfeartikel: [Schusszettel](/hilfe/schusszettel),
   [Wettkampftag durchführen](/hilfe/durchfuehrungtag).

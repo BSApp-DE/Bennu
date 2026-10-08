@@ -1,5 +1,7 @@
 # Übung 3 — Liga pflegen und Veranstaltung aufsetzen
 
+> **Trainer-Unterlage.** Das Blatt für die Teilnehmer (ohne Technik und Befehle) ist [../teilnehmer/uebung-3.md](../teilnehmer/uebung-3.md).
+
 | | |
 |---|---|
 | **Rolle** | Ligaleiter (`training_ligaleiter`) |

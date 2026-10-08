@@ -1,5 +1,7 @@
 # Übung 7 — Nachmeldung am Wettkampftag
 
+> **Trainer-Unterlage.** Das Blatt für die Teilnehmer (ohne Technik und Befehle) ist [../teilnehmer/uebung-7.md](../teilnehmer/uebung-7.md).
+
 | | |
 |---|---|
 | **Rolle** | Teil A: Ausrichter (`training_ausrichter`), Teil B: Ligaleiter (`training_ligaleiter`) |
@@ -17,7 +19,7 @@ ausgewertet. Der Kader von „Schützenverein Lehrgang“ hat 4 Schützen.
 
 ## Material
 
-`material/nachmeldung-uebung7.pdf` (ausdrucken) — der Meldezettel:
+`teilnehmer/meldezettel-uebung7.pdf` (ausdrucken) — der Meldezettel:
 
 | Feld | Wert |
 |---|---|
