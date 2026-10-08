@@ -62,6 +62,8 @@
   Button **Sportleiter der Veranstaltung anschreiben** (Nachricht an die Sportleiter aller
   gemeldeten Vereine) ansehen.
 - Die **Mannschaftsnummer** bleibt 1, weil jeder Verein genau eine Mannschaft hat.
+- Dies ist der **Pool-Weg**. Der zweite Meldeweg — der Ligaleiter übernimmt die Mannschaften aus dem Vorjahr selbst und
+  regelt dabei Auf- und Abstieg — folgt in [Übung 4b](04b-mannschaften-vorjahr.md).
 - Hilfeartikel: [Verein bearbeiten](/hilfe/vereinbearbeiten),
   [Mannschaftsverwaltung](/hilfe/mannschaftverwalten),
   [Verwaltung: Mannschaften](/hilfe/mannschaftenuebersicht),

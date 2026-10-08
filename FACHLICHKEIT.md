@@ -116,6 +116,18 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
   nummerierung (`_renumber`/`_nummer_doppelt_ids`) gruppiert Pool-Mannschaften entsprechend nach
   ihrer eigenen Disziplin statt in einer gemeinsamen `None`-Gruppe.
 
+### Mannschaften aus dem Vorjahr übernehmen (Meldeweg des Ligaleiters)
+- Alternative zum Pool-Weg (Sportleiter melden, Ligaleiter schreibt ein): Der Ligaleiter übernimmt Mannschaften der
+  Vorsaison selbst. Bei allen Ligen **außer der untersten** ist das der Standard.
+- Der Dialog zeigt drei Listen mit dem Tabellenplatz der Vorsaison: **Liga darüber** (Abstiegskandidaten = die Letzten),
+  **eigene Liga** (Bestand) und **Liga darunter** (Aufstiegskandidaten = die Ersten). So lassen sich Auf- und Abstieg
+  beim Übernehmen gleich mit regeln. Sichtbar sind nur Mannschaften von Vereinen der eigenen Region.
+- Schalter **„Schützen mit übernehmen“**: aus = Mannschaft kommt ohne Kader (der Sportleiter ordnet neu zu); ein = Kader und
+  Rückennummern werden 1:1 aus der Quell-Mannschaft kopiert, vorhandene Mitglieder der Zielmannschaft werden ersetzt.
+- Schalter **„aus gleichem Sportjahr übernehmen (Ligen darunter)“**: zeigt nur die Ligen darunter im selben Sportjahr und
+  schlägt „Schützen mit übernehmen“ als eingeschaltet vor.
+- Es lassen sich höchstens so viele Mannschaften übernehmen, wie in der Veranstaltung noch Plätze frei sind.
+
 ### Veranstaltungs-Phase
 - Phase 1 = Geplant — Aufstellung änderbar, An-/Abmelden möglich
 - Phase 2 = Laufend — Aufstellung **gesperrt** für bestehende Mitglieder (Entfernen/Ändern blockiert).

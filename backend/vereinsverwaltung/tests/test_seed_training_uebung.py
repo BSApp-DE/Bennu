@@ -43,6 +43,49 @@ class SeedTrainingUebungTests(TestCase):
         self.assertFalse(Mannschaft.objects.exclude(veranstaltung=None).exists())
         self.assertFalse(Mannschaft.objects.filter(verein__identifier='TRAIN001').exists())
 
+    def test_uebung_4b_vorjahr_mit_ober_und_unterliga(self):
+        from wettkampf.api.scoring import _get_tabelle
+        from wettkampf.models import Liga
+
+        self.seed('4b')
+        jahr = date.today().year
+        eigene = Liga.objects.get(name='Trainingsliga Recurve')
+        ober = Liga.objects.get(name='Trainings-Oberliga Recurve')
+        unter = Liga.objects.get(name='Trainings-Unterliga Recurve')
+        # Hierarchie: Oberliga → eigene Liga → Unterliga
+        self.assertEqual(eigene.uebergeordnete_liga_id, ober.id)
+        self.assertEqual(unter.uebergeordnete_liga_id, eigene.id)
+
+        # Aktuelle Veranstaltung ist leer: keine Mannschaften, auch nicht im Pool
+        aktuell = Veranstaltung.objects.get(liga=eigene, sportjahr=jahr)
+        self.assertEqual(aktuell.phase, Veranstaltung.Phase.GEPLANT)
+        self.assertEqual(Mannschaft.objects.filter(sportjahr=jahr).count(), 0)
+
+        # Drei abgeschlossene Vorjahressaisons mit je 4 Mannschaften (Kader 4–5) und Endtabelle
+        erwartet = {
+            ober: ['Bogensportclub Musterstadt', 'TSV Schulungsfeld', 'ASV Probelauf', 'TSV Gipfelstürmer'],
+            eigene: ['SC Demobogen', 'SV Trainingsheim', 'BSC Übungsplatz', 'Schützenverein Lehrgang'],
+            unter: ['ASV Feldmark', 'SC Talblick', 'BSV Flussaue', 'SG Waldrand'],
+        }
+        for liga, namen in erwartet.items():
+            vorjahr = Veranstaltung.objects.get(liga=liga, sportjahr=jahr - 1)
+            self.assertEqual(vorjahr.phase, Veranstaltung.Phase.ABGESCHLOSSEN)
+            mannschaften = Mannschaft.objects.filter(veranstaltung=vorjahr)
+            self.assertEqual(mannschaften.count(), 4)
+            for m in mannschaften:
+                self.assertIn(m.mitglieder.count(), (4, 5))
+            tabelle = [e['verein_name'] for e in _get_tabelle(vorjahr)]
+            self.assertEqual(tabelle, namen)
+
+    def test_uebung_4b_ist_wiederholbar_und_raeumt_auf(self):
+        self.seed('4b')
+        self.seed('4b')
+        self.assertEqual(Veranstaltung.objects.count(), 4)  # aktuell + 3 Vorjahre
+        self.seed(1)
+        self.assertEqual(Veranstaltung.objects.count(), 0)
+        from wettkampf.models import Liga
+        self.assertEqual(Liga.objects.count(), 1)
+
     def test_uebung_5_vier_mannschaften_zugeordnet(self):
         self.seed(5)
         va = Veranstaltung.objects.get()

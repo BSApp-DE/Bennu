@@ -4,6 +4,7 @@
 #
 #   ./training/gruppen.sh start [ANZAHL]      Image bauen, ANZAHL Gruppen starten (Default 4)
 #   ./training/gruppen.sh reset UEBUNG [N]    Gruppe N (oder alle) auf den Zustand VOR Übung UEBUNG setzen
+#                                             (UEBUNG = 1 bis 8 oder 4b)
 #   ./training/gruppen.sh status              laufende Gruppen + URLs
 #   ./training/gruppen.sh logins              Zugangsdaten zum Austeilen
 #   ./training/gruppen.sh stop                alle Gruppen stoppen und entfernen
@@ -97,7 +98,7 @@ reset_gruppe() {
 
 cmd_reset() {
     local uebung="${1:-}" gruppe="${2:-}"
-    [[ "${uebung}" =~ ^[1-8]$ ]] || fehler "Aufruf: $0 reset UEBUNG(1-8) [GRUPPE]"
+    [[ "${uebung}" =~ ^([1-8]|4b)$ ]] || fehler "Aufruf: $0 reset UEBUNG(1-8 oder 4b) [GRUPPE]"
     pruefe_voraussetzungen
 
     if [[ -n "${gruppe}" ]]; then

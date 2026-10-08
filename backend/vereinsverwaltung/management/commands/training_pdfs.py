@@ -201,10 +201,10 @@ class Command(BaseCommand):
         y += 80
         d.rectangle([RAND, y, RAND + 220, y + 8], fill=GOLD)
         y += 70
-        for nr, titel in ((h['nr'], h['titel']) for h in HANDOUTS):
-            d.text((RAND, y), f'Übung {nr}', font=self.f_fett, fill=SCHWARZ)
-            d.text((RAND + 190, y), titel, font=self.f_normal, fill=SCHWARZ)
-            d.text((RAND + breite - 110, y), f'Seite {nr + 1}', font=self.f_klein, fill=GRAU)
+        for seite, h in enumerate(HANDOUTS, start=2):
+            d.text((RAND, y), f'Übung {h["nr"]}', font=self.f_fett, fill=SCHWARZ)
+            d.text((RAND + 190, y), h['titel'], font=self.f_normal, fill=SCHWARZ)
+            d.text((RAND + breite - 110, y), f'Seite {seite}', font=self.f_klein, fill=GRAU)
             y += 52
         y = SEITE[1] - RAND - 330
         for zeile in ('Name:', 'Gruppe:', 'Adresse deiner Gruppe:'):

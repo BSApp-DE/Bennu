@@ -1,5 +1,5 @@
 """
-Management-Command: python manage.py seed_training_uebung <1-8>
+Management-Command: python manage.py seed_training_uebung <1-8|4b>
 
 Setzt eine Trainingsinstanz komplett zurück und stellt den Ausgangszustand VOR einer
 bestimmten Schulungsübung her (siehe `training/uebungen/`). Dadurch kann jede Gruppe jede
@@ -16,6 +16,8 @@ Zustand vor Übung …
   1–3  Basis (keine Veranstaltung)
   4    Veranstaltung (4er-Liga, Geplant), 2 Wettkampftage; 3 Mannschaften im Pool, die vierte
        (Verein 1) melden die Teilnehmer selbst
+  4b   Veranstaltung (4er-Liga, Geplant, ohne Mannschaften) + Liga darüber und Liga darunter,
+       alle drei mit abgeschlossener Vorjahressaison (Tabelle, Kader) zum „Aus Vorjahr übernehmen“
   5    4 Mannschaften der Veranstaltung zugeordnet (Geplant), noch keine Startaufstellung
   6    Phase Laufend, Startaufstellung + Spielplan für Tag 1, noch keine Ergebnisse
   7    wie 6, Runde 1–3 von Tag 1 sind ausgewertet
@@ -32,6 +34,7 @@ from datetime import date, timedelta
 from io import StringIO
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -56,8 +59,9 @@ from wettkampf.models import (
     WettkampftagToken,
 )
 from ._training_daten import begegnung_saetze
+from .seed_training import NACHNAMEN, VORNAMEN
 
-UEBUNGEN = range(1, 9)
+UEBUNGEN = ['1', '2', '3', '4', '4b', '5', '6', '7', '8']
 
 # Verein-Index (0-basiert, Reihenfolge wie `seed_training.VEREIN_NAMEN`) → Kadergröße.
 # Verein 1 stellt die Teilnehmer-Mannschaft aus Übung 4; die Kader sind bewusst 4 und 5 groß
@@ -72,12 +76,31 @@ LAUFEND_AB = 6       # Phase Laufend, Startaufstellung + Spielplan Tag 1
 
 RUNDEN_FERTIG = {7: 3, 8: 6}
 
+# Übung 4b („Aus Vorjahr übernehmen“): Die Reihenfolge einer Liste ist die Startposition. Weil die
+# Ergebnisse fest vorgegeben sind, ergibt sich daraus in jeder Liga dieselbe Endtabelle:
+# Platz 1 = Startposition 4, Platz 2 = 1, Platz 3 = 2, Platz 4 = 3.
+#   eigene Liga: 1 SC Demobogen, 2 SV Trainingsheim, 3 BSC Übungsplatz, 4 Schützenverein Lehrgang
+#   Oberliga:    1 Bogensportclub Musterstadt … 4 TSV Gipfelstürmer (Absteiger)
+#   Unterliga:   1 ASV Feldmark (Aufsteiger) … 4 SG Waldrand
+OBERLIGA_NAME = 'Trainings-Oberliga Recurve'
+UNTERLIGA_NAME = 'Trainings-Unterliga Recurve'
+OBERLIGA_VEREINE = ['TRAIN005', 'TRAIN006', 'TRAIN008', 'TRAIN007']
+UNTERLIGA_VEREINE = ['TRAIN009', 'TRAIN010', 'TRAIN011', 'TRAIN012']
+EIGENE_LIGA_VEREINE = ['TRAIN001', 'TRAIN002', 'TRAIN003', 'TRAIN004']
+NEUE_VEREINE = {
+    'TRAIN008': 'TSV Gipfelstürmer',
+    'TRAIN009': 'SC Talblick',
+    'TRAIN010': 'BSV Flussaue',
+    'TRAIN011': 'SG Waldrand',
+    'TRAIN012': 'ASV Feldmark',
+}
+
 
 class Command(BaseCommand):
     help = 'Setzt die Trainingsinstanz zurück und stellt den Ausgangszustand für eine Übung her.'
 
     def add_arguments(self, parser):
-        parser.add_argument('uebung', type=int, choices=list(UEBUNGEN), help='Übungsnummer 1–8')
+        parser.add_argument('uebung', choices=UEBUNGEN, help='Übungsnummer 1–8 oder 4b')
 
     def handle(self, *args, **options):
         if not settings.DEBUG:
@@ -85,6 +108,7 @@ class Command(BaseCommand):
                 'seed_training_uebung darf nur im DEBUG-Modus ausgeführt werden (DEBUG=True).'
             )
         uebung = options['uebung']
+        stufe = 4 if uebung == '4b' else int(uebung)
 
         with transaction.atomic():
             self._wipe()
@@ -92,8 +116,8 @@ class Command(BaseCommand):
             call_command('seed_training', stdout=StringIO())
             sportjahr = date.today().year
             AppSetting.set('aktuelles_sportjahr', str(sportjahr))
-            if uebung >= POOL_AB:
-                self._baue_wettkampfzustand(uebung, sportjahr)
+            if stufe >= POOL_AB:
+                self._baue_wettkampfzustand(stufe, sportjahr, vorjahr=(uebung == '4b'))
 
         self.stdout.write(
             self.style.SUCCESS(f'✓ Trainingsinstanz zurückgesetzt — Ausgangszustand vor Übung {uebung}.')
@@ -125,7 +149,7 @@ class Command(BaseCommand):
 
     # ── Aufbau ───────────────────────────────────────────────────────────────
 
-    def _baue_wettkampfzustand(self, uebung: int, sportjahr: int):
+    def _baue_wettkampfzustand(self, uebung: int, sportjahr: int, vorjahr: bool = False):
         liga = Liga.objects.get(name='Trainingsliga Recurve')
         disziplin = Disziplin.objects.get(name='Recurve')
         vereine = list(Verein.objects.order_by('identifier')[:LIGA_GROESSE])
@@ -156,6 +180,11 @@ class Command(BaseCommand):
                 ausrichter=verein,
             ))
 
+        if vorjahr:
+            # Übung 4b: aktuelle Veranstaltung bleibt leer, Vorjahr + Nachbarligen werden aufgebaut
+            self._baue_vorjahr(liga, disziplin, sportjahr)
+            return
+
         mannschaften = self._baue_mannschaften(
             va if uebung >= ZUGEORDNET_AB else None,
             vereine, disziplin, sportjahr, uebung,
@@ -166,6 +195,76 @@ class Command(BaseCommand):
             runden = RUNDEN_FERTIG.get(uebung, 0)
             if runden:
                 self._baue_ergebnisse(wettkampftage[0], runden)
+
+    def _baue_vorjahr(self, liga: Liga, disziplin: Disziplin, sportjahr: int):
+        """Übung 4b: Liga darüber und Liga darunter anlegen und für alle drei Ligen eine
+        abgeschlossene Vorjahressaison (Kader, Spielplan, Ergebnisse, Tabelle) aufbauen."""
+        ligaleiter = get_user_model().objects.get(username='training_ligaleiter')
+        region = liga.region
+
+        oberliga = Liga.objects.create(
+            name=OBERLIGA_NAME, region=region, disziplin=disziplin, verantwortlicher=ligaleiter,
+            beschreibung='Automatisch angelegte Liga über der Trainingsliga (Schulung).',
+        )
+        unterliga = Liga.objects.create(
+            name=UNTERLIGA_NAME, region=region, disziplin=disziplin, verantwortlicher=ligaleiter,
+            uebergeordnete_liga=liga,
+            beschreibung='Automatisch angelegte Liga unter der Trainingsliga (Schulung).',
+        )
+        liga.uebergeordnete_liga = oberliga
+        liga.save(update_fields=['uebergeordnete_liga'])
+
+        self._lege_neue_vereine_an(region)
+        for ziel_liga, kennungen in (
+            (oberliga, OBERLIGA_VEREINE),
+            (liga, EIGENE_LIGA_VEREINE),
+            (unterliga, UNTERLIGA_VEREINE),
+        ):
+            vereine = [Verein.objects.get(identifier=k) for k in kennungen]
+            self._baue_abgeschlossene_saison(ziel_liga, disziplin, sportjahr - 1, vereine)
+
+    def _lege_neue_vereine_an(self, region: Region):
+        """Fünf zusätzliche Vereine à 5 Schützen (Namensschema wie in `seed_training`)."""
+        for kennung, name in NEUE_VEREINE.items():
+            i = int(kennung[-3:]) - 1
+            verein = Verein.objects.create(identifier=kennung, name=name, region=region)
+            for j in range(5):
+                Vereinsmitglied.objects.create(
+                    mitgliedsnummer=f'{kennung}-{j + 1:02d}',
+                    vorname=VORNAMEN[(i * 5 + j) % len(VORNAMEN)],
+                    nachname=NACHNAMEN[(i * 7 + j * 3) % len(NACHNAMEN)],
+                    geburtsjahr=1985,
+                    nationalitaet='DE',
+                    verein=verein,
+                    beitrittsdatum=date(2020, 1, 1),
+                )
+
+    def _baue_abgeschlossene_saison(self, liga: Liga, disziplin: Disziplin, sportjahr: int, vereine: list[Verein]):
+        va = Veranstaltung.objects.create(
+            name=f'{liga.name} {sportjahr}',
+            sportjahr=sportjahr,
+            liga=liga,
+            meldedeadline=date(sportjahr, 9, 1),
+            groesse=LIGA_GROESSE,
+            phase=Veranstaltung.Phase.ABGESCHLOSSEN,
+        )
+        wtag = Wettkampftag.objects.create(
+            veranstaltung=va, tag=1, datum=date.today() - timedelta(days=365),
+            strasse='Schützenstraße 1', plz='12345', ortsname=vereine[0].name,
+            beginn='10:00', ausrichter=vereine[0],
+        )
+        mannschaften = []
+        for i, verein in enumerate(vereine):
+            m = Mannschaft.objects.create(
+                verein=verein, sportjahr=sportjahr, nummer=1, veranstaltung=va,
+                disziplin=disziplin, startposition=i + 1,
+            )
+            kader = list(Vereinsmitglied.objects.filter(verein=verein).order_by('mitgliedsnummer'))
+            for j, vm in enumerate(kader[:KADER_GROESSE[i]], start=1):
+                Mannschaftsmitglied.objects.create(mannschaft=m, vereinsmitglied=vm, rueckennummer=j)
+            mannschaften.append(m)
+        self._baue_spielplan(wtag, mannschaften)
+        self._baue_ergebnisse(wtag, 6)
 
     def _baue_mannschaften(self, va, vereine, disziplin, sportjahr, uebung) -> list[Mannschaft]:
         """4 Mannschaften (Verein 1–4). Vor Übung 4 gibt es keine; in Übung 4 fehlt Verein 1

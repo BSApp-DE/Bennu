@@ -66,7 +66,8 @@ Passwort: der Wert von `TRAINING_PASSWORD`. Es gibt keine MFA.
 | 1 | Orientierung: Menü, Hilfe, öffentliche Seiten | Ligaleiter, Sportleiter | 10 Min. | [01](uebungen/01-orientierung.md) |
 | 2 | Verein und Schützen verwalten | Sportleiter | 10 Min. | [02](uebungen/02-verein-und-schuetzen.md) |
 | 3 | Liga pflegen, Veranstaltung aufsetzen | Ligaleiter | 15 Min. | [03](uebungen/03-veranstaltung-aufsetzen.md) |
-| 4 | Mannschaften melden und einschreiben | Sportleiter, Ligaleiter | 15 Min. | [04](uebungen/04-mannschaften-melden.md) |
+| 4 | Mannschaften melden und einschreiben (Pool) | Sportleiter, Ligaleiter | 15 Min. | [04](uebungen/04-mannschaften-melden.md) |
+| 4b | Mannschaften aus dem Vorjahr übernehmen (Auf- und Abstieg) | Ligaleiter | 20 Min. | [04b](uebungen/04b-mannschaften-vorjahr.md) |
 | 5 | Wettkampftag vorbereiten | Ligaleiter | 15 Min. | [05](uebungen/05-wettkampftag-vorbereiten.md) |
 | 6 | Ergebnisse per Schusszettel eingeben | Ausrichter | 15 Min. | [06](uebungen/06-ergebnisse-eingeben.md) |
 | 7 | Nachmeldung am Wettkampftag | Ausrichter, Ligaleiter | 10 Min. | [07](uebungen/07-nachmeldung.md) |
@@ -74,9 +75,10 @@ Passwort: der Wert von `TRAINING_PASSWORD`. Es gibt keine MFA.
 | Demo | Externe Scoring-App (nur Trainer zeigt) | Trainer | 5–10 Min. | [Demo](uebungen/demo-externe-app.md) |
 
 Die Übungen bauen fachlich aufeinander auf, **technisch aber nicht**: jede hat ihren
-eigenen Reset-Zustand.
+eigenen Reset-Zustand. Übung 4b ist der zweite Meldeweg (statt Pool: Vorjahr übernehmen) und hat einen eigenen Zustand mit Liga
+darüber, Liga darunter und abgeschlossenen Vorjahressaisons.
 
-### Zeitplan-Vorschlag (ca. 5 Stunden)
+### Zeitplan-Vorschlag (ca. 5,5 Stunden)
 
 | Zeit | Block |
 |---|---|
@@ -85,16 +87,17 @@ eigenen Reset-Zustand.
 | 0:50 | Vortrag: Vereine und Mitglieder → **Übung 2** |
 | 1:20 | Pause |
 | 1:35 | Vortrag: Ligen, Veranstaltungen, Phasen → **Übung 3** |
-| 2:10 | Vortrag: Mannschaftsmeldung → **Übung 4** |
-| 2:45 | Pause |
-| 3:00 | Vortrag: Wettkampftag, Spielplan → **Übung 5** |
-| 3:30 | Vortrag: Schusszettel, Ergebnisse → **Übung 6** |
-| 4:05 | Vortrag: Nachmeldung → **Übung 7** |
-| 4:30 | Vortrag: Tabelle, Statistiken, Abschluss → **Übung 8** |
-| 4:55 | Demo externe App, DSGVO-Löschung (nur Vortrag), Fragen |
+| 2:10 | Vortrag: Mannschaftsmeldung über den Pool → **Übung 4** |
+| 2:45 | Vortrag: Vorjahr übernehmen, Auf- und Abstieg → **Übung 4b** |
+| 3:20 | Pause |
+| 3:35 | Vortrag: Wettkampftag, Spielplan → **Übung 5** |
+| 4:05 | Vortrag: Schusszettel, Ergebnisse → **Übung 6** |
+| 4:40 | Vortrag: Nachmeldung → **Übung 7** |
+| 5:05 | Vortrag: Tabelle, Statistiken, Abschluss → **Übung 8** |
+| 5:30 | Demo externe App, DSGVO-Löschung (nur Vortrag), Fragen |
 
 Plane pro Übung zusätzlich 5 Minuten Besprechung (Kontrollfragen) und Reset ein. Ist die
-Zeit knapp, entfällt Übung 1 oder 8 zuerst.
+Zeit knapp, entfällt Übung 1 oder 8 zuerst; Übung 4b lässt sich als Vorführung am Beamer halten.
 
 ## Hinweise für den Trainer
 
@@ -145,7 +148,7 @@ und Voraussetzungen stehen im Kopf der Datei.
 
 - `docker-compose.training.yml` startet eine schlanke Instanz (SQLite, kein Redis/Worker).
   `gruppen.sh` startet sie mehrfach mit unterschiedlichem Projektnamen und Port.
-- `python manage.py seed_training_uebung <1-8>` löscht alle fachlichen Daten und baut den
+- `python manage.py seed_training_uebung <1-8|4b>` löscht alle fachlichen Daten und baut den
   Zustand vor der Übung auf (`backend/vereinsverwaltung/management/commands/`). Es läuft
   nur mit `DEBUG=True` (in der Trainings-Compose gesetzt).
 - Manuell ohne Skript: `docker compose -p gruppe1 -f docker-compose.training.yml exec app python manage.py seed_training_uebung 4`
