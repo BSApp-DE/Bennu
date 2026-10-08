@@ -35,7 +35,7 @@ training/
 ./training/gruppen.sh logins       # Zugangsdaten zum Austeilen
 ```
 
-Vor **jeder** Übung setzt Du alle Gruppen auf den Ausgangszustand zurück:
+Vor **jeder** Übung setzt du alle Gruppen auf den Ausgangszustand zurück:
 
 ```bash
 ./training/gruppen.sh reset <Übungsnummer>       # alle Gruppen
@@ -127,7 +127,7 @@ wie `seed_training_uebung`, die Papierzettel passen also immer zum Seed.
 ### Schusszettel (Übung 6) neu erzeugen
 
 Der Schusszettel ist **der echte Druck der App** (Original-Layout, mit eingetragenen Pfeilwerten),
-nicht von uns nachgebaut. Ändern sich Seed oder Vorlage, erzeugst Du ihn so neu — gegen eine
+nicht von uns nachgebaut. Ändern sich Seed oder Vorlage, erzeugst du ihn so neu — gegen eine
 Wegwerf-Datenbank, denn der Seed löscht alle Daten:
 
 ```bash
@@ -138,7 +138,7 @@ cd .. && TRAINING_PASSWORD=... node training/werkzeuge/schusszettel-exportieren.
 
 Das Skript trägt Match 1 (Begegnung #1 und #2) per Playwright ein und lädt den Druck über
 „Druckdaten → Schusszettel“ herunter. Heraus kommt ein PDF mit allen 12 Begegnungen; für die
-Übung brauchst Du nur die **Seiten 1 und 2** (in `teilnehmer/schusszettel-uebung6.pdf`). Details
+Übung brauchst du nur die **Seiten 1 und 2** (in `teilnehmer/schusszettel-uebung6.pdf`). Details
 und Voraussetzungen stehen im Kopf der Datei.
 
 ## Technik im Überblick

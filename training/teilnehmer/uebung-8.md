@@ -6,9 +6,9 @@
 
 ## Aufgaben
 
-1. Öffne Durchführung, Tag 1. Welche Mannschaft führt, mit wie vielen Matchpunkten und welcher Satzpunkt-Differenz? Was bedeutet die Angabe in Klammern hinter den Matchpunkten?
+1. Öffne Durchführung → Tag 1. Welche Mannschaft führt, mit wie vielen Matchpunkten und welcher Satzpunkt-Differenz? Was bedeutet die Angabe in Klammern hinter den Matchpunkten?
 2. Öffne in einem privaten Fenster (ohne Anmeldung) die Ligaübersicht und die „Trainingsliga Recurve“. Vergleiche Tabelle, Ergebnisse und Statistiken.
-3. Öffne ein Match: Welche Pfeilwerte siehst Du je Satz? Wie ist der Schnitt?
+3. Öffne ein Match: Welche Pfeilwerte siehst du je Satz? Wie ist der Schnitt?
 4. Zwei Begegnungen enden 5 : 5. Wie viele Matchpunkte bekommt jede Mannschaft?
 5. Lies in der Veranstaltung die Abfrage zum Wechsel auf „Abgeschlossen“. Was ändert sich danach? Bestätige den Wechsel nicht.
 

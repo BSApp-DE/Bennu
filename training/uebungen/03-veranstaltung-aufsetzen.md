@@ -40,7 +40,7 @@ aktuelle Sportjahr ist das laufende Kalenderjahr.
 ## Aufgabe
 
 1. **Liga pflegen:** Öffne **Verwaltung → Ligen** und bearbeite „Trainingsliga Recurve“.
-   Ergänze die Beschreibung um einen Satz Deiner Wahl und speichere.
+   Ergänze die Beschreibung um einen Satz deiner Wahl und speichere.
    - Der **Modus** (Satzsystem/KO-System) ist änderbar, solange es keine Veranstaltung gibt.
      Lasse ihn auf *Satzsystem*.
 2. **Veranstaltung anlegen:** Öffne **Verwaltung → Veranstaltungen** und lege die

@@ -15,7 +15,7 @@
 ```
 
 Veranstaltung in der Phase **Laufend**, Startaufstellung und Spielplan für Tag 1 stehen,
-noch **keine** Ergebnisse. Tag 1 ist heute — Du liegst im Zeitfenster des Ausrichters.
+noch **keine** Ergebnisse. Tag 1 ist heute — du liegst im Zeitfenster des Ausrichters.
 
 ## Material
 
@@ -30,30 +30,30 @@ eingetragenen Werten):
 
 Auf dem Zettel sind je Satz die Pfeilwerte der Schützen 1 bis 3 und ein eventueller
 Ringabzug (in der App **Ringabz.**) notiert. Sätze, die nicht mehr gespielt wurden (Begegnung bereits entschieden), sind
-ausgegraut — die trägst Du nicht ein.
+leer — dafür trägst du nichts ein.
 
 ## Aufgabe
 
-1. Melde Dich als `training_ausrichter` an und öffne **Durchführung**. Öffne Tag 1 über
+1. Melde dich als `training_ausrichter` an und öffne **Durchführung**. Öffne Tag 1 über
    **Durchführung**.
-   - Welche Bereiche siehst Du? Was fehlt im Vergleich zum Ligaleiter (z. B. App-Zugangscode,
+   - Welche Bereiche siehst du? Was fehlt im Vergleich zum Ligaleiter (z. B. App-Zugangscode,
      Startaufstellung ändern)?
 2. Öffne bei **Match 1, Begegnung #1** (SV Trainingsheim – SC Demobogen) den **Schusszettel**.
-3. **Schützenauswahl:** Wähle für beide Mannschaften die Schützen **Nr. 1, 2 und 3** — über
-   die Nummer im Feld **Nr.:** eintippen und mit Enter bestätigen oder die Schützen-Schaltflächen
-   der Reihe nach anklicken. Dann **Weiter zur Eingabe**.
+3. **Schützenauswahl:** Wähle für beide Mannschaften die Schützen **Nr. 1, 2 und 3** :
+   Tippe die Nummer in das Feld **Nr.:** ein und bestätige mit Enter, oder klicke die Schützen
+   der Reihe nach an. Dann **Weiter zur Eingabe**.
 4. **Eingabe:** Trage die Pfeilwerte vom Papier ein, Satz für Satz und Schütze für Schütze.
    Je Schütze erst der **höhere**, dann der niedrigere Wert (9, 7 — nicht 7, 9).
    Der Cursor springt selbst weiter.
    - **0–9** tragen den Wert ein, **+** trägt direkt eine **10** ein.
    - **-** springt zur anderen Mannschaft, **Rücktaste** löscht einen Wert.
-5. **Speichern.** Das Backend berechnet Satz- und Matchpunkte selbst. Vergleiche mit der
+5. **Speichern.** Das System berechnet Satz- und Matchpunkte selbst. Vergleiche mit der
    Lösung (siehe unten).
 6. Wiederhole 2–5 für **Match 1, Begegnung #2**. Hier hat der Gast in **Satz 2 einen
    Ringabzug von 10 Ringen** — trage **10** in der Zeile **Ringabz.** unter Satz 2 ein.
-7. Wechsle mit **Nächster/Vorheriger** zwischen den Begegnungen. Was passiert, wenn Du
+7. Wechsle mit **Nächster/Vorheriger** zwischen den Begegnungen. Was passiert, wenn du
    ungespeicherte Änderungen hast?
-8. Sieh Dir danach die **Ligatabelle** auf der Tag-Seite an.
+8. Sieh dir danach die **Ligatabelle** auf der Tag-Seite an.
 
 ## Kontrolle
 
@@ -76,8 +76,8 @@ vergleiche satzweise mit dem Zettel.
   steht „Außerhalb Zeitfenster“.
 - Wer die Schützen nachträglich ändert, verliert beim Speichern alle bereits eingetragenen
   Pfeilwerte der Begegnung (Warnung im Schusszettel).
-- Fachregeln: Je Schütze steht erst der höhere, dann der niedrigere Pfeilwert. Den Ringabzug gibt es nur
-  in einer Höhe: **10 Ringe**.
+- Fachregeln: Je Schütze steht erst der höhere, dann der niedrigere Pfeilwert. Nach aktuellem Regelwerk
+  beträgt der Ringabzug 10 Ringe je Vergehen (bei mehreren entsprechend mehr). Das Programm prüft das nicht.
 - Pro Begegnung treten 3 Schützen je Seite an, im Kader sind 4–5 — der Rest ist Ersatz.
 - Lösungen für den Trainer: [loesung-uebung6.md](loesung-uebung6.md).
 - Hilfeartikel: [Schusszettel](/hilfe/schusszettel),

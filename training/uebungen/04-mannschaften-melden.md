@@ -18,7 +18,7 @@
   Wettkampftagen.
 - Drei Mannschaften liegen im **Pool** (noch keiner Veranstaltung zugeordnet): BSC
   Übungsplatz, Schützenverein Lehrgang, SC Demobogen — jeweils mit 4–5 Schützen.
-- Die vierte Mannschaft — **SV Trainingsheim** — fehlt. Die meldest Du jetzt.
+- Die vierte Mannschaft — **SV Trainingsheim** — fehlt. Diese meldest du jetzt.
 
 ## Aufgabe
 
@@ -33,11 +33,11 @@
      ist? (Siehe Übung 2.)
 4. Prüfe unter **Verwaltung → Mannschaften** den Filter **Pool (ohne Veranstaltung)**.
    Wie viele Mannschaften liegen jetzt im Pool? (Antwort: 1 — die anderen drei sind
-   unter dem Verein des Sportleiters nicht sichtbar. Im Ligaleiter-Teil siehst Du alle vier.)
+   unter dem Verein des Sportleiters nicht sichtbar. Im Ligaleiter-Teil siehst du alle vier.)
 
 ### Teil B — als Ligaleiter
 
-5. Melde Dich als `training_ligaleiter` an. Öffne **Verwaltung → Mannschaften** mit dem
+5. Melde dich als `training_ligaleiter` an. Öffne **Verwaltung → Mannschaften** mit dem
    Filter **Pool (ohne Veranstaltung)**. Wie viele Mannschaften liegen im Pool?
 6. Öffne **Verwaltung → Veranstaltungen → Bearbeiten** und scrolle zu **Gemeldete
    Mannschaften**.

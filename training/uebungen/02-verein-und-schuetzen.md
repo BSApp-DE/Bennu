@@ -6,7 +6,7 @@
 |---|---|
 | **Rolle** | Sportleiter (`training_sportleiter`) — Verein „SV Trainingsheim“ |
 | **Dauer** | 10 Minuten |
-| **Ziel** | Du pflegst die Mitglieder Deines Vereins, so wie Deine Sportleiter es täglich tun. |
+| **Ziel** | Du pflegst die Mitglieder deines Vereins, so wie deine Sportleiter es täglich tun. |
 
 ## Ausgangszustand
 
@@ -28,7 +28,7 @@ Zwei neue Schützen:
 
 ## Aufgabe
 
-1. Öffne **Verwaltung → Vereinsmitglieder**. Wie viele Mitglieder siehst Du? Sortiere nach
+1. Öffne **Verwaltung → Vereinsmitglieder**. Wie viele Mitglieder siehst du? Sortiere nach
    Nachname und suche nach „Anna“.
 2. Lege mit **Neues Mitglied** beide Schützen aus dem Material an.
 3. Bearbeite Sabine Voigt: Ändere das Geburtsjahr auf 1989 und speichere.
@@ -49,6 +49,6 @@ Zwei neue Schützen:
 
 - Ein Mitglied *ohne* bisherigen Einsatz wird richtig gelöscht. Hatte es einen Einsatz in
   einer Mannschaft, wird es **anonymisiert** statt gelöscht (DSGVO, Ergebnislisten bleiben
-  nachvollziehbar) — das zeigst Du nur im Vortrag, Übung 9 entfällt bewusst.
+  nachvollziehbar) — das zeigst du nur im Vortrag, Übung 9 entfällt bewusst.
 - Hilfeartikel: [Vereinsmitglieder](/hilfe/verwaltungmitglieder),
   [Mitglied bearbeiten](/hilfe/mitgliedbearbeiten), [Verein bearbeiten](/hilfe/vereinbearbeiten).

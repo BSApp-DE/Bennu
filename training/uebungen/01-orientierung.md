@@ -6,7 +6,7 @@
 |---|---|
 | **Rolle** | erst Ligaleiter (`training_ligaleiter`), dann Sportleiter (`training_sportleiter`) |
 | **Dauer** | 10 Minuten |
-| **Ziel** | Du findest Dich in der App zurecht, kennst die öffentliche Sicht und weißt, wo die Hilfe liegt. |
+| **Ziel** | Du findest dich in der App zurecht, kennst die öffentliche Sicht und weißt, wo die Hilfe liegt. |
 
 ## Ausgangszustand
 
@@ -19,24 +19,24 @@ keine Veranstaltung und keine Mannschaft.
 
 ## Aufgabe
 
-1. **Öffentliche Sicht (ohne Anmeldung):** Öffne die Adresse Deiner Gruppe.
+1. **Öffentliche Sicht (ohne Anmeldung):** Öffne die Adresse deiner Gruppe.
    - Was steht im Hinweis-Widget auf der Startseite?
    - Öffne **Ligaübersicht** → Region → „Trainingsliga Recurve“. Welche Reiter gibt es? Warum
      sind Tabelle und Ergebnisse noch leer?
    - Öffne **Vereine** → „SV Trainingsheim“. Welche Schützen gehören zum Verein?
 2. **Anmelden als Ligaleiter:** `training_ligaleiter` mit dem Gruppenpasswort.
-   - Welche Punkte siehst Du in der Navbar und im Benutzermenü (oben rechts)?
+   - Welche Punkte siehst du in der Menüleiste und im Benutzermenü (oben rechts)?
    - Öffne **Verwaltung**. Welche Kacheln gibt es? Notiere die Bereiche.
    - Öffne **Durchführung**. Warum ist die Liste leer?
-3. **Profil und Sprache:** Öffne Dein Profil. Wechsle die Sprache (DE | EN) und wieder zurück.
+3. **Profil und Sprache:** Öffne dein Profil. Wechsle die Sprache (DE | EN) und wieder zurück.
 4. **Hilfe:** Öffne **Hilfe** im Benutzermenü.
    - Finde den Arbeitsablauf „Veranstaltung aufsetzen“.
    - Öffne eine Seite der Verwaltung und klicke das Hilfe-Symbol (Fragezeichen). Welcher
      Artikel öffnet sich?
-5. **Rollenwechsel:** Melde Dich ab und als `training_sportleiter` wieder an.
+5. **Rollenwechsel:** Melde dich ab und als `training_sportleiter` wieder an.
    - Vergleiche die Kacheln unter **Verwaltung** mit denen des Ligaleiters. (Der Sportleiter
      sieht nur *Vereine*, *Vereinsmitglieder* und *Mannschaften*.)
-   - In der Navbar fehlt außerdem **Durchführung**. Was fehlt noch? Warum?
+   - In der Menüleiste fehlt außerdem **Durchführung**. Was fehlt noch? Warum?
 
 ## Kontrolle
 

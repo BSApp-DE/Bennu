@@ -6,7 +6,7 @@
 
 ## Aufgaben
 
-1. Öffne Verwaltung, Veranstaltungen, Bearbeiten und schalte die Phase mit „Laufend“ um. Lies die Abfrage genau. Was ist ab jetzt gesperrt, was bleibt möglich?
+1. Öffne Verwaltung → Veranstaltungen, klicke auf „Bearbeiten“ und schalte die Phase mit „Laufend“ um. Lies die Abfrage genau. Was ist ab jetzt gesperrt, was bleibt möglich?
 2. Öffne die Durchführung und Tag 1 über den blauen Button „Durchführung“.
 3. Ordne die Mannschaften per Drag und Drop so, dass „SC Demobogen“ auf Platz 1 steht, und speichere die Startaufstellung.
 4. Klicke „Spielplan erstellen“. Wie viele Matches mit wie vielen Begegnungen entstehen? Wer spielt in Match 1 gegen wen?

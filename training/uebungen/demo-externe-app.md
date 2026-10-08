@@ -9,7 +9,7 @@
 ## Ausgangszustand
 
 ```bash
-./training/gruppen.sh reset 6          # nur Deine Demo-Gruppe, z. B. Gruppe 1: reset 6 1
+./training/gruppen.sh reset 6          # nur deine Demo-Gruppe, z. B. Gruppe 1: reset 6 1
 ```
 
 Der Zustand ist derselbe wie vor Übung 6: Spielplan steht, noch keine Ergebnisse.
@@ -27,7 +27,7 @@ Der Zustand ist derselbe wie vor Übung 6: Spielplan steht, noch keine Ergebniss
    schreibt sie ins Backend zurück.
 5. **Ergebnis in der Liga:** Öffne in der Web-App **Durchführung → Tag 1** neu (F5): Die
    Begegnung ist ausgewertet, die Tabelle hat sich geändert.
-6. **QR-Code auf dem Schusszettel:** Öffne den Schusszettel-PDF noch einmal. Erst nach
+6. **QR-Code auf dem Schusszettel:** Öffne das Schusszettel-PDF noch einmal. Erst nach
    hinterlegtem URL-Template (`{match_id}` als Platzhalter) erscheint dort ein QR-Code, der
    pro Begegnung direkt in die App führt; ohne Template bleibt der Zettel „sauber“.
 

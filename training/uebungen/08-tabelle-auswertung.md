@@ -22,20 +22,20 @@ Tag 2 hat bewusst keinen Spielplan (nicht Teil der Schulung).
 1. **Tabelle lesen:** Öffne **Durchführung → Tag 1**.
    - Welche Mannschaft führt, wie viele Matchpunkte hat sie, wie ist die Satzpunkt-Differenz?
    - Was bedeutet die Angabe in Klammern hinter den Matchpunkten (z. B. „8 (8:4)“)? (Gewonnene :
-     abgegebene Matchpunkte.)
+     verlorene Matchpunkte.)
    - Wie ist die Tabelle sortiert, wenn zwei Mannschaften gleich viele Matchpunkte haben?
 2. **Öffentliche Tabelle:** Öffne in einem privaten Fenster (ohne Anmeldung) die
    Ligaübersicht → „Trainingsliga Recurve“.
    - Vergleiche die Reiter **Tabelle**, **Ergebnisse** und **Statistiken** mit der Tabelle
      aus Schritt 1.
-   - Öffne ein Match: Welche Pfeilwerte siehst Du je Satz? Wie ist der Schnitt?
+   - Öffne ein Match: Welche Pfeilwerte siehst du je Satz? Wie ist der Schnitt?
 3. **Verein und Schütze:** Öffne unter **Vereine** den Verein des Tabellenführers. Wo
-   findest Du den Schützenschnitt und den Tabellenverlauf?
+   findest du den Schützenschnitt und den Tabellenverlauf?
 4. **Unentschieden:** Zwei Begegnungen enden **5 : 5** nach Sätzen. Wie viele Matchpunkte
    bekommt jede Mannschaft dafür?
 5. **Abschluss (nur ansehen):** Öffne die Veranstaltung zum Bearbeiten und lies die
    Bestätigungsabfrage zum Phasenwechsel auf **Abgeschlossen**. Was ändert sich danach
-   (Formular gesperrt, keine Nachmeldung, kein Löschen)? **Bestätige nicht**, wenn Du
+   (Formular gesperrt, keine Nachmeldung, kein Löschen)? **Bestätige nicht**, wenn du
    danach noch Tag 2 üben willst — ein Rückschritt ist für Ligaleiter nicht möglich.
 
 ## Kontrolle
@@ -61,7 +61,7 @@ Die öffentliche Tabelle zeigt dieselben Werte.
 - Kommt Zeit übrig: manueller **Vorteil** bei Gleichstand in Matchpunkten und Satzdifferenz
   (hier nicht der Fall, nur im Vortrag erwähnen).
 - Die DSGVO-Löschung eines Schützen (zweistufig: anonymisieren, dann vollständig
-  anonymisieren) zeigst Du nur im Vortrag.
+  anonymisieren) zeigst du nur im Vortrag.
 - Hilfeartikel: [Wettkampftag durchführen](/hilfe/durchfuehrungtag),
   [Die Ligaübersicht](/hilfe/ligauebersicht), [Liga-Detailansicht](/hilfe/ligadetailansicht),
   [Vereinsdetails](/hilfe/vereinsdetails).

@@ -6,7 +6,7 @@
 |---|---|
 | **Rolle** | Ligaleiter (`training_ligaleiter`) |
 | **Dauer** | 15 Minuten |
-| **Ziel** | Du startest die Veranstaltung, legst die Startaufstellung fest, erzeugst den Spielplan und druckst die Unterlagen. |
+| **Ziel** | Du startest die Veranstaltung, legst die Startaufstellung fest, erzeugst den Spielplan und öffnest die Unterlagen. |
 
 ## Ausgangszustand
 
@@ -20,10 +20,11 @@ sind zugeordnet. Tag 1 ist heute. Es gibt noch keine Startaufstellung und keinen
 ## Aufgabe
 
 1. **Phase umschalten:** Öffne **Verwaltung → Veranstaltungen → Bearbeiten** und schalte
-   die Phase über die Schaltfläche **Laufend** im Bereich **Phase**. Lies die Bestätigungsabfrage genau, bevor Du bestätigst.
+   die Phase über die Schaltfläche **Laufend** im Bereich **Phase** um. Lies die Bestätigungsabfrage genau,
+   bevor du bestätigst.
    - Was ist ab jetzt gesperrt? Was ist weiterhin möglich?
    - Warum gibt es keinen Rückschritt?
-2. **Durchführung öffnen:** Öffne **Durchführung**. Welche Wettkampftage siehst Du, und mit
+2. **Durchführung öffnen:** Öffne **Durchführung**. Welche Wettkampftage siehst du, und mit
    welchem Spielplan-Status (z. B. „Kein Spielplan“)? Öffne Tag 1 über den blauen Button **Durchführung** (Play-Symbol).
 3. **Startaufstellung festlegen:** Ordne die vier Mannschaften per Drag & Drop so, dass **SC
    Demobogen** auf Platz 1 steht, und speichere mit **Startaufstellung speichern**. Sie legt fest, welche
@@ -32,7 +33,7 @@ sind zugeordnet. Tag 1 ist heute. Es gibt noch keine Startaufstellung und keinen
    - Wie viele Matches und Begegnungen entstehen? (Liga mit 4 Mannschaften: **Match 1 bis 6**
      mit je 2 Begegnungen **#1** und **#2**.)
    - Wer spielt in Match 1 gegen wen?
-5. **Druckdaten:** Öffne unter **Druckdaten** diese PDFs und sieh Dir jedes kurz an:
+5. **Druckdaten:** Öffne unter **Druckdaten** diese PDFs und sieh dir jedes kurz an:
    Schusszettel, Setzliste, Bogenkontrollliste, Meldezettel, Lizenzen, Rückennummern.
    - Das Erzeugen des Schusszettels kann einen Moment dauern. Warum?
 6. **Beamer-Ansicht:** Öffne die **Beamer-Ansicht** in einem neuen Tab. Was zeigt sie?

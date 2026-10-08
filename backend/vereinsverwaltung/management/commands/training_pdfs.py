@@ -207,11 +207,11 @@ class Command(BaseCommand):
             d.text((RAND + breite - 110, y), f'Seite {nr + 1}', font=self.f_klein, fill=GRAU)
             y += 52
         y = SEITE[1] - RAND - 330
-        for zeile in ('Name:', 'Gruppe:', 'Adresse Deiner Gruppe:'):
+        for zeile in ('Name:', 'Gruppe:', 'Adresse deiner Gruppe:'):
             d.text((RAND, y), zeile, font=self.f_normal, fill=SCHWARZ)
             d.line([RAND + 380, y + 36, RAND + breite, y + 36], fill=(150, 150, 150), width=2)
             y += 90
-        d.text((RAND, y + 10), 'Das Passwort steht auf dem Zettel Deiner Gruppe.', font=self.f_klein, fill=GRAU)
+        d.text((RAND, y + 10), 'Das Passwort steht auf dem Zettel deiner Gruppe.', font=self.f_klein, fill=GRAU)
         return bild
 
     def _arbeitsheft(self, pdf_pfad: Path):

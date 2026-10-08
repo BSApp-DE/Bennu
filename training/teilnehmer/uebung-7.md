@@ -18,10 +18,10 @@
 
 ## Aufgaben
 
-1. Ausrichter: Öffne die Durchführung, Tag 1. Klicke im Bereich „Nachmeldung“ auf „Schütze nachmelden“ und wähle die Mannschaft „Schützenverein Lehrgang 1“.
+1. Ausrichter: Öffne Durchführung → Tag 1. Klicke im Bereich „Nachmeldung“ auf „Schütze nachmelden“ und wähle die Mannschaft „Schützenverein Lehrgang 1“.
 2. Wähle „Neues Mitglied anlegen“, trage die Daten vom Meldezettel ein und speichere die Nachmeldung.
 3. Öffne die PDFs „Lizenzen“ und „Rückennummern“ neu. Ist Mira Brandt enthalten?
-4. Ligaleiter: Melde Dich neu an und öffne die Nachrichten. Welche Nachricht liegt dort, und von wem?
+4. Ligaleiter: Melde dich neu an und öffne die Nachrichten. Welche Nachricht liegt dort, und von wem?
 5. Ligaleiter: Prüfe in der Veranstaltung unter „Gemeldete Mannschaften“ den Kader der Mannschaft.
 
 ## Kontrolle

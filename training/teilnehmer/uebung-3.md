@@ -8,7 +8,7 @@
 
 | Feld | Wert |
 |---|---|
-| Bezeichnung | Trainingsliga Recurve (Jahr) (Übung) |
+| Bezeichnung | Trainingsliga Recurve [Jahr] Übung |
 | Liga | Trainingsliga Recurve |
 | Sportjahr | aktuelles Jahr |
 | Meldedeadline | heute minus 7 Tage |
@@ -24,8 +24,8 @@
 
 ## Aufgaben
 
-1. Öffne Verwaltung, Ligen und bearbeite die „Trainingsliga Recurve“. Ergänze die Beschreibung um einen Satz und speichere.
-2. Öffne Verwaltung, Veranstaltungen und lege die Veranstaltung aus der Tabelle an.
+1. Öffne Verwaltung → Ligen und bearbeite die „Trainingsliga Recurve“. Ergänze die Beschreibung um einen Satz und speichere.
+2. Öffne Verwaltung → Veranstaltungen und lege die Veranstaltung aus der Tabelle an.
 3. Öffne die Veranstaltung zum Bearbeiten und füge die zwei Wettkampftage hinzu. Vergiss die Ausrichter nicht.
 4. Welche Phase hat die Veranstaltung? Lies die Hinweise zur Phasen-Schaltfläche, schalte aber noch nicht um.
 
