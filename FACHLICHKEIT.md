@@ -140,6 +140,11 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
 - Phase 3 = Abgeschlossen
 - **Phasenwechsel-Regel (Issue #70, Backend erzwungen in `PATCH /api/veranstaltungen/{id}`):** Nicht-Admins (Ligaleiter u. a.) dürfen die Phase nur **genau einen Schritt vorwärts** setzen (Geplant → Laufend → Abgeschlossen); Rückwärts- und Sprung-Wechsel → 409. **Admins (`is_staff`) dürfen jeden Wechsel** (zurück und Sprünge). Gleiche Phase = No-Op; Werte außerhalb 1–3 weist das Schema mit 422 ab. Eine **abgeschlossene** Veranstaltung ist sonst gesperrt (409): Ein Admin darf sie ausschließlich per Request mit *nur* `phase` (kleinerer Wert) wieder öffnen — jede weitere Feldänderung im selben Request (auch von Admins) → 409, es wird nichts geschrieben. Die Bestätigungsabfrage im Frontend folgt in Issue #82.
 
+### Tabellen-Vorteil (Stern) über mehrere Wettkampftage (Issue #71, #107)
+- Der Vorteil (`MannschaftVorteil`) hängt an genau einem Wettkampftag und wirkt bei Gleichstand in Matchpunkten **und** Satzdifferenz (vor dem automatischen direkten Vergleich).
+- Ein Stern von Tag N gilt für den Stand nach Tag N **und** für die Vorbereitung von Tag N+1 (Tabelle vor dem Spielplan, Spielplan-Sortierung). Ab Tag N+1 beginnt eine neue Wertung.
+- Ohne Angabe zählt der Stern des **letzten Tags mit gewerteten Matches** (öffentliche Tabelle; leere Folgetage verdecken ihn nicht). Tag 1 hat keinen Vortag → kein Stern.
+
 ### Mannschaft
 - Mannschaften existieren zuerst im **Pool** (kein Veranstaltungsbezug).
 - Pool-Mannschaften können zu einer **Veranstaltung angemeldet** werden (Einschreiben).

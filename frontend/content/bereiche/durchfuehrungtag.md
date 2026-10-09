@@ -33,6 +33,11 @@ Ligaleiter/Admin (und Ausrichter im ±1-Tag-Zeitfenster um den Wettkampftag) ein
 **manuellen Vorteil** <Icon name="star-fill" /> setzen — z.B. nach einem Stechen, Losentscheid
 oder direktem Vergleich. Die betroffene Mannschaft erhält dadurch die bessere Platzierung.
 
+Bei mehreren Wettkampftagen gilt der Vorteil von Tag N für den Endstand von Tag N und für die
+Vorbereitung von Tag N+1: Die Tabelle vor dem Spielplan und die Reihenfolge im neuen Spielplan
+berücksichtigen ihn. Ab Tag N+1 beginnt eine neue Wertung — dort setzt du den Vorteil neu.
+In der öffentlichen Tabelle zählt der Vorteil des letzten Wettkampftags mit Ergebnissen.
+
 ## Spielplan
 
 Existiert noch kein Spielplan, kann er über den grünen Button

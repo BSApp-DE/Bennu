@@ -19,6 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Der Vorteil (Stern) bei Gleichstand wirkt jetzt über mehrere Wettkampftage: Ein an Tag N gesetzter Vorteil erscheint in der öffentlichen Tabelle (auch wenn der Folgetag schon angelegt ist) und fließt in die Tabelle vor dem Spielplan sowie in die Sortierung des Spielplans von Tag N+1 ein.
 - Bereits gelöschte (DSGVO-anonymisierte) Vereinsmitglieder lassen sich jetzt in einem zweiten Schritt vollständig anonymisieren: Auf der Mitgliedsseite überschreibt „Vollständig anonymisieren" Vor- und Nachname mit „Anonym [DSGVO-gelöscht]" — in Ergebnislisten, Statistiken und Mannschaften. Eine Abfrage weist darauf hin, dass der Schritt nicht rückgängig zu machen ist. Gelöschte Mitglieder sind danach nur noch lesbar, und der Filter „Anonymisierte anzeigen" erkennt sie zuverlässig.
 - Bei Vereinsmitgliedern wird aus Gründen der Datensparsamkeit nur noch das Geburtsjahr statt des vollständigen Geburtsdatums erfasst. Beim Anlegen, Bearbeiten und Nachmelden trägst du das Jahr vierstellig ein; bei bestehenden Mitgliedern wurde das Jahr automatisch übernommen, Tag und Monat werden nicht mehr gespeichert.
 

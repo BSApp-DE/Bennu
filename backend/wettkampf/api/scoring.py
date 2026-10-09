@@ -344,8 +344,29 @@ class _TabellenDaten(NamedTuple):
     passen_by_match: dict
 
 
+def _vorteil_wettkampftag_vor(veranstaltung, tag: int) -> Wettkampftag | None:
+    """Unmittelbarer Vortag von `tag` (Issue #107).
+
+    Ein Stern von Tag N gilt für den Stand nach Tag N und damit auch für die Vorbereitung von
+    Tag N+1 (Tabelle vor dem Spielplan, Spielplan-Sortierung).
+    """
+    return Wettkampftag.objects.filter(veranstaltung=veranstaltung, tag__lt=tag).order_by('-tag').first()
+
+
+def _standard_vorteil_wettkampftag(veranstaltung) -> Wettkampftag | None:
+    """Wettkampftag, dessen Vorteil (Stern) ohne explizite Angabe gilt (Issue #107).
+
+    Der letzte Tag mit gewerteten Matches, damit ein bereits angelegter, noch leerer Folgetag den
+    Stern nicht verdeckt; Fallback: letzter Tag.
+    """
+    tage = Wettkampftag.objects.filter(veranstaltung=veranstaltung)
+    mit_ergebnis = tage.filter(matches__matchpunkte__isnull=False).order_by('-tag').first()
+    return mit_ergebnis or tage.order_by('-tag').first()
+
+
 def _lade_tabellen_daten(
-        veranstaltung, vorteil_wettkampftag: Wettkampftag | None = None, before_tag: int | None = None
+        veranstaltung, vorteil_wettkampftag: Wettkampftag | None = None, before_tag: int | None = None,
+        ohne_vorteil: bool = False,
 ) -> _TabellenDaten:
     """Lädt alles, was `_berechne_tabelle` braucht (Mannschaften, Vorteil, gewertete Matches, Passen).
 
@@ -357,8 +378,8 @@ def _lade_tabellen_daten(
         Mannschaft.objects.filter(veranstaltung=veranstaltung).select_related('verein')
     )
 
-    if vorteil_wettkampftag is None:
-        vorteil_wettkampftag = Wettkampftag.objects.filter(veranstaltung=veranstaltung).order_by('-tag').first()
+    if vorteil_wettkampftag is None and not ohne_vorteil:
+        vorteil_wettkampftag = _standard_vorteil_wettkampftag(veranstaltung)
     vorteil_ids: set[int] = set()
     if vorteil_wettkampftag is not None:
         vorteil_ids = set(
@@ -483,10 +504,12 @@ def _berechne_tabelle(daten: _TabellenDaten, before_tag: int | None = None) -> l
 
 
 def _get_tabelle(
-        veranstaltung, before_tag: int | None = None, vorteil_wettkampftag: Wettkampftag | None = None
+        veranstaltung, before_tag: int | None = None, vorteil_wettkampftag: Wettkampftag | None = None,
+        ohne_vorteil: bool = False,
 ) -> list[dict]:
     """Aktuelle Tabelle einer Veranstaltung berechnen.
 
+    `ohne_vorteil=True` unterdrückt den Standard-Vorteil (z. B. erster Tag ohne Vortag).
     `vorteil_wettkampftag` bestimmt, welcher Wettkampftag-Kontext für den manuellen
     Tabellen-Vorteil (MannschaftVorteil) herangezogen wird. Wird kein Wettkampftag
     explizit übergeben, wird automatisch der aktuellste Wettkampftag der Veranstaltung
@@ -496,7 +519,7 @@ def _get_tabelle(
     liefert unverändert dasselbe Ergebnis. Wer mehrere Stände derselben Veranstaltung braucht
     (z. B. der Tabellenverlauf), lädt die Daten einmal und ruft `_berechne_tabelle` je Stand auf.
     """
-    daten = _lade_tabellen_daten(veranstaltung, vorteil_wettkampftag, before_tag)
+    daten = _lade_tabellen_daten(veranstaltung, vorteil_wettkampftag, before_tag, ohne_vorteil)
     return _berechne_tabelle(daten)
 
 
@@ -504,7 +527,13 @@ def _get_ranked_mannschaften(
         veranstaltung, before_tag: int, vorteil_wettkampftag: Wettkampftag | None = None
 ) -> list[Mannschaft]:
     """Mannschaften in Ranglistenreihenfolge für Spielplan-Erzeugung."""
-    tabelle = _get_tabelle(veranstaltung, before_tag=before_tag, vorteil_wettkampftag=vorteil_wettkampftag)
+    ohne_vorteil = False
+    if vorteil_wettkampftag is None:
+        vorteil_wettkampftag = _vorteil_wettkampftag_vor(veranstaltung, before_tag)
+        ohne_vorteil = vorteil_wettkampftag is None  # erster Tag: kein Vortag, kein Stern
+    tabelle = _get_tabelle(
+        veranstaltung, before_tag=before_tag, vorteil_wettkampftag=vorteil_wettkampftag, ohne_vorteil=ohne_vorteil
+    )
     id_to_pos = {e['mannschaft_id']: e['position'] for e in tabelle}
     mannschaften = list(Mannschaft.objects.filter(veranstaltung=veranstaltung).select_related('verein'))
 
