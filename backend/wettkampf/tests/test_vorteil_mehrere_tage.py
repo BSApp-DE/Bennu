@@ -4,7 +4,7 @@ Ein Stern von Tag N gilt für den Stand nach Tag N und für die Vorbereitung von
 (Tabelle vor dem Spielplan, Spielplan-Sortierung). Leere Folgetage verdecken ihn nicht.
 """
 from tests_base import BaseAPITestCase
-from wettkampf.api import _get_tabelle
+from wettkampf.api import _berechne_tabelle, _get_tabelle, _lade_tabellen_daten
 from wettkampf.api.scoring import _get_ranked_mannschaften
 from wettkampf.models import MannschaftVorteil, Match, Veranstaltung
 
@@ -79,3 +79,19 @@ class VorteilMehrereTageTests(BaseAPITestCase):
         erste = Match.objects.filter(wettkampftag=self.tag2).order_by('nr', 'begegnung', 'id').first()
         # Platz 1 (m0 dank Stern) startet in der ersten Begegnung des Spielplans
         self.assertEqual(erste.mannschaft_id, self.m0.id)
+
+    def test_verlauf_nutzt_je_stand_den_stern_des_jeweiligen_tags(self):
+        """Stand nach Tag 1 nutzt den Stern von Tag 1; ein erst an Tag 2 gesetzter Stern wirkt dort noch nicht."""
+        MannschaftVorteil.objects.all().delete()
+        MannschaftVorteil.objects.create(wettkampftag=self.tag2, mannschaft=self.m0)
+        daten = _lade_tabellen_daten(self.va)
+        nach_tag1 = _berechne_tabelle(daten, before_tag=2)
+        nach_tag2 = _berechne_tabelle(daten, before_tag=3)
+        self.assertLess(self._pos(nach_tag1, self.m1), self._pos(nach_tag1, self.m0))
+        self.assertLess(self._pos(nach_tag2, self.m0), self._pos(nach_tag2, self.m1))
+
+    def test_oeffentliche_tabelle_stand_nach_tag_nutzt_stern_dieses_tags(self):
+        r = self.client.get(f'/api/public/tabelle/{self.va.id}?before_tag=2')
+        self.assertEqual(r.status_code, 200)
+        tabelle = r.json()
+        self.assertLess(self._pos(tabelle, self.m0), self._pos(tabelle, self.m1))

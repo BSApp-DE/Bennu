@@ -36,7 +36,8 @@ oder direktem Vergleich. Die betroffene Mannschaft erhält dadurch die bessere P
 Bei mehreren Wettkampftagen gilt der Vorteil von Tag N für den Endstand von Tag N und für die
 Vorbereitung von Tag N+1: Die Tabelle vor dem Spielplan und die Reihenfolge im neuen Spielplan
 berücksichtigen ihn. Ab Tag N+1 beginnt eine neue Wertung — dort setzt du den Vorteil neu.
-In der öffentlichen Tabelle zählt der Vorteil des letzten Wettkampftags mit Ergebnissen.
+In der öffentlichen Tabelle zählt der Vorteil des letzten Wettkampftags mit Ergebnissen; der
+Tabellenverlauf eines Vereins nutzt je Wettkampftag den Vorteil, der an diesem Tag galt.
 
 ## Spielplan
 

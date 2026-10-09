@@ -19,7 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
-- Der Vorteil (Stern) bei Gleichstand wirkt jetzt über mehrere Wettkampftage: Ein an Tag N gesetzter Vorteil erscheint in der öffentlichen Tabelle (auch wenn der Folgetag schon angelegt ist) und fließt in die Tabelle vor dem Spielplan sowie in die Sortierung des Spielplans von Tag N+1 ein.
+- Der Vorteil (Stern) bei Gleichstand wirkt jetzt über mehrere Wettkampftage: Ein an Tag N gesetzter Vorteil erscheint in der öffentlichen Tabelle (auch wenn der Folgetag schon angelegt ist) und fließt in die Tabelle vor dem Spielplan sowie in die Sortierung des Spielplans von Tag N+1 ein. Der Tabellenverlauf eines Vereins zeigt je Wettkampftag den Platz mit dem Vorteil, der an diesem Tag galt.
 
 ## v62 - 2026-10-08
 

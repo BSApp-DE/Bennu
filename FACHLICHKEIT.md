@@ -143,7 +143,9 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
 ### Tabellen-Vorteil (Stern) über mehrere Wettkampftage (Issue #71, #107)
 - Der Vorteil (`MannschaftVorteil`) hängt an genau einem Wettkampftag und wirkt bei Gleichstand in Matchpunkten **und** Satzdifferenz (vor dem automatischen direkten Vergleich).
 - Ein Stern von Tag N gilt für den Stand nach Tag N **und** für die Vorbereitung von Tag N+1 (Tabelle vor dem Spielplan, Spielplan-Sortierung). Ab Tag N+1 beginnt eine neue Wertung.
-- Ohne Angabe zählt der Stern des **letzten Tags mit gewerteten Matches** (öffentliche Tabelle; leere Folgetage verdecken ihn nicht). Tag 1 hat keinen Vortag → kein Stern.
+- **Stand vor Tag X** (`before_tag`: Tabelle vor dem Spielplan, Spielplan-Sortierung, öffentliche Tabelle „nach Tag X-1“, Tabellenverlauf je Stand) nutzt den Stern des unmittelbaren Vortags. Tag 1 hat keinen Vortag → kein Stern.
+- **Aktueller Stand** (ohne `before_tag`) nutzt den Stern des **letzten Tags mit gewerteten Matches**; ein bereits angelegter, leerer Folgetag verdeckt ihn nicht.
+- Die Regel steckt im Berechnungskern (`_vorteil_ids` in `wettkampf/api/scoring.py`); ein explizit angegebener Wettkampftag (`wettkampftag_id`) hat Vorrang.
 
 ### Mannschaft
 - Mannschaften existieren zuerst im **Pool** (kein Veranstaltungsbezug).

@@ -6,7 +6,7 @@ from ninja_jwt.authentication import JWTAuth
 from vereinsverwaltung.utils import verwaltete_liga_ids
 from ._constants import _KO_SPIELPLAENE, _SPIELPLAENE
 from ._helpers import _can
-from .scoring import _get_ranked_mannschaften, _get_tabelle, _matches_to_begegnungen, _vorteil_wettkampftag_vor
+from .scoring import _get_ranked_mannschaften, _get_tabelle, _matches_to_begegnungen
 from ..models import Liga, Mannschaft, Match, Veranstaltung, Wettkampftag
 from ..schemas import BegegnungSchema, StartaufstellungSchema, TabellenEintragSchema
 
@@ -26,14 +26,7 @@ class TabelleController:
             get_object_or_404(Wettkampftag, id=wettkampftag_id, veranstaltung=v)
             if wettkampftag_id is not None else None
         )
-        ohne_vorteil = False
-        if vorteil_wettkampftag is None and before_tag is not None:
-            # Tabelle vor dem Spielplan von Tag N+1: Stern von Tag N fließt in die Sortierung ein (Issue #107)
-            vorteil_wettkampftag = _vorteil_wettkampftag_vor(v, before_tag)
-            ohne_vorteil = vorteil_wettkampftag is None  # erster Tag: kein Vortag, kein Stern
-        return _get_tabelle(
-            v, before_tag=before_tag, vorteil_wettkampftag=vorteil_wettkampftag, ohne_vorteil=ohne_vorteil
-        )
+        return _get_tabelle(v, before_tag=before_tag, vorteil_wettkampftag=vorteil_wettkampftag)
 
     @route.post('/startaufstellung', response=list[TabellenEintragSchema])
     def set_startaufstellung(self, request, veranstaltung_id: int, data: StartaufstellungSchema):
