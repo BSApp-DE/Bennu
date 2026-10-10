@@ -338,32 +338,62 @@ def _matches_to_begegnungen(wtag: Wettkampftag) -> list[dict]:
 class _TabellenDaten(NamedTuple):
     """Für die Tabellenberechnung geladene Daten einer Veranstaltung (Issue #103)."""
     mannschaften: list[Mannschaft]
-    vorteil_ids: set[int]
+    # Sterne (MannschaftVorteil) je Wettkampftag-Nummer; Schlüssel = alle Tage der Veranstaltung (Issue #107)
+    vorteil_je_tag: dict[int, set[int]]
     # gewertete Matches (matchpunkte gesetzt), sortiert nach wettkampftag_id, nr, begegnung
     matches: list[Match]
     passen_by_match: dict
+    # Fester Stern-Kontext (expliziter Wettkampftag); None = aus `vorteil_je_tag` ableiten
+    vorteil_fix: set[int] | None = None
+    # `before_tag`, mit dem die Daten geladen wurden (gilt in `_berechne_tabelle`, wenn dort keiner übergeben wird)
+    geladen_vor_tag: int | None = None
+
+
+def _vorteil_ids(daten: _TabellenDaten, matches: list[Match], before_tag: int | None) -> set[int]:
+    """Mannschaften mit Stern für den Stand vor `before_tag` (Issue #107).
+
+    Ein Stern von Tag N gilt für den Stand nach Tag N und für die Vorbereitung von Tag N+1; ab
+    Tag N+1 beginnt eine neue Wertung. Daher:
+    - mit `before_tag`: Stern des unmittelbaren Vortags (`tag < before_tag`); Tag 1 hat keinen;
+    - ohne `before_tag` (aktueller Stand): Stern des letzten Tags mit gewerteten Matches, damit ein
+      bereits angelegter, noch leerer Folgetag ihn nicht verdeckt; Fallback: letzter Tag.
+    Ein explizit angegebener Wettkampftag (`vorteil_fix`) hat Vorrang.
+    """
+    if daten.vorteil_fix is not None:
+        return daten.vorteil_fix
+    if before_tag is not None:
+        tage = [t for t in daten.vorteil_je_tag if t < before_tag]
+    else:
+        tage = [m.wettkampftag.tag for m in matches] or list(daten.vorteil_je_tag)
+    return daten.vorteil_je_tag.get(max(tage), set()) if tage else set()
 
 
 def _lade_tabellen_daten(
-        veranstaltung, vorteil_wettkampftag: Wettkampftag | None = None, before_tag: int | None = None
+        veranstaltung, vorteil_wettkampftag: Wettkampftag | None = None, before_tag: int | None = None,
 ) -> _TabellenDaten:
     """Lädt alles, was `_berechne_tabelle` braucht (Mannschaften, Vorteil, gewertete Matches, Passen).
 
     Mit `before_tag` werden nur Matches von Wettkampftagen mit `tag < before_tag` geladen (wie bisher
     `_get_tabelle`). Ohne `before_tag` kommen alle gewerteten Matches — dann lässt sich der Stand nach
-    jedem Wettkampftag mit EINEM Ladevorgang berechnen (Tabellenverlauf).
+    jedem Wettkampftag mit EINEM Ladevorgang berechnen (Tabellenverlauf), inklusive des je Stand
+    passenden Sterns (Issue #107).
     """
     mannschaften = list(
         Mannschaft.objects.filter(veranstaltung=veranstaltung).select_related('verein')
     )
 
-    if vorteil_wettkampftag is None:
-        vorteil_wettkampftag = Wettkampftag.objects.filter(veranstaltung=veranstaltung).order_by('-tag').first()
-    vorteil_ids: set[int] = set()
-    if vorteil_wettkampftag is not None:
-        vorteil_ids = set(
-            MannschaftVorteil.objects.filter(wettkampftag=vorteil_wettkampftag).values_list('mannschaft_id', flat=True)
-        )
+    vorteil_je_tag: dict[int, set[int]] = {
+        tag: set() for tag in Wettkampftag.objects.filter(veranstaltung=veranstaltung).values_list('tag', flat=True)
+    }
+    vorteil_fix: set[int] | None = None
+    for tag, mannschaft_id, wtag_id in MannschaftVorteil.objects.filter(
+            wettkampftag__veranstaltung=veranstaltung
+    ).values_list('wettkampftag__tag', 'mannschaft_id', 'wettkampftag_id'):
+        vorteil_je_tag.setdefault(tag, set()).add(mannschaft_id)
+        if vorteil_wettkampftag is not None and wtag_id == vorteil_wettkampftag.id:
+            vorteil_fix = (vorteil_fix or set()) | {mannschaft_id}
+    if vorteil_wettkampftag is not None and vorteil_fix is None:
+        vorteil_fix = set()
 
     match_qs = Match.objects.filter(
         wettkampftag__veranstaltung=veranstaltung,
@@ -377,23 +407,24 @@ def _lade_tabellen_daten(
     for p in Passe.objects.filter(match__in=matches):
         passen_by_match[p.match_id].append(p)
 
-    return _TabellenDaten(mannschaften, vorteil_ids, matches, passen_by_match)
+    return _TabellenDaten(mannschaften, vorteil_je_tag, matches, passen_by_match, vorteil_fix, before_tag)
 
 
 def _berechne_tabelle(daten: _TabellenDaten, before_tag: int | None = None) -> list[dict]:
     """Tabelle aus bereits geladenen Daten berechnen (reine Berechnung, keine Queries).
 
     `before_tag` berücksichtigt nur Matches von Wettkampftagen mit `tag < before_tag` (Filter im
-    Speicher; bereits mit `before_tag` geladene Daten bleiben davon unberührt).
+    Speicher; bereits mit `before_tag` geladene Daten bleiben davon unberührt) und wählt den
+    dazu passenden Stern (siehe `_vorteil_ids`).
     """
     # Kopie: die Sortierung unten arbeitet in place und darf die geladenen Daten nicht verändern,
     # sonst hinge das Ergebnis bei Gleichstand von der Reihenfolge früherer Aufrufe ab.
     mannschaften = list(daten.mannschaften)
-    vorteil_ids = daten.vorteil_ids
     passen_by_match = daten.passen_by_match
     matches = daten.matches
     if before_tag is not None:
         matches = [m for m in matches if m.wettkampftag.tag < before_tag]
+    vorteil_ids = _vorteil_ids(daten, matches, before_tag if before_tag is not None else daten.geladen_vor_tag)
 
     stats: dict[int, dict] = {
         m.id: {
@@ -488,9 +519,8 @@ def _get_tabelle(
     """Aktuelle Tabelle einer Veranstaltung berechnen.
 
     `vorteil_wettkampftag` bestimmt, welcher Wettkampftag-Kontext für den manuellen
-    Tabellen-Vorteil (MannschaftVorteil) herangezogen wird. Wird kein Wettkampftag
-    explizit übergeben, wird automatisch der aktuellste Wettkampftag der Veranstaltung
-    verwendet (der Vorteil ist bewusst nicht dauerhaft, sondern an einen Tag gebunden).
+    Tabellen-Vorteil (MannschaftVorteil) herangezogen wird. Ohne explizite Angabe gilt die
+    Regel aus `_vorteil_ids` (Stern des Vortags bzw. des letzten Tags mit Ergebnissen, Issue #107).
 
     Seit Issue #103 besteht die Funktion aus `_lade_tabellen_daten` + `_berechne_tabelle`; sie
     liefert unverändert dasselbe Ergebnis. Wer mehrere Stände derselben Veranstaltung braucht

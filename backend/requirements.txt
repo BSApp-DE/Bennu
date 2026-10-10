@@ -26,7 +26,7 @@ nh3==0.3.6
 
 # Bild- & SVG-Verarbeitung
 pillow==12.3.0
-cairosvg==2.9.0
+cairosvg==2.9.1
 
 # QR-Codes
 qrcode[pil]==8.2

@@ -80,7 +80,7 @@ class SpielplanController:
             return self._create_satzsystem_spielplan(wtag, v, mannschaften)
 
     def _create_satzsystem_spielplan(self, wtag, v, mannschaften):
-        ranked = _get_ranked_mannschaften(v, before_tag=wtag.tag, vorteil_wettkampftag=wtag)
+        ranked = _get_ranked_mannschaften(v, before_tag=wtag.tag)
         if v.custom_spielplan is not None:
             template = [tuple(r) for r in v.custom_spielplan]
         else:
