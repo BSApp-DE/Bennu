@@ -92,9 +92,11 @@ test.describe('News (Verwaltung + öffentliche Ansicht)', () => {
 			await homepage.expectToast(/gespeichert/);
 
 			await pub.goto('/');
-			const newsCard = pub.locator('.card', { hasText: 'News' }).filter({
-				has: pub.getByRole('link', { name: 'Alle News anzeigen' })
-			});
+			// .first(): die Startseite kann weitere (nicht vom Test angelegte) News-Widgets enthalten
+			const newsCard = pub
+				.locator('.card', { hasText: 'News' })
+				.filter({ has: pub.getByRole('link', { name: 'Alle News anzeigen' }) })
+				.first();
 			await expect(newsCard.getByRole('link', { name: TITEL_BEARBEITET }).first()).toBeVisible();
 			await expect(newsCard.getByText(TITEL_GEPLANT)).toHaveCount(0);
 			await newsCard.getByRole('link', { name: 'Alle News anzeigen' }).click();
