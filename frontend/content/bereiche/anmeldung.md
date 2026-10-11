@@ -38,7 +38,9 @@ Benötigt werden:
 - **Vereinsname** — maximal 50 Zeichen
 - **Region** — zur Auswahl stehen nur die untersten Regionen (ohne Unterregionen), da Vereine
   immer der untersten Region zugeordnet sind. Gibt es mehrere Regionen mit gleichem Namen,
-  steht die übergeordnete Region in Klammern dahinter
+  steht die übergeordnete Region in Klammern dahinter. Unter der Auswahl siehst du außerdem
+  immer die komplette Einordnung deiner gewählten Region, z. B. „Deutschland › Württemberg ›
+  Stuttgart" — so erkennst du auch bei gleichnamigen Regionen sicher die richtige
 - **Vereinsnummer** — die Vereinsnummer deines Landesverbandes (Großbuchstaben und Ziffern)
 
 Erst wenn alle Felder ausgefüllt sind, lässt sich das Formular absenden. Heißt in der gewählten

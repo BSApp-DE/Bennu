@@ -257,6 +257,7 @@
 		"region": "Region",
 		"region_placeholder": "— Region wählen —",
 		"region_loading": "Regionen werden geladen…",
+		"region_kette": "Einordnung: {pfad}",
 		"region_hint": "Wähle die unterste Region, zu der dein Verein gehört.",
 		"region_error": "Die Regionen konnten nicht geladen werden. Bitte lade die Seite neu.",
 		"verein_nummer": "Vereinsnummer",

@@ -256,6 +256,7 @@
 		"region": "Region",
 		"region_placeholder": "— Select region —",
 		"region_loading": "Loading regions…",
+		"region_kette": "Hierarchy: {pfad}",
 		"region_hint": "Choose the lowest-level region your club belongs to.",
 		"region_error": "The regions could not be loaded. Please reload the page.",
 		"verein_nummer": "Club number",
