@@ -375,6 +375,10 @@ is_own = v.liga_id in verwaltete_liga_ids(request.user)  # oder w.veranstaltung.
 - `POST /api/homepage/news`, `PATCH /api/homepage/news/{id}`, `DELETE /api/homepage/news/{id}` (nur is_staff)
 - `PATCH /api/homepage/news/{id}/bild` (multipart, Feld `bild`), `DELETE /api/homepage/news/{id}/bild` (nur is_staff)
 
+**nachrichten (öffentlich, Issue #95):**
+- `GET /api/public/zugang-anfragen/captcha` — Captcha-Challenge für die Zugangsanfrage, unabhängig von `ALLOW_REGISTRATION` (auth=None, Rate-Limit 30/10 min je IP)
+- `POST /api/public/zugang-anfragen` — Ligaleiter-Zugang anfragen; System-Nachricht an alle aktiven Admins (auth=None, Captcha + Honeypot, Rate-Limit 5/Stunde je IP → 429)
+
 ### Frontend-Seiten (öffentlich, kein Login)
 - `/ligen` — Kaskadierender Card-Picker durch die Liga-Hierarchie; Suche über Name + Region
 - `/ligen/[liga_id]` — Liga-Hub: Tabs für Überblick, Tabelle, Ergebnisse, Statistiken

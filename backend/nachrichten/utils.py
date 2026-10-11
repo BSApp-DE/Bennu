@@ -3,6 +3,7 @@
 Baut auf den bestehenden Rollen-Scoping-Helpern aus `vereinsverwaltung/utils.py`
 auf (BFS-Regionen für Ligaleiter, Vereinszuordnung für Sportleiter/Ausrichter).
 """
+import html
 import logging
 import uuid
 
@@ -185,3 +186,50 @@ def ligaleiter_optionen_fuer(user) -> QuerySet:
     return User.objects.filter(
         Q(verwaltete_ligen__id__in=liga_ids) | Q(co_verwaltete_ligen__id__in=liga_ids)
     ).distinct()
+
+
+def benachrichtige_admins_zugangsanfrage(
+    name: str, email: str, telefon: str | None, region: str, liga, nachricht_html: str,
+) -> int:
+    """Issue #95 — System-Nachricht (sender=None) an alle aktiven Admins (`is_staff`), wenn jemand
+    über die öffentliche Form Ligaleiter-Zugang anfragt. Gibt die Anzahl erzeugter Nachrichten zurück.
+
+    Die Nachrichtenansicht rendert den Text als HTML (sanitisiert) — alle Einzeiler-Felder werden
+    deshalb escapt, damit Nutzereingaben nicht als Formatierung/Links erscheinen. `nachricht_html`
+    muss bereits mit nh3 bereinigt sein (ZugangAnfrageSchema). Best effort: Fehler werden geloggt
+    (ohne personenbezogene Daten) und brechen die Anfrage nicht ab; kein Admin ist kein Fehler.
+    """
+    try:
+        admins = list(User.objects.filter(is_staff=True, is_active=True))
+        if not admins:
+            logger.warning('Zugangsanfrage Ligaleiter eingegangen, aber kein aktiver Admin vorhanden')
+            return 0
+
+        e = html.escape
+        text = (
+            f'<p><strong>Name:</strong> {e(name)}<br>'
+            f'<strong>E-Mail:</strong> {e(email)}<br>'
+            f'<strong>Telefon:</strong> {e(telefon) if telefon else "-"}<br>'
+            f'<strong>Region:</strong> {e(region)}<br>'
+            f'<strong>Übergeordnete Liga:</strong> '
+            f'{e(liga.name) if liga else "Keine übergeordnete Liga"}</p>'
+            f'<p><strong>Nachricht:</strong></p>{nachricht_html}'
+        )
+        betreff = f'Anfrage Ligaleiter-Zugang: {name}'
+        gruppe = uuid.uuid4() if len(admins) > 1 else None
+        erstellt = [
+            Nachricht.objects.create(
+                sender=None, empfaenger=admin, betreff=betreff, text=text, broadcast_gruppe=gruppe,
+            )
+            for admin in admins
+        ]
+    except Exception:
+        logger.exception('Zugangsanfrage Ligaleiter: Nachricht an Admins konnte nicht erzeugt werden')
+        return 0
+
+    for n in erstellt:
+        try:
+            send_immediate_notification_task(n.id)
+        except Exception:
+            logger.exception('Zugangsanfrage Ligaleiter: Benachrichtigung für Nachricht %s fehlgeschlagen', n.id)
+    return len(erstellt)

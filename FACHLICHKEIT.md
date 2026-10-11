@@ -481,6 +481,13 @@ Sofort-Benachrichtigung), im Absenderfeld aber ohne Nutzer.
   Empfängern gemeinsame `broadcast_gruppe`, analog zum Broadcast-Muster oben. Best effort: ein Fehler
   beim Erzeugen der Nachricht lässt die Nachmeldung selbst nicht fehlschlagen.
 
+### Zugangsanfrage Ligaleiter (Issue #95)
+Wer Ligaleiter sein soll, aber noch kein Konto hat, erreicht die Administratoren über eine öffentliche Form (Frontend: eigenes Ticket). Die Anfrage landet als automatische System-Nachricht im Nachrichtensystem der Admins — kein neues Modell, kein Status-Workflow, keine Bestätigungsmail, kein automatisches Konto; der Admin meldet sich selbst per E-Mail.
+
+- **Endpoint:** `POST /api/public/zugang-anfragen` (ohne Login, 204). Felder: Name (Pflicht, ≤100), E-Mail (Pflicht), Telefon (optional, ≤30, nur Ziffern und `+ ( ) - /` und Leerzeichen), Region (Pflicht, Freitext, ≤100), übergeordnete Liga (optional, bestehende Liga; unbekannte ID → 404), Nachricht (Pflicht, HTML aus dem `RichTextEditor`, serverseitig mit `nh3` bereinigt, 1–2000 Zeichen gemessen am Klartext). Einzeiler-Felder dürfen keine Zeilenumbrüche enthalten (Mail-/Header-Injection).
+- **Schutz:** Proof-of-Work-Captcha + Honeypot `website` (siehe „Captcha ohne Dienstleister"), Challenge über `GET /api/public/zugang-anfragen/captcha` — unabhängig von `ALLOW_REGISTRATION` (der Registrierungs-Endpoint `/api/auth/captcha` bleibt unverändert). Rate-Limit pro IP: 5 Anfragen/Stunde (jede Anfrage zählt, auch fehlgeschlagene) → 429. Prüfreihenfolge: Rate-Limit → Captcha (einheitliche 400) → Liga-Lookup (404) → Versand.
+- **Empfänger:** jeder aktive `is_staff`-User erhält genau eine Nachricht (`sender=None`, Betreff „Anfrage Ligaleiter-Zugang: {Name}"), bei mehreren gemeinsame `broadcast_gruppe`. Der Text enthält Name, E-Mail, Telefon (oder „-"), Region, übergeordnete Liga (oder „Keine übergeordnete Liga") und die Nachricht; Einzeiler-Felder werden HTML-escapt, da die Nachrichtenansicht den Text als (sanitisiertes) HTML rendert. Best effort: Fehler werden ohne personenbezogene Daten geloggt; kein aktiver Admin ist kein Fehler. Benachrichtigungsmails enthalten wie immer nie den Nachrichtentext.
+
 Mails laufen über die zentrale Ratenbegrenzung (siehe CLAUDE.md „Mail-Versand & Rate-Limiting").
 
 ## Offene Features
