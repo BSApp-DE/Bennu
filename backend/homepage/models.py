@@ -1,4 +1,6 @@
+from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class HomepageConfig(models.Model):
@@ -21,3 +23,25 @@ class HomepageWidgetBild(models.Model):
 
     class Meta:
         verbose_name = 'Homepage-Widget-Titelbild'
+
+
+class NewsBeitrag(models.Model):
+    """Startseiten-News (Issue #97). Eigenes Modell, da viele datierte Einträge nicht in den
+    JSON-Blob HomepageConfig.widgets passen."""
+    titel = models.CharField(max_length=150)
+    text = models.TextField()  # HTML, serverseitig mit nh3 bereinigt
+    veroeffentlicht_am = models.DateField(default=timezone.localdate)
+    bild = models.ImageField(upload_to='news/', null=True, blank=True)
+    erstellt_von = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='+',
+    )
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-veroeffentlicht_am', '-id']
+        verbose_name = 'News-Beitrag'
+        verbose_name_plural = 'News-Beiträge'
+
+    def __str__(self):
+        return self.titel

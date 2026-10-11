@@ -367,6 +367,14 @@ is_own = v.liga_id in verwaltete_liga_ids(request.user)  # oder w.veranstaltung.
 - `DELETE /api/groups/{id}` — Rolle löschen (`auth.delete_group` oder is_staff)
 - `GET /api/permissions` — alle vergabbaren Berechtigungen auflisten (`auth.add_group` oder `auth.change_group` oder is_staff); interne Apps (admin, contenttypes, sessions) werden gefiltert
 
+**homepage (News, Issue #97):**
+- `GET /api/homepage/news?limit=` — neueste veröffentlichte Beiträge, `limit` 1–20, Default 3 (auth=None)
+- `GET /api/homepage/news/alle` — alle veröffentlichten Beiträge (auth=None)
+- `GET /api/homepage/news/{id}` — Detail inkl. bereinigtem Text; Zukunftsdatum → 404 (auth=None)
+- `GET /api/homepage/news/verwaltung` — alle Beiträge inkl. zukünftiger (nur is_staff)
+- `POST /api/homepage/news`, `PATCH /api/homepage/news/{id}`, `DELETE /api/homepage/news/{id}` (nur is_staff)
+- `PATCH /api/homepage/news/{id}/bild` (multipart, Feld `bild`), `DELETE /api/homepage/news/{id}/bild` (nur is_staff)
+
 ### Frontend-Seiten (öffentlich, kein Login)
 - `/ligen` — Kaskadierender Card-Picker durch die Liga-Hierarchie; Suche über Name + Region
 - `/ligen/[liga_id]` — Liga-Hub: Tabs für Überblick, Tabelle, Ergebnisse, Statistiken

@@ -237,6 +237,15 @@ Sie nutzen ausschließlich die Public-API (`/api/public/...`, `auth=None`).
 - **Brand-Text**: zeigt immer „BSApp-Liga" — kein dynamischer Liga-Name mehr.
 - **`/` (Startseite)**: Allgemeine Willkommensseite — kein Redirect, kein localStorage.
 
+### Startseiten-Modul News (Issue #97)
+Kleine, datierte Beiträge für die Startseite. Eigenes Modell `homepage.NewsBeitrag` (nicht im JSON-Blob `HomepageConfig.widgets`); die Startseite bindet sie über den Widget-Typ `news` ein.
+
+- **Rollen:** Anlegen, Ändern, Löschen und Bild-Verwaltung ausschließlich `is_staff` (Admin) — auch Ligaleiter dürfen das nicht. Lesen ist öffentlich ohne Login.
+- **Felder:** Titel (1–150 Zeichen, getrimmt), Text (HTML, serverseitig auf `p, br, strong, em, h2, h3, ul, ol, li` bereinigt; nach Bereinigung nicht leer), Veröffentlichungsdatum (Default heute), optionales Artikelbild. Der Ersteller wird intern gespeichert, aber nie öffentlich ausgeliefert.
+- **Sichtbarkeit:** Öffentlich nur Beiträge mit `veroeffentlicht_am <= heute`. Zukünftige Beiträge fehlen in Listen und liefern beim Detail 404; nur die Admin-Verwaltungsliste zeigt sie. Sortierung: neueste zuerst (Datum, dann ID).
+- **Widget `news`:** Konfig-Feld `anzahl` (ganze Zahl 1–20, Default 3) = Anzahl der auf der Startseite gezeigten neuesten Beiträge; ungültig → 422. Link zu allen Beiträgen über `/news/alle`.
+- **Bild:** wie Widget-Titelbild — JPEG/PNG/WebP/GIF/SVG, max. 2 MB, Inhalt per Pillow verifiziert, SVG wird zu PNG gerendert. Neuer Upload ersetzt (löscht) die alte Datei; Löschen des Beitrags oder des Bilds entfernt die Datei aus dem Storage.
+
 ### Liga-Hub `/ligen/[liga_id]`
 Zentraler Anlaufpunkt für alle liga-spezifischen Informationen. Aufgebaut als **Tab-Interface**:
 

@@ -1,7 +1,10 @@
 import datetime
+import html
 
 import nh3
-from ninja import File
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from ninja import File, Query
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
 from ninja_extra import api_controller, route
@@ -9,16 +12,26 @@ from ninja_jwt.authentication import JWTAuth
 
 from wettkampf.api import _svg_to_png
 from wettkampf.api._helpers import _verify_raster_image
-from .models import HomepageConfig, HomepageWidgetBild
+from .models import HomepageConfig, HomepageWidgetBild, NewsBeitrag
 from .schemas import (
     HomepageConfigIn,
     HomepageConfigOut,
     NaechsterWettkampftagSchema,
+    NewsBeitragAdminSchema,
+    NewsBeitragDetailSchema,
+    NewsBeitragIn,
+    NewsBeitragListSchema,
+    NewsBeitragPatch,
+    NewsBildSchema,
     WidgetTitelbildSchema,
 )
 
 _ALLOWED_HTML_TAGS = {'p', 'br', 'strong', 'em', 'h2', 'h3', 'ul', 'ol', 'li'}
-_KNOWN_WIDGET_TYPES = {'text_block', 'naechste_wettkampftage'}
+_KNOWN_WIDGET_TYPES = {'text_block', 'naechste_wettkampftage', 'news'}
+_NEWS_ANZAHL_DEFAULT = 3
+_NEWS_ANZAHL_MAX = 20
+_NEWS_AUSZUG_LAENGE = 200
+_MAX_IMAGE_SIZE = 2 * 1024 * 1024
 _ALLOWED_IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'}
 
 
@@ -28,11 +41,63 @@ def _sanitize_widgets(widgets: list[dict]) -> list[dict]:
         widget = dict(w)
         if widget.get('type') == 'text_block' and 'content' in widget:
             widget['content'] = nh3.clean(str(widget['content']), tags=_ALLOWED_HTML_TAGS)
+        if widget.get('type') == 'news':
+            widget['anzahl'] = _validate_news_anzahl(widget.get('anzahl', _NEWS_ANZAHL_DEFAULT))
         # titelbild_url ist abgeleitet (aus HomepageWidgetBild) und wird nie persistiert,
         # sonst könnte ein veralteter Wert nach Löschen des Bilds stehen bleiben.
         widget.pop('titelbild_url', None)
         result.append(widget)
     return result
+
+
+def _validate_news_anzahl(value) -> int:
+    # bool ist Subklasse von int — explizit ausschließen
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= _NEWS_ANZAHL_MAX:
+        raise HttpError(422, f'Anzahl der News muss eine ganze Zahl von 1 bis {_NEWS_ANZAHL_MAX} sein.')
+    return value
+
+
+def _auszug(text_html: str) -> str:
+    plain = html.unescape(nh3.clean(text_html, tags=set()))
+    plain = ' '.join(plain.split())
+    if len(plain) <= _NEWS_AUSZUG_LAENGE:
+        return plain
+    return plain[:_NEWS_AUSZUG_LAENGE].rstrip() + '…'
+
+
+def _clean_news_text(text_html: str) -> str:
+    cleaned = nh3.clean(text_html, tags=_ALLOWED_HTML_TAGS).strip()
+    if not _auszug(cleaned):
+        raise HttpError(422, 'Der Text darf nicht leer sein.')
+    return cleaned
+
+
+def _news_bild_url(n: NewsBeitrag):
+    return n.bild.url if n.bild else None
+
+
+def _news_list(n: NewsBeitrag) -> NewsBeitragListSchema:
+    return NewsBeitragListSchema(
+        id=n.id, titel=n.titel, auszug=_auszug(n.text),
+        veroeffentlicht_am=n.veroeffentlicht_am, bild_url=_news_bild_url(n),
+    )
+
+
+def _news_detail(n: NewsBeitrag) -> NewsBeitragDetailSchema:
+    return NewsBeitragDetailSchema(**_news_list(n).dict(), text=n.text)
+
+
+def _news_admin(n: NewsBeitrag) -> NewsBeitragAdminSchema:
+    return NewsBeitragAdminSchema(**_news_detail(n).dict(), erstellt_am=n.erstellt_am)
+
+
+def _published_news():
+    return NewsBeitrag.objects.filter(veroeffentlicht_am__lte=timezone.localdate())
+
+
+def _require_news_staff(request) -> None:
+    if not request.user.is_staff:
+        raise HttpError(403, 'Nur Administratoren können News-Beiträge verwalten.')
 
 
 def _require_staff(request) -> None:
@@ -133,3 +198,86 @@ class HomepageController:
             )
             for t in tage
         ]
+
+    # ── News (Issue #97) ──────────────────────────────────────────────────────
+    # Statische Pfade (/news/alle, /news/verwaltung) vor /news/{id:int} registrieren.
+
+    @route.get('/news', response=list[NewsBeitragListSchema])
+    def news_neueste(self, request, limit: int = Query(3, ge=1, le=_NEWS_ANZAHL_MAX)):
+        return [_news_list(n) for n in _published_news()[:limit]]
+
+    @route.get('/news/alle', response=list[NewsBeitragListSchema])
+    def news_alle(self, request):
+        return [_news_list(n) for n in _published_news()]
+
+    @route.get('/news/verwaltung', response=list[NewsBeitragAdminSchema], auth=JWTAuth())
+    def news_verwaltung(self, request):
+        _require_news_staff(request)
+        return [_news_admin(n) for n in NewsBeitrag.objects.all()]
+
+    @route.post('/news', response={201: NewsBeitragAdminSchema}, auth=JWTAuth())
+    def news_create(self, request, data: NewsBeitragIn):
+        _require_news_staff(request)
+        n = NewsBeitrag(
+            titel=data.titel,
+            text=_clean_news_text(data.text),
+            erstellt_von=request.user,
+        )
+        if data.veroeffentlicht_am:
+            n.veroeffentlicht_am = data.veroeffentlicht_am
+        n.save()
+        return 201, _news_admin(n)
+
+    @route.get('/news/{int:news_id}', response=NewsBeitragDetailSchema)
+    def news_detail(self, request, news_id: int):
+        return _news_detail(get_object_or_404(_published_news(), pk=news_id))
+
+    @route.patch('/news/{int:news_id}', response=NewsBeitragAdminSchema, auth=JWTAuth())
+    def news_update(self, request, news_id: int, data: NewsBeitragPatch):
+        _require_news_staff(request)
+        n = get_object_or_404(NewsBeitrag, pk=news_id)
+        if data.titel is not None:
+            n.titel = data.titel
+        if data.text is not None:
+            n.text = _clean_news_text(data.text)
+        if data.veroeffentlicht_am is not None:
+            n.veroeffentlicht_am = data.veroeffentlicht_am
+        n.save()
+        return _news_admin(n)
+
+    @route.delete('/news/{int:news_id}', response={204: None}, auth=JWTAuth())
+    def news_delete(self, request, news_id: int):
+        _require_news_staff(request)
+        n = get_object_or_404(NewsBeitrag, pk=news_id)
+        if n.bild:
+            n.bild.delete(save=False)
+        n.delete()
+        return 204, None
+
+    @route.patch('/news/{int:news_id}/bild', response=NewsBildSchema, auth=JWTAuth())
+    def news_bild_upload(self, request, news_id: int, bild: UploadedFile = File(...)):
+        _require_news_staff(request)
+        n = get_object_or_404(NewsBeitrag, pk=news_id)
+        if bild.content_type not in _ALLOWED_IMAGE_TYPES:
+            raise HttpError(400, 'Ungültiges Dateiformat')
+        if bild.size > _MAX_IMAGE_SIZE:
+            raise HttpError(400, 'Bild darf maximal 2 MB groß sein')
+        if bild.content_type == 'image/svg+xml':
+            bild = _svg_to_png(bild)
+        else:
+            bild = _verify_raster_image(bild)
+        if n.bild:
+            n.bild.delete(save=False)
+        n.bild = bild
+        n.save()
+        return NewsBildSchema(bild_url=n.bild.url)
+
+    @route.delete('/news/{int:news_id}/bild', response={204: None}, auth=JWTAuth())
+    def news_bild_delete(self, request, news_id: int):
+        _require_news_staff(request)
+        n = get_object_or_404(NewsBeitrag, pk=news_id)
+        if n.bild:
+            n.bild.delete(save=False)
+            n.bild = None
+            n.save()
+        return 204, None
