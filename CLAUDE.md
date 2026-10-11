@@ -49,7 +49,7 @@ Diese Trennung hält CLAUDE.md schlank. Bei fachlichen Fragen immer zuerst dort 
 
 ### `content/bereiche/*.md`-Konventionen (Issue #42/#43/#46)
 
-- **Pro Route ein eigener Artikel — nie mehrere Routen in einem Artikel bündeln.** Auch wenn Seiten fachlich eng zusammengehören (Vereinsübersicht → Vereinsdetails → Mannschaft → Schütze sind vier Routen → vier Artikel), bekommt jede SvelteKit-Route ihre eigene `.md`-Datei. Artikel verlinken sich stattdessen gegenseitig (`[Text](/hilfe/slug)`). Die Route→Slug-Zuordnung fürs kontextsensitive Hilfe-Icon (#43) liegt in `frontend/src/lib/help/routeHelp.ts` — ein Eintrag pro dokumentierter Route. **Dokumentierte Ausnahme:** `/login`, `/register`, `/passwort-vergessen` teilen sich bewusst einen Artikel (`anmeldung.md`) — trivialer, einzusammenhängender Auth-Flow, alle drei Routen zeigen in `routeHelp.ts` auf denselben Slug. Details siehe `FACHLICHKEIT.md` („Hilfe-Abdeckung: bewusste Ausnahmen").
+- **Pro Route ein eigener Artikel — nie mehrere Routen in einem Artikel bündeln.** Auch wenn Seiten fachlich eng zusammengehören (Vereinsübersicht → Vereinsdetails → Mannschaft → Schütze sind vier Routen → vier Artikel), bekommt jede SvelteKit-Route ihre eigene `.md`-Datei. Artikel verlinken sich stattdessen gegenseitig (`[Text](/hilfe/slug)`). Die Route→Slug-Zuordnung fürs kontextsensitive Hilfe-Icon (#43) liegt in `frontend/src/lib/help/routeHelp.ts` — ein Eintrag pro dokumentierter Route. **Dokumentierte Ausnahme:** `/login`, `/register`, `/passwort-vergessen`, `/zugang-anfragen` teilen sich bewusst einen Artikel (`anmeldung.md`) — trivialer, einzusammenhängender Auth-Flow, alle Routen zeigen in `routeHelp.ts` auf denselben Slug. Details siehe `FACHLICHKEIT.md` („Hilfe-Abdeckung: bewusste Ausnahmen").
 - **Illustrationen: echte Komponenten statt Screenshots, wo sinnvoll.** Kleine, präsentationelle UI-Elemente (Icons, Buttons, Badges, Alerts) werden per mdsvex direkt im Markdown als echte Sveltestrap-Komponente eingebettet (`<script>import { Icon } from '@sveltestrap/sveltestrap';</script>`, dann `<Icon name="..." />` im Fließtext) — nie stale, da identischer Code wie im echten UI. Ganze datengetriebene Seiten/Routen **nicht** live einbetten (echte Backend-Calls, Auth-Kopplung, Datenschutz-Risiko bei echten Nutzerdaten) — dafür bleibt eine textliche Beschreibung.
   - **mdsvex-Falle:** Beginnt ein Markdown-Listenpunkt (`- ...`) direkt mit einer Komponente, parst mdsvex den Rest der Zeile nicht mehr als Markdown — `**fett**`/`[Link](...)` bleibt als roher Text stehen. Label-Text muss im Listenpunkt zuerst kommen, die Komponente danach (`- **Label** <Icon .../> — Beschreibung`, nicht `- <Icon .../> **Label** — Beschreibung`).
 - **Workflow-übergreifende Doku (`frontend/content/workflows/`, Issue #47):** Artikel, die mehrere Seiten/Rollen übergreifen (z.B. „Wettkampftag durchführen"). Gleiche Frontmatter-Konvention wie `bereiche/` (`title`, `rollen`; optional `teaser` für die Kachel auf `/hilfe`), aber flach gelistet (keine Rollen-Gruppierung wie bei `bereiche/`). Eigene Route `frontend/src/routes/hilfe/arbeitsablaeufe/[slug]` (mirrort `hilfe/[slug]`, gleiches 404-Handling). `/hilfe` ist ein Doku-Hub: `frontend/src/routes/hilfe/+layout.svelte` bindet eine persistente `HilfeSidebar.svelte` ein (Arbeitsabläufe flach oben, Bereiche darunter nach Rolle in `<details>`-Gruppen, aktiver Artikel hervorgehoben), sichtbar auf `/hilfe`, `/hilfe/[slug]` und `/hilfe/arbeitsablaeufe/[slug]`. Gemeinsame Metadaten-Aufbereitung (Glob + Rollen-Gruppierung) liegt in `frontend/src/lib/help/content.ts`, von Sidebar und `/hilfe`-Übersicht genutzt. `DocArticle.svelte` bekommt dafür ein optionales Prop `dir: 'bereiche' | 'workflows' = 'bereiche'` (zwei statische `import.meta.glob`-Aufrufe dahinter, da der Glob-Pfad keine Variable erlaubt) — bestehender `slug`-only Aufruf bleibt unverändert kompatibel. Menüpunkt „Hilfe" im Benutzerdropdown (zwischen „Durchführung" und Trenner) verlinkt auf `/hilfe`.
@@ -367,12 +367,26 @@ is_own = v.liga_id in verwaltete_liga_ids(request.user)  # oder w.veranstaltung.
 - `DELETE /api/groups/{id}` — Rolle löschen (`auth.delete_group` oder is_staff)
 - `GET /api/permissions` — alle vergabbaren Berechtigungen auflisten (`auth.add_group` oder `auth.change_group` oder is_staff); interne Apps (admin, contenttypes, sessions) werden gefiltert
 
+**homepage (News, Issue #97):**
+- `GET /api/homepage/news?limit=` — neueste veröffentlichte Beiträge, `limit` 1–20, Default 3 (auth=None)
+- `GET /api/homepage/news/alle` — alle veröffentlichten Beiträge (auth=None)
+- `GET /api/homepage/news/{id}` — Detail inkl. bereinigtem Text; Zukunftsdatum → 404 (auth=None)
+- `GET /api/homepage/news/verwaltung` — alle Beiträge inkl. zukünftiger (nur is_staff)
+- `POST /api/homepage/news`, `PATCH /api/homepage/news/{id}`, `DELETE /api/homepage/news/{id}` (nur is_staff)
+- `PATCH /api/homepage/news/{id}/bild` (multipart, Feld `bild`), `DELETE /api/homepage/news/{id}/bild` (nur is_staff)
+
+**nachrichten (öffentlich, Issue #95):**
+- `GET /api/public/zugang-anfragen/captcha` — Captcha-Challenge für die Zugangsanfrage, unabhängig von `ALLOW_REGISTRATION` (auth=None, Rate-Limit 30/10 min je IP)
+- `POST /api/public/zugang-anfragen` — Ligaleiter-Zugang anfragen; System-Nachricht an alle aktiven Admins (auth=None, Captcha + Honeypot, Rate-Limit 5/Stunde je IP → 429)
+
 ### Frontend-Seiten (öffentlich, kein Login)
 - `/ligen` — Kaskadierender Card-Picker durch die Liga-Hierarchie; Suche über Name + Region
 - `/ligen/[liga_id]` — Liga-Hub: Tabs für Überblick, Tabelle, Ergebnisse, Statistiken
 - `/ligen/[liga_id]/match/[match_id]` — Match-Detailseite: Pfeilwerte beider Teams je Satz + Schnitt
 - `/vereine` — Wizard: Region-Auswahl → Vereinsliste; Freitext-Suche zeigt Regionen + Vereine
 - `/vereine/[id]` — Vereins-Detailseite (Schützen-Schnitt-Tabelle, Tabellenverlauf)
+- `/zugang-anfragen` — öffentliche Zugangsanfrage für künftige Ligaleiter (AuthCard-Formular mit Captcha); verlinkt von `/login` und `/register`
+- `/news` — alle veröffentlichten News-Beiträge; `/news/[id]` — Artikel mit Bild
 - `/einladung/[token]` — Registrierung via Einladungs-Token; lädt Vereinsname + Rolle, nimmt Username + Passwort an; funktioniert auch wenn `ALLOW_REGISTRATION=False`
 
 ### Frontend-Seiten (Login erforderlich)
@@ -383,6 +397,7 @@ is_own = v.liga_id in verwaltete_liga_ids(request.user)  # oder w.veranstaltung.
   - `/verwaltung/mitglieder` — Vereinsmitglieder-Übersicht und Formular (`/verwaltung/mitglieder/[id]`, `/verwaltung/mitglieder/neu`)
   - `/verwaltung/ligen` — Liga-Übersicht und Formular (`/verwaltung/ligen/[id]`, `/verwaltung/ligen/neu`); inkl. Logo-Upload
   - `/verwaltung/regionen` — Logo-Verwaltung für Regionen (Staff + Ligaleiter)
+  - `/verwaltung/news` — News-Verwaltung (nur Admin): Tabelle + Formular (`/verwaltung/news/[id]`, `/verwaltung/news/neu`) inkl. Artikelbild-Upload; Widget `news` wird in `/verwaltung/homepage` konfiguriert
   - `/verwaltung/veranstaltungen` — Veranstaltungs-Übersicht mit Sportjahr-Filter; Detailseite mit Wettkampftage-Verwaltung und Mannschafts-Zuordnung
 - `/durchfuehrung` — Übersicht aller Wettkampftage (Wettkampfbetrieb, sichtbar für Ligaleiter + Ausrichter)
   - `/durchfuehrung/[tag_id]` — Wettkampftag-Durchführung: Startaufstellung per Drag & Drop, Spielplan generieren, PDFs drucken
@@ -517,6 +532,7 @@ Dieses Projekt wird unter der **MIT-Lizenz** veröffentlicht. Beim Schreiben von
 - **Fachliche Informationen** (Domänenregeln, Berechnungslogik, Exportformate, Prozessbeschreibungen) gehören in **[FACHLICHKEIT.md](FACHLICHKEIT.md)** — dort automatisch ergänzen, sobald sie im Chat auftauchen.
 - **Planung vor Umsetzung:** Vor jeder Implementierung zuerst kurz und knapp erklären, wie die Umsetzung geplant ist. Erst nach ausdrücklicher Genehmigung beginnen.
 - **Security-Review nach jeder Umsetzung:** Nach dem Implementieren eines Features den @security Subagenten aufrufen oder `/security-check` ausführen — frage nach, ob das Feature umgesetzt ist und jetzt die Security Analyse stattfinden soll.
+- **Ticket-Label nach Umsetzung:** Ist ein GitLab-Ticket umgesetzt (Implementierung fertig, Abschluss-Kommentar geschrieben), setze am Issue selbst das vorhandene Label `IN REVIEW` — `mcp__gitlab__update_issue` ersetzt die Label-Liste, also bestehende Labels (z. B. `AI-GEN`, `FEATURE`) mitgeben. Gilt für `/work-on`, `/triage-and-fix` und jede andere ticketbezogene Umsetzung; nicht für „In Bearbeitung"-Zwischenstände. Schließen (`state_event: close`) bleibt Sache des Nutzers nach dem Merge; den Hinweis „bitte manuell auf In Review setzen" nicht mehr geben.
 
 **`/security-check`** ruft den `security`-Subagenten (Built-in) auf. Dieser prüft **nicht nur den letzten Commit**, sondern alle Änderungen seit dem letzten Review: Diff-Bereich = lokaler Git-Tag `security-reviewed..HEAD` (Fallback bei fehlendem Tag: Merge-Base zu `main`) plus uncommitted Changes. Nach dem Review setzt der Subagent den Tag per `git tag -f security-reviewed HEAD` neu — rein lokal, wird nicht gepusht. Fehlt der Tag (z.B. nach frischem Checkout), umfasst der erste Review entsprechend mehr Commits.
 

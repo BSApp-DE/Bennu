@@ -14,6 +14,7 @@
 		Button
 	} from '@sveltestrap/sveltestrap';
 	import WidgetNaechsteWettkampftage from '$lib/components/homepage/WidgetNaechsteWettkampftage.svelte';
+	import WidgetNews from '$lib/components/homepage/WidgetNews.svelte';
 	import WidgetTextBlock from '$lib/components/homepage/WidgetTextBlock.svelte';
 
 	let config = $state<HomepageConfig | null>(null);
@@ -95,6 +96,16 @@
 						</CardHeader>
 						<CardBody class="p-0">
 							<WidgetNaechsteWettkampftage count={widget.count ?? 5} />
+						</CardBody>
+					</Card>
+				{:else if widget.type === 'news'}
+					<Card class="border-0 shadow-sm">
+						<CardHeader class="bg-transparent fw-semibold">
+							<Icon name="newspaper" class="me-2 text-primary" />
+							{$_('homepage.type_news')}
+						</CardHeader>
+						<CardBody class="p-0">
+							<WidgetNews anzahl={widget.anzahl ?? 3} />
 						</CardBody>
 					</Card>
 				{:else if widget.type === 'text_block'}

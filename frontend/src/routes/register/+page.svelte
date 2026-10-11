@@ -47,6 +47,22 @@
 		)
 	);
 
+	// Komplette Kette der gewählten Region (von der obersten bis zur gewählten Region), damit auch bei
+	// gleichnamigen Regionen jederzeit klar ist, wo sie in der Hierarchie liegt. Leer, solange die
+	// vollständige Regionsliste nicht geladen ist oder die Region keine Oberregion hat.
+	const regionKette = $derived.by(() => {
+		const kette: string[] = [];
+		const gesehen = new Set<number>();
+		let aktuell = alleRegionen.find((r) => r.id === regionId);
+		while (aktuell && !gesehen.has(aktuell.id)) {
+			gesehen.add(aktuell.id);
+			kette.unshift(aktuell.name);
+			const parentId = aktuell.parent_id;
+			aktuell = parentId === null ? undefined : alleRegionen.find((r) => r.id === parentId);
+		}
+		return kette.length > 1 ? kette.join(' › ') : '';
+	});
+
 	// Gleichnamige Regionen: die übergeordnete Region in Klammern ergänzen, damit sie unterscheidbar sind.
 	function regionLabel(r: PublicRegion): string {
 		const gleichnamig = regionen.filter((x) => x.name === r.name).length > 1;
@@ -220,6 +236,11 @@
 						<option value={r.id}>{regionLabel(r)}</option>
 					{/each}
 				</select>
+				{#if regionKette}
+					<div class="form-text" data-testid="region-kette">
+						{$_('register.region_kette', { values: { pfad: regionKette } })}
+					</div>
+				{/if}
 				<div class="form-text text-muted">{$_('register.region_hint')}</div>
 			</FormGroup>
 			<FormGroup>
@@ -265,6 +286,9 @@
 		<p class="text-center text-muted small mt-3 mb-0">
 			{$_('register.have_account')}
 			<a href="/login" class="text-decoration-none">{$_('nav.login')}</a>
+		</p>
+		<p class="text-center text-muted small mt-2 mb-0">
+			<a href="/zugang-anfragen" class="text-decoration-none">{$_('zugang.link')}</a>
 		</p>
 	{/if}
 </AuthCard>

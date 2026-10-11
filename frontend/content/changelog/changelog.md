@@ -19,6 +19,12 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Neu: News auf der Startseite. Administratoren legen unter „Verwaltung → News" kleine Beiträge mit Titel, Text, Veröffentlichungsdatum und optionalem Artikelbild an, ändern und löschen sie; liegt das Datum in der Zukunft, erscheint der Beitrag erst ab diesem Tag. Besucher sehen die neuesten Beiträge im Bereich „News" der Startseite (die Anzahl legst du unter „Startseiten-Konfiguration" fest, 1 bis 20), alle Beiträge unter „Alle News anzeigen" und jeden Artikel mit Bild auf einer eigenen Seite. Ohne Bild erscheint das BSApp Logo.
+- Bei „Als Verein registrieren" zeigt die App unter der Regionsauswahl jetzt die komplette Einordnung der gewählten Region an (z. B. „Deutschland › Württemberg › Stuttgart"). So erkennst du auch bei gleichnamigen Regionen sicher die richtige.
+- Neu: Wer Ligaleiter werden soll, aber noch kein Konto hat, kann jetzt über den Link „Zugang als Ligaleiter anfragen" auf der Anmeldeseite eine Anfrage an die Administratoren schicken — mit Name, E-Mail, optional Telefon, Region, übergeordneter Liga und einer Nachricht. Die Administratoren erhalten sie als Nachricht in der App und melden sich per E-Mail. Das funktioniert auch ohne Login und bei ausgeschalteter Registrierung.
+
+## v65 - 2026-10-10
+
 - Der Vorteil (Stern) bei Gleichstand wirkt jetzt über mehrere Wettkampftage: Ein an Tag N gesetzter Vorteil erscheint in der öffentlichen Tabelle (auch wenn der Folgetag schon angelegt ist) und fließt in die Tabelle vor dem Spielplan sowie in die Sortierung des Spielplans von Tag N+1 ein. Der Tabellenverlauf eines Vereins zeigt je Wettkampftag den Platz mit dem Vorteil, der an diesem Tag galt.
 
 ## v62 - 2026-10-08

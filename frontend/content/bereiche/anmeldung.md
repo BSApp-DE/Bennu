@@ -1,5 +1,5 @@
 ---
-title: 'Anmelden, Registrieren & Passwort vergessen'
+title: 'Anmelden, Registrieren, Zugang anfragen & Passwort vergessen'
 rollen: ['besucher']
 ---
 
@@ -7,7 +7,7 @@ rollen: ['besucher']
 	import { Icon, Alert } from '@sveltestrap/sveltestrap';
 </script>
 
-Diese drei zusammengehörenden Seiten führen dich zu deinem Konto bzw. legen es an.
+Diese zusammengehörenden Seiten führen dich zu deinem Konto bzw. legen es an.
 
 ## Anmelden
 
@@ -38,7 +38,9 @@ Benötigt werden:
 - **Vereinsname** — maximal 50 Zeichen
 - **Region** — zur Auswahl stehen nur die untersten Regionen (ohne Unterregionen), da Vereine
   immer der untersten Region zugeordnet sind. Gibt es mehrere Regionen mit gleichem Namen,
-  steht die übergeordnete Region in Klammern dahinter
+  steht die übergeordnete Region in Klammern dahinter. Unter der Auswahl siehst du außerdem
+  immer die komplette Einordnung deiner gewählten Region, z. B. „Deutschland › Württemberg ›
+  Stuttgart" — so erkennst du auch bei gleichnamigen Regionen sicher die richtige
 - **Vereinsnummer** — die Vereinsnummer deines Landesverbandes (Großbuchstaben und Ziffern)
 
 Erst wenn alle Felder ausgefüllt sind, lässt sich das Formular absenden. Heißt in der gewählten
@@ -53,6 +55,30 @@ sichere (https-)Verbindung.
 Mit der Registrierung wird dein Verein sofort angelegt, du erhältst automatisch die Rolle
 **Sportleiter** und bist deinem Verein zugeordnet. Der zuständige Ligaleiter wird per
 Nachricht über den neuen Verein informiert. Anschließend meldest du dich ganz normal an.
+
+## Zugang als Ligaleiter anfragen
+
+Du sollst Ligaleiter werden und hast noch kein Konto? Dann findest du auf der Anmeldeseite
+(und auf der Registrierungsseite) den Link **Zugang als Ligaleiter anfragen**. Du brauchst
+dafür keinen Login — und das funktioniert auch, wenn die öffentliche Registrierung
+ausgeschaltet ist.
+
+Folgende Angaben stehen im Formular:
+
+- **Name** und **E-Mail-Adresse** — Pflicht, damit sich die Administratoren bei dir melden können
+- **Telefon** — freiwillig
+- **Region** — Pflicht, du schreibst sie einfach als Text hinein
+- **Übergeordnete Liga** — freiwillig; standardmäßig „Keine übergeordnete Liga", sonst wählst du
+  eine bestehende Liga aus
+- **Nachricht** — Pflicht, höchstens 2000 Zeichen; ein Zähler unter dem Feld zeigt dir, wie
+  viel Platz noch ist
+
+Wie bei der Registrierung prüft die App beim Absenden automatisch im Hintergrund, dass die
+Anfrage nicht von einem Bot stammt — du musst nichts lösen. Nach dem Absenden erscheint eine
+grüne Bestätigung und das Formular wird geleert. Die Administratoren erhalten deine Anfrage als
+Nachricht in der App und melden sich anschließend per E-Mail bei dir. Aus Sicherheitsgründen
+sind pro Stunde nur wenige Anfragen möglich; erscheint die Meldung „Zu viele Anfragen",
+versuche es später noch einmal.
 
 ## Passwort vergessen
 

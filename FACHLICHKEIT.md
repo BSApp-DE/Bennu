@@ -9,10 +9,11 @@
 
 Nicht jede Route bekommt einen eigenen Hilfe-Artikel. Bewusst **ohne** Eintrag in `frontend/src/lib/help/routeHelp.ts` (Klick auf das Hilfe-Icon fällt dort auf die `/hilfe`-Übersicht zurück):
 
-- `/verwaltung/benutzer`, `/verwaltung/einstellungen`, `/verwaltung/homepage` — reine Admin-Verwaltungsseiten, als selbsterklärend eingestuft
+- `/verwaltung/benutzer`, `/verwaltung/einstellungen`, `/verwaltung/homepage`, `/verwaltung/news`, `/verwaltung/news/[id]` — reine Admin-Verwaltungsseiten, als selbsterklärend eingestuft (die News-Beiträge selbst sind unter `content/bereiche/news.md` aus Leser-Sicht und das Widget im Startbildschirm-Artikel erklärt)
 - `/nachrichten`, `/nachrichten/[id]`, `/nachrichten/neu` — Nachrichtenfunktion gilt als selbsterklärend
 - `/ligen/[liga_id]/match/[match_id]` — öffentliche Match-Detailseite, selbsterklärend
-- `/login`, `/register`, `/passwort-vergessen` — **Ausnahme von der „ein Artikel pro Route"-Regel** (siehe `CLAUDE.md`): bekommen bewusst **einen gemeinsamen** Artikel (`content/bereiche/anmeldung.md`), da es sich um einen einzigen zusammenhängenden Auth-Flow mit trivialen Formularen handelt
+- `/news/[id]` — öffentliche News-Detailseite (Artikel mit Bild), selbsterklärend, vergleichbar mit der Match-Detailseite; `/news` **hat** einen Artikel (`content/bereiche/news.md`)
+- `/login`, `/register`, `/passwort-vergessen`, `/zugang-anfragen` — **Ausnahme von der „ein Artikel pro Route"-Regel** (siehe `CLAUDE.md`): bekommen bewusst **einen gemeinsamen** Artikel (`content/bereiche/anmeldung.md`), da es sich um einen einzigen zusammenhängenden Auth-Flow mit trivialen Formularen handelt
 - `/einladung/[token]`, `/passwort-zuruecksetzen/[token]` — Token-basierte Einmal-Flows, bewusst ohne Artikel
 - `/profile` **hat** einen Artikel (`content/bereiche/profile.md`) — war zuvor ebenfalls unbelegt (diente als Test-Fallback in `hilfe.spec.ts`), wurde nachgezogen
 - `/tabelle` — reiner Redirect-Stub ohne eigenen Inhalt (leitet auf `/ligen` bzw. `/ligen/[id]?tab=tabelle` um)
@@ -236,6 +237,16 @@ Sie nutzen ausschließlich die Public-API (`/api/public/...`, `auth=None`).
 - **Navbar**: „Ligaübersicht" und „Vereine" als öffentliche Links (links). Rechts: Auth-Links + Sprachwechsler.
 - **Brand-Text**: zeigt immer „BSApp-Liga" — kein dynamischer Liga-Name mehr.
 - **`/` (Startseite)**: Allgemeine Willkommensseite — kein Redirect, kein localStorage.
+
+### Startseiten-Modul News (Issue #97)
+Kleine, datierte Beiträge für die Startseite. Eigenes Modell `homepage.NewsBeitrag` (nicht im JSON-Blob `HomepageConfig.widgets`); die Startseite bindet sie über den Widget-Typ `news` ein.
+
+- **Rollen:** Anlegen, Ändern, Löschen und Bild-Verwaltung ausschließlich `is_staff` (Admin) — auch Ligaleiter dürfen das nicht. Lesen ist öffentlich ohne Login.
+- **Felder:** Titel (1–150 Zeichen, getrimmt), Text (HTML, serverseitig auf `p, br, strong, em, h2, h3, ul, ol, li` bereinigt; nach Bereinigung nicht leer), Veröffentlichungsdatum (Default heute), optionales Artikelbild. Der Ersteller wird intern gespeichert, aber nie öffentlich ausgeliefert.
+- **Sichtbarkeit:** Öffentlich nur Beiträge mit `veroeffentlicht_am <= heute`. Zukünftige Beiträge fehlen in Listen und liefern beim Detail 404; nur die Admin-Verwaltungsliste zeigt sie. Sortierung: neueste zuerst (Datum, dann ID).
+- **Widget `news`:** Konfig-Feld `anzahl` (ganze Zahl 1–20, Default 3) = Anzahl der auf der Startseite gezeigten neuesten Beiträge; ungültig → 422. Link zu allen Beiträgen über `/news/alle`.
+- **Verwaltung (Frontend):** `/verwaltung/news` (nur Admin, Kachel unter „System"): Tabelle mit Titel, Datum und Status „veröffentlicht"/„geplant" (Datum in der Zukunft), Löschen mit Bestätigung. `/verwaltung/news/[id]` (`neu` = Anlegen): Titel, Text (WYSIWYG), Veröffentlichungsdatum, Artikelbild (erst nach dem ersten Speichern, Prüfung Typ + 2 MB vor dem Upload). Das Widget `news` mit „Anzahl" (1–20) wird in `/verwaltung/homepage` hinzugefügt.
+- **Bild:** wie Widget-Titelbild — JPEG/PNG/WebP/GIF/SVG, max. 2 MB, Inhalt per Pillow verifiziert, SVG wird zu PNG gerendert. Neuer Upload ersetzt (löscht) die alte Datei; Löschen des Beitrags oder des Bilds entfernt die Datei aus dem Storage.
 
 ### Liga-Hub `/ligen/[liga_id]`
 Zentraler Anlaufpunkt für alle liga-spezifischen Informationen. Aufgebaut als **Tab-Interface**:
@@ -469,6 +480,13 @@ Sofort-Benachrichtigung), im Absenderfeld aber ohne Nutzer.
   (dedupliziert, Akteur selbst ausgeschlossen falls er/sie zufällig Ligaleiter ist). Bei mehreren
   Empfängern gemeinsame `broadcast_gruppe`, analog zum Broadcast-Muster oben. Best effort: ein Fehler
   beim Erzeugen der Nachricht lässt die Nachmeldung selbst nicht fehlschlagen.
+
+### Zugangsanfrage Ligaleiter (Issue #95)
+Wer Ligaleiter sein soll, aber noch kein Konto hat, erreicht die Administratoren über eine öffentliche Form (Frontend: eigenes Ticket). Die Anfrage landet als automatische System-Nachricht im Nachrichtensystem der Admins — kein neues Modell, kein Status-Workflow, keine Bestätigungsmail, kein automatisches Konto; der Admin meldet sich selbst per E-Mail.
+
+- **Endpoint:** `POST /api/public/zugang-anfragen` (ohne Login, 204). Felder: Name (Pflicht, ≤100), E-Mail (Pflicht), Telefon (optional, ≤30, nur Ziffern und `+ ( ) - /` und Leerzeichen), Region (Pflicht, Freitext, ≤100), übergeordnete Liga (optional, bestehende Liga; unbekannte ID → 404), Nachricht (Pflicht, HTML aus dem `RichTextEditor`, serverseitig mit `nh3` bereinigt, 1–2000 Zeichen gemessen am Klartext). Einzeiler-Felder dürfen keine Zeilenumbrüche enthalten (Mail-/Header-Injection).
+- **Schutz:** Proof-of-Work-Captcha + Honeypot `website` (siehe „Captcha ohne Dienstleister"), Challenge über `GET /api/public/zugang-anfragen/captcha` — unabhängig von `ALLOW_REGISTRATION` (der Registrierungs-Endpoint `/api/auth/captcha` bleibt unverändert). Rate-Limit pro IP: 5 Anfragen/Stunde (jede Anfrage zählt, auch fehlgeschlagene) → 429. Prüfreihenfolge: Rate-Limit → Captcha (einheitliche 400) → Liga-Lookup (404) → Versand.
+- **Empfänger:** jeder aktive `is_staff`-User erhält genau eine Nachricht (`sender=None`, Betreff „Anfrage Ligaleiter-Zugang: {Name}"), bei mehreren gemeinsame `broadcast_gruppe`. Der Text enthält Name, E-Mail, Telefon (oder „-"), Region, übergeordnete Liga (oder „Keine übergeordnete Liga") und die Nachricht; Einzeiler-Felder werden HTML-escapt, da die Nachrichtenansicht den Text als (sanitisiertes) HTML rendert. Best effort: Fehler werden ohne personenbezogene Daten geloggt; kein aktiver Admin ist kein Fehler. Benachrichtigungsmails enthalten wie immer nie den Nachrichtentext.
 
 Mails laufen über die zentrale Ratenbegrenzung (siehe CLAUDE.md „Mail-Versand & Rate-Limiting").
 

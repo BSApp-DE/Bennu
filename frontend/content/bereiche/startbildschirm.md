@@ -20,3 +20,10 @@ Oben auf jeder Seite findest du die Navigation:
 ## Nächste Wettkampftage
 
 Auf der Startseite siehst du die nächsten anstehenden Wettkampftage der Liga.
+
+## News
+
+Ist auf der Startseite der Bereich „News" eingerichtet, siehst du dort die neuesten
+Beiträge mit Bild, Titel, Datum und Textauszug. Ein Klick öffnet den ganzen Artikel; über
+„Alle News anzeigen" gelangst du zur Übersicht aller Beiträge — mehr dazu unter
+[News](/hilfe/news).

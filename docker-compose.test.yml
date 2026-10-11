@@ -68,6 +68,11 @@ services:
       # Playwright spricht in CI genau diesen Host an, nicht localhost.
       ALLOWED_HOSTS: localhost,127.0.0.1,app.e2e
       ALLOW_REGISTRATION: 'False'
+      # Das Proof-of-Work-Captcha braucht crypto.subtle, das nur in einem Secure Context
+      # (https oder localhost) existiert — die CI erreicht die App aber unter
+      # http://app.e2e:8000. Für den E2E-Stack daher abgeschaltet (Issue #96,
+      # zugang-anfragen.spec.ts); die Captcha-Logik decken Backend- und Vitest-Tests ab.
+      REGISTER_CAPTCHA_ENABLED: 'False'
       DB_ENGINE: django.db.backends.postgresql
       DB_NAME: bsapp_e2e
       DB_USER: bsapp
