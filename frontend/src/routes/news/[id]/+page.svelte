@@ -5,7 +5,7 @@
 	import { APIError } from '$lib/api/client';
 	import { homepageApi, type NewsBeitragDetail } from '$lib/api/homepage';
 	import { toastFromError } from '$lib/stores/toast.svelte';
-	import { Container, Spinner, Icon, Button } from '@sveltestrap/sveltestrap';
+	import { Container, Spinner, Icon, Button, Card, CardBody } from '@sveltestrap/sveltestrap';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 
 	const beitragId = $derived(Number($page.params.id));
@@ -73,13 +73,17 @@
 			>
 		</div>
 	{:else if beitrag}
-		<article>
-			<h1 class="h3 mb-1">{beitrag.titel}</h1>
-			<div class="text-muted small mb-3">{formatDatum(beitrag.veroeffentlicht_am)}</div>
-			{#if beitrag.bild_url}
-				<img src={beitrag.bild_url} alt={beitrag.titel} class="img-fluid rounded mb-3" />
-			{/if}
-			<div class="rich-content">{@html DOMPurify.sanitize(beitrag.text)}</div>
-		</article>
+		<Card class="border-0 shadow-sm">
+			<CardBody class="p-4">
+				<article>
+					<h1 class="h3 mb-1">{beitrag.titel}</h1>
+					<div class="text-muted small mb-3">{formatDatum(beitrag.veroeffentlicht_am)}</div>
+					{#if beitrag.bild_url}
+						<img src={beitrag.bild_url} alt={beitrag.titel} class="img-fluid rounded mb-3" />
+					{/if}
+					<div class="rich-content">{@html DOMPurify.sanitize(beitrag.text)}</div>
+				</article>
+			</CardBody>
+		</Card>
 	{/if}
 </Container>
