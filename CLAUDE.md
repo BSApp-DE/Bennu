@@ -381,6 +381,7 @@ is_own = v.liga_id in verwaltete_liga_ids(request.user)  # oder w.veranstaltung.
 - `/ligen/[liga_id]/match/[match_id]` — Match-Detailseite: Pfeilwerte beider Teams je Satz + Schnitt
 - `/vereine` — Wizard: Region-Auswahl → Vereinsliste; Freitext-Suche zeigt Regionen + Vereine
 - `/vereine/[id]` — Vereins-Detailseite (Schützen-Schnitt-Tabelle, Tabellenverlauf)
+- `/news` — alle veröffentlichten News-Beiträge; `/news/[id]` — Artikel mit Bild
 - `/einladung/[token]` — Registrierung via Einladungs-Token; lädt Vereinsname + Rolle, nimmt Username + Passwort an; funktioniert auch wenn `ALLOW_REGISTRATION=False`
 
 ### Frontend-Seiten (Login erforderlich)
@@ -391,6 +392,7 @@ is_own = v.liga_id in verwaltete_liga_ids(request.user)  # oder w.veranstaltung.
   - `/verwaltung/mitglieder` — Vereinsmitglieder-Übersicht und Formular (`/verwaltung/mitglieder/[id]`, `/verwaltung/mitglieder/neu`)
   - `/verwaltung/ligen` — Liga-Übersicht und Formular (`/verwaltung/ligen/[id]`, `/verwaltung/ligen/neu`); inkl. Logo-Upload
   - `/verwaltung/regionen` — Logo-Verwaltung für Regionen (Staff + Ligaleiter)
+  - `/verwaltung/news` — News-Verwaltung (nur Admin): Tabelle + Formular (`/verwaltung/news/[id]`, `/verwaltung/news/neu`) inkl. Artikelbild-Upload; Widget `news` wird in `/verwaltung/homepage` konfiguriert
   - `/verwaltung/veranstaltungen` — Veranstaltungs-Übersicht mit Sportjahr-Filter; Detailseite mit Wettkampftage-Verwaltung und Mannschafts-Zuordnung
 - `/durchfuehrung` — Übersicht aller Wettkampftage (Wettkampfbetrieb, sichtbar für Ligaleiter + Ausrichter)
   - `/durchfuehrung/[tag_id]` — Wettkampftag-Durchführung: Startaufstellung per Drag & Drop, Spielplan generieren, PDFs drucken

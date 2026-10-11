@@ -19,6 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Neu: News auf der Startseite. Administratoren legen unter „Verwaltung → News" kleine Beiträge mit Titel, Text, Veröffentlichungsdatum und optionalem Artikelbild an, ändern und löschen sie; liegt das Datum in der Zukunft, erscheint der Beitrag erst ab diesem Tag. Besucher sehen die neuesten Beiträge im Bereich „News" der Startseite (die Anzahl legst du unter „Startseiten-Konfiguration" fest, 1 bis 20), alle Beiträge unter „Alle News anzeigen" und jeden Artikel mit Bild auf einer eigenen Seite. Ohne Bild erscheint das Verbandslogo.
 - Der Vorteil (Stern) bei Gleichstand wirkt jetzt über mehrere Wettkampftage: Ein an Tag N gesetzter Vorteil erscheint in der öffentlichen Tabelle (auch wenn der Folgetag schon angelegt ist) und fließt in die Tabelle vor dem Spielplan sowie in die Sortierung des Spielplans von Tag N+1 ein. Der Tabellenverlauf eines Vereins zeigt je Wettkampftag den Platz mit dem Vorteil, der an diesem Tag galt.
 
 ## v62 - 2026-10-08

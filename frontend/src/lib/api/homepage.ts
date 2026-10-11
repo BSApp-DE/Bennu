@@ -50,6 +50,20 @@ export interface NewsBeitragDetail extends NewsBeitragListItem {
 	text: string;
 }
 
+export interface NewsBeitragAdmin extends NewsBeitragDetail {
+	erstellt_am: string;
+}
+
+export interface NewsBeitragPayload {
+	titel: string;
+	text: string;
+	veroeffentlicht_am?: string;
+}
+
+export interface NewsBild {
+	bild_url: string;
+}
+
 export const homepageApi = {
 	getConfig: (): Promise<HomepageConfig> => apiClient.get('/homepage/config'),
 
@@ -65,6 +79,30 @@ export const homepageApi = {
 	getAlleNews: (): Promise<NewsBeitragListItem[]> => apiClient.get('/homepage/news/alle'),
 
 	getNewsBeitrag: (id: number): Promise<NewsBeitragDetail> => apiClient.get(`/homepage/news/${id}`),
+
+	getNewsVerwaltung: (token: string): Promise<NewsBeitragAdmin[]> =>
+		apiClient.get('/homepage/news/verwaltung', token),
+
+	createNews: (token: string, data: NewsBeitragPayload): Promise<NewsBeitragAdmin> =>
+		apiClient.post('/homepage/news', data, token),
+
+	updateNews: (
+		token: string,
+		id: number,
+		data: Partial<NewsBeitragPayload>
+	): Promise<NewsBeitragAdmin> => apiClient.patch(`/homepage/news/${id}`, data, token),
+
+	deleteNews: (token: string, id: number): Promise<void> =>
+		apiClient.delete(`/homepage/news/${id}`, token),
+
+	uploadNewsBild: (token: string, id: number, file: File): Promise<NewsBild> => {
+		const fd = new FormData();
+		fd.append('bild', file);
+		return apiClient.uploadFile(`/homepage/news/${id}/bild`, fd, token);
+	},
+
+	deleteNewsBild: (token: string, id: number): Promise<void> =>
+		apiClient.delete(`/homepage/news/${id}/bild`, token),
 
 	uploadWidgetTitelbild: (
 		token: string,

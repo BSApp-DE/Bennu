@@ -173,6 +173,13 @@
 							icon: 'house-gear',
 							href: '/verwaltung/homepage',
 							visible: isAdmin
+						},
+						{
+							title: $_('verwaltung.news_title'),
+							desc: $_('verwaltung.news_desc'),
+							icon: 'newspaper',
+							href: '/verwaltung/news',
+							visible: isAdmin
 						}
 					]
 				}

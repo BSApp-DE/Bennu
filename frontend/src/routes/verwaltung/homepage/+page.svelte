@@ -24,6 +24,7 @@
 		title: string;
 		content: string;
 		count: number;
+		anzahl: number;
 		titelbild_url: string | null;
 	}
 
@@ -64,6 +65,7 @@
 			title: String(w.title ?? ''),
 			content: String(w.content ?? ''),
 			count: Number(w.count ?? 5) || 5,
+			anzahl: Number(w.anzahl ?? 3) || 3,
 			titelbild_url: (w.titelbild_url as string | null | undefined) ?? null
 		};
 	}
@@ -141,7 +143,17 @@
 		addType = '';
 	}
 
+	function isValidAnzahl(n: unknown): boolean {
+		return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 20;
+	}
+
 	async function save() {
+		const ungueltig = widgets.find((w) => w.type === 'news' && !isValidAnzahl(w.anzahl));
+		if (ungueltig) {
+			editingId = ungueltig.id;
+			toasts.error($_('homepage.news_anzahl_error'));
+			return;
+		}
 		saving = true;
 		try {
 			await homepageApi.updateConfig(auth.accessToken!, { widgets });
@@ -198,7 +210,9 @@
 							<span class="fw-semibold flex-grow-1">
 								{widget.type === 'text_block'
 									? $_('homepage.type_text_block')
-									: $_('homepage.type_naechste_wettkampftage')}
+									: widget.type === 'news'
+										? $_('homepage.type_news')
+										: $_('homepage.type_naechste_wettkampftage')}
 							</span>
 							{#if widget.type === 'text_block' && widget.title}
 								<span class="text-muted small me-2 text-truncate" style="max-width:200px"
@@ -207,6 +221,10 @@
 							{:else if widget.type === 'naechste_wettkampftage'}
 								<span class="text-muted small me-2"
 									>{widget.count} {$_('homepage.naechste_wettkampftage_count_suffix')}</span
+								>
+							{:else if widget.type === 'news'}
+								<span class="text-muted small me-2"
+									>{widget.anzahl} {$_('homepage.naechste_wettkampftage_count_suffix')}</span
 								>
 							{/if}
 							<div class="d-flex gap-1">
@@ -338,6 +356,25 @@
 											bind:value={widgets[idx].count}
 										/>
 									</div>
+								{:else if widget.type === 'news'}
+									<div style="max-width:180px">
+										<label class="form-label small fw-semibold" for="anzahl-{widget.id}">
+											{$_('homepage.news_anzahl_label')}
+										</label>
+										<input
+											id="anzahl-{widget.id}"
+											type="number"
+											class="form-control"
+											class:is-invalid={!isValidAnzahl(widget.anzahl)}
+											min="1"
+											max="20"
+											step="1"
+											bind:value={widgets[idx].anzahl}
+										/>
+										{#if !isValidAnzahl(widget.anzahl)}
+											<div class="invalid-feedback">{$_('homepage.news_anzahl_error')}</div>
+										{/if}
+									</div>
 								{/if}
 								<div class="mt-3">
 									<Button color="outline-secondary" size="sm" onclick={() => (editingId = null)}>
@@ -360,6 +397,7 @@
 					<option value="naechste_wettkampftage"
 						>{$_('homepage.type_naechste_wettkampftage')}</option
 					>
+					<option value="news">{$_('homepage.type_news')}</option>
 					<option value="text_block">{$_('homepage.type_text_block')}</option>
 				</select>
 				<Button color="success" size="sm" disabled={!addType} onclick={addWidget}>

@@ -9,7 +9,7 @@
 
 Nicht jede Route bekommt einen eigenen Hilfe-Artikel. Bewusst **ohne** Eintrag in `frontend/src/lib/help/routeHelp.ts` (Klick auf das Hilfe-Icon fällt dort auf die `/hilfe`-Übersicht zurück):
 
-- `/verwaltung/benutzer`, `/verwaltung/einstellungen`, `/verwaltung/homepage` — reine Admin-Verwaltungsseiten, als selbsterklärend eingestuft
+- `/verwaltung/benutzer`, `/verwaltung/einstellungen`, `/verwaltung/homepage`, `/verwaltung/news`, `/verwaltung/news/[id]` — reine Admin-Verwaltungsseiten, als selbsterklärend eingestuft (die News-Beiträge selbst sind unter `content/bereiche/news.md` aus Leser-Sicht und das Widget im Startbildschirm-Artikel erklärt)
 - `/nachrichten`, `/nachrichten/[id]`, `/nachrichten/neu` — Nachrichtenfunktion gilt als selbsterklärend
 - `/ligen/[liga_id]/match/[match_id]` — öffentliche Match-Detailseite, selbsterklärend
 - `/news/[id]` — öffentliche News-Detailseite (Artikel mit Bild), selbsterklärend, vergleichbar mit der Match-Detailseite; `/news` **hat** einen Artikel (`content/bereiche/news.md`)
@@ -245,6 +245,7 @@ Kleine, datierte Beiträge für die Startseite. Eigenes Modell `homepage.NewsBei
 - **Felder:** Titel (1–150 Zeichen, getrimmt), Text (HTML, serverseitig auf `p, br, strong, em, h2, h3, ul, ol, li` bereinigt; nach Bereinigung nicht leer), Veröffentlichungsdatum (Default heute), optionales Artikelbild. Der Ersteller wird intern gespeichert, aber nie öffentlich ausgeliefert.
 - **Sichtbarkeit:** Öffentlich nur Beiträge mit `veroeffentlicht_am <= heute`. Zukünftige Beiträge fehlen in Listen und liefern beim Detail 404; nur die Admin-Verwaltungsliste zeigt sie. Sortierung: neueste zuerst (Datum, dann ID).
 - **Widget `news`:** Konfig-Feld `anzahl` (ganze Zahl 1–20, Default 3) = Anzahl der auf der Startseite gezeigten neuesten Beiträge; ungültig → 422. Link zu allen Beiträgen über `/news/alle`.
+- **Verwaltung (Frontend):** `/verwaltung/news` (nur Admin, Kachel unter „System"): Tabelle mit Titel, Datum und Status „veröffentlicht"/„geplant" (Datum in der Zukunft), Löschen mit Bestätigung. `/verwaltung/news/[id]` (`neu` = Anlegen): Titel, Text (WYSIWYG), Veröffentlichungsdatum, Artikelbild (erst nach dem ersten Speichern, Prüfung Typ + 2 MB vor dem Upload). Das Widget `news` mit „Anzahl" (1–20) wird in `/verwaltung/homepage` hinzugefügt.
 - **Bild:** wie Widget-Titelbild — JPEG/PNG/WebP/GIF/SVG, max. 2 MB, Inhalt per Pillow verifiziert, SVG wird zu PNG gerendert. Neuer Upload ersetzt (löscht) die alte Datei; Löschen des Beitrags oder des Bilds entfernt die Datei aus dem Storage.
 
 ### Liga-Hub `/ligen/[liga_id]`
