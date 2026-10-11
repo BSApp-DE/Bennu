@@ -981,6 +981,17 @@
 		"error_load": "Failed to load settings.",
 		"error_save": "Failed to save settings."
 	},
+	"news": {
+		"title": "News",
+		"startseite": "Home",
+		"alle_anzeigen": "Show all news",
+		"leer": "There is no news right now.",
+		"lesen": "Read more",
+		"zurueck": "Back to all news",
+		"nicht_gefunden_title": "Post not found",
+		"nicht_gefunden_text": "This post does not exist or has not been published yet.",
+		"bild_platzhalter": "Placeholder logo"
+	},
 	"homepage": {
 		"admin_title": "Homepage Configuration",
 		"admin_subtitle": "Add, reorder and configure widgets",
@@ -996,6 +1007,7 @@
 		"no_widgets": "No widgets configured yet.",
 		"type_text_block": "Text block",
 		"type_naechste_wettkampftage": "Upcoming competition days",
+		"type_news": "News",
 		"text_block_title_label": "Title",
 		"text_block_title_placeholder": "e.g. Welcome to BSApp-Liga",
 		"text_block_content_label": "Content",

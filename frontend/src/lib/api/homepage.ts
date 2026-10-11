@@ -1,6 +1,6 @@
 import { apiClient } from './client';
 
-export type WidgetType = 'text_block' | 'naechste_wettkampftage';
+export type WidgetType = 'text_block' | 'naechste_wettkampftage' | 'news';
 
 export interface HomepageWidget {
 	id: string;
@@ -11,6 +11,8 @@ export interface HomepageWidget {
 	titelbild_url?: string | null;
 	// naechste_wettkampftage
 	count?: number;
+	// news
+	anzahl?: number;
 }
 
 export interface WidgetTitelbild {
@@ -36,6 +38,18 @@ export interface NaechsterWettkampftag {
 	veranstaltung_id: number;
 }
 
+export interface NewsBeitragListItem {
+	id: number;
+	titel: string;
+	auszug: string;
+	veroeffentlicht_am: string;
+	bild_url: string | null;
+}
+
+export interface NewsBeitragDetail extends NewsBeitragListItem {
+	text: string;
+}
+
 export const homepageApi = {
 	getConfig: (): Promise<HomepageConfig> => apiClient.get('/homepage/config'),
 
@@ -44,6 +58,13 @@ export const homepageApi = {
 
 	getNaechsteWettkampftage: (count = 5): Promise<NaechsterWettkampftag[]> =>
 		apiClient.get(`/homepage/naechste-wettkampftage?count=${count}`),
+
+	getNews: (limit = 3): Promise<NewsBeitragListItem[]> =>
+		apiClient.get(`/homepage/news?limit=${limit}`),
+
+	getAlleNews: (): Promise<NewsBeitragListItem[]> => apiClient.get('/homepage/news/alle'),
+
+	getNewsBeitrag: (id: number): Promise<NewsBeitragDetail> => apiClient.get(`/homepage/news/${id}`),
 
 	uploadWidgetTitelbild: (
 		token: string,

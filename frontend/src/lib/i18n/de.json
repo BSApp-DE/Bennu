@@ -982,6 +982,17 @@
 		"error_load": "Einstellungen konnten nicht geladen werden.",
 		"error_save": "Speichern fehlgeschlagen."
 	},
+	"news": {
+		"title": "News",
+		"startseite": "Startseite",
+		"alle_anzeigen": "Alle News anzeigen",
+		"leer": "Aktuell gibt es keine News.",
+		"lesen": "Weiterlesen",
+		"zurueck": "Zurück zu allen News",
+		"nicht_gefunden_title": "Beitrag nicht gefunden",
+		"nicht_gefunden_text": "Diesen Beitrag gibt es nicht oder er ist noch nicht veröffentlicht.",
+		"bild_platzhalter": "Platzhalter-Logo"
+	},
 	"homepage": {
 		"admin_title": "Startseiten-Konfiguration",
 		"admin_subtitle": "Widgets hinzufügen, anordnen und konfigurieren",
@@ -997,6 +1008,7 @@
 		"no_widgets": "Noch keine Widgets konfiguriert.",
 		"type_text_block": "Textblock",
 		"type_naechste_wettkampftage": "Nächste Wettkampftage",
+		"type_news": "News",
 		"text_block_title_label": "Titel",
 		"text_block_title_placeholder": "z.B. Willkommen bei BSApp-Liga",
 		"text_block_content_label": "Inhalt",

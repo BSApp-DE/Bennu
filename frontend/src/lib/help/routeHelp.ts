@@ -15,6 +15,7 @@ export const ROUTE_HELP_SLUGS: Record<string, string> = {
 	'/ligen': 'ligauebersicht',
 	'/ligen/[liga_id]': 'ligadetailansicht',
 	'/': 'startbildschirm',
+	'/news': 'news',
 	'/vereine': 'vereine',
 	'/vereine/[id]': 'vereinsdetails',
 	'/mannschaften/[id]': 'mannschaft',

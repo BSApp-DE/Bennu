@@ -155,7 +155,8 @@
 
 	const TYPE_ICONS: Record<WidgetType, string> = {
 		text_block: 'file-text',
-		naechste_wettkampftage: 'calendar-week'
+		naechste_wettkampftage: 'calendar-week',
+		news: 'newspaper'
 	};
 </script>
 
