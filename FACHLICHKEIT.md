@@ -13,7 +13,7 @@ Nicht jede Route bekommt einen eigenen Hilfe-Artikel. Bewusst **ohne** Eintrag i
 - `/nachrichten`, `/nachrichten/[id]`, `/nachrichten/neu` — Nachrichtenfunktion gilt als selbsterklärend
 - `/ligen/[liga_id]/match/[match_id]` — öffentliche Match-Detailseite, selbsterklärend
 - `/news/[id]` — öffentliche News-Detailseite (Artikel mit Bild), selbsterklärend, vergleichbar mit der Match-Detailseite; `/news` **hat** einen Artikel (`content/bereiche/news.md`)
-- `/login`, `/register`, `/passwort-vergessen` — **Ausnahme von der „ein Artikel pro Route"-Regel** (siehe `CLAUDE.md`): bekommen bewusst **einen gemeinsamen** Artikel (`content/bereiche/anmeldung.md`), da es sich um einen einzigen zusammenhängenden Auth-Flow mit trivialen Formularen handelt
+- `/login`, `/register`, `/passwort-vergessen`, `/zugang-anfragen` — **Ausnahme von der „ein Artikel pro Route"-Regel** (siehe `CLAUDE.md`): bekommen bewusst **einen gemeinsamen** Artikel (`content/bereiche/anmeldung.md`), da es sich um einen einzigen zusammenhängenden Auth-Flow mit trivialen Formularen handelt
 - `/einladung/[token]`, `/passwort-zuruecksetzen/[token]` — Token-basierte Einmal-Flows, bewusst ohne Artikel
 - `/profile` **hat** einen Artikel (`content/bereiche/profile.md`) — war zuvor ebenfalls unbelegt (diente als Test-Fallback in `hilfe.spec.ts`), wurde nachgezogen
 - `/tabelle` — reiner Redirect-Stub ohne eigenen Inhalt (leitet auf `/ligen` bzw. `/ligen/[id]?tab=tabelle` um)

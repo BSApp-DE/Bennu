@@ -1,5 +1,6 @@
 import { apiClient } from './client';
 import type { TabellenEintrag } from './wettkampf';
+import type { CaptchaChallenge, RegisterCaptcha } from './auth';
 
 export type { TabellenEintrag };
 
@@ -312,12 +313,31 @@ export interface PublicVersion {
 	build_date: string | null;
 }
 
+// Issue #95/#96 — öffentliche Zugangsanfrage für Ligaleiter (spiegelt ZugangAnfrageSchema)
+export interface ZugangAnfragePayload {
+	name: string;
+	email: string;
+	telefon?: string | null;
+	region: string;
+	uebergeordnete_liga_id?: number | null;
+	/** HTML aus dem RichTextEditor (serverseitig bereinigt) */
+	nachricht: string;
+	captcha: RegisterCaptcha | null;
+	/** Honeypot — muss leer bleiben */
+	website: string;
+}
+
 export const publicApi = {
 	// Kein `/public`-Prefix — liegt unter `/api/version` (Issue #53), gleicher
 	// Trust-Level wie `/api/config`, daher hier bei den anderen No-Auth-Wrappern.
 	getVersion: () => apiClient.get<PublicVersion>('/version'),
 
 	listLigen: () => apiClient.get<PublicLiga[]>('/public/ligen'),
+
+	getZugangCaptcha: () => apiClient.get<CaptchaChallenge>('/public/zugang-anfragen/captcha'),
+
+	sendeZugangAnfrage: (payload: ZugangAnfragePayload) =>
+		apiClient.post<void>('/public/zugang-anfragen', payload),
 
 	getLiga: (ligaId: number) => apiClient.get<PublicLigaDetail>(`/public/ligen/${ligaId}`),
 

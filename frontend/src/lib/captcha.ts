@@ -76,8 +76,13 @@ export function solveChallenge(
 	};
 }
 
-export function startCaptcha(options: { minAgeMs?: number } = {}): CaptchaController {
+export function startCaptcha(
+	options: { minAgeMs?: number; fetchChallenge?: () => Promise<CaptchaChallenge> } = {}
+): CaptchaController {
 	const minAgeMs = options.minAgeMs ?? MIN_AGE_MS;
+	// Default: Aufgabe der Registrierung; die Zugangsanfrage (Issue #96) nutzt einen eigenen,
+	// von ALLOW_REGISTRATION unabhängigen Endpoint.
+	const fetchChallenge = options.fetchChallenge ?? (() => authApi.getCaptcha());
 	let disposed = false;
 	let current: Promise<RegisterCaptcha | null> | null = null;
 	let expiresAt = 0;
@@ -96,7 +101,7 @@ export function startCaptcha(options: { minAgeMs?: number } = {}): CaptchaContro
 		};
 
 		const run = (async (): Promise<RegisterCaptcha | null> => {
-			const challenge = await authApi.getCaptcha();
+			const challenge = await fetchChallenge();
 			// Zwischenzeitlich ersetzt oder beendet: nichts mehr anfassen (sonst würde eine veraltete
 			// Aufgabe den Zustand der neueren überschreiben).
 			if (cancelled || disposed) throw new Error('cancelled');

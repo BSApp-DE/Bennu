@@ -177,5 +177,8 @@
 				<a href="/register" class="text-decoration-none">{$_('nav.register')}</a>
 			</p>
 		{/if}
+		<p class="text-center text-muted small mt-2 mb-0">
+			<a href="/zugang-anfragen" class="text-decoration-none">{$_('zugang.link')}</a>
+		</p>
 	{/if}
 </AuthCard>
