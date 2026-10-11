@@ -141,6 +141,10 @@ Erst nach ausdrücklicher Bestätigung mit der Implementierung beginnen.
 *Dieser Kommentar wurde automatisch erstellt.*
 ```
 
-16. Im Chat abschließend melden:
-    "Implementierung abgeschlossen. Kommentar in Issue #$ARGUMENTS hinterlegt.
-    Bitte das Ticket manuell auf 'In Review' / 'Closed' setzen wenn der PR gemergt ist."
+16. Label `IN REVIEW` setzen: `mcp__gitlab__update_issue` mit `labels` = bestehende Labels
+    des Issues + `IN REVIEW` (die Label-Liste wird ersetzt, vorhandene Labels also mitgeben).
+    Das Issue wird nicht geschlossen — das bleibt Sache des Nutzers nach dem Merge.
+
+17. Im Chat abschließend melden:
+    "Implementierung abgeschlossen. Kommentar in Issue #$ARGUMENTS hinterlegt, Label 'IN REVIEW' gesetzt.
+    Das Ticket bitte nach dem Merge schließen."

@@ -100,6 +100,7 @@ Erst nach meiner ausdrücklichen Bestätigung darfst du mit Phase 5 beginnen.
      
      *Bereit für Review. (Automatisch generiert durch Claude Code)*
      ```
+   - **Label setzen:** Danach per `mcp__gitlab__update_issue` das Label `IN REVIEW` ergänzen (`labels` = bestehende Labels + `IN REVIEW`, da die Liste ersetzt wird). Issue nicht schließen.
 
 9. Nach Abschluss eines kompletten Arbeitspakets hältst du kurz an und meldest im Chat:
 "Arbeitspaket [X] ist vollständig abgeschlossen und die Tickets wurden aktualisiert. Soll ich direkt mit Arbeitspaket [Y] weitermachen?"
