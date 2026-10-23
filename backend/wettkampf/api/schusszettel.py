@@ -1,5 +1,6 @@
 from datetime import date as _date
 
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
@@ -9,8 +10,8 @@ from vereinsverwaltung.utils import darf_wettkampftag_ausrichten, is_ausrichter,
 from ._helpers import _can
 from .scoring import (
     _calc_satzpunkte_only, _calc_und_speichere_punkte, _is_ko_match,
-    _match_out_with_passen, )
-from ..models import Mannschaftsmitglied, Match, Passe, Veranstaltung
+    _match_out_with_passen, ersetze_passen, )
+from ..models import Match, Veranstaltung
 from ..schemas import BegegnungSchema, SchusszettelSaveSchema
 
 
@@ -70,39 +71,10 @@ class SchusszettelController:
             if not wtag.datum or abs((wtag.datum - _date.today()).days) > 1:
                 raise HttpError(403, 'Schusszettel können nur am Wettkampftag (±1 Tag) gespeichert werden')
 
-        for match, match_input in [(match_home, data.match_home), (match_away, data.match_away)]:
-            for i in range(1, 6):
-                setattr(match, f'strafpunkte_satz{i}', getattr(match_input, f'strafpunkte_satz{i}'))
-            match.save(update_fields=[f'strafpunkte_satz{i}' for i in range(1, 6)])
-
-            Passe.objects.filter(match=match).delete()
-
-            for passe_input in match_input.passen:
-                mm = get_object_or_404(
-                    Mannschaftsmitglied.objects.select_related('vereinsmitglied'),
-                    id=passe_input.mannschaftsmitglied_id,
-                    mannschaft=match.mannschaft,
-                )
-                Passe.objects.create(
-                    match=match,
-                    mannschaftsmitglied=mm,
-                    lfd_nr=passe_input.lfd_nr,
-                    ringzahl_pfeil1=passe_input.ringzahl_pfeil1,
-                    ringzahl_pfeil2=passe_input.ringzahl_pfeil2,
-                )
-
-        if _is_ko_match(match_home):
-            sp_home, sp_away = _calc_satzpunkte_only(match_home, match_away)
-            if sp_home == 5 and sp_away == 5:
-                vh = data.match_home.vorteil_heim
-                if vh is None:
-                    raise HttpError(400, 'Vorteil bei 5:5-Satzgleichstand erforderlich (KO-Modus)')
-                match_home.vorteil_heim = vh
-                match_away.vorteil_heim = vh
-                match_home.save(update_fields=['vorteil_heim'])
-                match_away.save(update_fields=['vorteil_heim'])
-
-        _calc_und_speichere_punkte(match_home, match_away)
+        # Beide Matches + Passen + Punkteberechnung atomar: ein Fehler (z. B. fremder Schütze,
+        # fehlender Vorteil) darf die bisher gespeicherten Passen nicht gelöscht zurücklassen.
+        with transaction.atomic():
+            self._speichere(match_home, match_away, data)
 
         pair = list(
             Match.objects.filter(
@@ -120,3 +92,27 @@ class SchusszettelController:
             'match_home': _match_out_with_passen(home),
             'match_away': _match_out_with_passen(away),
         }
+
+    @staticmethod
+    def _speichere(match_home, match_away, data):
+        for match, match_input in [(match_home, data.match_home), (match_away, data.match_away)]:
+            for i in range(1, 6):
+                setattr(match, f'strafpunkte_satz{i}', getattr(match_input, f'strafpunkte_satz{i}'))
+            match.save(update_fields=[f'strafpunkte_satz{i}' for i in range(1, 6)])
+            ersetze_passen(match, [
+                (p.mannschaftsmitglied_id, p.lfd_nr, p.ringzahl_pfeil1, p.ringzahl_pfeil2)
+                for p in match_input.passen
+            ])
+
+        if _is_ko_match(match_home):
+            sp_home, sp_away = _calc_satzpunkte_only(match_home, match_away)
+            if sp_home == 5 and sp_away == 5:
+                vh = data.match_home.vorteil_heim
+                if vh is None:
+                    raise HttpError(400, 'Vorteil bei 5:5-Satzgleichstand erforderlich (KO-Modus)')
+                match_home.vorteil_heim = vh
+                match_away.vorteil_heim = vh
+                match_home.save(update_fields=['vorteil_heim'])
+                match_away.save(update_fields=['vorteil_heim'])
+
+        _calc_und_speichere_punkte(match_home, match_away)

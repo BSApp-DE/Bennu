@@ -113,6 +113,10 @@
 	const canManage = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag'))
 	);
+	// Zugangscode für die Extern-App: nur Staff und Ligaleiter, nicht der Ausrichter (#118)
+	const canManageToken = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga'))
+	);
 
 	// Spielplan erstellen/löschen und Startaufstellung verwalten: nur Ligaleiter/Staff
 	const canManageSpielplan = $derived(
@@ -273,7 +277,7 @@
 		} finally {
 			loading = false;
 		}
-		if (canManage) loadAppToken();
+		if (canManage && canManageToken) loadAppToken();
 	}
 
 	// ── drag & drop ───────────────────────────────────────────────────────────
@@ -744,7 +748,7 @@
 		{/if}
 
 		<!-- ── App-Zugangscode ──────────────────────────────────────────────── -->
-		{#if canManage}
+		{#if canManage && canManageToken}
 			<Card class="shadow-sm border-0 mt-4">
 				<CardHeader class="bg-transparent">
 					<span class="fw-semibold"

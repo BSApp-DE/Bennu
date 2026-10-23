@@ -8,7 +8,8 @@ from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.models import Verein
 from vereinsverwaltung.utils import (
-    ausrichter_wettkampftag_kwargs, darf_wettkampftag_ausrichten, is_ausrichter, is_ligaleiter, verwaltete_liga_ids,
+    ausrichter_wettkampftag_kwargs, darf_liga_schreiben, darf_wettkampftag_ausrichten, is_ausrichter,
+    is_ligaleiter, verwaltete_liga_ids,
 )
 from ._helpers import _can
 from .scoring import _advance_bracket_round, _is_ko_wettkampftag
@@ -44,6 +45,13 @@ def _wettkampftag_out(w: Wettkampftag) -> dict:
         'scored_matches': scored,
         'liga_modus': w.veranstaltung.liga.modus,
     }
+
+
+
+def _pruefe_token_zugriff(user, liga_id: int) -> None:
+    """Zugangscode der Extern-API: nur Staff und (Co-)Verantwortliche der Liga — auch nicht der Ausrichter."""
+    if not (user.is_staff or liga_id in verwaltete_liga_ids(user)):
+        raise HttpError(403, 'Forbidden')
 
 
 @api_controller('/wettkampftage', auth=JWTAuth(), tags=['Wettkampftage'])
@@ -83,8 +91,7 @@ class WettkampftagController:
     @route.post('', response=WettkampftagSchema)
     def create_wettkampftag(self, request, data: CreateWettkampftagSchema):
         v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=data.veranstaltung_id)
-        is_own = v.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not request.user.has_perm('wettkampf.add_wettkampftag') and not is_own:
+        if not darf_liga_schreiben(request.user, v.liga_id, 'wettkampf.add_wettkampftag'):
             raise HttpError(403, 'Forbidden')
         if v.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
             raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht mehr bearbeitet werden')
@@ -117,8 +124,7 @@ class WettkampftagController:
             Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter'),
             id=wettkampftag_id,
         )
-        is_own = w.veranstaltung.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not request.user.has_perm('wettkampf.change_wettkampftag') and not is_own:
+        if not darf_liga_schreiben(request.user, w.veranstaltung.liga_id, 'wettkampf.change_wettkampftag'):
             raise HttpError(403, 'Forbidden')
         if w.veranstaltung.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
             raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht mehr bearbeitet werden')
@@ -148,8 +154,7 @@ class WettkampftagController:
     @route.delete('/{wettkampftag_id}', response={204: None})
     def delete_wettkampftag(self, request, wettkampftag_id: int):
         w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
-        is_own = w.veranstaltung.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not request.user.has_perm('wettkampf.delete_wettkampftag') and not is_own:
+        if not darf_liga_schreiben(request.user, w.veranstaltung.liga_id, 'wettkampf.delete_wettkampftag'):
             raise HttpError(403, 'Forbidden')
         if w.veranstaltung.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
             raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht mehr bearbeitet werden')
@@ -159,9 +164,7 @@ class WettkampftagController:
     @route.post('/{wettkampftag_id}/token', response=WettkampftagTokenSchema, tags=['Wettkampftage'])
     def generate_token(self, request, wettkampftag_id: int):
         w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
-        is_own = w.veranstaltung.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not request.user.has_perm('wettkampf.change_wettkampftag') and not is_own:
-            raise HttpError(403, 'Forbidden')
+        _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
         WettkampftagToken.objects.filter(wettkampftag=w).delete()
         token = WettkampftagToken.create_for(w, request.user)
         token.save()
@@ -170,8 +173,8 @@ class WettkampftagController:
 
     @route.get('/{wettkampftag_id}/token', response=WettkampftagTokenSchema, tags=['Wettkampftage'])
     def get_token(self, request, wettkampftag_id: int):
-        if not _can(request.user, 'wettkampf.view_wettkampftag'):
-            raise HttpError(403, 'Forbidden')
+        w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
+        _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
         try:
             token = WettkampftagToken.objects.get(wettkampftag_id=wettkampftag_id)
         except WettkampftagToken.DoesNotExist:
@@ -182,9 +185,7 @@ class WettkampftagController:
     @route.delete('/{wettkampftag_id}/token', response={204: None}, tags=['Wettkampftage'])
     def delete_token(self, request, wettkampftag_id: int):
         w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
-        is_own = w.veranstaltung.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not request.user.has_perm('wettkampf.change_wettkampftag') and not is_own:
-            raise HttpError(403, 'Forbidden')
+        _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
         deleted, _ = WettkampftagToken.objects.filter(wettkampftag=w).delete()
         if not deleted:
             raise HttpError(404, 'Kein Token vorhanden')

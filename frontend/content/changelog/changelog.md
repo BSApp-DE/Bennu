@@ -19,6 +19,12 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Sicherheit: Ligaleiter, Sportleiter und Ausrichter können nur noch Daten ändern, für die sie zuständig sind (Ligen, Veranstaltungen, Wettkampftage, Spielpläne, Mannschaften und Kaderübernahme). Den App-Zugangscode für die digitale Treffererfassung sehen nur noch die zuständigen Ligaleiter und Admins, nicht mehr der Ausrichter. Den Hauptverantwortlichen einer Liga kann ein Co-Ligaleiter nicht mehr ersetzen.
+- Beim Speichern von Schusszetteln werden Ringzahlen (0–10 je Pfeil), Sätze (1–5) und Strafpunkte (0–60 je Satz) geprüft, und ein fehlgeschlagenes Speichern lässt bereits erfasste Pfeilwerte unverändert stehen.
+- Die öffentlichen Seiten begrenzen sehr viele Anfragen von einer einzelnen Adresse, damit die App am Wettkampftag erreichbar bleibt.
+
+## v70 - 2026-10-23
+
 - Wenn du Sportleiter und zugleich Ausrichter bist, kannst du Schützen für die Mannschaft deines eigenen Vereins wieder jederzeit nachmelden. Vorher erschien fälschlich die Meldung „Nachmeldungen nur am Wettkampftag möglich", obwohl nur der Wettkampftag-Zeitraum für fremde Mannschaften gilt.
 
 ## v67 - 2026-10-11

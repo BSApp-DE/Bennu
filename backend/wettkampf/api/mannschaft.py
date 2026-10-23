@@ -1,7 +1,8 @@
 import logging
 from datetime import date as _date, timedelta
 
-from django.db.models import Count, Q
+from django.db import transaction
+from django.db.models import Count, ProtectedError, Q
 from django.shortcuts import get_object_or_404
 from ninja import File
 from ninja.errors import HttpError
@@ -27,6 +28,24 @@ from ..schemas import (
 
 
 logger = logging.getLogger(__name__)
+
+
+def _verein_scope_ok(user, verein, *, rolle_erforderlich: bool = False) -> bool:
+    """Issues #117/#119 — Vereins-Scope für Mannschafts-Schreibpfade. Die Rollen-Scopes sind
+    additiv (ODER): Ligaleiter → Region, Sportleiter → eigener Verein. Staff darf immer. Ohne
+    Ligaleiter-/Sportleiter-Rolle gibt es keinen Vereins-Scope (reine Permission-Nutzer wie bisher
+    erlaubt), außer `rolle_erforderlich=True` — dann ist der Zugriff nur mit einer dieser Rollen
+    möglich (ein reiner Ausrichter darf z.B. keine Kader ersetzen)."""
+    if user.is_staff:
+        return True
+    checks: list[bool] = []
+    if is_ligaleiter(user):
+        checks.append(verein.region_id in ligaleiter_region_ids(user))
+    if is_sportleiter(user):
+        checks.append(verein.id in sportleiter_verein_ids(user))
+    if not checks:
+        return not rolle_erforderlich
+    return any(checks)
 
 
 def _get_liga_levels() -> dict[int, int]:
@@ -272,7 +291,7 @@ class MannschaftController:
         if not _can(request.user, 'wettkampf.add_mannschaft'):
             raise HttpError(403, 'Forbidden')
         verein = get_object_or_404(Verein, id=data.verein_id)
-        if is_ligaleiter(request.user) and verein.region_id not in ligaleiter_region_ids(request.user):
+        if not _verein_scope_ok(request.user, verein):
             raise HttpError(403, 'Forbidden')
         disziplin = get_object_or_404(Disziplin, id=data.disziplin_id)
         existing = Mannschaft.objects.filter(verein=verein, sportjahr=data.sportjahr).count()
@@ -337,17 +356,38 @@ class MannschaftController:
         is_own = v.liga_id in verwaltete_liga_ids(request.user)
         if not request.user.is_staff and not request.user.has_perm('wettkampf.change_mannschaft') and not is_own:
             raise HttpError(403, 'Forbidden')
+        # Issue #117 — zusätzlich Vereins-Scope der (Quell-)Mannschaft; Ligaleiter der Ziel-Liga
+        # dürfen weiterhin Mannschaften in ihre eigene Veranstaltung melden.
+        # Ist die Mannschaft bereits in einer Veranstaltung einer FREMDEN Liga gemeldet, genügt die
+        # Zuständigkeit für die Ziel-Liga nicht — dann ist nur der Vereins-Sportleiter (oder Staff)
+        # berechtigt, sie von dort wegzuziehen.
+        quelle_fremd = bool(
+            m.veranstaltung_id and m.veranstaltung_id != v.id
+            and m.veranstaltung.liga_id not in verwaltete_liga_ids(request.user)
+        )
+        if quelle_fremd and not request.user.is_staff:
+            if not (is_sportleiter(request.user) and m.verein_id in sportleiter_verein_ids(request.user)):
+                raise HttpError(403, 'Forbidden')
+        elif not (is_own and not request.user.is_staff and is_ligaleiter(request.user)) \
+                and not _verein_scope_ok(request.user, m.verein):
+            raise HttpError(403, 'Forbidden')
+        if m.veranstaltung_id and m.veranstaltung.phase != Veranstaltung.Phase.GEPLANT:
+            raise HttpError(409, 'Wechsel aus einer laufenden oder abgeschlossenen Veranstaltung nicht möglich')
         if v.phase != Veranstaltung.Phase.GEPLANT:
             raise HttpError(409, 'Nur in Phase Geplant anmeldbar')
         if m.sportjahr != v.sportjahr:
             raise HttpError(409, f'Sportjahr stimmt nicht überein ({m.sportjahr} ≠ {v.sportjahr})')
-        if Mannschaft.objects.filter(veranstaltung=v).count() >= v.groesse:
-            raise HttpError(409, f'Veranstaltung ist voll ({v.groesse} Teams)')
         if m.disziplin_id and m.disziplin_id != v.liga.disziplin_id:
             raise HttpError(409, 'Wettkampfklasse der Mannschaft passt nicht zur Disziplin der Liga')
-        m.veranstaltung = v
-        m.save()
-        _renumber(m.verein_id, m.sportjahr)
+        # Kapazitätsprüfung + Zuordnung atomar, Veranstaltung gesperrt: parallele Zuordnungen
+        # dürfen die Ligagröße nicht überschreiten.
+        with transaction.atomic():
+            Veranstaltung.objects.select_for_update().get(id=v.id)
+            if Mannschaft.objects.filter(veranstaltung=v).exclude(id=m.id).count() >= v.groesse:
+                raise HttpError(409, f'Veranstaltung ist voll ({v.groesse} Teams)')
+            m.veranstaltung = v
+            m.save()
+            _renumber(m.verein_id, m.sportjahr)
         return _mannschaft_out(
             Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin').annotate(
                 mitglieder_count=Count('mitglieder')
@@ -365,20 +405,28 @@ class MannschaftController:
             Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin'), id=ziel_mannschaft_id
         )
         quelle = get_object_or_404(Mannschaft.objects.select_related('verein'), id=data.quelle_mannschaft_id)
-        if is_ligaleiter(request.user) and ziel.verein.region_id not in ligaleiter_region_ids(request.user):
-            raise HttpError(403, 'Forbidden')
-        if is_sportleiter(request.user) and ziel.verein_id not in sportleiter_verein_ids(request.user):
+        # Issue #119 — Kaderersetzung ist eine Verwaltungsoperation: nur Ligaleiter (Region) bzw.
+        # Sportleiter (eigener Verein) bzw. Staff; ein reiner Ausrichter darf das nicht.
+        if not _verein_scope_ok(request.user, ziel.verein, rolle_erforderlich=True):
             raise HttpError(403, 'Forbidden')
         if quelle.verein_id != ziel.verein_id:
             raise HttpError(400, 'Quell- und Zielmannschaft gehören zu unterschiedlichen Vereinen')
         if quelle.id == ziel.id:
             raise HttpError(400, 'Quelle und Ziel dürfen nicht identisch sein')
+        if ziel.veranstaltung_id and ziel.veranstaltung.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
+            raise HttpError(409, 'Kader einer abgeschlossenen Veranstaltung kann nicht mehr geändert werden')
 
-        Mannschaftsmitglied.objects.filter(mannschaft=ziel).delete()
-        Mannschaftsmitglied.objects.bulk_create([
-            Mannschaftsmitglied(mannschaft=ziel, vereinsmitglied=mm.vereinsmitglied, rueckennummer=mm.rueckennummer)
-            for mm in Mannschaftsmitglied.objects.filter(mannschaft=quelle)
-        ])
+        try:
+            with transaction.atomic():
+                Mannschaftsmitglied.objects.filter(mannschaft=ziel).delete()
+                Mannschaftsmitglied.objects.bulk_create([
+                    Mannschaftsmitglied(
+                        mannschaft=ziel, vereinsmitglied=mm.vereinsmitglied, rueckennummer=mm.rueckennummer,
+                    )
+                    for mm in Mannschaftsmitglied.objects.filter(mannschaft=quelle)
+                ])
+        except ProtectedError:
+            raise HttpError(409, 'Kader kann nicht ersetzt werden, da bereits Ergebnisse erfasst wurden')
         return _mannschaft_out(
             Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin')
             .annotate(mitglieder_count=Count('mitglieder'))
@@ -391,10 +439,14 @@ class MannschaftController:
             Mannschaft.objects.select_related('verein', 'veranstaltung'),
             id=mannschaft_id,
         )
+        # Issue #117 — der Vereins-Scope gilt auch für Pool-Mannschaften (ohne Veranstaltung).
+        is_own = bool(m.veranstaltung) and m.veranstaltung.liga_id in verwaltete_liga_ids(request.user)
+        if not request.user.is_staff and not request.user.has_perm('wettkampf.change_mannschaft') and not is_own:
+            raise HttpError(403, 'Forbidden')
+        if not (is_own and not request.user.is_staff and is_ligaleiter(request.user)) \
+                and not _verein_scope_ok(request.user, m.verein):
+            raise HttpError(403, 'Forbidden')
         if m.veranstaltung:
-            is_own = m.veranstaltung.liga_id in verwaltete_liga_ids(request.user)
-            if not request.user.is_staff and not request.user.has_perm('wettkampf.change_mannschaft') and not is_own:
-                raise HttpError(403, 'Forbidden')
             if m.veranstaltung.phase != Veranstaltung.Phase.GEPLANT:
                 raise HttpError(409, 'Nur in Phase Geplant abmeldbar')
         verein_id, sportjahr = m.verein_id, m.sportjahr
@@ -486,10 +538,11 @@ class MannschaftController:
             role_checks.append(ok)
             if not ok:
                 role_messages.append('Forbidden')
-        if is_ausrichter(request.user) and not request.user.has_perm(
-                'wettkampf.change_wettkampftag') and m.veranstaltung:
+        if is_ausrichter(request.user) and not request.user.has_perm('wettkampf.change_wettkampftag'):
             today = _date.today()
-            ok = Wettkampftag.objects.filter(
+            # Issue #119 — Pool-Mannschaft (ohne Veranstaltung) hat keinen berechtigten Wettkampftag:
+            # für die Ausrichter-Rolle immer abgelehnt (additive Rollen bleiben unberührt).
+            ok = bool(m.veranstaltung) and Wettkampftag.objects.filter(
                 veranstaltung=m.veranstaltung,
                 **ausrichter_wettkampftag_kwargs(request.user),
                 datum__gte=today - timedelta(days=1),

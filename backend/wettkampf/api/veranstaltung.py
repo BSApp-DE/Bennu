@@ -8,8 +8,8 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.utils import (
-    ausrichter_wettkampftag_kwargs, is_ausrichter, is_ligaleiter, is_sportleiter, ligaleiter_region_ids,
-    sportleiter_verein_ids, verwaltete_liga_ids,
+    ausrichter_wettkampftag_kwargs, darf_liga_schreiben, is_ausrichter, is_ligaleiter, is_sportleiter,
+    ligaleiter_region_ids, sportleiter_verein_ids, verwaltete_liga_ids,
 )
 from ._constants import _KO_SPIELPLAENE, _PDFME_DOKUMENTE, _SPIELPLAENE
 from ._helpers import _can
@@ -312,8 +312,7 @@ class VeranstaltungController:
     @route.patch('/{veranstaltung_id}', response=VeranstaltungSchema)
     def update_veranstaltung(self, request, veranstaltung_id: int, data: UpdateVeranstaltungSchema):
         v = get_object_or_404(_veranstaltung_qs(), id=veranstaltung_id)
-        is_own = v.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not request.user.has_perm('wettkampf.change_veranstaltung') and not is_own:
+        if not darf_liga_schreiben(request.user, v.liga_id, 'wettkampf.change_veranstaltung'):
             raise HttpError(403, 'Forbidden')
         # Issue #70 — Phasenwechsel: Nicht-Admins nur genau einen Schritt vorwärts, Admins frei.
         # Alles wird vor dem ersten Schreibzugriff geprüft, eine abgelehnte Anfrage ändert nichts.
@@ -340,7 +339,13 @@ class VeranstaltungController:
         if data.sportjahr is not None:
             v.sportjahr = data.sportjahr
         if data.liga_id is not None:
-            v.liga = get_object_or_404(Liga, id=data.liga_id)
+            neue_liga = get_object_or_404(Liga, id=data.liga_id)
+            # Issue #116 — auch die Ziel-Liga muss in der Zuständigkeit liegen (kein „Verschieben“
+            # in fremde Ligen).
+            if neue_liga.id != v.liga_id and not darf_liga_schreiben(
+                    request.user, neue_liga.id, 'wettkampf.change_veranstaltung'):
+                raise HttpError(403, 'Forbidden')
+            v.liga = neue_liga
         if data.meldedeadline is not None:
             v.meldedeadline = data.meldedeadline
         if data.groesse is not None:
@@ -361,6 +366,11 @@ class VeranstaltungController:
         if not _can(request.user, 'wettkampf.delete_veranstaltung'):
             raise HttpError(403, 'Forbidden')
         v = get_object_or_404(Veranstaltung, id=veranstaltung_id)
+        # Issue #116 — Zuständigkeit für die Liga + Abschlusssperre (Admin darf weiterhin aufräumen).
+        if not darf_liga_schreiben(request.user, v.liga_id, 'wettkampf.delete_veranstaltung'):
+            raise HttpError(403, 'Forbidden')
+        if v.phase == Veranstaltung.Phase.ABGESCHLOSSEN and not request.user.is_staff:
+            raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht gelöscht werden')
         v.delete()
         return 204, None
 
@@ -373,8 +383,7 @@ class VeranstaltungController:
         v = get_object_or_404(
             Veranstaltung.objects.select_related('liga__region'), id=veranstaltung_id
         )
-        is_own = v.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not _can(request.user, 'wettkampf.change_veranstaltung') and not is_own:
+        if not darf_liga_schreiben(request.user, v.liga_id, 'wettkampf.change_veranstaltung'):
             raise HttpError(403, 'Forbidden')
         if v.phase != Veranstaltung.Phase.GEPLANT:
             raise HttpError(409, 'Platzhalter nur in Phase Geplant hinzufügbar')
@@ -454,8 +463,7 @@ class VeranstaltungController:
     @route.patch('/{veranstaltung_id}/spielplan-template', response=SpielplanTemplateOut)
     def set_spielplan_template(self, request, veranstaltung_id: int, data: SpielplanTemplateIn):
         v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=veranstaltung_id)
-        is_own = v.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not _can(request.user, 'wettkampf.change_veranstaltung') and not is_own:
+        if not darf_liga_schreiben(request.user, v.liga_id, 'wettkampf.change_veranstaltung'):
             raise HttpError(403, 'Forbidden')
         if v.liga.modus == Liga.Modus.KOSYSTEM:
             _validate_ko_spielplan_template(data.rows, v.groesse)
@@ -473,8 +481,7 @@ class VeranstaltungController:
     @route.delete('/{veranstaltung_id}/spielplan-template', response={204: None})
     def reset_spielplan_template(self, request, veranstaltung_id: int):
         v = get_object_or_404(Veranstaltung, id=veranstaltung_id)
-        is_own = v.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not _can(request.user, 'wettkampf.change_veranstaltung') and not is_own:
+        if not darf_liga_schreiben(request.user, v.liga_id, 'wettkampf.change_veranstaltung'):
             raise HttpError(403, 'Forbidden')
         v.custom_spielplan = None
         v.save(update_fields=['custom_spielplan'])
@@ -483,8 +490,7 @@ class VeranstaltungController:
     @route.get('/{veranstaltung_id}/vorjahres-mannschaften', response=VorjahresMannschaftenResponse)
     def get_vorjahres_mannschaften(self, request, veranstaltung_id: int, gleiches_jahr: bool = False):
         v = get_object_or_404(Veranstaltung.objects.select_related('liga__uebergeordnete_liga'), id=veranstaltung_id)
-        is_own = v.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not _can(request.user, 'wettkampf.change_veranstaltung') and not is_own:
+        if not darf_liga_schreiben(request.user, v.liga_id, 'wettkampf.change_veranstaltung'):
             raise HttpError(403, 'Forbidden')
 
         from .scoring import _get_tabelle
