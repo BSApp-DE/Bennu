@@ -41,6 +41,15 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 # Siehe backend/request_utils.py::get_client_ip (Issue #108).
 TRUSTED_PROXY_HOPS = int(os.getenv('TRUSTED_PROXY_HOPS', '1'))
 
+# Rate-Limit für die öffentliche API (/api/public/*), je Client-IP und Zeitfenster (Issue #122).
+# Großzügig, weil hinter der API Scoring-App & Co. hängen können; Whitelist (IPs/CIDRs, kommagetrennt)
+# nimmt bekannte zentrale Anwendungen vom Limit aus. Limit 0 = deaktiviert.
+PUBLIC_RATE_LIMIT = int(os.getenv('PUBLIC_RATE_LIMIT', '600'))
+PUBLIC_RATE_LIMIT_WINDOW = int(os.getenv('PUBLIC_RATE_LIMIT_WINDOW_SECONDS', '60'))
+PUBLIC_RATE_LIMIT_WHITELIST = [
+    e.strip() for e in os.getenv('PUBLIC_RATE_LIMIT_WHITELIST', '').split(',') if e.strip()
+]
+
 # HTTPS-Sicherheits-Header — SSL-Redirect per Env-Var (nicht hardcoded, da hinter Reverse-Proxy)
 SECURE_SSL_REDIRECT = os.getenv('SECURE_SSL_REDIRECT', 'False') == 'True'
 SESSION_COOKIE_SECURE = not DEBUG
@@ -82,6 +91,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'accounts.middleware.AdminMFAMiddleware',
+    'backend.request_utils.PublicRateLimitMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]

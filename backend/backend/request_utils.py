@@ -1,5 +1,9 @@
 """Gemeinsame Hilfsfunktionen für Request-Metadaten (app-übergreifend, ohne Django-App-Bindung)."""
+import ipaddress
+
 from django.conf import settings
+from django.core.cache import cache
+from django.http import JsonResponse
 
 
 def get_client_ip(request) -> str:
@@ -22,3 +26,52 @@ def get_client_ip(request) -> str:
         if len(ips) >= hops:
             return ips[-hops]
     return request.META.get('REMOTE_ADDR', '0.0.0.0')
+
+
+def ip_in_whitelist(ip: str, whitelist) -> bool:
+    """True, wenn ``ip`` in einer der Einträge (Einzel-IP oder CIDR) der Whitelist liegt."""
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    for eintrag in whitelist:
+        try:
+            if addr in ipaddress.ip_network(eintrag, strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+class PublicRateLimitMiddleware:
+    """
+    Rate-Limit für alle öffentlichen Endpunkte (``/api/public/*``), je Client-IP (Issue #122).
+
+    Feste Zeitfenster über den Django-Cache. Bei mehreren Gunicorn-Workern muss ein
+    gemeinsamer Cache (DB/Redis) konfiguriert sein, sonst zählt jeder Prozess für sich.
+    IPs aus ``PUBLIC_RATE_LIMIT_WHITELIST`` sind ausgenommen.
+    """
+
+    PREFIX = '/api/public/'
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        limit = settings.PUBLIC_RATE_LIMIT
+        if limit > 0 and request.path.startswith(self.PREFIX):
+            ip = get_client_ip(request)
+            if not ip_in_whitelist(ip, settings.PUBLIC_RATE_LIMIT_WHITELIST):
+                window = settings.PUBLIC_RATE_LIMIT_WINDOW
+                key = f'public_rl:{ip}'
+                cache.add(key, 0, timeout=window)
+                try:
+                    count = cache.incr(key)
+                except ValueError:
+                    cache.set(key, 1, timeout=window)
+                    count = 1
+                if count > limit:
+                    response = JsonResponse({'detail': 'Zu viele Anfragen. Bitte später erneut versuchen.'}, status=429)
+                    response['Retry-After'] = str(window)
+                    return response
+        return self.get_response(request)
