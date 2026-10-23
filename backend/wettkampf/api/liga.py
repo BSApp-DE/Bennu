@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from ninja import File, Form
@@ -7,7 +8,9 @@ from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
 from vereinsverwaltung.models import Region
-from vereinsverwaltung.utils import is_ligaleiter, ligaleiter_region_ids, verwaltete_liga_ids
+from vereinsverwaltung.utils import (
+    darf_liga_schreiben, is_ligaleiter, ligaleiter_region_ids, verwaltete_liga_ids,
+)
 from ._helpers import (
     _can, _sanitize_html, _svg_to_png, _verify_generic_image, _verify_pdf, _verify_raster_image,
 )
@@ -131,6 +134,15 @@ class LigaController:
         if not _can(request.user, 'wettkampf.change_liga'):
             raise HttpError(403, 'Forbidden')
         l = get_object_or_404(Liga, id=liga_id)
+        # Issue #115 — Zuständigkeit anhand des UNVERÄNDERTEN Zielobjekts prüfen, bevor irgendetwas
+        # (auch verantwortlicher_id) geändert wird; sonst könnte sich ein fremder Ligaleiter selbst
+        # als Verantwortlichen eintragen und die Liga übernehmen.
+        if not darf_liga_schreiben(request.user, l.id, 'wettkampf.change_liga'):
+            raise HttpError(403, 'Forbidden')
+        with transaction.atomic():
+            return self._update_liga(request, l, data, User)
+
+    def _update_liga(self, request, l, data, User):
         if data.name is not None:
             l.name = data.name
         if data.region_id is not None:
@@ -183,6 +195,8 @@ class LigaController:
         if not _can(request.user, 'wettkampf.delete_liga'):
             raise HttpError(403, 'Forbidden')
         l = get_object_or_404(Liga, id=liga_id)
+        if not darf_liga_schreiben(request.user, l.id, 'wettkampf.delete_liga'):
+            raise HttpError(403, 'Forbidden')
         try:
             l.delete()
         except Exception:
@@ -197,6 +211,8 @@ class LigaController:
             Liga.objects.select_related('region', 'disziplin', 'uebergeordnete_liga', 'verantwortlicher'),
             id=liga_id,
         )
+        if not darf_liga_schreiben(request.user, l.id, 'wettkampf.change_liga'):
+            raise HttpError(403, 'Forbidden')
         allowed = {'image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'}
         if logo.content_type not in allowed:
             raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: JPG, PNG, WebP, SVG, GIF')
@@ -217,6 +233,8 @@ class LigaController:
         if not _can(request.user, 'wettkampf.change_liga'):
             raise HttpError(403, 'Forbidden')
         l = get_object_or_404(Liga, id=liga_id)
+        if not darf_liga_schreiben(request.user, l.id, 'wettkampf.change_liga'):
+            raise HttpError(403, 'Forbidden')
         if l.logo:
             l.logo.delete(save=False)
             l.logo = None
@@ -228,6 +246,8 @@ class LigaController:
         if not _can(request.user, 'wettkampf.change_liga'):
             raise HttpError(403, 'Forbidden')
         l = get_object_or_404(Liga, id=liga_id)
+        if not darf_liga_schreiben(request.user, l.id, 'wettkampf.change_liga'):
+            raise HttpError(403, 'Forbidden')
         allowed = {'application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif'}
         if datei.content_type not in allowed:
             raise HttpError(400, 'Ungültiges Dateiformat. Erlaubt: PDF, JPG, PNG, WebP, GIF')
@@ -255,7 +275,9 @@ class LigaController:
     def delete_datei(self, request, liga_id: int, datei_id: int):
         if not _can(request.user, 'wettkampf.change_liga'):
             raise HttpError(403, 'Forbidden')
-        d = get_object_or_404(LigaDatei, id=datei_id, liga_id=liga_id)
+        d = get_object_or_404(LigaDatei.objects.select_related('liga'), id=datei_id, liga_id=liga_id)
+        if not darf_liga_schreiben(request.user, liga_id, 'wettkampf.change_liga'):
+            raise HttpError(403, 'Forbidden')
         d.datei.delete(save=False)
         d.delete()
         return 204, None

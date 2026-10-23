@@ -3,7 +3,7 @@ from ninja.errors import HttpError
 from ninja_extra import api_controller, route
 from ninja_jwt.authentication import JWTAuth
 
-from vereinsverwaltung.utils import verwaltete_liga_ids
+from vereinsverwaltung.utils import darf_liga_schreiben, verwaltete_liga_ids
 from ._constants import _KO_SPIELPLAENE, _SPIELPLAENE
 from ._helpers import _can
 from .scoring import _get_ranked_mannschaften, _get_tabelle, _matches_to_begegnungen
@@ -31,8 +31,7 @@ class TabelleController:
     @route.post('/startaufstellung', response=list[TabellenEintragSchema])
     def set_startaufstellung(self, request, veranstaltung_id: int, data: StartaufstellungSchema):
         v = get_object_or_404(Veranstaltung, id=veranstaltung_id)
-        is_own = v.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not request.user.has_perm('wettkampf.change_veranstaltung') and not is_own:
+        if not darf_liga_schreiben(request.user, v.liga_id, 'wettkampf.change_veranstaltung'):
             raise HttpError(403, 'Forbidden')
         if v.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
             raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht mehr bearbeitet werden')
@@ -59,8 +58,7 @@ class SpielplanController:
     def create_spielplan(self, request, wettkampftag_id: int):
         wtag = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung__liga'), id=wettkampftag_id)
         v = wtag.veranstaltung
-        is_own = v.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not request.user.has_perm('wettkampf.change_wettkampftag') and not is_own:
+        if not darf_liga_schreiben(request.user, v.liga_id, 'wettkampf.change_wettkampftag'):
             raise HttpError(403, 'Forbidden')
         if v.phase != Veranstaltung.Phase.LAUFEND:
             raise HttpError(409, 'Spielplan nur in Phase Laufend erstellbar')
@@ -159,8 +157,9 @@ class SpielplanController:
     def delete_spielplan(self, request, wettkampftag_id: int):
         wtag = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
         v = wtag.veranstaltung
-        is_own = v.liga_id in verwaltete_liga_ids(request.user)
-        if not request.user.is_staff and not request.user.has_perm('wettkampf.change_wettkampftag') and not is_own:
+        if not darf_liga_schreiben(request.user, v.liga_id, 'wettkampf.change_wettkampftag'):
             raise HttpError(403, 'Forbidden')
+        if v.phase == Veranstaltung.Phase.ABGESCHLOSSEN and not request.user.is_staff:
+            raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht mehr bearbeitet werden')
         Match.objects.filter(wettkampftag=wtag).delete()
         return 204, None

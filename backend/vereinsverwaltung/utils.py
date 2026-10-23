@@ -106,6 +106,15 @@ def verwaltete_liga_ids(user) -> set[int]:
     )
 
 
+def darf_liga_schreiben(user, liga_id: int, perm: str) -> bool:
+    """Issues #115/#116 — Schreibzugriff auf Objekte einer Liga. Staff darf immer; wer für die
+    Liga zuständig ist (`verwaltete_liga_ids`) ebenfalls; eine reine Modell-Permission genügt nur
+    für Nutzer, die keine Ligaleiter sind (sie darf den Liga-Scope eines Ligaleiters nie ersetzen)."""
+    if user.is_staff or liga_id in verwaltete_liga_ids(user):
+        return True
+    return user.has_perm(perm) and not is_ligaleiter(user)
+
+
 def ligaleiter_region_ids(user) -> set[int]:
     """BFS from the regions of the user's own Ligen down to all sub-regions.
     Uses user.verwaltete_ligen (reverse FK on Liga.verantwortlicher) und
