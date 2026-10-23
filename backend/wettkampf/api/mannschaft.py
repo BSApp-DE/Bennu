@@ -358,7 +358,17 @@ class MannschaftController:
             raise HttpError(403, 'Forbidden')
         # Issue #117 — zusätzlich Vereins-Scope der (Quell-)Mannschaft; Ligaleiter der Ziel-Liga
         # dürfen weiterhin Mannschaften in ihre eigene Veranstaltung melden.
-        if not (is_own and not request.user.is_staff and is_ligaleiter(request.user)) \
+        # Ist die Mannschaft bereits in einer Veranstaltung einer FREMDEN Liga gemeldet, genügt die
+        # Zuständigkeit für die Ziel-Liga nicht — dann ist nur der Vereins-Sportleiter (oder Staff)
+        # berechtigt, sie von dort wegzuziehen.
+        quelle_fremd = bool(
+            m.veranstaltung_id and m.veranstaltung_id != v.id
+            and m.veranstaltung.liga_id not in verwaltete_liga_ids(request.user)
+        )
+        if quelle_fremd and not request.user.is_staff:
+            if not (is_sportleiter(request.user) and m.verein_id in sportleiter_verein_ids(request.user)):
+                raise HttpError(403, 'Forbidden')
+        elif not (is_own and not request.user.is_staff and is_ligaleiter(request.user)) \
                 and not _verein_scope_ok(request.user, m.verein):
             raise HttpError(403, 'Forbidden')
         if m.veranstaltung_id and m.veranstaltung.phase != Veranstaltung.Phase.GEPLANT:
@@ -367,13 +377,17 @@ class MannschaftController:
             raise HttpError(409, 'Nur in Phase Geplant anmeldbar')
         if m.sportjahr != v.sportjahr:
             raise HttpError(409, f'Sportjahr stimmt nicht überein ({m.sportjahr} ≠ {v.sportjahr})')
-        if Mannschaft.objects.filter(veranstaltung=v).count() >= v.groesse:
-            raise HttpError(409, f'Veranstaltung ist voll ({v.groesse} Teams)')
         if m.disziplin_id and m.disziplin_id != v.liga.disziplin_id:
             raise HttpError(409, 'Wettkampfklasse der Mannschaft passt nicht zur Disziplin der Liga')
-        m.veranstaltung = v
-        m.save()
-        _renumber(m.verein_id, m.sportjahr)
+        # Kapazitätsprüfung + Zuordnung atomar, Veranstaltung gesperrt: parallele Zuordnungen
+        # dürfen die Ligagröße nicht überschreiten.
+        with transaction.atomic():
+            Veranstaltung.objects.select_for_update().get(id=v.id)
+            if Mannschaft.objects.filter(veranstaltung=v).exclude(id=m.id).count() >= v.groesse:
+                raise HttpError(409, f'Veranstaltung ist voll ({v.groesse} Teams)')
+            m.veranstaltung = v
+            m.save()
+            _renumber(m.verein_id, m.sportjahr)
         return _mannschaft_out(
             Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin').annotate(
                 mitglieder_count=Count('mitglieder')

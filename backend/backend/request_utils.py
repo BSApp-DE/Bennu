@@ -2,7 +2,7 @@
 import ipaddress
 
 from django.conf import settings
-from django.core.cache import cache
+from django.core.cache import caches
 from django.http import JsonResponse
 
 
@@ -43,12 +43,25 @@ def ip_in_whitelist(ip: str, whitelist) -> bool:
     return False
 
 
+def rate_limit_key_ip(ip: str) -> str:
+    """IPv6-Clients rotieren innerhalb ihres /64 beliebig — daher als Präfix zählen, nicht je Adresse."""
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if addr.version == 6:
+        return str(ipaddress.ip_network(f'{addr}/64', strict=False))
+    return ip
+
+
 class PublicRateLimitMiddleware:
     """
     Rate-Limit für alle öffentlichen Endpunkte (``/api/public/*``), je Client-IP (Issue #122).
 
-    Feste Zeitfenster über den Django-Cache. Bei mehreren Gunicorn-Workern muss ein
-    gemeinsamer Cache (DB/Redis) konfiguriert sein, sonst zählt jeder Prozess für sich.
+    Feste Zeitfenster über den eigenen Cache-Alias ``ratelimit`` — getrennt vom ``default``-Cache,
+    damit die vielen Besucherzähler beim Cache-Culling nie Sicherheits-State (Login-/MFA-Zähler,
+    MFA-Tokens) verdrängen (Issue #123). Bei mehreren Gunicorn-Workern muss ein gemeinsamer Cache
+    (DB/Redis) konfiguriert sein, sonst zählt jeder Prozess für sich.
     IPs aus ``PUBLIC_RATE_LIMIT_WHITELIST`` sind ausgenommen.
     """
 
@@ -63,7 +76,8 @@ class PublicRateLimitMiddleware:
             ip = get_client_ip(request)
             if not ip_in_whitelist(ip, settings.PUBLIC_RATE_LIMIT_WHITELIST):
                 window = settings.PUBLIC_RATE_LIMIT_WINDOW
-                key = f'public_rl:{ip}'
+                key = f'public_rl:{rate_limit_key_ip(ip)}'
+                cache = caches['ratelimit']
                 cache.add(key, 0, timeout=window)
                 try:
                     count = cache.incr(key)

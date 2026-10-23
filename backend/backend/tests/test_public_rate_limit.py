@@ -1,5 +1,5 @@
 """Issue #122 — Rate-Limit für /api/public/*."""
-from django.core.cache import cache
+from django.core.cache import cache, caches
 from django.test import TestCase, override_settings
 
 URL = '/api/public/ligen'
@@ -9,6 +9,7 @@ URL = '/api/public/ligen'
 class PublicRateLimitTests(TestCase):
     def setUp(self):
         cache.clear()
+        caches['ratelimit'].clear()
 
     def _get(self, ip='10.0.0.1', url=URL):
         return self.client.get(url, REMOTE_ADDR=ip)
@@ -47,3 +48,15 @@ class PublicRateLimitTests(TestCase):
         for _ in range(5):
             self._get(url='/api/public/zugang-anfragen/captcha')
         self.assertEqual(self._get(url='/api/public/zugang-anfragen/captcha').status_code, 429)
+
+    def test_besucherzaehler_beruehren_default_cache_nicht(self):
+        cache.set('login_fail:1.2.3.4', 3, timeout=600)
+        for i in range(50):
+            self._get(f'10.1.{i}.1')
+        self.assertEqual(cache.get('login_fail:1.2.3.4'), 3)
+
+    def test_ipv6_wird_je_64_praefix_gezaehlt(self):
+        for i in range(5):
+            self._get(f'2001:db8:0:1::{i + 1}')
+        self.assertEqual(self._get('2001:db8:0:1:ffff::9').status_code, 429)
+        self.assertNotEqual(self._get('2001:db8:0:2::1').status_code, 429)

@@ -239,7 +239,10 @@
 				region_id: regionId!,
 				disziplin_id: disziplinId!,
 				uebergeordnete_liga_id: uebergeordneteLigaId,
-				verantwortlicher_id: verantwortlicherId,
+				// Bestehende Liga: Hauptverantwortlichen unverändert lassen (ein Co-Ligaleiter darf ihn nicht
+				// verdrängen); nur beim Anlegen trägt sich ein Ligaleiter selbst ein.
+				verantwortlicher_id:
+					isNew || auth.user?.is_staff ? verantwortlicherId : ligaVerantwortlicherIdRaw,
 				beschreibung,
 				modus
 			};

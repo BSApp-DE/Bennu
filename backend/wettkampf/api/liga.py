@@ -156,9 +156,13 @@ class LigaController:
                 get_object_or_404(Liga, id=data.uebergeordnete_liga_id)
                 if data.uebergeordnete_liga_id else None
             )
-        if 'verantwortlicher_id' in data.model_fields_set:
+        if 'verantwortlicher_id' in data.model_fields_set and data.verantwortlicher_id != l.verantwortlicher_id:
             if is_ligaleiter(request.user) and data.verantwortlicher_id not in (None, request.user.id):
                 raise HttpError(403, 'Als Ligaleiter darfst du nur dich selbst als Verantwortlichen eintragen')
+            # Hauptverantwortlichen ändern/entfernen darf nur Staff oder der Hauptverantwortliche selbst;
+            # ein Co-Verantwortlicher kann ihn nicht verdrängen.
+            if not request.user.is_staff and request.user.id != l.verantwortlicher_id:
+                raise HttpError(403, 'Nur der Hauptverantwortliche oder ein Admin darf den Verantwortlichen ändern')
             l.verantwortlicher = (
                 get_object_or_404(User, id=data.verantwortlicher_id)
                 if data.verantwortlicher_id else None

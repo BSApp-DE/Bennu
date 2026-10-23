@@ -171,14 +171,22 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Cache — LocMemCache per Default (in-process, resets on restart).
 # In Produktion mit mehreren Worker-Prozessen Redis/Memcached empfohlen:
 # CACHE_BACKEND = 'django.core.cache.backends.memcache.PyMemcacheCache'
+CACHE_BACKEND = os.getenv('CACHE_BACKEND', 'django.core.cache.backends.locmem.LocMemCache')
 CACHES = {
     'default': {
-        'BACKEND': os.getenv(
-            'CACHE_BACKEND',
-            'django.core.cache.backends.locmem.LocMemCache',
-        ),
+        'BACKEND': CACHE_BACKEND,
         'LOCATION': os.getenv('CACHE_LOCATION', 'bsapp-default'),
-    }
+        # Django-Default MAX_ENTRIES=300 würde beim Culling Sicherheits-State (Login-/MFA-Zähler) löschen (#123)
+        'OPTIONS': {'MAX_ENTRIES': int(os.getenv('CACHE_MAX_ENTRIES', '100000'))},
+    },
+    # Eigener Cache für die Besucherzähler des Public-Rate-Limits (Issue #123): so kann das Culling
+    # der vielen Zähler nie Einträge des default-Caches (MFA-Tokens, Brute-Force-Zähler) verdrängen.
+    # Bei DatabaseCache legt `createcachetable` (entrypoint.sh) die zweite Tabelle automatisch an.
+    'ratelimit': {
+        'BACKEND': os.getenv('RATELIMIT_CACHE_BACKEND', CACHE_BACKEND),
+        'LOCATION': os.getenv('RATELIMIT_CACHE_LOCATION', 'bsapp_ratelimit'),
+        'OPTIONS': {'MAX_ENTRIES': int(os.getenv('RATELIMIT_CACHE_MAX_ENTRIES', '100000'))},
+    },
 }
 
 # CORS
