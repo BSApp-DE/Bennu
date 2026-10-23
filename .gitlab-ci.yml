@@ -8,6 +8,8 @@ workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
+    # Geplante Pipeline (CI/CD → Schedules): nur der tägliche Trivy-Scan unten
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
 
 backend-tests:
   stage: test
@@ -169,6 +171,30 @@ security-scan:
     # eigener Quellcode + Lockfiles sind über den fs-Scan oben bereits abgedeckt.
     - docker build --platform linux/amd64 -t liga:ci-scan .
     - trivy image --scanners vuln,secret --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 liga:ci-scan
+
+# Täglicher CVE-Wächter: neue Schwachstellen erscheinen auch ohne Code-Änderung (neue CVE zu einem
+# unveränderten Paket). Läuft nur in der geplanten Pipeline (Schedule in GitLab unter CI/CD → Schedules
+# anlegen, z. B. täglich 05:00, Ziel-Branch main). Bricht der Scan ab, schlägt die Pipeline fehl und
+# GitLab mailt den Besitzer des Schedules (Standard-Benachrichtigung "Failed pipeline").
+trivy-daily:
+  stage: security
+  tags:
+    - docker-local
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: ['']
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+  variables:
+    # Zugriff auf die Projekt-Registry für den Scan des ausgelieferten Images
+    TRIVY_USERNAME: $CI_REGISTRY_USER
+    TRIVY_PASSWORD: $CI_REGISTRY_PASSWORD
+  script:
+    # Wie security-scan (gleiche Filter, .trivyignore im Repo-Root greift automatisch)
+    - trivy fs --skip-dirs tools --scanners vuln,secret,config,license --license-full --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 .
+    # Das zuletzt gebaute Produktiv-Image aus der Registry (kein Build nötig): deckt Base-Image und
+    # per apt/pip/npm installierte Pakete ab
+    - trivy image --scanners vuln,secret --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 "$CI_REGISTRY_IMAGE:latest"
 
 build-and-push:
   stage: build
