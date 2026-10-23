@@ -468,23 +468,38 @@ class MannschaftController:
         m = get_object_or_404(
             Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin'), id=mannschaft_id
         )
-        if is_ligaleiter(request.user) and m.verein.region_id not in ligaleiter_region_ids(request.user):
-            raise HttpError(403, 'Forbidden')
-        if is_sportleiter(request.user) and m.verein_id not in sportleiter_verein_ids(request.user):
-            raise HttpError(403, 'Forbidden')
         if m.veranstaltung and m.veranstaltung.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
             raise HttpError(409, 'Nachmeldung nach Abschluss der Veranstaltung nicht möglich')
+        # Scoping-Checks sind additiv (OR): ein User mit mehreren Rollen (z.B. Sportleiter +
+        # Ausrichter) darf nachmelden, sobald IRGENDEINE seiner Rollen den Zugriff erlaubt.
+        # Analog zu create_mitglied (Issue #136) — vorher blockte das Ausrichter-Zeitfenster
+        # einen Sportleiter bei der Nachmeldung für seine eigene Mannschaft.
+        role_checks: list[bool] = []
+        role_messages: list[str] = []
+        if is_ligaleiter(request.user):
+            ok = m.verein.region_id in ligaleiter_region_ids(request.user)
+            role_checks.append(ok)
+            if not ok:
+                role_messages.append('Forbidden')
+        if is_sportleiter(request.user):
+            ok = m.verein_id in sportleiter_verein_ids(request.user)
+            role_checks.append(ok)
+            if not ok:
+                role_messages.append('Forbidden')
         if is_ausrichter(request.user) and not request.user.has_perm(
                 'wettkampf.change_wettkampftag') and m.veranstaltung:
             today = _date.today()
-            aktiv = Wettkampftag.objects.filter(
+            ok = Wettkampftag.objects.filter(
                 veranstaltung=m.veranstaltung,
                 **ausrichter_wettkampftag_kwargs(request.user),
                 datum__gte=today - timedelta(days=1),
                 datum__lte=today + timedelta(days=1),
             ).exists()
-            if not aktiv:
-                raise HttpError(403, 'Nachmeldungen nur am Wettkampftag (±1 Tag) möglich')
+            role_checks.append(ok)
+            if not ok:
+                role_messages.append('Nachmeldungen nur am Wettkampftag (±1 Tag) möglich')
+        if role_checks and not any(role_checks):
+            raise HttpError(403, role_messages[0] if len(role_messages) == 1 else 'Forbidden')
         vm = get_object_or_404(Vereinsmitglied, id=data.vereinsmitglied_id, verein=m.verein)
         if Mannschaftsmitglied.objects.filter(mannschaft=m, vereinsmitglied=vm).exists():
             raise HttpError(409, 'Mitglied bereits in der Mannschaft')

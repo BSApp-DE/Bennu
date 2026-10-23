@@ -90,7 +90,7 @@ Neue Permissions bei neuen Features → **immer in `seed_roles.py` ergänzen**.
 ### Ausrichter-Zeitfenster (±1 Tag)
 Der Ausrichter darf schreibend auf Wettkampfdaten zugreifen **nur ±1 Tag um das Datum seines Wettkampftags** — Backend erzwingt das serverseitig:
 - `save_schusszettel`: prüft `wettkampftag.datum ± 1 Tag` + Ausrichter-Zuständigkeit
-- `add_mitglied` (Nachmeldung): prüft aktiven Wettkampftag der Veranstaltung
+- `add_mitglied` (Nachmeldung): prüft aktiven Wettkampftag der Veranstaltung. Die Rollen-Checks (Ligaleiter: Region, Sportleiter: eigener Verein, Ausrichter: Zeitfenster) sind **additiv (ODER)** wie bei `create_mitglied` (#136): Ein Sportleiter+Ausrichter darf seine eigene Mannschaft auch außerhalb des Ausrichter-Fensters nachmelden; fremde Mannschaften nur im Fenster eines eigenen Wettkampftags
 - `create_mitglied` (neues Vereinsmitglied): prüft aktiven Wettkampftag mit Mannschaft des Vereins
 
 Frontend zeigt außerhalb des Fensters: Hinweisbox + deaktivierter Speichern-Button + Tastatur gesperrt.
