@@ -6,7 +6,30 @@ from typing import NamedTuple
 from django.db.models import Max
 from ninja.errors import HttpError
 
-from ..models import Liga, Match, MannschaftVorteil, Passe, Wettkampftag, Mannschaft
+from ..models import Liga, Match, MannschaftVorteil, Mannschaftsmitglied, Passe, Wettkampftag, Mannschaft
+
+
+def ersetze_passen(match: Match, eintraege: list[tuple]) -> None:
+    """
+    Ersetzt alle Passen eines Matches durch ``eintraege`` = [(mannschaftsmitglied_id, lfd_nr, pfeil1, pfeil2)].
+
+    Validiert zuerst, löscht erst danach. Muss vom Aufrufer in ``transaction.atomic()`` laufen,
+    damit ein Fehler beim Anlegen die bisherigen Passen nicht verloren gehen lässt.
+    """
+    mm_ids = {e[0] for e in eintraege}
+    gueltig = {
+        mm.id: mm for mm in Mannschaftsmitglied.objects.filter(id__in=mm_ids, mannschaft_id=match.mannschaft_id)
+    } if match.mannschaft_id else {}
+    if mm_ids - gueltig.keys():
+        raise HttpError(404, 'Schütze gehört nicht zur Mannschaft des Matches')
+    if len({(e[0], e[1]) for e in eintraege}) != len(eintraege):
+        raise HttpError(400, 'Doppelte Passe (Schütze und laufende Nummer) im Schusszettel')
+    Passe.objects.filter(match=match).delete()
+    Passe.objects.bulk_create([
+        Passe(match=match, mannschaftsmitglied=gueltig[mm_id], lfd_nr=lfd_nr,
+              ringzahl_pfeil1=p1, ringzahl_pfeil2=p2)
+        for mm_id, lfd_nr, p1, p2 in eintraege
+    ])
 
 
 def _passe_out(p: Passe) -> dict:

@@ -4,7 +4,7 @@ from typing import Any, Optional
 
 import nh3
 from ninja import Schema
-from pydantic import field_validator
+from pydantic import Field, field_validator
 
 _ALLOWED_HTML_TAGS = {'p', 'br', 'strong', 'em', 'h2', 'h3', 'ul', 'ol', 'li'}
 
@@ -379,21 +379,28 @@ class WettkampftagTokenSchema(Schema):
 
 # ── Schusszettel speichern ───────────────────────────────────────────────────
 
+# Wertebereiche der Schusszettel-Eingaben. Bewusst nur Ober-/Untergrenzen und keine feste
+# Strafpunkte-Staffelung (z. B. Vielfache von 10), damit eine Regeländerung keine Umprogrammierung braucht.
+MAX_RINGZAHL = 10  # Ringe pro Pfeil
+MAX_LFD_NR = 5  # Sätze pro Match
+MAX_STRAFPUNKTE = 60  # 3 Schützen × 2 Pfeile × 10 Ringe — mehr kann eine Mannschaft pro Satz nicht schießen
+
+
 class PasseInputSchema(Schema):
     id: Optional[int] = None
     mannschaftsmitglied_id: int
-    lfd_nr: int
-    ringzahl_pfeil1: Optional[int] = None
-    ringzahl_pfeil2: Optional[int] = None
+    lfd_nr: int = Field(ge=1, le=MAX_LFD_NR)
+    ringzahl_pfeil1: Optional[int] = Field(None, ge=0, le=MAX_RINGZAHL)
+    ringzahl_pfeil2: Optional[int] = Field(None, ge=0, le=MAX_RINGZAHL)
 
 
 class MatchInputSchema(Schema):
     id: int
-    strafpunkte_satz1: int = 0
-    strafpunkte_satz2: int = 0
-    strafpunkte_satz3: int = 0
-    strafpunkte_satz4: int = 0
-    strafpunkte_satz5: int = 0
+    strafpunkte_satz1: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
+    strafpunkte_satz2: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
+    strafpunkte_satz3: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
+    strafpunkte_satz4: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
+    strafpunkte_satz5: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
     passen: list[PasseInputSchema] = []
     vorteil_heim: Optional[bool] = None
 

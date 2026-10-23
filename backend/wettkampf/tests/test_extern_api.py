@@ -64,9 +64,9 @@ class ExternMatchVorteilHeimTests(BaseAPITestCase):
         )
 
     def _passen_5_5(self, mm_id):
-        """5 vollständige Sätze, jeweils 25:25 Ringe — führt zu Satzpunkten 5:5."""
+        """5 vollständige Sätze, jeweils 20:20 Ringe — führt zu Satzpunkten 5:5."""
         return [
-            {'mannschaftsmitglied_id': mm_id, 'lfd_nr': satz, 'ringzahl_pfeil1': 12, 'ringzahl_pfeil2': 13}
+            {'mannschaftsmitglied_id': mm_id, 'lfd_nr': satz, 'ringzahl_pfeil1': 10, 'ringzahl_pfeil2': 10}
             for satz in range(1, 6)
         ]
 

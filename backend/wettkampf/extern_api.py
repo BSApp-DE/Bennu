@@ -29,10 +29,12 @@ import datetime
 from typing import Optional
 
 from django.core.cache import cache
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from ninja import Schema
 from ninja.security import HttpBearer
 from ninja_extra import api_controller, route
+from pydantic import Field
 
 from backend.request_utils import get_client_ip as _get_client_ip
 
@@ -61,6 +63,8 @@ def _record_failed_attempt(request):
 
 
 from .models import WettkampftagToken, Wettkampftag, Match, Passe, Mannschaftsmitglied
+from .api.scoring import ersetze_passen
+from .schemas import MAX_LFD_NR, MAX_RINGZAHL, MAX_STRAFPUNKTE
 from .api import _calc_und_speichere_punkte, _get_tabelle, _calc_satzpunkte_only, _is_ko_match
 
 
@@ -187,18 +191,18 @@ class ExternTabellenEintragSchema(Schema):
 
 class ExternPasseInputSchema(Schema):
     mannschaftsmitglied_id: int
-    lfd_nr: int
-    ringzahl_pfeil1: Optional[int] = None
-    ringzahl_pfeil2: Optional[int] = None
+    lfd_nr: int = Field(ge=1, le=MAX_LFD_NR)
+    ringzahl_pfeil1: Optional[int] = Field(None, ge=0, le=MAX_RINGZAHL)
+    ringzahl_pfeil2: Optional[int] = Field(None, ge=0, le=MAX_RINGZAHL)
 
 
 class ExternMatchSaveSchema(Schema):
     """Pfeilwerte und Strafpunkte für ein einzelnes Match speichern."""
-    strafpunkte_satz1: int = 0
-    strafpunkte_satz2: int = 0
-    strafpunkte_satz3: int = 0
-    strafpunkte_satz4: int = 0
-    strafpunkte_satz5: int = 0
+    strafpunkte_satz1: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
+    strafpunkte_satz2: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
+    strafpunkte_satz3: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
+    strafpunkte_satz4: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
+    strafpunkte_satz5: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
     passen: list[ExternPasseInputSchema] = []
     schuetzen_ids: list[int] = []
     vorteil_heim: Optional[bool] = None
@@ -503,33 +507,19 @@ class ExternController:
             wettkampftag_id=wt_token.wettkampftag_id,
         )
 
-        for i in range(1, 6):
-            setattr(match, f'strafpunkte_satz{i}', getattr(data, f'strafpunkte_satz{i}'))
-        match.save(update_fields=[f'strafpunkte_satz{i}' for i in range(1, 6)])
-
-        Passe.objects.filter(match=match).delete()
         if data.schuetzen_ids and not data.passen:
-            for mm_id in data.schuetzen_ids:
-                mm = get_object_or_404(Mannschaftsmitglied, id=mm_id, mannschaft=match.mannschaft)
-                for satz in range(1, 6):
-                    Passe.objects.create(
-                        match=match, mannschaftsmitglied=mm, lfd_nr=satz,
-                        ringzahl_pfeil1=None, ringzahl_pfeil2=None,
-                    )
+            eintraege = [(mm_id, satz, None, None) for mm_id in data.schuetzen_ids for satz in range(1, 6)]
         else:
-            for p in data.passen:
-                mm = get_object_or_404(
-                    Mannschaftsmitglied,
-                    id=p.mannschaftsmitglied_id,
-                    mannschaft=match.mannschaft,
-                )
-                Passe.objects.create(
-                    match=match,
-                    mannschaftsmitglied=mm,
-                    lfd_nr=p.lfd_nr,
-                    ringzahl_pfeil1=p.ringzahl_pfeil1,
-                    ringzahl_pfeil2=p.ringzahl_pfeil2,
-                )
+            eintraege = [
+                (p.mannschaftsmitglied_id, p.lfd_nr, p.ringzahl_pfeil1, p.ringzahl_pfeil2) for p in data.passen
+            ]
+
+        # Validierung + Löschen + Neuanlage atomar: schlägt etwas fehl, bleiben die alten Passen erhalten
+        with transaction.atomic():
+            for i in range(1, 6):
+                setattr(match, f'strafpunkte_satz{i}', getattr(data, f'strafpunkte_satz{i}'))
+            match.save(update_fields=[f'strafpunkte_satz{i}' for i in range(1, 6)])
+            ersetze_passen(match, eintraege)
 
         paired = Match.objects.filter(
             wettkampftag=match.wettkampftag,

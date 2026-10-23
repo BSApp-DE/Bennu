@@ -47,6 +47,13 @@ def _wettkampftag_out(w: Wettkampftag) -> dict:
     }
 
 
+
+def _pruefe_token_zugriff(user, liga_id: int) -> None:
+    """Zugangscode der Extern-API: nur Staff und (Co-)Verantwortliche der Liga — auch nicht der Ausrichter."""
+    if not (user.is_staff or liga_id in verwaltete_liga_ids(user)):
+        raise HttpError(403, 'Forbidden')
+
+
 @api_controller('/wettkampftage', auth=JWTAuth(), tags=['Wettkampftage'])
 class WettkampftagController:
 
@@ -157,8 +164,7 @@ class WettkampftagController:
     @route.post('/{wettkampftag_id}/token', response=WettkampftagTokenSchema, tags=['Wettkampftage'])
     def generate_token(self, request, wettkampftag_id: int):
         w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
-        if not darf_liga_schreiben(request.user, w.veranstaltung.liga_id, 'wettkampf.change_wettkampftag'):
-            raise HttpError(403, 'Forbidden')
+        _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
         WettkampftagToken.objects.filter(wettkampftag=w).delete()
         token = WettkampftagToken.create_for(w, request.user)
         token.save()
@@ -167,8 +173,8 @@ class WettkampftagController:
 
     @route.get('/{wettkampftag_id}/token', response=WettkampftagTokenSchema, tags=['Wettkampftage'])
     def get_token(self, request, wettkampftag_id: int):
-        if not _can(request.user, 'wettkampf.view_wettkampftag'):
-            raise HttpError(403, 'Forbidden')
+        w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
+        _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
         try:
             token = WettkampftagToken.objects.get(wettkampftag_id=wettkampftag_id)
         except WettkampftagToken.DoesNotExist:
@@ -179,8 +185,7 @@ class WettkampftagController:
     @route.delete('/{wettkampftag_id}/token', response={204: None}, tags=['Wettkampftage'])
     def delete_token(self, request, wettkampftag_id: int):
         w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
-        if not darf_liga_schreiben(request.user, w.veranstaltung.liga_id, 'wettkampf.change_wettkampftag'):
-            raise HttpError(403, 'Forbidden')
+        _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
         deleted, _ = WettkampftagToken.objects.filter(wettkampftag=w).delete()
         if not deleted:
             raise HttpError(404, 'Kein Token vorhanden')
