@@ -26,6 +26,51 @@ export function clearTokenRefresher() {
 	_refreshPromise = null;
 }
 
+async function fetchOnce(endpoint: string, init: RequestInit): Promise<Response> {
+	try {
+		return await fetch(`${API_URL}${endpoint}`, init);
+	} catch (err) {
+		throw new APIError(0, { detail: (err as Error).message || 'Netzwerkfehler' });
+	}
+}
+
+/**
+ * Führt den Request aus; bei 401 (und registriertem Refresher) wird der Token genau einmal
+ * erneuert und der Request mit dem frischen Token wiederholt. Parallele 401s teilen sich
+ * einen Refresh-Call. `withToken` baut die Header für den Retry mit dem neuen Token.
+ */
+async function fetchWithRefresh(
+	endpoint: string,
+	init: RequestInit,
+	withToken: (token: string) => Record<string, string>
+): Promise<Response> {
+	const res = await fetchOnce(endpoint, init);
+	const shouldRefresh =
+		res.status === 401 &&
+		_tokenRefresher !== null &&
+		!NO_AUTO_REFRESH.some((prefix) => endpoint.startsWith(prefix));
+	if (!shouldRefresh) return res;
+
+	// Deduplicate: concurrent 401s share one refresh call.
+	if (!_refreshPromise) {
+		_refreshPromise = _tokenRefresher!().finally(() => {
+			_refreshPromise = null;
+		});
+	}
+	const newToken = await _refreshPromise;
+	if (!newToken) return res;
+	return fetchOnce(endpoint, { ...init, headers: withToken(newToken) });
+}
+
+async function parseResponse<T>(res: Response): Promise<T> {
+	if (!res.ok) {
+		const data = await res.json().catch(() => ({}));
+		throw new APIError(res.status, data);
+	}
+	if (res.status === 204) return undefined as T;
+	return res.json();
+}
+
 async function request<T>(
 	endpoint: string,
 	options: RequestInit = {},
@@ -35,53 +80,17 @@ async function request<T>(
 	if (token) headers['Authorization'] = `Bearer ${token}`;
 	Object.assign(headers, options.headers ?? {});
 
-	let res: Response;
-	try {
-		res = await fetch(`${API_URL}${endpoint}`, { credentials: 'include', ...options, headers });
-	} catch (err) {
-		throw new APIError(0, { detail: (err as Error).message || 'Netzwerkfehler' });
-	}
-
-	if (!res.ok) {
-		const shouldRefresh =
-			res.status === 401 &&
-			_tokenRefresher !== null &&
-			!NO_AUTO_REFRESH.some((prefix) => endpoint.startsWith(prefix));
-
-		if (shouldRefresh) {
-			// Deduplicate: concurrent 401s share one refresh call.
-			if (!_refreshPromise) {
-				_refreshPromise = _tokenRefresher!().finally(() => {
-					_refreshPromise = null;
-				});
-			}
-			const newToken = await _refreshPromise;
-			if (newToken) {
-				// options.headers must come first so Authorization with the fresh token wins.
-				const retryHeaders: Record<string, string> = {
-					'Content-Type': 'application/json',
-					...((options.headers as Record<string, string>) ?? {}),
-					Authorization: `Bearer ${newToken}`
-				};
-				const retryRes = await fetch(`${API_URL}${endpoint}`, {
-					credentials: 'include',
-					...options,
-					headers: retryHeaders
-				});
-				if (!retryRes.ok) {
-					const data = await retryRes.json().catch(() => ({}));
-					throw new APIError(retryRes.status, data);
-				}
-				if (retryRes.status === 204) return undefined as T;
-				return retryRes.json();
-			}
-		}
-
-		const data = await res.json().catch(() => ({}));
-		throw new APIError(res.status, data);
-	}
-	if (res.status === 204) return undefined as T;
-	return res.json();
+	const res = await fetchWithRefresh(
+		endpoint,
+		{ credentials: 'include', ...options, headers },
+		// options.headers must come first so Authorization with the fresh token wins.
+		(newToken) => ({
+			'Content-Type': 'application/json',
+			...((options.headers as Record<string, string>) ?? {}),
+			Authorization: `Bearer ${newToken}`
+		})
+	);
+	return parseResponse<T>(res);
 }
 
 async function uploadFile<T>(
@@ -89,15 +98,15 @@ async function uploadFile<T>(
 	formData: FormData,
 	token?: string | null
 ): Promise<T> {
+	// Kein Content-Type setzen — der Browser ergänzt die Multipart-Boundary selbst.
 	const headers: Record<string, string> = {};
 	if (token) headers['Authorization'] = `Bearer ${token}`;
-	const res = await fetch(`${API_URL}${endpoint}`, { method: 'PATCH', body: formData, headers });
-	if (!res.ok) {
-		const data = await res.json().catch(() => ({}));
-		throw new APIError(res.status, data);
-	}
-	if (res.status === 204) return undefined as T;
-	return res.json();
+	const res = await fetchWithRefresh(
+		endpoint,
+		{ method: 'PATCH', body: formData, headers },
+		(newToken) => ({ Authorization: `Bearer ${newToken}` })
+	);
+	return parseResponse<T>(res);
 }
 
 export const apiClient = {

@@ -20,6 +20,7 @@ title: 'Changelog'
 ## Unreleased
 
 - Als Ligaleiter kannst du jetzt auch die Details von Mannschaften im Pool aufrufen, sofern der Verein in deiner Region liegt. Vorher erschien dafür eine Fehlermeldung.
+- Nach längerer Inaktivität erscheint nicht mehr die Fehlermeldung „Invalid token". Die App meldet dich im Hintergrund wieder an, auch bei Datei-Uploads wie Logos und Fotos, und du musst die Seite nicht mehr neu laden.
 
 ## v76 - 2026-10-24
 
