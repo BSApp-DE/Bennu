@@ -70,6 +70,10 @@ Direkt von hier lassen sich alle relevanten PDFs für diesen Wettkampftag öffne
 - **Urkunden** — nur Ligaleiter/Admin/Ausrichter (nicht Sportleiter)
 - **Mannschaftsschilder** — nur Ligaleiter/Admin/Ausrichter (nicht Sportleiter); gilt für
   die gesamte Veranstaltung, nicht nur diesen Wettkampftag
+- **Aushang** — nur Ligaleiter/Admin/Ausrichter (nicht Sportleiter); ein Blatt (A4 hoch) für
+  den Wettkampftag mit Liga (inkl. Logo), Wettkampftag, Datum, Beginn, Ort, Ausrichter und
+  einem QR-Code. Wer ihn mit dem Smartphone scannt, landet direkt auf der aktuellen Tabelle
+  der Liga (siehe [Liga-Detailansicht](/hilfe/ligadetailansicht))
 - **Finalbaum** — nur bei Ligen im KO-System sichtbar (bei Ligen im Satzsystem gibt es keinen
   Turnierbaum); zeigt den kompletten Turnierbaum (Viertelfinale/Halbfinale/Finale/Spiel um
   Platz 3) zum handschriftlichen Mitschreiben am Wettkampftag — bereits bekannte

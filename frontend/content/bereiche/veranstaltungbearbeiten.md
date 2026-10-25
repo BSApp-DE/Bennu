@@ -65,7 +65,7 @@ nicht berücksichtigt.
 ## Standardvorlagen
 
 Legt je Dokumenttyp (Rückennummern, Lizenzen, Setzliste, Bogenkontrollliste, Meldezettel,
-Schusszettel, Urkunde, Mannschaftsschild) fest, welche Druckvorlage Sportleiter und
+Schusszettel, Urkunde, Mannschaftsschild, Aushang) fest, welche Druckvorlage Sportleiter und
 Ausrichter für diese Veranstaltung automatisch bekommen — sie können selbst keine Vorlage
 auswählen. Ohne Auswahl gilt die globale Standardvorlage des jeweiligen Dokumenttyps.
 

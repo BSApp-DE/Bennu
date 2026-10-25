@@ -22,6 +22,7 @@ title: 'Changelog'
 - Als Ligaleiter kannst du jetzt auch die Details von Mannschaften im Pool aufrufen, sofern der Verein in deiner Region liegt. Vorher erschien dafür eine Fehlermeldung.
 - Nach längerer Inaktivität erscheint nicht mehr die Fehlermeldung „Invalid token". Die App meldet dich im Hintergrund wieder an, auch bei Datei-Uploads wie Logos und Fotos, und du musst die Seite nicht mehr neu laden.
 - Beim Ausdrucken eines Schusszettels zu einer bereits geschossenen Begegnung stehen jetzt auch die Satzpunkte je Satz (0, 1 oder 2) im Ergebnisraster, nicht mehr nur die Summe und die Matchpunkte.
+- Neues Druckdokument „Aushang“ im Bereich Druckdaten der Durchführung (für Ligaleiter, Admins und Ausrichter): ein Blatt mit Liga, Logo, Wettkampftag, Datum, Beginn, Ort, Ausrichter und einem QR-Code, der direkt zur aktuellen Ligatabelle führt. Die Vorlage lässt sich wie die anderen Dokumente in den Druckvorlagen anpassen und pro Veranstaltung als Standardvorlage festlegen.
 
 ## v76 - 2026-10-24
 

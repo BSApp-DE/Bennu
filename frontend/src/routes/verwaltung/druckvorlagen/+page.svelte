@@ -29,7 +29,8 @@
 		'schusszettel',
 		'urkunde',
 		'mannschaftsschild',
-		'abrechnung'
+		'abrechnung',
+		'aushang'
 	];
 
 	// Verwaltungsseite ist zum Anlegen/Bearbeiten/Löschen von Vorlagen gedacht — Drucken selbst

@@ -240,6 +240,34 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 			kind: 'table'
 		}
 	],
+	aushang: [
+		{ name: 'liga_name', beschreibung: 'Name der Liga', kind: 'text' },
+		{ name: 'saison', beschreibung: 'Saison im Format "2025/2026"', kind: 'text' },
+		{ name: 'wettkampftag_nr', beschreibung: 'Laufende Nummer des Wettkampftags', kind: 'text' },
+		{ name: 'datum', beschreibung: 'Datum des Wettkampftags', kind: 'text' },
+		{ name: 'beginn', beschreibung: 'Beginnzeit des Wettkampftags', kind: 'text' },
+		{
+			name: 'ort',
+			beschreibung: 'Austragungsort (Straße, PLZ + Ort, Ortsinfo; leere Teile entfallen)',
+			kind: 'text'
+		},
+		{
+			name: 'ausrichter',
+			beschreibung: 'Name des ausrichtenden Vereins, leer falls keiner gesetzt',
+			kind: 'text'
+		},
+		{
+			name: 'qr_url',
+			beschreibung: 'Adresse der Ligatabelle als Text (Ziel des QR-Codes)',
+			kind: 'text'
+		},
+		{ name: 'liga_logo_base64', beschreibung: 'Liga-Logo', kind: 'image' },
+		{
+			name: 'qr_base64',
+			beschreibung: 'QR-Code zur aktuellen Ligatabelle (öffentliche Liga-Seite)',
+			kind: 'image'
+		}
+	],
 	finalbaum: [
 		...['vf1', 'vf2', 'vf3', 'vf4', 'hf1', 'hf2', 'finale', 'platz3'].flatMap(
 			(p): Placeholder[] => [
