@@ -115,3 +115,28 @@ th {
 	font-family: 'Poppins', sans-serif;
 	font-weight: 600;
 }
+
+/* ── Platzhalter (Issue #128) ─────────────────────────────────────────────── */
+
+/* Platzhalter sind kursiv + gedämpft und damit klar von eingegebenem Text zu unterscheiden.
+   Feste Farbe (#6c757d, Kontrast auf Weiß 4,69:1 = WCAG AA) statt `--bs-secondary-color` mit
+   zusätzlicher Opacity (wäre < 4,5:1); `opacity: 1` verhindert das Abdunkeln durch Firefox. */
+input::placeholder,
+textarea::placeholder,
+.form-control::placeholder {
+	color: var(--bs-secondary, #6c757d);
+	font-style: italic;
+	opacity: 1;
+}
+
+/* Leere Platzhalter-Option eines Pflicht-Selects (`<option value="">`) wie ein Platzhalter;
+   die echten Optionen der geöffneten Liste bleiben normal. */
+.form-select:required:invalid {
+	color: var(--bs-secondary, #6c757d);
+	font-style: italic;
+}
+
+.form-select:required:invalid option:not([value='']) {
+	color: var(--bs-body-color);
+	font-style: normal;
+}

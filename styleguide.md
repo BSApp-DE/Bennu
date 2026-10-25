@@ -258,6 +258,14 @@ p{
 /* COMMON STYLE ELEMENTS */
 ```
 
+## Platzhalter in Eingabefeldern
+
+Platzhalter (`placeholder`) werden global über `frontend/src/app.css` dargestellt: **kursiv** und in gedämpftem Grau (`#6c757d`, Kontrast auf Weiß 4,69:1 = WCAG AA). Eingegebener Text bleibt normal und dunkel. So erkennen Nutzer auf einen Blick, ob ein Feld leer ist. Gilt für `input`, `textarea`, `.form-control` und die leere Platzhalter-Option eines Pflicht-`select`; eine Anpassung in einzelnen Seiten oder Komponenten ist nicht nötig.
+
+* Platzhalter zeigen ein **Beispiel** (z.B. „10:00“), niemals einen echten Wert, der wie eine Eingabe aussieht.
+* Ein Platzhalter ersetzt kein Label.
+* Native Date-/Time-Picker lassen sich nicht stylen.
+
 ## Feedback
 
 Das Feedback auf der Website soll den Benutzern klar und schnell mitteilen, ob ihre Aktionen erfolgreich waren oder ob ein Fehler aufgetreten ist. Um ein einheitliches und intuitives Benutzererlebnis zu gewährleisten, sollten folgende Richtlinien beachtet werden:
