@@ -548,6 +548,8 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
     ("1.Satz P1", "1.Satz P2", …) abgebildet, da PDFme kein Rowspan/Colspan im Tabellenkopf
     kennt.
     """
+    from .scoring import _satzpunkte_je_satz
+
     ctx = print_views._load_wtag_context(wtag)
     matches = print_views._load_matches(wtag)
 
@@ -630,16 +632,23 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
             rows.append([f'{i}. Satz', str(fp) if fp != '' else ''])
         return json.dumps(rows)
 
-    def _score_summary_tabelle(heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp) -> str:
+    def _score_summary_tabelle(
+            heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp, satzpunkte_je_satz,
+    ) -> str:
         def _cell(v):
             return str(v) if v is not None else ''
 
+        # Sätze ohne vollständige Ringzahlen bleiben leer (Ausfüllfeld für die Handeintragung).
+        heim_saetze = [_cell(sp[0]) if sp else '' for sp in satzpunkte_je_satz]
+        gast_saetze = [_cell(sp[1]) if sp else '' for sp in satzpunkte_je_satz]
         return json.dumps([
-            [heim_name, '', '', '', '', '', _cell(heim_sp), _cell(heim_mp)],
-            [gast_name, '', '', '', '', '', _cell(gast_sp), _cell(gast_mp)],
+            [heim_name, *heim_saetze, _cell(heim_sp), _cell(heim_mp)],
+            [gast_name, *gast_saetze, _cell(gast_sp), _cell(gast_mp)],
         ])
 
-    def _make_haelfte(m, team_name, heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp, qr) -> dict:
+    def _make_haelfte(
+            m, team_name, heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp, satzpunkte_je_satz, qr,
+    ) -> dict:
         haelfte = {
             'team_name': team_name,
             'heim_name': heim_name,
@@ -650,7 +659,7 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
             'schuetzen_tabelle': _schuetzen_tabelle(m),
             'ringabzug_tabelle': _ringabzug_tabelle(m),
             'score_summary_tabelle': _score_summary_tabelle(
-                heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp,
+                heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp, satzpunkte_je_satz,
             ),
             'qr_base64': qr or _BLANK_PIXEL_PNG,
         }
@@ -693,12 +702,13 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
         away = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
         heim_name = _team_label(home, is_home=True)
         gast_name = _team_label(away, is_home=False)
+        satzpunkte_je_satz = _satzpunkte_je_satz(home, away, passen_by_match)
         for m, is_home in [(home, True), (away, False)]:
             team_name = heim_name if is_home else gast_name
             haelften.append(_make_haelfte(
                 m, team_name, heim_name, gast_name,
                 home.satzpunkte, away.satzpunkte, home.matchpunkte, away.matchpunkte,
-                qr_by_match_id[m.id],
+                satzpunkte_je_satz, qr_by_match_id[m.id],
             ))
 
     result = []
