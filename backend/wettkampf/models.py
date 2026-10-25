@@ -359,6 +359,7 @@ class DruckVorlage(models.Model):
         MANNSCHAFTSSCHILD = 'mannschaftsschild', 'Mannschaftsschild'
         ABRECHNUNG = 'abrechnung', 'Abrechnung'
         FINALBAUM = 'finalbaum', 'Finalbaum'
+        AUSHANG = 'aushang', 'Aushang'
 
     class Sichtbarkeit(models.TextChoices):
         PRIVAT = 'privat', 'Privat'

@@ -1394,6 +1394,59 @@ def _finalbaum_template() -> dict:
     }
 
 
+def _aushang_template() -> dict:
+    """Standard-Vorlage für den Aushang (Issue #125): A4 **Hochformat**, eine Seite. Oben Logo +
+    Liga + Wettkampftag, darunter die Tages-Infos, mittig ein großer QR-Code auf die öffentliche
+    Ligatabelle und darunter ein kurzer Erklärtext für Zuschauer.
+
+    Text-Felder sind `readOnly` mit `{platzhalter}`-Ausdruck (bzw. rein statischem Text); die
+    beiden Bild-Felder bleiben nicht-readOnly, ihr Feldname entspricht exakt dem Merge-Daten-Key
+    (`liga_logo_base64`, `qr_base64`) — siehe Erläuterung bei `_rueckennummern_template`.
+    """
+    info_style = {'fontSize': 14, 'alignment': 'left', 'lineHeight': 1.1}
+
+    def _info(name: str, content: str, y: float) -> dict:
+        return {
+            'name': name, 'type': 'text', 'content': content, 'readOnly': True,
+            'position': {'x': 30, 'y': y}, 'width': 150, 'height': 8, **info_style,
+        }
+
+    return {
+        'basePdf': {'width': 210, 'height': 297, 'padding': [0, 0, 0, 0]},
+        'schemas': [[
+            {
+                'name': 'liga_logo_base64', 'type': 'image',
+                'position': {'x': 20, 'y': 15}, 'width': 35, 'height': 35,
+            },
+            {
+                'name': 'liga_name', 'type': 'text', 'content': '{liga_name}', 'readOnly': True,
+                'position': {'x': 62, 'y': 18}, 'width': 128, 'height': 14,
+                'fontSize': 26, 'alignment': 'left', 'lineHeight': 1,
+            },
+            {
+                'name': 'wettkampftag_titel', 'type': 'text',
+                'content': 'Wettkampftag {wettkampftag_nr} · Saison {saison}', 'readOnly': True,
+                'position': {'x': 62, 'y': 36}, 'width': 128, 'height': 9,
+                'fontSize': 16, 'alignment': 'left', 'fontColor': '#555555',
+            },
+            _info('info_datum', 'Datum: {datum}', 68),
+            _info('info_beginn', 'Beginn: {beginn} Uhr', 80),
+            _info('info_ort', 'Ort: {ort}', 92),
+            _info('info_ausrichter', 'Ausrichter: {ausrichter}', 104),
+            {
+                'name': 'qr_base64', 'type': 'image',
+                'position': {'x': 45, 'y': 125}, 'width': 120, 'height': 120,
+            },
+            {
+                'name': 'aushang_erklaerung', 'type': 'text', 'readOnly': True,
+                'content': 'Scanne den QR-Code und verfolge die aktuelle Tabelle der Liga live auf deinem Smartphone.',
+                'position': {'x': 25, 'y': 255}, 'width': 160, 'height': 20,
+                'fontSize': 16, 'alignment': 'center', 'lineHeight': 1.2,
+            },
+        ]],
+    }
+
+
 DOKUMENTE: dict[str, Callable[[], dict]] = {
     'rueckennummern': _rueckennummern_template,
     'lizenzen': _lizenzen_template,
@@ -1406,6 +1459,7 @@ DOKUMENTE: dict[str, Callable[[], dict]] = {
     'mannschaftsschild': _mannschaftsschild_template,
     'abrechnung': _abrechnung_template,
     'finalbaum': _finalbaum_template,
+    'aushang': _aushang_template,
 }
 
 
