@@ -23,7 +23,7 @@ title: 'Changelog'
 - Nach längerer Inaktivität erscheint nicht mehr die Fehlermeldung „Invalid token". Die App meldet dich im Hintergrund wieder an, auch bei Datei-Uploads wie Logos und Fotos, und du musst die Seite nicht mehr neu laden.
 - Beim Ausdrucken eines Schusszettels zu einer bereits geschossenen Begegnung stehen jetzt auch die Satzpunkte je Satz (0, 1 oder 2) im Ergebnisraster, nicht mehr nur die Summe und die Matchpunkte.
 - Neues Druckdokument „Aushang“ im Bereich Druckdaten der Durchführung (für Ligaleiter, Admins und Ausrichter): ein Blatt mit Liga, Logo, Wettkampftag, Datum, Beginn, Ort, Ausrichter und einem QR-Code, der direkt zur aktuellen Ligatabelle führt. Die Vorlage lässt sich wie die anderen Dokumente in den Druckvorlagen anpassen und pro Veranstaltung als Standardvorlage festlegen.
-- Platzhalter in Eingabefeldern (zum Beispiel „10:00“ bei Beginn eines Wettkampftags) erscheinen jetzt kursiv und in hellerem Grau. So erkennst du sofort, dass ein Feld noch leer ist und nicht schon einen Wert enthält.
+- Leere Eingabefelder mit Platzhalter (zum Beispiel „10:00“ bei Beginn eines Wettkampftags) sind jetzt deutlicher erkennbar: Der Platzhalter ist kursiv und grau, das Feld hat einen gestrichelten Rand und einen leicht getönten Hintergrund. Sobald du etwas einträgst, sieht das Feld wieder normal aus.
 
 ## v76 - 2026-10-24
 
