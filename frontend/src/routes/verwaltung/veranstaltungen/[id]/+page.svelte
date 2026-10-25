@@ -52,7 +52,8 @@
 		'meldezettel',
 		'schusszettel',
 		'urkunde',
-		'mannschaftsschild'
+		'mannschaftsschild',
+		'aushang'
 	];
 
 	const isNew = $derived($page.params.id === 'neu');

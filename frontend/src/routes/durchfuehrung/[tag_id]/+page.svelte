@@ -137,7 +137,7 @@
 		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.view_druckvorlage'))
 	);
 
-	// Mannschaftsschilder drucken: Ligaleiter/Admin/Ausrichter, nicht Sportleiter (Issue #15) —
+	// Mannschaftsschilder und Aushang drucken: Ligaleiter/Admin/Ausrichter, nicht Sportleiter (Issue #15, #126) —
 	// spiegelt exakt das Backend-Gate in `veranstaltung.py` (change_liga ODER run_wettkampftag).
 	const canPrintMannschaftsschilder = $derived(
 		!!(
@@ -714,6 +714,16 @@
 						>
 							<Icon name="card-heading" class="me-1" />
 							{$_('durchfuehrung.dok_mannschaftsschild')}
+						</Button>
+					{/if}
+					{#if canPrintMannschaftsschilder}
+						<Button
+							color="outline-primary"
+							size="sm"
+							onclick={() => (druckModalDokumentTyp = 'aushang')}
+						>
+							<Icon name="qr-code" class="me-1" />
+							{$_('durchfuehrung.dok_aushang')}
 						</Button>
 					{/if}
 					{#if veranstaltung?.liga_modus === 2}

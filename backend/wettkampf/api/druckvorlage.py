@@ -8,6 +8,7 @@ from typing import Any
 
 import qrcode
 import qrcode.image.pil
+from django.conf import settings
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
@@ -548,6 +549,8 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
     ("1.Satz P1", "1.Satz P2", …) abgebildet, da PDFme kein Rowspan/Colspan im Tabellenkopf
     kennt.
     """
+    from .scoring import _satzpunkte_je_satz
+
     ctx = print_views._load_wtag_context(wtag)
     matches = print_views._load_matches(wtag)
 
@@ -630,16 +633,23 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
             rows.append([f'{i}. Satz', str(fp) if fp != '' else ''])
         return json.dumps(rows)
 
-    def _score_summary_tabelle(heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp) -> str:
+    def _score_summary_tabelle(
+            heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp, satzpunkte_je_satz,
+    ) -> str:
         def _cell(v):
             return str(v) if v is not None else ''
 
+        # Sätze ohne vollständige Ringzahlen bleiben leer (Ausfüllfeld für die Handeintragung).
+        heim_saetze = [_cell(sp[0]) if sp else '' for sp in satzpunkte_je_satz]
+        gast_saetze = [_cell(sp[1]) if sp else '' for sp in satzpunkte_je_satz]
         return json.dumps([
-            [heim_name, '', '', '', '', '', _cell(heim_sp), _cell(heim_mp)],
-            [gast_name, '', '', '', '', '', _cell(gast_sp), _cell(gast_mp)],
+            [heim_name, *heim_saetze, _cell(heim_sp), _cell(heim_mp)],
+            [gast_name, *gast_saetze, _cell(gast_sp), _cell(gast_mp)],
         ])
 
-    def _make_haelfte(m, team_name, heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp, qr) -> dict:
+    def _make_haelfte(
+            m, team_name, heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp, satzpunkte_je_satz, qr,
+    ) -> dict:
         haelfte = {
             'team_name': team_name,
             'heim_name': heim_name,
@@ -650,7 +660,7 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
             'schuetzen_tabelle': _schuetzen_tabelle(m),
             'ringabzug_tabelle': _ringabzug_tabelle(m),
             'score_summary_tabelle': _score_summary_tabelle(
-                heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp,
+                heim_name, gast_name, heim_sp, gast_sp, heim_mp, gast_mp, satzpunkte_je_satz,
             ),
             'qr_base64': qr or _BLANK_PIXEL_PNG,
         }
@@ -693,12 +703,13 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
         away = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
         heim_name = _team_label(home, is_home=True)
         gast_name = _team_label(away, is_home=False)
+        satzpunkte_je_satz = _satzpunkte_je_satz(home, away, passen_by_match)
         for m, is_home in [(home, True), (away, False)]:
             team_name = heim_name if is_home else gast_name
             haelften.append(_make_haelfte(
                 m, team_name, heim_name, gast_name,
                 home.satzpunkte, away.satzpunkte, home.matchpunkte, away.matchpunkte,
-                qr_by_match_id[m.id],
+                satzpunkte_je_satz, qr_by_match_id[m.id],
             ))
 
     result = []
@@ -714,6 +725,30 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
                 seite[f'{prefix}{key}'] = value
         result.append(seite)
     return result
+
+
+def _aushang_druckdaten(wtag: Wettkampftag) -> list[dict]:
+    """PDFme-Merge-Daten für den Aushang (Issue #125): genau ein Datensatz pro Wettkampftag.
+    Der QR-Code verweist auf die öffentliche Ligatabelle; die URL enthält nur die Liga-ID,
+    keine Nutzereingaben."""
+    veranstaltung = wtag.veranstaltung
+    liga = veranstaltung.liga
+    qr_url = f"{settings.FRONTEND_URL.rstrip('/')}/ligen/{liga.id}?tab=tabelle"
+    ort = ', '.join(p for p in [
+        wtag.strasse, ' '.join(x for x in [wtag.plz, wtag.ortsname] if x), wtag.ortsinfo,
+    ] if p)
+    return [{
+        'liga_name': liga.name,
+        'saison': f'{veranstaltung.sportjahr}/{veranstaltung.sportjahr + 1}',
+        'liga_logo_base64': print_views._logo_base64(liga.logo) or _BLANK_PIXEL_PNG,
+        'wettkampftag_nr': str(wtag.tag),
+        'datum': wtag.datum.strftime('%d.%m.%Y') if wtag.datum else '',
+        'beginn': wtag.beginn or '',
+        'ort': ort,
+        'ausrichter': wtag.ausrichter.name if wtag.ausrichter else '',
+        'qr_base64': _qr_base64(qr_url),
+        'qr_url': qr_url,
+    }]
 
 
 def _urkunde_druckdaten(wtag: Wettkampftag) -> list[dict]:
@@ -1032,4 +1067,6 @@ class DruckdatenScaffoldController:
             if not _can(request.user, 'wettkampf.view_druckvorlage'):
                 raise HttpError(403, 'Forbidden')
             return _urkunde_druckdaten(wtag)
+        if dokument_typ == 'aushang':
+            return _aushang_druckdaten(wtag)
         raise HttpError(400, f'Unbekanntes Dokument. Gültig: {", ".join(_PDFME_DOKUMENTE) or "-"}')

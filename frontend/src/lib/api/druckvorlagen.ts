@@ -11,7 +11,8 @@ export type DokumentTyp =
 	| 'urkunde'
 	| 'mannschaftsschild'
 	| 'abrechnung'
-	| 'finalbaum';
+	| 'finalbaum'
+	| 'aushang';
 
 export type Sichtbarkeit = 'privat' | 'oeffentlich';
 

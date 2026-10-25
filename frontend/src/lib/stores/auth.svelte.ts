@@ -97,19 +97,26 @@ class AuthStore {
 			if (!ok) {
 				this.clear();
 			} else {
-				setTokenRefresher(async () => {
-					const refreshed = await this.tryRefresh();
-					if (!refreshed) {
-						this.clear();
-						goto('/login');
-						return null;
-					}
-					return this.accessToken;
-				});
+				this._registerRefresher();
 			}
 		} finally {
 			this.initialized = true;
 		}
+	}
+
+	// Muss nach jedem erfolgreichen Login (init, login, completeMfa) aktiv sein — sonst
+	// bleibt ein 401 nach Ablauf des Access-Tokens ohne stillen Refresh (Issue #127).
+	// Idempotent: setTokenRefresher überschreibt nur die Referenz.
+	private _registerRefresher() {
+		setTokenRefresher(async () => {
+			const refreshed = await this.tryRefresh();
+			if (!refreshed) {
+				this.clear();
+				goto('/login');
+				return null;
+			}
+			return this.accessToken;
+		});
 	}
 
 	async tryRefresh(): Promise<boolean> {
@@ -175,6 +182,7 @@ class AuthStore {
 			const access = result.access!;
 			this.accessToken = access;
 			this.user = await authApi.me(access);
+			this._registerRefresher();
 			return null;
 		} finally {
 			this.loading = false;
@@ -187,6 +195,7 @@ class AuthStore {
 			const { access } = await authApi.mfaVerify(mfa_token, code);
 			this.accessToken = access;
 			this.user = await authApi.me(access);
+			this._registerRefresher();
 		} finally {
 			this.loading = false;
 		}

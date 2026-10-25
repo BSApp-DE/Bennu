@@ -369,7 +369,7 @@ Die Externe App ist eine eigenständige Anwendung (z.B. Smartphone-App) zur digi
 Seit Epic #70 (Issue #74-#83) läuft die PDF-Erzeugung vollständig clientseitig über **PDFme** statt serverseitig über WeasyPrint (WeasyPrint wurde komplett entfernt). Das Backend liefert nur noch Merge-Daten (JSON), das Frontend rendert das PDF im Browser (in einem Web Worker, um den Main-Thread nicht zu blockieren) aus einer Vorlage (`DruckVorlage`) + diesen Daten.
 
 ### DruckVorlage-Modell
-- `dokument_typ` — einer von `rueckennummern`, `lizenzen`, `setzliste`, `bogenkontrollliste`, `meldezettel`, `ergebnisliste`, `schusszettel`, `urkunde`, `mannschaftsschild`
+- `dokument_typ` — einer von `rueckennummern`, `lizenzen`, `setzliste`, `bogenkontrollliste`, `meldezettel`, `ergebnisliste`, `schusszettel`, `urkunde`, `mannschaftsschild`, `abrechnung`, `finalbaum`, `aushang`
 - `sichtbarkeit` — `privat` (nur Ersteller) oder `oeffentlich` (alle Ligaleiter + Admins)
 - `ist_standard` — vom System geseedete Vorlagen (nicht editierbar/löschbar, per „Duplizieren" als privater Ausgangspunkt kopierbar)
 - Verwaltung (Erstellen/Bearbeiten/Löschen der Vorlagen selbst): nur Ligaleiter + Admin, über die „Druckvorlagen"-Kachel im Vorlagen-Editor (PDFme-Designer)
@@ -413,6 +413,13 @@ Anders als alle anderen Dokumente hat die Urkunde **keinen** WeasyPrint-Vorgäng
 Ein A4-**Querformat**-Dokument pro Veranstaltung (nicht pro Wettkampftag), eine Seite pro Mannschaft — analog zu Setzliste/Rückennummern werden alle Mannschaftsschilder einer Veranstaltung gesammelt in einem PDF gedruckt, nicht einzeln. **Platzhalter-Mannschaften werden eingeschlossen** (bekommen ebenfalls ein Schild) — anders als bei der Startgeld-Abrechnung (Issue #14), da hier kein Geld involviert ist und die Schilder für die reale Aufstellung am Wettkampftag gebraucht werden. `mannschaft_bezeichnung` ist der Vereinsname, ergänzt um die Mannschaftsnummer nur wenn der Verein mehr als eine Mannschaft in dieser Veranstaltung hat (sonst reine Redundanz).
 
 **Zugriff:** Ligaleiter (eigene Liga) + Admin + Ausrichter (sofern sie mindestens einen Wettkampftag dieser Veranstaltung ausrichten) — kein Sportleiter-Zugriff. Der Download-Button sitzt bewusst auf der Durchführungs-Seite (`/durchfuehrung/[tag_id]`) bei den übrigen Druckdaten-Buttons, nicht auf der Veranstaltungs-Verwaltungsseite — Ausrichter haben dort keinen Zugriff, brauchen die Schilder aber am Wettkampftag. Ruft trotzdem den veranstaltungs-weiten Endpoint auf (`scope: veranstaltung`, nicht `wettkampftag`), da alle Mannschaften der gesamten Veranstaltung ein Schild bekommen, nicht nur die am jeweiligen Tag antretenden.
+
+### Aushang (Issue #125)
+Ein-Seiten-Aushang (A4 Hochformat) für den Wettkampftag, damit Zuschauer vor Ort per QR-Code direkt zur aktuellen Ligatabelle kommen.
+- **Inhalt:** Liga (mit Logo), Wettkampftag-Nr. und Saison, Datum, Beginn, Ort (Straße, PLZ + Ort, Ortsinfo; leere Teile entfallen), Ausrichter, QR-Code und ein kurzer Erklärtext. Kein neues Datenfeld am `Wettkampftag` — alles stammt aus vorhandenen Daten.
+- **QR-Ziel:** `{FRONTEND_URL}/ligen/{liga_id}?tab=tabelle` (öffentliche Ligatabelle, kein Login nötig). Die URL enthält nur die Liga-ID. Die Merge-Daten liefern sie zusätzlich als Text (`qr_url`).
+- **Zugriff:** wie alle wettkampftag-weiten Druckdaten über `GET /api/wettkampftage/{id}/druckdaten/aushang` mit `wettkampf.view_wettkampftag` — keine zusätzliche Rollenprüfung (bewusste Entscheidung, Issue #125).
+- **Merge-Daten:** genau ein Datensatz mit `liga_name`, `saison` (`2025/2026`), `liga_logo_base64` (Platzhalter-PNG ohne Logo), `wettkampftag_nr`, `datum`, `beginn`, `ort`, `ausrichter`, `qr_base64`, `qr_url`.
 
 ## Schussreihenfolge in der Schützenauswahl
 

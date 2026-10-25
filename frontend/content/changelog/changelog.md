@@ -19,6 +19,14 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Als Ligaleiter kannst du jetzt auch die Details von Mannschaften im Pool aufrufen, sofern der Verein in deiner Region liegt. Vorher erschien dafür eine Fehlermeldung.
+- Nach längerer Inaktivität erscheint nicht mehr die Fehlermeldung „Invalid token". Die App meldet dich im Hintergrund wieder an, auch bei Datei-Uploads wie Logos und Fotos, und du musst die Seite nicht mehr neu laden.
+- Beim Ausdrucken eines Schusszettels zu einer bereits geschossenen Begegnung stehen jetzt auch die Satzpunkte je Satz (0, 1 oder 2) im Ergebnisraster, nicht mehr nur die Summe und die Matchpunkte.
+- Neues Druckdokument „Aushang“ im Bereich Druckdaten der Durchführung (für Ligaleiter, Admins und Ausrichter): ein Blatt mit Liga, Logo, Wettkampftag, Datum, Beginn, Ort, Ausrichter und einem QR-Code, der direkt zur aktuellen Ligatabelle führt. Die Vorlage lässt sich wie die anderen Dokumente in den Druckvorlagen anpassen und pro Veranstaltung als Standardvorlage festlegen.
+- Leere Eingabefelder mit Platzhalter (zum Beispiel „10:00“ bei Beginn eines Wettkampftags) sind jetzt deutlicher erkennbar: Der Platzhalter ist kursiv und grau, das Feld hat einen gestrichelten Rand. Sobald du etwas einträgst, sieht das Feld wieder normal aus.
+
+## v76 - 2026-10-24
+
 - Sicherheit: Ligaleiter, Sportleiter und Ausrichter können nur noch Daten ändern, für die sie zuständig sind (Ligen, Veranstaltungen, Wettkampftage, Spielpläne, Mannschaften und Kaderübernahme). Den App-Zugangscode für die digitale Treffererfassung sehen nur noch die zuständigen Ligaleiter und Admins, nicht mehr der Ausrichter. Den Hauptverantwortlichen einer Liga kann ein Co-Ligaleiter nicht mehr ersetzen.
 - Beim Speichern von Schusszetteln werden Ringzahlen (0–10 je Pfeil), Sätze (1–5) und Strafpunkte (0–60 je Satz) geprüft, und ein fehlgeschlagenes Speichern lässt bereits erfasste Pfeilwerte unverändert stehen.
 - Die öffentlichen Seiten begrenzen sehr viele Anfragen von einer einzelnen Adresse, damit die App am Wettkampftag erreichbar bleibt.

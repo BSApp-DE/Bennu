@@ -123,6 +123,28 @@ def _calc_satz_summe(match: Match, satz_nr: int, passen_by_match: dict) -> int |
     return max(0, total - straf)
 
 
+def _satzpunkte_je_satz(
+        match_home: Match, match_away: Match, passen_by_match: dict
+) -> list[tuple[int, int] | None]:
+    """Satzpunkte (Heim, Gast) je Satz 1-5: Sieg 2, bei Gleichstand 1:1 (nur wenn beide > 0),
+    sonst 0. None für Sätze, deren Ringzahlen noch nicht vollständig erfasst sind."""
+    result: list[tuple[int, int] | None] = []
+    for satz in range(1, 6):
+        s_home = _calc_satz_summe(match_home, satz, passen_by_match)
+        s_away = _calc_satz_summe(match_away, satz, passen_by_match)
+        if s_home is None or s_away is None:
+            result.append(None)
+        elif s_home > s_away:
+            result.append((2, 0))
+        elif s_away > s_home:
+            result.append((0, 2))
+        elif s_home > 0 and s_away > 0:
+            result.append((1, 1))
+        else:
+            result.append((0, 0))
+    return result
+
+
 def _calc_satzpunkte_only(match_home: Match, match_away: Match) -> tuple[int, int]:
     """Berechnet Satzpunkte beider Matches ohne zu speichern. Gibt (sp_home, sp_away)."""
     passen_by_match: dict = defaultdict(list)
@@ -132,18 +154,11 @@ def _calc_satzpunkte_only(match_home: Match, match_away: Match) -> tuple[int, in
         passen_by_match[p.match_id].append(p)
 
     sp_home, sp_away = 0, 0
-    for satz in range(1, 6):
-        s_home = _calc_satz_summe(match_home, satz, passen_by_match)
-        s_away = _calc_satz_summe(match_away, satz, passen_by_match)
-        if s_home is None or s_away is None:
+    for punkte in _satzpunkte_je_satz(match_home, match_away, passen_by_match):
+        if punkte is None:
             continue
-        if s_home > s_away:
-            sp_home += 2
-        elif s_away > s_home:
-            sp_away += 2
-        elif s_home > 0 and s_away > 0:
-            sp_home += 1
-            sp_away += 1
+        sp_home += punkte[0]
+        sp_away += punkte[1]
 
     return sp_home, sp_away
 

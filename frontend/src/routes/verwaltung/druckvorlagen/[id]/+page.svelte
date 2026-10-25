@@ -174,6 +174,7 @@
 									>{$_('druckvorlagen.typ_mannschaftsschild')}</option
 								>
 								<option value="abrechnung">{$_('druckvorlagen.typ_abrechnung')}</option>
+								<option value="aushang">{$_('druckvorlagen.typ_aushang')}</option>
 							</Input>
 						</FormGroup>
 					</div>

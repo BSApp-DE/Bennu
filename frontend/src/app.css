@@ -115,3 +115,42 @@ th {
 	font-family: 'Poppins', sans-serif;
 	font-weight: 600;
 }
+
+/* ── Platzhalter (Issue #128) ─────────────────────────────────────────────── */
+
+/* Platzhalter sind kursiv + gedämpft und damit klar von eingegebenem Text zu unterscheiden.
+   Feste Farbe (#6c757d, Kontrast auf Weiß 4,69:1 = WCAG AA) statt `--bs-secondary-color` mit
+   zusätzlicher Opacity (wäre < 4,5:1); `opacity: 1` verhindert das Abdunkeln durch Firefox. */
+input::placeholder,
+textarea::placeholder,
+.form-control::placeholder {
+	color: var(--bs-secondary, #6c757d);
+	font-style: italic;
+	opacity: 1;
+}
+
+/* Leeres Feld mit Platzhalter zusätzlich als Ganzes kenntlich machen (gestrichelter Rand) —
+   bei kurzen Werten wie Uhrzeiten oder Zahlen reicht die Schriftfarbe allein nicht, um
+   Platzhalter von einer Eingabe zu unterscheiden. Bewusst kein getönter Hintergrund: der
+   wirkt wie ein deaktiviertes Feld. Sobald etwas eingegeben ist, greift `:placeholder-shown`
+   nicht mehr und das Feld sieht wieder normal aus; der Fokus behält Bootstraps Hervorhebung. */
+.form-control:placeholder-shown:not(:disabled):not([readonly]):not(:focus) {
+	border-style: dashed;
+	border-color: #adb5bd;
+}
+
+.form-control:placeholder-shown:focus:not(:disabled):not([readonly]) {
+	border-style: dashed;
+}
+
+/* Leere Platzhalter-Option eines Pflicht-Selects (`<option value="">`) wie ein Platzhalter;
+   die echten Optionen der geöffneten Liste bleiben normal. */
+.form-select:required:invalid {
+	color: var(--bs-secondary, #6c757d);
+	font-style: italic;
+}
+
+.form-select:required:invalid option:not([value='']) {
+	color: var(--bs-body-color);
+	font-style: normal;
+}
