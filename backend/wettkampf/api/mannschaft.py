@@ -242,8 +242,11 @@ class MannschaftController:
             mitglieder_count=Count('mitglieder')
         )
         if is_ligaleiter(request.user):
-            liga_ids = list(verwaltete_liga_ids(request.user))
-            qs = qs.filter(veranstaltung__liga_id__in=liga_ids)
+            # Pool-Mannschaften (veranstaltung=NULL) greifen nur über das Region-Scoping.
+            qs = qs.filter(
+                Q(veranstaltung__liga_id__in=verwaltete_liga_ids(request.user))
+                | Q(verein__region_id__in=ligaleiter_region_ids(request.user))
+            )
         elif is_sportleiter(request.user):
             qs = qs.filter(verein_id__in=sportleiter_verein_ids(request.user))
         m = get_object_or_404(qs, id=mannschaft_id)

@@ -19,6 +19,10 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Als Ligaleiter kannst du jetzt auch die Details von Mannschaften im Pool aufrufen, sofern der Verein in deiner Region liegt. Vorher erschien dafür eine Fehlermeldung.
+
+## v76 - 2026-10-24
+
 - Sicherheit: Ligaleiter, Sportleiter und Ausrichter können nur noch Daten ändern, für die sie zuständig sind (Ligen, Veranstaltungen, Wettkampftage, Spielpläne, Mannschaften und Kaderübernahme). Den App-Zugangscode für die digitale Treffererfassung sehen nur noch die zuständigen Ligaleiter und Admins, nicht mehr der Ausrichter. Den Hauptverantwortlichen einer Liga kann ein Co-Ligaleiter nicht mehr ersetzen.
 - Beim Speichern von Schusszetteln werden Ringzahlen (0–10 je Pfeil), Sätze (1–5) und Strafpunkte (0–60 je Satz) geprüft, und ein fehlgeschlagenes Speichern lässt bereits erfasste Pfeilwerte unverändert stehen.
 - Die öffentlichen Seiten begrenzen sehr viele Anfragen von einer einzelnen Adresse, damit die App am Wettkampftag erreichbar bleibt.
