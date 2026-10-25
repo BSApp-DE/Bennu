@@ -129,20 +129,18 @@ textarea::placeholder,
 	opacity: 1;
 }
 
-/* Leeres Feld mit Platzhalter zusätzlich als Ganzes kenntlich machen (gestrichelter Rand,
-   leicht getönter Hintergrund) — bei kurzen Werten wie Uhrzeiten oder Zahlen reicht die
-   Schriftfarbe allein nicht, um Platzhalter von einer Eingabe zu unterscheiden. Sobald etwas
-   eingegeben ist, greift `:placeholder-shown` nicht mehr und das Feld sieht wieder normal aus. */
-.form-control:placeholder-shown:not(:disabled):not([readonly]) {
-	background-color: var(--bs-tertiary-bg, #f8f9fa);
+/* Leeres Feld mit Platzhalter zusätzlich als Ganzes kenntlich machen (gestrichelter Rand) —
+   bei kurzen Werten wie Uhrzeiten oder Zahlen reicht die Schriftfarbe allein nicht, um
+   Platzhalter von einer Eingabe zu unterscheiden. Bewusst kein getönter Hintergrund: der
+   wirkt wie ein deaktiviertes Feld. Sobald etwas eingegeben ist, greift `:placeholder-shown`
+   nicht mehr und das Feld sieht wieder normal aus; der Fokus behält Bootstraps Hervorhebung. */
+.form-control:placeholder-shown:not(:disabled):not([readonly]):not(:focus) {
 	border-style: dashed;
-	border-color: var(--bs-border-color-translucent, #adb5bd);
+	border-color: #adb5bd;
 }
 
-/* Fokus behält Bootstraps Hervorhebung (Rahmenfarbe/Schatten), nur der Strich bleibt. */
 .form-control:placeholder-shown:focus:not(:disabled):not([readonly]) {
-	background-color: var(--bs-body-bg);
-	border-color: #86b7fe;
+	border-style: dashed;
 }
 
 /* Leere Platzhalter-Option eines Pflicht-Selects (`<option value="">`) wie ein Platzhalter;

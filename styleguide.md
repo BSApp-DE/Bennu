@@ -262,7 +262,7 @@ p{
 
 Platzhalter (`placeholder`) werden global über `frontend/src/app.css` dargestellt: **kursiv** und in gedämpftem Grau (`#6c757d`, Kontrast auf Weiß 4,69:1 = WCAG AA). Eingegebener Text bleibt normal und dunkel. So erkennen Nutzer auf einen Blick, ob ein Feld leer ist. Gilt für `input`, `textarea`, `.form-control` und die leere Platzhalter-Option eines Pflicht-`select`; eine Anpassung in einzelnen Seiten oder Komponenten ist nicht nötig.
 
-* Leere Felder mit Platzhalter erhalten zusätzlich einen **gestrichelten Rand** und einen leicht getönten Hintergrund (`:placeholder-shown`). Das macht auch kurze Werte wie Uhrzeiten oder Zahlen sofort als „noch leer“ erkennbar; mit Eingabe wird das Feld wieder normal dargestellt.
+* Leere Felder mit Platzhalter erhalten zusätzlich einen **gestrichelten Rand** (`:placeholder-shown`; bewusst ohne getönten Hintergrund, der wirkt wie ein deaktiviertes Feld). Das macht auch kurze Werte wie Uhrzeiten oder Zahlen sofort als „noch leer“ erkennbar; mit Eingabe wird das Feld wieder normal dargestellt.
 * Platzhalter zeigen ein **Beispiel** (z.B. „10:00“), niemals einen echten Wert, der wie eine Eingabe aussieht.
 * Ein Platzhalter ersetzt kein Label.
 * Native Date-/Time-Picker lassen sich nicht stylen.
