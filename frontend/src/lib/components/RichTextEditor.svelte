@@ -41,7 +41,7 @@
 
 <div class="rich-text-editor border rounded {readonly ? 'readonly' : ''}">
 	{#if !readonly && editor}
-		<div class="toolbar border-bottom d-flex flex-wrap gap-1 p-2 bg-light rounded-top">
+		<div class="toolbar border-bottom d-flex flex-wrap gap-1 p-2 bg-body-tertiary rounded-top">
 			<button
 				type="button"
 				class="btn btn-sm {isActive('bold') ? 'btn-secondary' : 'btn-outline-secondary'}"
@@ -114,11 +114,11 @@
 
 <style>
 	.rich-text-editor {
-		background: white;
+		background: var(--bs-body-bg);
 	}
 
 	.rich-text-editor.readonly .editor-content {
-		background: #f8f9fa;
+		background: var(--bs-tertiary-bg);
 	}
 
 	.editor-content :global(.ProseMirror) {
@@ -128,7 +128,7 @@
 
 	.editor-content :global(.ProseMirror p.is-editor-empty:first-child::before) {
 		content: attr(data-placeholder);
-		color: #6c757d;
+		color: var(--bs-secondary-color);
 		pointer-events: none;
 		float: left;
 		height: 0;

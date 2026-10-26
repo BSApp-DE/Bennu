@@ -355,6 +355,9 @@
 		font-weight: 700;
 		color: var(--bs-success);
 	}
+	:global([data-bs-theme='dark']) .bracket-team--sieger {
+		color: var(--bs-success-text-emphasis);
+	}
 	.bracket-team--placeholder {
 		color: var(--bs-secondary-color);
 		font-style: italic;

@@ -20,8 +20,28 @@ Oben auf jeder Seite findest du die Navigation:
 - **Anmelden**/**Registrieren**, solange du nicht eingeloggt bist; danach dein Benutzername
   mit Profil, Nachrichten sowie „Verwaltung"/„Durchführung" (je nachdem, für welchen Bereich
   du Berechtigungen hast) und „Abmelden"
+- **Farbschema** <Icon name="circle-half" /> — der Umschalter neben dem Sprachwechsler. Mehr dazu im
+  Abschnitt „Farbschema: Hell, Dunkel oder System“ weiter unten.
 - **Rollenwahl** <Icon name="person-badge" /> — erscheint neben dem Sprachwechsler, sobald du
   mehrere Rollen hast. Mehr dazu im Abschnitt „Rolle wechseln“ weiter unten.
+
+## Farbschema: Hell, Dunkel oder System
+
+Die App gibt es in einem hellen und in einem dunklen Farbschema — für alle Besucher, auch ohne
+Anmeldung. Du wählst es über den Umschalter in der Navbar (neben dem Sprachwechsler). Das Symbol
+zeigt dir, was gerade eingestellt ist:
+
+- **Hell** <Icon name="sun" /> — immer das helle Farbschema.
+- **Dunkel** <Icon name="moon-stars" /> — immer das dunkle Farbschema, zum Beispiel bei wenig
+  Licht oder in einer abgedunkelten Halle.
+- **System** <Icon name="circle-half" /> — die App übernimmt die Einstellung deines Geräts und
+  wechselt mit, sobald sich diese ändert. Das ist die Voreinstellung.
+
+Deine Wahl merkt sich der Browser auf diesem Gerät; beim nächsten Besuch ist sie sofort wieder
+aktiv. Das dunkle Farbschema gilt für alle Seiten, auch für die Beamer-Ansicht und die
+Diagramme. Logos stehen im dunklen Farbschema auf einer weißen Fläche, damit sie gut erkennbar
+bleiben. **Gedruckte Dokumente und PDFs** (zum Beispiel Schusszettel oder Urkunden) sind davon
+nicht betroffen — sie bleiben immer hell.
 
 ## Rolle wechseln
 

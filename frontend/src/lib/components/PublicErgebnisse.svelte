@@ -256,4 +256,7 @@
 	.match-row:hover :global(.match-chevron) {
 		color: var(--bs-primary) !important;
 	}
+	:global([data-bs-theme='dark']) .match-row:hover :global(.match-chevron) {
+		color: var(--bs-primary-text-emphasis) !important;
+	}
 </style>

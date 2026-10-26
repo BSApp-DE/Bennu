@@ -263,7 +263,7 @@
 							<!-- Region info -->
 							<div class="d-flex align-items-center gap-3 mb-3">
 								{#if region.logo_url}
-									<img src={region.logo_url} alt={region.region_name} class="region-logo" />
+									<img src={region.logo_url} alt={region.region_name} class="region-logo logo-surface" />
 								{:else}
 									<div class="region-logo-placeholder text-secondary">
 										<Icon name="geo-alt" style="font-size: 2rem;" />

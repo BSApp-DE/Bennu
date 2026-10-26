@@ -375,7 +375,7 @@
 							/>
 						</div>
 						<p class="small text-muted mb-1">{$_('profile.totp_manual_entry')}</p>
-						<code class="d-block bg-light rounded p-2 mb-3 user-select-all small">{totpSecret}</code
+						<code class="d-block bg-body-tertiary rounded p-2 mb-3 user-select-all small">{totpSecret}</code
 						>
 						<Form onsubmit={confirmTotpSetup}>
 							<FormField

@@ -573,3 +573,14 @@ Die Farbzuordnung ist so ausgelegt, dass auch **mehr als acht Ligaebenen (8+)** 
 ## Barrierefreiheit
 - Tastaturnavigation (Pfeiltasten, Enter, Space)
 
+
+## Darkmode (Issue #108/#109)
+
+Die App unterstützt Hell, Dunkel und System (Navbar-Umschalter, `data-bs-theme` am `<html>`).
+Beim Entwickeln gilt:
+
+- **Keine festen Hellfarben.** Statt `bg-light`/`bg-white` → `bg-body-tertiary`/`bg-body`; statt Hex-Werten in `<style>`/`style=` → Bootstrap-Variablen (`var(--bs-body-bg)`, `--bs-body-color`, `--bs-secondary-color`, `--bs-border-color`, `--bs-tertiary-bg`).
+- **Kontextfarben:** `text-*`, `btn-outline-*` und `table-*` haben in `app.css` Dark-Varianten (WCAG AA). Neue Hex-Farben in Diagrammen o. Ä. aus Theme-Variablen ableiten (siehe `VereinTabellenverlaufChart.svelte`).
+- **Logos** (nur per CSS, keine zusätzlichen Bilddateien): `<img class="logo-surface">` — im Darkmode weiße Fläche mit Innenabstand; sehr kleine Logos zusätzlich `logo-surface-xs`.
+- **PDFs/Druck** (PDFme) bleiben immer hell.
+- **Prüfen:** `tests/e2e/darkmode.spec.ts` scannt öffentliche Seiten im Darkmode auf große helle Flächen und Text-Kontrast (`tests/e2e/helpers/darkmode-scan.ts`).

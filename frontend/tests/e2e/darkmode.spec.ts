@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { scanDarkSurfaces } from './helpers/darkmode-scan';
 
 // Issue #108 — Theme-Umschalter (Hell / Dunkel / System). Reine Frontend-Funktion, daher ohne
 // Login (Gast) testbar.
@@ -88,5 +89,50 @@ test.describe('Darkmode', () => {
 		await page.locator('.navbar-toggler').click();
 		await waehle(page, 'Dunkel');
 		await expect(html(page)).toHaveAttribute('data-bs-theme', 'dark');
+	});
+});
+
+// Issue #109 — Smoke-Durchlauf durch die öffentlichen Seiten im Darkmode: keine großflächig
+// hellen Hintergründe (harte Hellfarben) und Text-Kontrast nach WCAG AA.
+const OEFFENTLICHE_SEITEN = [
+	'/',
+	'/ligen',
+	'/vereine',
+	'/news',
+	'/login',
+	'/zugang-anfragen',
+	'/passwort-vergessen',
+	'/hilfe',
+	'/hilfe/changelog'
+];
+
+test.describe('Darkmode — öffentliche Seiten', () => {
+	test.use({ colorScheme: 'dark' });
+
+	for (const route of OEFFENTLICHE_SEITEN) {
+		test(`${route}: keine hellen Flächen, Kontrast AA`, async ({ page }) => {
+			await page.goto(route);
+			await page.waitForLoadState('networkidle');
+			const scan = await scanDarkSurfaces(page);
+			expect(scan.theme).toBe('dark');
+			expect(scan.light, 'große helle Flächen').toEqual([]);
+			expect(scan.contrast, 'Text-Kontrast unter AA').toEqual([]);
+		});
+	}
+
+	test('Logo in der Navbar liegt im Darkmode auf einer weißen Fläche', async ({ page }) => {
+		await page.goto('/');
+		const logo = page.locator('.navbar-brand img');
+		await expect(logo).toHaveClass(/logo-surface/);
+		await expect(logo).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+	});
+
+	test('Im hellen Theme bekommt das Logo keine zusätzliche Fläche', async ({ page }) => {
+		await page.addInitScript(() => localStorage.setItem('theme', 'light'));
+		await page.goto('/');
+		await expect(page.locator('.navbar-brand img')).toHaveCSS(
+			'background-color',
+			'rgba(0, 0, 0, 0)'
+		);
 	});
 });

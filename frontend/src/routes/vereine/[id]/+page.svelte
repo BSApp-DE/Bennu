@@ -151,7 +151,7 @@
 							<img
 								src={verein.logo_url}
 								alt={verein.name}
-								class="rounded flex-shrink-0"
+								class="rounded flex-shrink-0 logo-surface"
 								style="width:96px;height:96px;object-fit:contain;"
 							/>
 						{/if}

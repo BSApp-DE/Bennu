@@ -956,7 +956,7 @@
 								<span class="text-muted fs-6">MP</span>
 							</div>
 						{:else}
-							<span class="badge bg-light text-muted border fs-4">— : — MP</span>
+							<span class="badge bg-body-tertiary text-muted border fs-4">— : — MP</span>
 						{/if}
 					</div>
 					<div class="col-4">
@@ -1076,7 +1076,7 @@
 
 <style>
 	:global(.cell-active) {
-		background-color: #fff3cd !important;
+		background-color: var(--bs-warning-bg-subtle) !important;
 		outline: 2px solid #fd7e14 !important;
 		outline-offset: -2px;
 	}

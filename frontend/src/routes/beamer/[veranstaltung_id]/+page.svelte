@@ -112,7 +112,7 @@
 	:global(body) {
 		margin: 0;
 		padding: 0;
-		background: #ffffff;
+		background: var(--bs-body-bg);
 		overflow: hidden;
 	}
 
@@ -122,8 +122,8 @@
 		height: 100vh;
 		padding: clamp(0.75rem, 2vh, 2rem) clamp(1rem, 3vw, 3rem);
 		box-sizing: border-box;
-		background: #ffffff;
-		color: #212529;
+		background: var(--bs-body-bg);
+		color: var(--bs-body-color);
 		font-family: 'Poppins', sans-serif;
 	}
 
@@ -136,13 +136,13 @@
 		flex-shrink: 0;
 		padding-bottom: clamp(0.4rem, 1vh, 1rem);
 		margin-bottom: clamp(0.4rem, 1vh, 1rem);
-		border-bottom: 3px solid #0d6efd;
+		border-bottom: 3px solid var(--bs-primary);
 	}
 
 	.beamer-liga {
 		font-size: clamp(1.4rem, 4.5vh, 3.5rem);
 		font-weight: 700;
-		color: #0d6efd;
+		color: var(--bs-link-color);
 		letter-spacing: 0.01em;
 		white-space: nowrap;
 		overflow: hidden;
@@ -152,7 +152,7 @@
 	.beamer-time {
 		font-size: clamp(1.4rem, 4.5vh, 3.5rem);
 		font-weight: 600;
-		color: #212529;
+		color: var(--bs-body-color);
 		font-variant-numeric: tabular-nums;
 		letter-spacing: 0.05em;
 		flex-shrink: 0;
@@ -170,7 +170,7 @@
 	.beamer-status {
 		text-align: center;
 		font-size: 2rem;
-		color: #6c757d;
+		color: var(--bs-secondary-color);
 		margin-top: 4rem;
 	}
 
@@ -182,7 +182,7 @@
 	}
 
 	.beamer-table thead tr {
-		border-bottom: 2px solid #dee2e6;
+		border-bottom: 2px solid var(--bs-border-color);
 	}
 
 	.beamer-table thead th {
@@ -190,39 +190,41 @@
 		font-weight: 700;
 		text-transform: uppercase;
 		letter-spacing: 0.08em;
-		color: #6c757d;
+		color: var(--bs-secondary-color);
 		padding: 0.3em 0.6rem;
 	}
 
 	.beamer-table tbody tr {
-		border-bottom: 1px solid #dee2e6;
+		border-bottom: 1px solid var(--bs-border-color);
 		line-height: 1.4;
 	}
 
 	.beamer-table tbody tr.even {
-		background: #f8f9fa;
+		background: var(--bs-tertiary-bg);
 	}
 
 	.beamer-table tbody td {
 		padding: 0.2em 0.6rem;
 		vertical-align: middle;
-		color: #212529;
+		color: var(--bs-body-color);
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
 	}
 
 	/* Spalten-Breiten */
-	.col-pos        { width: 7%;  text-align: center; font-weight: 700; color: #6c757d; }
+	.col-pos        { width: 7%;  text-align: center; font-weight: 700; color: var(--bs-secondary-color); }
 	.col-mannschaft { text-align: left; font-weight: 600; }
 	.col-mp         { width: 20%; text-align: right; }
 	.col-sp         { width: 12%; text-align: right; font-weight: 700; }
 
 	/* MP */
 	.mp-value  { font-weight: 700; }
-	.mp-detail { font-size: 0.65em; color: #495057; margin-left: 0.3rem; }
+	.mp-detail { font-size: 0.65em; color: var(--bs-secondary-color); margin-left: 0.3rem; }
 
 	/* SP-Diff */
-	.col-sp.positive { color: #198754; }
-	.col-sp.negative { color: #dc3545; }
+	.col-sp.positive { color: var(--bs-success); }
+	.col-sp.negative { color: var(--bs-danger); }
+	:global([data-bs-theme='dark']) .col-sp.positive { color: var(--bs-success-text-emphasis); }
+	:global([data-bs-theme='dark']) .col-sp.negative { color: var(--bs-danger-text-emphasis); }
 </style>

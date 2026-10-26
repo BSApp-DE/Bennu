@@ -772,7 +772,7 @@
 						{#if appToken}
 							<div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
 								<span
-									class="font-monospace fw-bold fs-3 letter-spacing-wide border rounded px-3 py-2 bg-light user-select-all"
+									class="font-monospace fw-bold fs-3 letter-spacing-wide border rounded px-3 py-2 bg-body-tertiary user-select-all"
 									style="letter-spacing: 0.25em;"
 								>
 									{appToken.code}
@@ -790,7 +790,7 @@
 								</div>
 							</div>
 							{#if appToken.app_link}
-								<div class="d-flex align-items-start gap-2 mb-3 p-2 bg-light rounded border">
+								<div class="d-flex align-items-start gap-2 mb-3 p-2 bg-body-tertiary rounded border">
 									<Icon name="qr-code" class="text-primary mt-1 flex-shrink-0" />
 									<div class="small text-break">
 										<div class="fw-semibold text-muted mb-1">
