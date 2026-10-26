@@ -2,7 +2,7 @@
 import json
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
 from django.core.management import call_command
 
 from accounts.models import AktiveRolle
@@ -82,6 +82,26 @@ class PermissionsFuerRolleTests(RollenTestBase):
         perms = permissions_fuer_rolle(self.make_staff(), AUSRICHTER)
         self.assertIn('wettkampf.run_wettkampftag', perms)
         self.assertNotIn('vereinsverwaltung.manage_own_verein', perms)
+
+    def test_rolle_erweitert_nie_ueber_gehaltene_rechte_hinaus(self):
+        """Security-Review #110: Nur Diskriminator-Recht direkt vergeben → kein Rechte-Gewinn."""
+        user = self.make_user(username='nur_diskriminator')
+        user = self.grant(user, 'run_wettkampftag') or User.objects.get(pk=user.pk)
+        perms = permissions_fuer_rolle(user, AUSRICHTER)
+        self.assertEqual(perms, {'wettkampf.run_wettkampftag'})
+        self.assertNotIn('wettkampf.change_match', perms)
+
+    def test_entzogenes_gruppenrecht_kommt_nicht_ueber_rolle_zurueck(self):
+        user = self.user_mit('a', 'Ausrichter')
+        gruppe = Group.objects.get(name='Ausrichter')
+        gruppe.permissions.remove(Permission.objects.get(codename='change_match'))
+        user = User.objects.get(pk=user.pk)
+        self.assertNotIn('wettkampf.change_match', permissions_fuer_rolle(user, AUSRICHTER))
+
+    def test_nicht_gehaltene_rolle_liefert_leere_menge(self):
+        user = self.make_user(username='nix')
+        for rolle in (ADMIN, LIGALEITER, SPORTLEITER, AUSRICHTER):
+            self.assertEqual(permissions_fuer_rolle(user, rolle), set())
 
     def test_unbekannte_rolle_leer(self):
         self.assertEqual(permissions_fuer_rolle(self.make_staff(), 'XYZ'), set())

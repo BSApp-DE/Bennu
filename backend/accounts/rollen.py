@@ -42,23 +42,27 @@ def verfuegbare_rollen(user) -> list[str]:
 def permissions_fuer_rolle(user, rolle: str) -> set[str]:
     """Effektive Permissions in der gewählten Rolle (`app_label.codename`).
 
-    ADMIN: alle. Sonst: Rechte der Standardgruppe aus seed_roles.ROLES plus die direkt
-    zugewiesenen User-Permissions.
+    Die Rolle schränkt ein, erweitert nie: Wer die Rolle nicht hält, bekommt `set()`. ADMIN: alle
+    Permissions (nur für Staff erreichbar). Sonst: Rechte der Standardgruppe aus seed_roles.ROLES
+    plus direkt zugewiesene User-Permissions, geschnitten mit den tatsächlich gehaltenen Rechten
+    (Staff hat ohnehin alle).
     """
     from django.contrib.auth.models import Permission
 
+    if rolle not in verfuegbare_rollen(user):
+        return set()
     if rolle == ADMIN:
         return {
             f'{app}.{code}'
             for app, code in Permission.objects.values_list('content_type__app_label', 'codename')
         }
-    if rolle not in _GRUPPENNAME:
-        return set()
     perms = set(ROLES[_GRUPPENNAME[rolle]])
     perms |= {
         f'{app}.{code}'
         for app, code in user.user_permissions.values_list('content_type__app_label', 'codename')
     }
+    if not user.is_staff:
+        perms &= user.get_all_permissions()
     return perms
 
 
