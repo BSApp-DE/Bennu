@@ -4,9 +4,24 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<!-- Issue #108: Theme vor der Hydration setzen (kein Aufblitzen). Logik wie in
+			src/lib/stores/theme.svelte.ts: gespeicherter Wert light|dark, sonst System-Theme. -->
+		<script>
+			(function () {
+				try {
+					var mode = localStorage.getItem('theme');
+					var dark =
+						mode === 'dark' ||
+						(mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+					document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+				} catch (e) {
+					document.documentElement.setAttribute('data-bs-theme', 'light');
+				}
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
-	<body data-sveltekit-preload-data="hover" class="bg-light">
+	<body data-sveltekit-preload-data="hover" class="bg-body-tertiary">
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>

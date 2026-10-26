@@ -6,6 +6,7 @@
 	import { setLocale, languages } from '$lib/i18n';
 	import logo from '$lib/assets/liga-logo.png';
 	import { auth } from '$lib/stores/auth.svelte';
+	import { theme, type ThemeMode } from '$lib/stores/theme.svelte';
 	import { appConfig } from '$lib/stores/config.svelte';
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
 	import { nachrichtenApi } from '$lib/api/nachrichten';
@@ -69,7 +70,17 @@
 		}
 	}
 
+	const themeOptions: { mode: ThemeMode; icon: string }[] = [
+		{ mode: 'light', icon: 'sun' },
+		{ mode: 'dark', icon: 'moon-stars' },
+		{ mode: 'system', icon: 'circle-half' }
+	];
+	const themeIcon = $derived(
+		themeOptions.find((o) => o.mode === theme.mode)?.icon ?? 'circle-half'
+	);
+
 	onMount(async () => {
+		theme.init();
 		await auth.init();
 		appConfig.load();
 		if (auth.accessToken) {
@@ -115,7 +126,7 @@
 	<link rel="icon" href={logo} type="image/png" />
 </svelte:head>
 
-<Navbar color="white" light expand="md" class="border-bottom px-3 px-md-4 sticky-top">
+<Navbar expand="md" class="bg-body border-bottom px-3 px-md-4 sticky-top">
 	<NavbarBrand href="/" class="d-flex align-items-center gap-2">
 		<img src={logo} alt="BSApp-Liga Logo" height="38" />
 		<span class="fw-semibold">BSApp-Liga</span>
@@ -221,6 +232,32 @@
 			<RoleSwitch />
 			<NavItem>
 				<Dropdown>
+					<DropdownToggle
+						color="outline-secondary"
+						size="sm"
+						caret
+						aria-label={$_('theme.title')}
+						title={$_('theme.title')}
+					>
+						<Icon name={themeIcon} />
+					</DropdownToggle>
+					<DropdownMenu end>
+						{#each themeOptions as option (option.mode)}
+							<DropdownItem
+								active={theme.mode === option.mode}
+								onclick={() => {
+									theme.setMode(option.mode);
+									closeNav();
+								}}
+							>
+								<Icon name={option.icon} class="me-2" />{$_(`theme.${option.mode}`)}
+							</DropdownItem>
+						{/each}
+					</DropdownMenu>
+				</Dropdown>
+			</NavItem>
+			<NavItem>
+				<Dropdown>
 					<DropdownToggle color="outline-secondary" size="sm" caret>
 						<Icon name="globe2" class="me-1" />{($locale ?? 'en').toUpperCase().slice(0, 2)}
 					</DropdownToggle>
@@ -266,7 +303,7 @@
 </main>
 
 {#if appConfig.impressumUrl || appConfig.datenschutzUrl}
-	<footer class="border-top mt-auto py-3 bg-light">
+	<footer class="border-top mt-auto py-3 bg-body-tertiary">
 		<div class="container d-flex gap-3 justify-content-center flex-wrap">
 			{#if appConfig.impressumUrl}
 				<a

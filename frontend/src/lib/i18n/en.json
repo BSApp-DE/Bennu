@@ -17,6 +17,12 @@
 		"SPORTLEITER": "Sports manager",
 		"AUSRICHTER": "Host"
 	},
+	"theme": {
+		"title": "Color scheme",
+		"light": "Light",
+		"dark": "Dark",
+		"system": "System"
+	},
 	"nav": {
 		"logout": "Logout",
 		"login": "Login",

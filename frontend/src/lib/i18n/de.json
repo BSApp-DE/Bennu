@@ -17,6 +17,12 @@
 		"SPORTLEITER": "Sportleiter",
 		"AUSRICHTER": "Ausrichter"
 	},
+	"theme": {
+		"title": "Farbschema",
+		"light": "Hell",
+		"dark": "Dunkel",
+		"system": "System"
+	},
 	"nav": {
 		"logout": "Abmelden",
 		"login": "Anmelden",
