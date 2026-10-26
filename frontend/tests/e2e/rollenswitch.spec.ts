@@ -30,7 +30,7 @@ async function wechsleRolle(page: Page, von: string, nach: string) {
 }
 
 test.describe('Rollenwechsel', () => {
-	test('Admin wechselt auf Ausrichter, Navigation und Rechte passen sich an, Rolle bleibt nach Reload', async ({
+	test('Admin wechselt auf Ausrichter: keine Verwaltung mehr, Rolle bleibt nach Reload', async ({
 		authedPage: page
 	}) => {
 		try {
@@ -41,9 +41,16 @@ test.describe('Rollenwechsel', () => {
 
 			await wechsleRolle(page, 'Admin', 'Ausrichter');
 
-			await page.goto('/verwaltung');
-			await expect(page.getByRole('heading', { name: 'Vereine' }).first()).toBeVisible();
-			await expect(page.getByRole('heading', { name: 'Benutzerverwaltung' })).toHaveCount(0);
+			// Ein Ausrichter meldet Schützen nur über die Durchführung nach: kein Verwaltungs-Link ...
+			const navbar = page.locator('.navbar');
+			await expect(navbar.getByRole('link', { name: 'Durchführung' })).toBeVisible();
+			await expect(navbar.getByRole('link', { name: 'Verwaltung' })).toHaveCount(0);
+
+			// ... und auch bei direktem Aufruf keine Verwaltungsseiten (nur Fehlerseiten für ihn).
+			for (const pfad of ['/verwaltung', '/verwaltung/vereine', '/verwaltung/mitglieder']) {
+				await page.goto(pfad);
+				await expect(page).toHaveURL(/\/$/);
+			}
 
 			await page.reload();
 			await expect(toggle(page, 'Ausrichter')).toBeVisible();
@@ -67,6 +74,8 @@ test.describe('Rollenwechsel', () => {
 	}) => {
 		await page.setViewportSize({ width: 375, height: 812 });
 		await page.goto('/');
+		// Erst nach der Hydration klicken — sonst sind die Navbar-Handler noch nicht aktiv.
+		await page.waitForLoadState('networkidle');
 		await page.locator('.navbar-toggler').click();
 		await expect(toggle(page, 'Admin')).toBeVisible();
 	});

@@ -69,7 +69,7 @@ Neue Permissions bei neuen Features → **immer in `seed_roles.py` ergänzen**.
 - `wettkampf`: view Disziplin, Liga, Veranstaltung, Wettkampftag, Mannschaft, Mannschaftsmitglied
 - `wettkampf`: add/change Mannschaftsmitglied, view/change Match, view/add/change Passe
 - `wettkampf.run_wettkampftag` — Custom-Permission (Rollendiskriminator)
-
+- **Keine Verwaltung für die Rolle Ausrichter (Frontend):** Obwohl der Ausrichter lesende Rechte auf Verein/Vereinsmitglied besitzt (die Durchführung braucht sie für die Nachmeldung), liefern ihm die Verwaltungsseiten (Vereine, Mitglieder) nur Fehler. Daher blendet das Frontend in der **aktiven Rolle `AUSRICHTER`** den Menüpunkt „Verwaltung" aus und sperrt alle Routen unter `/verwaltung` per Layout-Guard (`routes/verwaltung/+layout.svelte`, Umleitung auf `/`). Schützen meldet ein Ausrichter ausschließlich über die Durchführung nach. Gilt auch für einen Admin, der auf die Rolle Ausrichter geschaltet hat. Die Rechte selbst bleiben unverändert (Backend-Scoping greift weiterhin).
 ### Scoping-Regeln pro Rolle
 
 | Rolle | Scope | Erkannt über |

@@ -38,16 +38,20 @@
 	let helpModalOpen = $state(false);
 	const helpSlug = $derived(getHelpSlugForRoute($page.route.id));
 
+	// In der aktiven Rolle Ausrichter gibt es keine Verwaltung: Schützen werden nur über die
+	// Durchführung nachgemeldet; die Verwaltungsseiten (Vereine, Mitglieder) wären für ihn nur
+	// Fehlerseiten. Die Sperre wirkt zusätzlich per Layout-Guard unter /verwaltung.
 	const showVerwaltungLink = $derived(
-		!!(
-			auth.user?.is_staff ||
-			auth.hasPermission('auth.view_user') ||
-			auth.hasPermission('auth.view_group') ||
-			auth.hasPermission('vereinsverwaltung.view_verein') ||
-			auth.hasPermission('vereinsverwaltung.view_vereinsmitglied') ||
-			auth.hasPermission('wettkampf.view_liga') ||
-			auth.hasPermission('wettkampf.view_veranstaltung')
-		)
+		auth.activeRole !== 'AUSRICHTER' &&
+			!!(
+				auth.user?.is_staff ||
+				auth.hasPermission('auth.view_user') ||
+				auth.hasPermission('auth.view_group') ||
+				auth.hasPermission('vereinsverwaltung.view_verein') ||
+				auth.hasPermission('vereinsverwaltung.view_vereinsmitglied') ||
+				auth.hasPermission('wettkampf.view_liga') ||
+				auth.hasPermission('wettkampf.view_veranstaltung')
+			)
 	);
 
 	const showDurchfuehrungLink = $derived(
