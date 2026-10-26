@@ -1,9 +1,21 @@
-import { expect, type Page } from '@playwright/test';
-import { test } from './fixtures/auth';
+import { test as base, expect, type Page } from '@playwright/test';
+import { LoginPage } from './pages/LoginPage';
 
-// Issue #113 — Rollenwechsel in der Navbar. `e2e_user` ist Staff und hat damit alle vier Rollen
-// (kein eigener Seed nötig). Die zuletzt gewählte Rolle wird serverseitig gespeichert und würde
-// andere Specs beeinflussen — daher stellt jeder Test am Ende wieder ADMIN her.
+// Issue #113 — Rollenwechsel in der Navbar. Ein Staff-User hat alle vier Rollen. Die zuletzt
+// gewählte Rolle wird serverseitig am User gespeichert — daher nutzt dieser Spec einen eigenen User
+// (`e2e_user_rollen`, seed_e2e_user.py): mit dem gemeinsamen `e2e_user` würden parallel laufende
+// Specs die geänderte Rolle sehen. Jeder Test stellt am Ende wieder ADMIN her.
+const ROLLEN_USER = { username: 'e2e_user_rollen', password: 'e2e-test-password' };
+
+const test = base.extend<{ authedPage: Page }>({
+	authedPage: async ({ page }, use) => {
+		const loginPage = new LoginPage(page);
+		await loginPage.goto();
+		await loginPage.login(ROLLEN_USER.username, ROLLEN_USER.password);
+		await page.waitForURL('/');
+		await use(page);
+	}
+});
 
 const toggle = (page: Page, aktiveRolle: string) =>
 	page.locator('.navbar .dropdown-toggle').filter({ hasText: aktiveRolle });
@@ -47,7 +59,7 @@ test.describe('Rollenwechsel', () => {
 		await expect(page.locator('.navbar .dropdown-toggle').filter({ hasText: 'Admin' })).toHaveCount(
 			0
 		);
-		await expect(page.getByRole('link', { name: 'Anmelden' })).toBeVisible();
+		await expect(page.locator('.navbar').getByRole('link', { name: 'Anmelden' })).toBeVisible();
 	});
 
 	test('Rollenwahl funktioniert in der eingeklappten Mobile-Navbar', async ({
