@@ -1,4 +1,5 @@
 import re
+from typing import Literal
 
 from pydantic import BaseModel, field_validator, model_validator
 
@@ -140,5 +141,21 @@ class UserSchema(BaseModel):
     permissions: list[str] = []
     benachrichtigungsintervall: str = 'TAEGLICH'
     nur_neue_nachrichten: bool = False
+    rollen: list[str] = []
+    letzte_rolle: str | None = None
 
     model_config = {'from_attributes': True}
+
+
+class RolleSchema(BaseModel):
+    key: str
+    label: str
+
+
+class RollenResponseSchema(BaseModel):
+    rollen: list[RolleSchema]
+    letzte_rolle: str | None = None
+
+
+class AktiveRolleSchema(BaseModel):
+    rolle: Literal['ADMIN', 'LIGALEITER', 'SPORTLEITER', 'AUSRICHTER']

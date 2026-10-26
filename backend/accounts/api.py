@@ -19,10 +19,11 @@ from ninja_jwt.tokens import RefreshToken, TokenError
 from backend.request_utils import get_client_ip as _get_client_ip
 from nachrichten.models import Benachrichtigungseinstellung
 from . import captcha
-from .models import PasswortResetToken, UserTOTP
+from .models import AktiveRolle, PasswortResetToken, UserTOTP
+from .rollen import ROLLEN_LABELS, ermittle_letzte_rolle, verfuegbare_rollen
 from .schemas import (
     CaptchaChallengeSchema, ChangePasswordSchema, EinladungRegisterSchema, PasswortResetSchema, PasswortVergessenSchema, RegisterSchema,
-    UpdateProfileSchema, UserSchema,
+    AktiveRolleSchema, RollenResponseSchema, UpdateProfileSchema, UserSchema,
 )
 
 User = get_user_model()
@@ -40,6 +41,8 @@ def _user_out(user) -> dict:
         'permissions': sorted(user.get_all_permissions()),
         'benachrichtigungsintervall': einstellung.intervall,
         'nur_neue_nachrichten': einstellung.nur_neue_nachrichten,
+        'rollen': verfuegbare_rollen(user),
+        'letzte_rolle': ermittle_letzte_rolle(user),
     }
 
 
@@ -763,6 +766,25 @@ class AuthController:
     @route.get('/me', response=UserSchema, auth=JWTAuth())
     def me(self, request):
         return _user_out(request.user)
+
+    @route.get('/rollen', response=RollenResponseSchema, auth=JWTAuth())
+    def rollen(self, request):
+        letzte = ermittle_letzte_rolle(request.user)
+        return {
+            'rollen': [{'key': r, 'label': ROLLEN_LABELS[r]} for r in verfuegbare_rollen(request.user)],
+            'letzte_rolle': letzte,
+        }
+
+    @route.put('/aktive-rolle', response=RollenResponseSchema, auth=JWTAuth())
+    def set_aktive_rolle(self, request, data: AktiveRolleSchema):
+        verfuegbar = verfuegbare_rollen(request.user)
+        if data.rolle not in verfuegbar:
+            raise HttpError(403, 'Du besitzt diese Rolle nicht.')
+        AktiveRolle.objects.update_or_create(user=request.user, defaults={'rolle': data.rolle})
+        return {
+            'rollen': [{'key': r, 'label': ROLLEN_LABELS[r]} for r in verfuegbar],
+            'letzte_rolle': data.rolle,
+        }
 
     @route.patch('/profile', response=UserSchema, auth=JWTAuth())
     def update_profile(self, request, data: UpdateProfileSchema):
