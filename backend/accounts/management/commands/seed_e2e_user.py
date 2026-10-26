@@ -14,6 +14,10 @@ Username/Passwort-Login testen können, ohne den MFA-Schritt mit abzudecken.
 - `e2e_user_mail` hat eine E-Mail-Adresse und kein TOTP → Login löst den Mail-OTP-Pfad aus,
   Code kommt ebenfalls über den Debug-Endpoint (dort aus dem Cache gelesen).
 
+`e2e_user_rollen` (Issue #113) gehört allein dem Rollenwechsel-Spec: Der Spec ändert die serverseitig
+gespeicherte aktive Rolle des Users. Mit dem gemeinsamen `e2e_user` würden parallel laufende
+Specs die geänderte Rolle sehen und flackern.
+
 Getrennt von `seed_testdata --admin-username`, damit ein bereits vorhandener
 echter 'admin'-Account (mit eigenem Passwort) in lokalen Dev-Datenbanken nicht
 angefasst wird.
@@ -38,6 +42,9 @@ E2E_TOTP_PASSWORD = 'e2e-test-password'
 # berechnen lässt (Test nutzt dafür allerdings den Debug-Endpoint, nicht dieses Secret direkt).
 E2E_TOTP_SECRET = 'JMXBZ66V5MKK4OMRJZKWDOZKDU6MELZD'
 
+E2E_ROLLEN_USERNAME = 'e2e_user_rollen'
+E2E_ROLLEN_PASSWORD = 'e2e-test-password'
+
 E2E_MAIL_USERNAME = 'e2e_user_mail'
 E2E_MAIL_PASSWORD = 'e2e-test-password'
 E2E_MAIL_EMAIL = 'e2e-mail@example.test'
@@ -54,6 +61,7 @@ class Command(BaseCommand):
         self._seed_plain_user()
         self._seed_totp_user()
         self._seed_mail_user()
+        self._seed_rollen_user()
 
     def _seed_plain_user(self):
         _, created = User.objects.get_or_create(
@@ -96,3 +104,16 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS(f'+ Superuser "{E2E_MAIL_USERNAME}" (Mail-OTP) angelegt.'))
         else:
             self.stdout.write(f'  Superuser "{E2E_MAIL_USERNAME}" bereits vorhanden.')
+
+    def _seed_rollen_user(self):
+        _, created = User.objects.get_or_create(
+            username=E2E_ROLLEN_USERNAME,
+            defaults={'email': '', 'is_staff': True, 'is_superuser': True},
+        )
+        if created:
+            user = User.objects.get(username=E2E_ROLLEN_USERNAME)
+            user.set_password(E2E_ROLLEN_PASSWORD)
+            user.save(update_fields=['password'])
+            self.stdout.write(self.style.SUCCESS(f'+ Superuser "{E2E_ROLLEN_USERNAME}" (Rollenwechsel) angelegt.'))
+        else:
+            self.stdout.write(f'  Superuser "{E2E_ROLLEN_USERNAME}" bereits vorhanden.')

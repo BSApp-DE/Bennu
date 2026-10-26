@@ -6,6 +6,23 @@
 		"username_hint": "Keine Großbuchstaben oder Leerzeichen im Benutzernamen erlaubt – wurde automatisch angepasst.",
 		"username_invalid_chars": "Benutzername darf nur Buchstaben, Ziffern und @/./+/-/_ enthalten (keine Leerzeichen)."
 	},
+	"rollen": {
+		"title": "Aktive Rolle",
+		"switch": "Rolle wechseln",
+		"current": "Du agierst gerade als {rolle}.",
+		"switch_failed": "Die Rolle konnte nicht gewechselt werden. Bitte versuche es erneut.",
+		"fallback_info": "Deine bisherige Rolle ist nicht mehr verfügbar. Du agierst jetzt als {rolle}.",
+		"ADMIN": "Admin",
+		"LIGALEITER": "Ligaleiter",
+		"SPORTLEITER": "Sportleiter",
+		"AUSRICHTER": "Ausrichter"
+	},
+	"theme": {
+		"title": "Farbschema",
+		"light": "Hell",
+		"dark": "Dunkel",
+		"system": "System"
+	},
 	"nav": {
 		"logout": "Abmelden",
 		"login": "Anmelden",

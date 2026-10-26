@@ -17,6 +17,35 @@ let _refreshPromise: Promise<string | null> | null = null;
 // Auth endpoints must never trigger auto-refresh to avoid infinite loops.
 const NO_AUTO_REFRESH = ['/auth/token-refresh', '/auth/login', '/auth/mfa/'];
 
+// Issue #112 — aktive Rolle: wird an jeden authentifizierten Request (mit Token) gehängt.
+// Login/MFA/Refresh/öffentliche Aufrufe übergeben keinen Token und senden den Header nie.
+// `/auth/rollen` und `/auth/aktive-rolle` bewusst ohne Header, damit eine ungültige Rolle
+// den User nie aussperrt (das Backend wertet den Header dort ohnehin nicht aus).
+export const ACTIVE_ROLE_HEADER = 'X-Active-Role';
+const NO_ROLE_HEADER = ['/auth/rollen', '/auth/aktive-rolle'];
+
+let _activeRole: string | null = null;
+
+export function setActiveRole(role: string | null) {
+	_activeRole = role;
+}
+
+// Wird bei einem 403 aufgerufen, obwohl der Header gesendet wurde: liefert true, wenn die
+// aktive Rolle ungültig war und ersetzt wurde (Request wird dann genau einmal wiederholt).
+type RoleInvalidHandler = () => Promise<boolean>;
+let _roleInvalidHandler: RoleInvalidHandler | null = null;
+let _roleInvalidPromise: Promise<boolean> | null = null;
+
+export function setRoleInvalidHandler(fn: RoleInvalidHandler | null) {
+	_roleInvalidHandler = fn;
+	_roleInvalidPromise = null;
+}
+
+function roleHeader(endpoint: string, token?: string | null): Record<string, string> {
+	if (!token || !_activeRole || NO_ROLE_HEADER.some((p) => endpoint.startsWith(p))) return {};
+	return { [ACTIVE_ROLE_HEADER]: _activeRole };
+}
+
 export function setTokenRefresher(fn: TokenRefresher) {
 	_tokenRefresher = fn;
 }
@@ -49,7 +78,7 @@ async function fetchWithRefresh(
 		res.status === 401 &&
 		_tokenRefresher !== null &&
 		!NO_AUTO_REFRESH.some((prefix) => endpoint.startsWith(prefix));
-	if (!shouldRefresh) return res;
+	if (!shouldRefresh) return retryOnInvalidRole(endpoint, init, res, withToken);
 
 	// Deduplicate: concurrent 401s share one refresh call.
 	if (!_refreshPromise) {
@@ -60,6 +89,38 @@ async function fetchWithRefresh(
 	const newToken = await _refreshPromise;
 	if (!newToken) return res;
 	return fetchOnce(endpoint, { ...init, headers: withToken(newToken) });
+}
+
+/**
+ * 403 trotz gesendetem `X-Active-Role` kann bedeuten, dass die Rolle inzwischen entzogen wurde.
+ * Der Handler prüft das und setzt die Rolle zurück; dann wird der Request einmal wiederholt
+ * (mit dem dann aktuellen Header). Kein weiterer Retry → keine Schleife.
+ */
+async function retryOnInvalidRole(
+	endpoint: string,
+	init: RequestInit,
+	res: Response,
+	withToken: (token: string) => Record<string, string>
+): Promise<Response> {
+	const headers = (init.headers ?? {}) as Record<string, string>;
+	const auth = headers['Authorization'];
+	if (
+		res.status !== 403 ||
+		!_roleInvalidHandler ||
+		!headers[ACTIVE_ROLE_HEADER] ||
+		!auth?.startsWith('Bearer ') ||
+		endpoint.startsWith('/auth/')
+	) {
+		return res;
+	}
+	if (!_roleInvalidPromise) {
+		_roleInvalidPromise = _roleInvalidHandler().finally(() => {
+			_roleInvalidPromise = null;
+		});
+	}
+	const changed = await _roleInvalidPromise;
+	if (!changed) return res;
+	return fetchOnce(endpoint, { ...init, headers: withToken(auth.slice('Bearer '.length)) });
 }
 
 async function parseResponse<T>(res: Response): Promise<T> {
@@ -78,7 +139,7 @@ async function request<T>(
 ): Promise<T> {
 	const headers: Record<string, string> = { 'Content-Type': 'application/json' };
 	if (token) headers['Authorization'] = `Bearer ${token}`;
-	Object.assign(headers, options.headers ?? {});
+	Object.assign(headers, roleHeader(endpoint, token), options.headers ?? {});
 
 	const res = await fetchWithRefresh(
 		endpoint,
@@ -86,6 +147,7 @@ async function request<T>(
 		// options.headers must come first so Authorization with the fresh token wins.
 		(newToken) => ({
 			'Content-Type': 'application/json',
+			...roleHeader(endpoint, newToken),
 			...((options.headers as Record<string, string>) ?? {}),
 			Authorization: `Bearer ${newToken}`
 		})
@@ -99,12 +161,12 @@ async function uploadFile<T>(
 	token?: string | null
 ): Promise<T> {
 	// Kein Content-Type setzen — der Browser ergänzt die Multipart-Boundary selbst.
-	const headers: Record<string, string> = {};
+	const headers: Record<string, string> = { ...roleHeader(endpoint, token) };
 	if (token) headers['Authorization'] = `Bearer ${token}`;
 	const res = await fetchWithRefresh(
 		endpoint,
 		{ method: 'PATCH', body: formData, headers },
-		(newToken) => ({ Authorization: `Bearer ${newToken}` })
+		(newToken) => ({ ...roleHeader(endpoint, newToken), Authorization: `Bearer ${newToken}` })
 	);
 	return parseResponse<T>(res);
 }
@@ -118,6 +180,9 @@ export const apiClient = {
 
 	patch: <T>(endpoint: string, body: unknown, token?: string | null) =>
 		request<T>(endpoint, { method: 'PATCH', body: JSON.stringify(body) }, token),
+
+	put: <T>(endpoint: string, body: unknown, token?: string | null) =>
+		request<T>(endpoint, { method: 'PUT', body: JSON.stringify(body) }, token),
 
 	delete: <T>(endpoint: string, token?: string | null, body?: unknown) =>
 		request<T>(

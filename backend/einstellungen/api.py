@@ -2,7 +2,7 @@ import datetime
 
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
-from ninja_jwt.authentication import JWTAuth
+from accounts.auth import RollenJWTAuth
 
 from .models import AppSetting
 from .schemas import (
@@ -11,7 +11,7 @@ from .schemas import (
 )
 
 
-@api_controller('/einstellungen', auth=JWTAuth(), tags=['Einstellungen'])
+@api_controller('/einstellungen', auth=RollenJWTAuth(), tags=['Einstellungen'])
 class EinstellungenController:
 
     def _read_typed(self) -> dict:

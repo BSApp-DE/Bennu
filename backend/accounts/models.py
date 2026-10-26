@@ -44,3 +44,24 @@ class PasswortResetToken(models.Model):
 
     def __str__(self):
         return f'PasswortReset {self.user.username} ({"verwendet" if self.verwendet else "offen"})'
+
+
+class AktiveRolle(models.Model):
+    """Issue #110 — zuletzt gewählte Rolle eines Users (Rollenwechsel), serverseitig gespeichert."""
+
+    class Rolle(models.TextChoices):
+        ADMIN = 'ADMIN', 'Admin'
+        LIGALEITER = 'LIGALEITER', 'Ligaleiter'
+        SPORTLEITER = 'SPORTLEITER', 'Sportleiter'
+        AUSRICHTER = 'AUSRICHTER', 'Ausrichter'
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='aktive_rolle',
+    )
+    rolle = models.CharField(max_length=20, choices=Rolle.choices)
+    aktualisiert_am = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'{self.user.username}: {self.rolle}'

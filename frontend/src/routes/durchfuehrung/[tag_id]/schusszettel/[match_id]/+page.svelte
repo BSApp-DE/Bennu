@@ -936,14 +936,27 @@
 					</div>
 					<div class="col-4">
 						{#if mpHeim !== null && mpGast !== null}
-							<Badge
-								color={mpHeim === 2 ? 'success' : mpGast === 2 ? 'danger' : 'warning'}
-								class="px-3 py-2 fs-6"
-							>
-								{mpHeim} : {mpGast} MP
-							</Badge>
+							<!-- Je Seite ein eigenes Badge (wie im Spielplan): Sieger grün, Verlierer rot, sonst grau -->
+							<div class="d-flex align-items-center justify-content-center gap-2 fs-3">
+								<Badge
+									data-testid="mp-heim"
+									color={mpHeim === 2 ? 'success' : mpHeim === 0 ? 'danger' : 'secondary'}
+									class="px-4 py-2"
+								>
+									{mpHeim}
+								</Badge>
+								<span class="text-muted">:</span>
+								<Badge
+									data-testid="mp-gast"
+									color={mpGast === 2 ? 'success' : mpGast === 0 ? 'danger' : 'secondary'}
+									class="px-4 py-2"
+								>
+									{mpGast}
+								</Badge>
+								<span class="text-muted fs-6">MP</span>
+							</div>
 						{:else}
-							<span class="badge bg-light text-muted border fs-6">— : — MP</span>
+							<span class="badge bg-body-tertiary text-muted border fs-4">— : — MP</span>
 						{/if}
 					</div>
 					<div class="col-4">
@@ -1063,7 +1076,7 @@
 
 <style>
 	:global(.cell-active) {
-		background-color: #fff3cd !important;
+		background-color: var(--bs-warning-bg-subtle) !important;
 		outline: 2px solid #fd7e14 !important;
 		outline-offset: -2px;
 	}

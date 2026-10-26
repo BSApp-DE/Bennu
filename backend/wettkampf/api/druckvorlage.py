@@ -13,7 +13,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
-from ninja_jwt.authentication import JWTAuth
+from accounts.auth import RollenJWTAuth
 
 from vereinsverwaltung.utils import is_sportleiter, sportleiter_verein_ids, verwaltete_liga_ids
 from ._bracket import assemble_bracket
@@ -921,7 +921,7 @@ def _finalbaum_druckdaten(v: Veranstaltung) -> list[dict]:
     return [row]
 
 
-@api_controller('/druckvorlagen', auth=JWTAuth(), tags=['Druckvorlagen'])
+@api_controller('/druckvorlagen', auth=RollenJWTAuth(), tags=['Druckvorlagen'])
 class DruckvorlageController:
 
     @route.get('', response=list[DruckVorlageSchema])
@@ -1022,7 +1022,7 @@ class DruckvorlageController:
         )
 
 
-@api_controller('/wettkampftage/{wettkampftag_id}/druckdaten', auth=JWTAuth(), tags=['Druckvorlagen'])
+@api_controller('/wettkampftage/{wettkampftag_id}/druckdaten', auth=RollenJWTAuth(), tags=['Druckvorlagen'])
 class DruckdatenScaffoldController:
     """Generischer Merge-Daten-Endpoint für PDFme-Dokumente, wettkampftag-weit.
 

@@ -6,6 +6,7 @@
 	import { setLocale, languages } from '$lib/i18n';
 	import logo from '$lib/assets/liga-logo.png';
 	import { auth } from '$lib/stores/auth.svelte';
+	import { theme, type ThemeMode } from '$lib/stores/theme.svelte';
 	import { appConfig } from '$lib/stores/config.svelte';
 	import { einstellungen } from '$lib/stores/einstellungen.svelte';
 	import { nachrichtenApi } from '$lib/api/nachrichten';
@@ -29,6 +30,7 @@
 	} from '@sveltestrap/sveltestrap';
 	import ToastContainer from '$lib/components/ToastContainer.svelte';
 	import HelpModal from '$lib/components/HelpModal.svelte';
+	import RoleSwitch from '$lib/components/RoleSwitch.svelte';
 	import { getHelpSlugForRoute } from '$lib/help/routeHelp';
 
 	let { children } = $props();
@@ -36,16 +38,20 @@
 	let helpModalOpen = $state(false);
 	const helpSlug = $derived(getHelpSlugForRoute($page.route.id));
 
+	// In der aktiven Rolle Ausrichter gibt es keine Verwaltung: Schützen werden nur über die
+	// Durchführung nachgemeldet; die Verwaltungsseiten (Vereine, Mitglieder) wären für ihn nur
+	// Fehlerseiten. Die Sperre wirkt zusätzlich per Layout-Guard unter /verwaltung.
 	const showVerwaltungLink = $derived(
-		!!(
-			auth.user?.is_staff ||
-			auth.hasPermission('auth.view_user') ||
-			auth.hasPermission('auth.view_group') ||
-			auth.hasPermission('vereinsverwaltung.view_verein') ||
-			auth.hasPermission('vereinsverwaltung.view_vereinsmitglied') ||
-			auth.hasPermission('wettkampf.view_liga') ||
-			auth.hasPermission('wettkampf.view_veranstaltung')
-		)
+		auth.activeRole !== 'AUSRICHTER' &&
+			!!(
+				auth.user?.is_staff ||
+				auth.hasPermission('auth.view_user') ||
+				auth.hasPermission('auth.view_group') ||
+				auth.hasPermission('vereinsverwaltung.view_verein') ||
+				auth.hasPermission('vereinsverwaltung.view_vereinsmitglied') ||
+				auth.hasPermission('wettkampf.view_liga') ||
+				auth.hasPermission('wettkampf.view_veranstaltung')
+			)
 	);
 
 	const showDurchfuehrungLink = $derived(
@@ -68,7 +74,17 @@
 		}
 	}
 
+	const themeOptions: { mode: ThemeMode; icon: string }[] = [
+		{ mode: 'light', icon: 'sun' },
+		{ mode: 'dark', icon: 'moon-stars' },
+		{ mode: 'system', icon: 'circle-half' }
+	];
+	const themeIcon = $derived(
+		themeOptions.find((o) => o.mode === theme.mode)?.icon ?? 'circle-half'
+	);
+
 	onMount(async () => {
+		theme.init();
 		await auth.init();
 		appConfig.load();
 		if (auth.accessToken) {
@@ -114,9 +130,9 @@
 	<link rel="icon" href={logo} type="image/png" />
 </svelte:head>
 
-<Navbar color="white" light expand="md" class="border-bottom px-3 px-md-4 sticky-top">
+<Navbar expand="md" class="bg-body border-bottom px-3 px-md-4 sticky-top">
 	<NavbarBrand href="/" class="d-flex align-items-center gap-2">
-		<img src={logo} alt="BSApp-Liga Logo" height="38" />
+		<img src={logo} alt="BSApp-Liga Logo" height="38" class="logo-surface" />
 		<span class="fw-semibold">BSApp-Liga</span>
 	</NavbarBrand>
 	<NavbarToggler onclick={() => (isNavOpen = !isNavOpen)} />
@@ -217,6 +233,33 @@
 				{/if}
 			{/if}
 			<hr class="d-md-none my-2" />
+			<RoleSwitch />
+			<NavItem>
+				<Dropdown>
+					<DropdownToggle
+						color="outline-secondary"
+						size="sm"
+						caret
+						aria-label={$_('theme.title')}
+						title={$_('theme.title')}
+					>
+						<Icon name={themeIcon} />
+					</DropdownToggle>
+					<DropdownMenu end>
+						{#each themeOptions as option (option.mode)}
+							<DropdownItem
+								active={theme.mode === option.mode}
+								onclick={() => {
+									theme.setMode(option.mode);
+									closeNav();
+								}}
+							>
+								<Icon name={option.icon} class="me-2" />{$_(`theme.${option.mode}`)}
+							</DropdownItem>
+						{/each}
+					</DropdownMenu>
+				</Dropdown>
+			</NavItem>
 			<NavItem>
 				<Dropdown>
 					<DropdownToggle color="outline-secondary" size="sm" caret>
@@ -264,7 +307,7 @@
 </main>
 
 {#if appConfig.impressumUrl || appConfig.datenschutzUrl}
-	<footer class="border-top mt-auto py-3 bg-light">
+	<footer class="border-top mt-auto py-3 bg-body-tertiary">
 		<div class="container d-flex gap-3 justify-content-center flex-wrap">
 			{#if appConfig.impressumUrl}
 				<a

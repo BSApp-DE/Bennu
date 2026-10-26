@@ -166,7 +166,7 @@
 							>
 								<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
 									{#if liga.logo_url}
-										<img src={liga.logo_url} alt={liga.name} class="entity-logo" />
+										<img src={liga.logo_url} alt={liga.name} class="entity-logo logo-surface" />
 									{:else}
 										<div class="entity-logo-placeholder text-secondary">
 											<Icon name="trophy" style="font-size: 2.2rem;" />
@@ -211,7 +211,7 @@
 								>
 									<span class="breadcrumb-chip bg-secondary-subtle text-secondary rounded-2 px-2 py-1 small d-flex align-items-center gap-1">
 										{#if crumb.logo_url}
-											<img src={crumb.logo_url} alt={crumb.name} class="breadcrumb-logo" />
+											<img src={crumb.logo_url} alt={crumb.name} class="breadcrumb-logo logo-surface logo-surface-xs" />
 										{:else}
 											<Icon name="trophy" style="font-size: 0.8rem;" />
 										{/if}
@@ -221,7 +221,7 @@
 							{:else}
 								<span class="breadcrumb-chip bg-primary-subtle text-primary-emphasis rounded-2 px-2 py-1 small d-flex align-items-center gap-1 fw-semibold">
 									{#if crumb.logo_url}
-										<img src={crumb.logo_url} alt={crumb.name} class="breadcrumb-logo" />
+										<img src={crumb.logo_url} alt={crumb.name} class="breadcrumb-logo logo-surface logo-surface-xs" />
 									{:else}
 										<Icon name="trophy" style="font-size: 0.8rem;" />
 									{/if}
@@ -240,7 +240,7 @@
 					{#if sIdx > 0}
 						<div class="d-flex align-items-center gap-2 mb-3">
 							{#if section.parent?.logo_url}
-								<img src={section.parent.logo_url} alt={section.parent.name} class="section-logo" />
+								<img src={section.parent.logo_url} alt={section.parent.name} class="section-logo logo-surface logo-surface-xs" />
 							{:else}
 								<Icon name="chevron-right" class="text-muted" />
 							{/if}
@@ -271,7 +271,7 @@
 								>
 									<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
 										{#if liga.logo_url}
-											<img src={liga.logo_url} alt={liga.name} class="entity-logo" />
+											<img src={liga.logo_url} alt={liga.name} class="entity-logo logo-surface" />
 										{:else}
 											<div class="entity-logo-placeholder text-secondary">
 												<Icon name="trophy" style="font-size: 2.2rem;" />
@@ -313,7 +313,7 @@
 	.wizard-card {
 		cursor: pointer;
 		transition: box-shadow 0.15s, transform 0.1s;
-		background: white;
+		background: var(--bs-body-bg);
 		min-height: 120px;
 		text-align: center;
 	}

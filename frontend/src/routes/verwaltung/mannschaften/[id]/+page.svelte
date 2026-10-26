@@ -288,7 +288,7 @@
 
 				<!-- Mitglied hinzufügen bis Phase Abgeschlossen möglich (Nachmeldung während Laufend) -->
 				{#if canEdit && !nachmeldungBlocked}
-					<div class="p-3 border-bottom bg-light">
+					<div class="p-3 border-bottom bg-body-tertiary">
 						<form onsubmit={addMitglied} class="row g-2 align-items-end">
 							<div class="col-sm-7">
 								<Label class="small">{$_('mannschaften.select_mitglied')}</Label>
@@ -395,7 +395,7 @@
 				<CardBody>
 					<div class="d-flex align-items-center gap-4 flex-wrap">
 						<div
-							class="border rounded d-flex align-items-center justify-content-center bg-light"
+							class="border rounded d-flex align-items-center justify-content-center bg-body-tertiary"
 							style="width:120px;height:90px;overflow:hidden;"
 						>
 							{#if fotoUrl}

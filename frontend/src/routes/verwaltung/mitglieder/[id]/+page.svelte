@@ -327,7 +327,7 @@
 			</CardHeader>
 			<CardBody>
 				<div class="d-flex align-items-center gap-4 flex-wrap">
-					<div class="border rounded-circle d-flex align-items-center justify-content-center bg-light overflow-hidden flex-shrink-0"
+					<div class="border rounded-circle d-flex align-items-center justify-content-center bg-body-tertiary overflow-hidden flex-shrink-0"
 						style="width:100px;height:100px;">
 						{#if fotoUrl}
 							<img src={fotoUrl} alt="" class="w-100 h-100" style="object-fit:cover;" />

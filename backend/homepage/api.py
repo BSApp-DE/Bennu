@@ -8,7 +8,7 @@ from ninja import File, Query
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
 from ninja_extra import api_controller, route
-from ninja_jwt.authentication import JWTAuth
+from accounts.auth import RollenJWTAuth
 
 from wettkampf.api import _svg_to_png
 from wettkampf.api._helpers import _verify_raster_image
@@ -127,7 +127,7 @@ class HomepageController:
             widgets.append(widget)
         return HomepageConfigOut(widgets=widgets)
 
-    @route.patch('/config', response=HomepageConfigOut, auth=JWTAuth())
+    @route.patch('/config', response=HomepageConfigOut, auth=RollenJWTAuth())
     def update_config(self, request, data: HomepageConfigIn):
         _require_staff(request)
         config = HomepageConfig.get_singleton()
@@ -141,7 +141,7 @@ class HomepageController:
             bild.delete()
         return HomepageConfigOut(widgets=config.widgets)
 
-    @route.patch('/config/widgets/{widget_id}/titelbild', response=WidgetTitelbildSchema, auth=JWTAuth())
+    @route.patch('/config/widgets/{widget_id}/titelbild', response=WidgetTitelbildSchema, auth=RollenJWTAuth())
     def upload_widget_titelbild(self, request, widget_id: str, titelbild: UploadedFile = File(...)):
         _require_staff(request)
         if titelbild.content_type not in _ALLOWED_IMAGE_TYPES:
@@ -159,7 +159,7 @@ class HomepageController:
         obj.save()
         return WidgetTitelbildSchema(widget_id=widget_id, titelbild_url=obj.bild.url)
 
-    @route.delete('/config/widgets/{widget_id}/titelbild', response={204: None}, auth=JWTAuth())
+    @route.delete('/config/widgets/{widget_id}/titelbild', response={204: None}, auth=RollenJWTAuth())
     def delete_widget_titelbild(self, request, widget_id: str):
         _require_staff(request)
         try:
@@ -210,12 +210,12 @@ class HomepageController:
     def news_alle(self, request):
         return [_news_list(n) for n in _published_news()]
 
-    @route.get('/news/verwaltung', response=list[NewsBeitragAdminSchema], auth=JWTAuth())
+    @route.get('/news/verwaltung', response=list[NewsBeitragAdminSchema], auth=RollenJWTAuth())
     def news_verwaltung(self, request):
         _require_news_staff(request)
         return [_news_admin(n) for n in NewsBeitrag.objects.all()]
 
-    @route.post('/news', response={201: NewsBeitragAdminSchema}, auth=JWTAuth())
+    @route.post('/news', response={201: NewsBeitragAdminSchema}, auth=RollenJWTAuth())
     def news_create(self, request, data: NewsBeitragIn):
         _require_news_staff(request)
         n = NewsBeitrag(
@@ -232,7 +232,7 @@ class HomepageController:
     def news_detail(self, request, news_id: int):
         return _news_detail(get_object_or_404(_published_news(), pk=news_id))
 
-    @route.patch('/news/{int:news_id}', response=NewsBeitragAdminSchema, auth=JWTAuth())
+    @route.patch('/news/{int:news_id}', response=NewsBeitragAdminSchema, auth=RollenJWTAuth())
     def news_update(self, request, news_id: int, data: NewsBeitragPatch):
         _require_news_staff(request)
         n = get_object_or_404(NewsBeitrag, pk=news_id)
@@ -245,7 +245,7 @@ class HomepageController:
         n.save()
         return _news_admin(n)
 
-    @route.delete('/news/{int:news_id}', response={204: None}, auth=JWTAuth())
+    @route.delete('/news/{int:news_id}', response={204: None}, auth=RollenJWTAuth())
     def news_delete(self, request, news_id: int):
         _require_news_staff(request)
         n = get_object_or_404(NewsBeitrag, pk=news_id)
@@ -254,7 +254,7 @@ class HomepageController:
         n.delete()
         return 204, None
 
-    @route.patch('/news/{int:news_id}/bild', response=NewsBildSchema, auth=JWTAuth())
+    @route.patch('/news/{int:news_id}/bild', response=NewsBildSchema, auth=RollenJWTAuth())
     def news_bild_upload(self, request, news_id: int, bild: UploadedFile = File(...)):
         _require_news_staff(request)
         n = get_object_or_404(NewsBeitrag, pk=news_id)
@@ -272,7 +272,7 @@ class HomepageController:
         n.save()
         return NewsBildSchema(bild_url=n.bild.url)
 
-    @route.delete('/news/{int:news_id}/bild', response={204: None}, auth=JWTAuth())
+    @route.delete('/news/{int:news_id}/bild', response={204: None}, auth=RollenJWTAuth())
     def news_bild_delete(self, request, news_id: int):
         _require_news_staff(request)
         n = get_object_or_404(NewsBeitrag, pk=news_id)

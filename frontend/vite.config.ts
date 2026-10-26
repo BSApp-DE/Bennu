@@ -5,8 +5,8 @@ export default defineConfig({
 	plugins: [sveltekit()],
 	server: {
 		proxy: {
-			'/api': 'http://localhost:8001',
-			'/media': 'http://localhost:8001'
+			'/api': 'http://localhost:8000',
+			'/media': 'http://localhost:8000'
 		},
 		fs: {
 			// SvelteKits Vite-Plugin schränkt server.fs.allow standardmäßig auf src/,

@@ -1,7 +1,7 @@
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
-from ninja_jwt.authentication import JWTAuth
+from accounts.auth import RollenJWTAuth
 
 from vereinsverwaltung.utils import darf_liga_schreiben, verwaltete_liga_ids
 from ._constants import _KO_SPIELPLAENE, _SPIELPLAENE
@@ -11,7 +11,7 @@ from ..models import Liga, Mannschaft, Match, Veranstaltung, Wettkampftag
 from ..schemas import BegegnungSchema, StartaufstellungSchema, TabellenEintragSchema
 
 
-@api_controller('/veranstaltungen/{veranstaltung_id}/tabelle', auth=JWTAuth(), tags=['Durchführung'])
+@api_controller('/veranstaltungen/{veranstaltung_id}/tabelle', auth=RollenJWTAuth(), tags=['Durchführung'])
 class TabelleController:
 
     @route.get('', response=list[TabellenEintragSchema])
@@ -44,7 +44,7 @@ class TabelleController:
         return _get_tabelle(v)
 
 
-@api_controller('/wettkampftage/{wettkampftag_id}/spielplan', auth=JWTAuth(), tags=['Durchführung'])
+@api_controller('/wettkampftage/{wettkampftag_id}/spielplan', auth=RollenJWTAuth(), tags=['Durchführung'])
 class SpielplanController:
 
     @route.get('', response=list[BegegnungSchema])

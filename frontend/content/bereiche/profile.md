@@ -15,6 +15,10 @@ Auf dieser Seite (erreichbar über deinen Benutzernamen oben rechts →
 Zeigt deinen Benutzernamen (nicht änderbar) sowie deine Gruppen als
 <Badge color="secondary">Badge</Badge>-Liste.
 
+Hast du mehrere Rollen, zeigt die Liste nur die Gruppe deiner **aktiven Rolle** (plus eigene
+Zusatzgruppen) — die anderen Rollen bleiben dir erhalten und erscheinen wieder, sobald du die
+Rolle wechselst. Wie das geht, steht im Abschnitt „Rolle wechseln“ des Artikels [Der Startbildschirm](/hilfe/startbildschirm).
+
 ## E-Mail ändern
 
 Änderst du die hinterlegte E-Mail-Adresse, musst du zusätzlich dein aktuelles Passwort

@@ -233,7 +233,7 @@
 						{:else}
 							<div
 								class="text-muted"
-								style="width:100px;height:100px;display:flex;align-items:center;justify-content:center;border:2px dashed #dee2e6;border-radius:8px;"
+								style="width:100px;height:100px;display:flex;align-items:center;justify-content:center;border:2px dashed var(--bs-border-color);border-radius:8px;"
 							>
 								<Icon name="image" style="font-size:2.5rem;" />
 							</div>

@@ -1,6 +1,12 @@
 import { goto } from '$app/navigation';
-import { authApi, type RegisterCaptcha, type User } from '$lib/api/auth';
-import { setTokenRefresher, clearTokenRefresher } from '$lib/api/client';
+import { authApi, type RegisterCaptcha, type RolleKey, type User } from '$lib/api/auth';
+import {
+	setTokenRefresher,
+	clearTokenRefresher,
+	setActiveRole,
+	setRoleInvalidHandler,
+	APIError
+} from '$lib/api/client';
 
 // Issue #16 — Multi-Tab-Race beim rotierenden Refresh-Token: NINJA_JWT rotiert bei jedem
 // Refresh den Cookie und blacklisted den alten (backend/backend/settings.py, bewusst so
@@ -27,6 +33,9 @@ const _authChannel =
 class AuthStore {
 	accessToken = $state<string | null>(null);
 	user = $state<User | null>(null);
+	// Issue #112 — aktive Rolle (kommt als `letzte_rolle` vom Backend); wird als `X-Active-Role`
+	// an jeden authentifizierten API-Call gehängt, `user.permissions`/`is_staff` gelten dann nur für sie.
+	activeRole = $state<RolleKey | null>(null);
 	loading = $state(false);
 	initialized = $state(false);
 
@@ -108,6 +117,7 @@ class AuthStore {
 	// bleibt ein 401 nach Ablauf des Access-Tokens ohne stillen Refresh (Issue #127).
 	// Idempotent: setTokenRefresher überschreibt nur die Referenz.
 	private _registerRefresher() {
+		setRoleInvalidHandler(() => this._onInvalidRole());
 		setTokenRefresher(async () => {
 			const refreshed = await this.tryRefresh();
 			if (!refreshed) {
@@ -123,11 +133,72 @@ class AuthStore {
 		try {
 			const access = await this._refreshWithLock();
 			this.accessToken = access;
-			this.user = await authApi.me(access);
+			await this._loadUser(access);
 			return true;
 		} catch {
 			return false;
 		}
+	}
+
+	// Issue #112 — Henne-Ei: der erste /auth/me-Aufruf läuft ohne Header (liefert die Vereinigung
+	// aller Rechte plus `letzte_rolle`); danach wird /auth/me MIT Header geladen, damit
+	// `permissions`/`is_staff`/`groups` nur noch die aktive Rolle widerspiegeln.
+	private async _loadUser(access: string) {
+		this._applyRole(null);
+		const basis = await authApi.me(access);
+		const rolle = basis.letzte_rolle ?? null;
+		if (!rolle) {
+			this.user = basis;
+			return;
+		}
+		this._applyRole(rolle);
+		try {
+			this.user = await authApi.me(access);
+		} catch (err) {
+			// Rolle zwischen den beiden Aufrufen entzogen (403/422): die vom Server bereinigte
+			// `letzte_rolle` übernehmen statt hängen zu bleiben.
+			if (!(err instanceof APIError) || (err.status !== 403 && err.status !== 422)) throw err;
+			await this._fallbackRole(access);
+		}
+	}
+
+	private _applyRole(rolle: RolleKey | null) {
+		this.activeRole = rolle;
+		setActiveRole(rolle);
+	}
+
+	// Server-seitig bereinigte letzte Rolle holen (selbstheilend) und /auth/me damit neu laden.
+	private async _fallbackRole(access: string, bekannt?: RolleKey | null) {
+		const letzte_rolle =
+			bekannt !== undefined ? bekannt : (await authApi.getRollen(access)).letzte_rolle;
+		this._applyRole(letzte_rolle);
+		this.user = await authApi.me(access);
+	}
+
+	// Handler für 403 trotz Header (siehe client.ts): war die aktive Rolle tatsächlich ungültig
+	// (z.B. inzwischen entzogen), auf `letzte_rolle` des Servers zurückfallen; true = Rolle
+	// geändert, der Request darf einmal wiederholt werden. Ein „normales" 403 → false.
+	private async _onInvalidRole(): Promise<boolean> {
+		const token = this.accessToken;
+		if (!token || !this.activeRole) return false;
+		try {
+			const { rollen, letzte_rolle } = await authApi.getRollen(token);
+			if (rollen.some((r) => r.key === this.activeRole)) return false;
+			await this._fallbackRole(token, letzte_rolle);
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	/**
+	 * Rolle wechseln: serverseitig speichern, dann die ganze Seite neu laden (kein partielles
+	 * Daten-Refresh) — nach dem Reload wird `letzte_rolle` automatisch wieder aktiv.
+	 */
+	async switchRole(rolle: RolleKey) {
+		if (!this.accessToken) return;
+		await authApi.setAktiveRolle(this.accessToken, rolle);
+		window.location.assign('/');
 	}
 
 	// Issue #16: der eigentliche Cookie-Refresh läuft — wenn verfügbar — innerhalb eines
@@ -181,7 +252,7 @@ class AuthStore {
 			}
 			const access = result.access!;
 			this.accessToken = access;
-			this.user = await authApi.me(access);
+			await this._loadUser(access);
 			this._registerRefresher();
 			return null;
 		} finally {
@@ -194,7 +265,7 @@ class AuthStore {
 		try {
 			const { access } = await authApi.mfaVerify(mfa_token, code);
 			this.accessToken = access;
-			this.user = await authApi.me(access);
+			await this._loadUser(access);
 			this._registerRefresher();
 		} finally {
 			this.loading = false;
@@ -232,6 +303,7 @@ class AuthStore {
 
 	logout() {
 		clearTokenRefresher();
+		setRoleInvalidHandler(null);
 		authApi.cookieLogout().catch(() => {});
 		this.clear();
 	}
@@ -239,6 +311,7 @@ class AuthStore {
 	private clear() {
 		this.accessToken = null;
 		this.user = null;
+		this._applyRole(null);
 	}
 }
 

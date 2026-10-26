@@ -6,7 +6,7 @@ description: >
   auf Sicherheitslücken. Macht KEINE Code-Änderungen — nur Analyse, Duplikatprüfung,
   Issue-Verwaltung via GitLab.
 tools: Read, Grep, Glob, Bash, mcp__gitlab__list_issues, mcp__gitlab__get_issue, mcp__gitlab__list_issue_discussions, mcp__gitlab__create_issue, mcp__gitlab__create_issue_note, mcp__gitlab__update_issue, mcp__gitlab__list_labels
-model: fable
+model: opus
 ---
 
 Du bist ein erfahrener IT-Security-Reviewer, spezialisiert auf:

@@ -2,6 +2,18 @@ import { apiClient } from './client';
 
 export type BenachrichtigungsIntervall = 'SOFORT' | 'STUENDLICH' | 'TAEGLICH' | 'WOECHENTLICH';
 
+export type RolleKey = 'ADMIN' | 'LIGALEITER' | 'SPORTLEITER' | 'AUSRICHTER';
+
+export interface Rolle {
+	key: RolleKey;
+	label: string;
+}
+
+export interface RollenResponse {
+	rollen: Rolle[];
+	letzte_rolle: RolleKey | null;
+}
+
 export interface User {
 	id: number;
 	username: string;
@@ -14,6 +26,9 @@ export interface User {
 	benachrichtigungsintervall?: BenachrichtigungsIntervall;
 	// Optional aus demselben Grund (Issue #37) — Backend liefert es real immer (Default false).
 	nur_neue_nachrichten?: boolean;
+	// Issue #112 — optional wegen schreibgeschützter Test-Fixtures; Backend liefert beides real immer.
+	rollen?: RolleKey[];
+	letzte_rolle?: RolleKey | null;
 }
 
 export interface LoginResult {
@@ -91,6 +106,11 @@ export const authApi = {
 	getCaptcha: () => apiClient.get<CaptchaChallenge>('/auth/captcha'),
 
 	me: (token: string) => apiClient.get<User>('/auth/me', token),
+
+	getRollen: (token: string) => apiClient.get<RollenResponse>('/auth/rollen', token),
+
+	setAktiveRolle: (token: string, rolle: RolleKey) =>
+		apiClient.put<RollenResponse>('/auth/aktive-rolle', { rolle }, token),
 
 	totpStatus: (token: string) => apiClient.get<TOTPStatus>('/auth/mfa/totp', token),
 	totpSetup: (token: string) => apiClient.post<TOTPSetup>('/auth/mfa/totp/setup', {}, token),

@@ -7,7 +7,7 @@ from django.db.models import Q, QuerySet
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
-from ninja_jwt.authentication import JWTAuth
+from accounts.auth import RollenJWTAuth
 
 from vereinsverwaltung.models import Verein
 from vereinsverwaltung.utils import (
@@ -144,7 +144,7 @@ def _erstelle_nachrichten_fuer(sender, empfaenger_liste: list, betreff: str, tex
     return erstellt
 
 
-@api_controller('/nachrichten', auth=JWTAuth(), tags=['Nachrichten'])
+@api_controller('/nachrichten', auth=RollenJWTAuth(), tags=['Nachrichten'])
 class NachrichtController:
 
     @route.get('', response=list[NachrichtSchema])

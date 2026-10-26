@@ -5,7 +5,7 @@ from ninja import File, Form
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
 from ninja_extra import api_controller, route
-from ninja_jwt.authentication import JWTAuth
+from accounts.auth import RollenJWTAuth
 
 from vereinsverwaltung.models import Region
 from vereinsverwaltung.utils import (
@@ -58,7 +58,7 @@ def _liga_out(l: Liga) -> dict:
     }
 
 
-@api_controller('/disziplinen', auth=JWTAuth(), tags=['Disziplinen'])
+@api_controller('/disziplinen', auth=RollenJWTAuth(), tags=['Disziplinen'])
 class DisziplinController:
 
     @route.get('', response=list[DisziplinSchema])
@@ -66,7 +66,7 @@ class DisziplinController:
         return list(Disziplin.objects.all())
 
 
-@api_controller('/ligen', auth=JWTAuth(), tags=['Ligen'])
+@api_controller('/ligen', auth=RollenJWTAuth(), tags=['Ligen'])
 class LigaController:
 
     @route.get('', response=list[LigaSchema])

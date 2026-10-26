@@ -203,7 +203,7 @@
 										<!-- Status-Chip -->
 										<div class="flex-shrink-0 d-none d-sm-block">
 											{#if isPast}
-												<span class="badge bg-light text-secondary border">
+												<span class="badge bg-body-tertiary text-secondary border">
 													{$_('liga_detail.durchgefuehrt')}
 												</span>
 											{:else}
@@ -301,12 +301,15 @@
 		font-size: 0.7rem;
 	}
 	.tag-badge--past {
-		background: rgba(0, 0, 0, 0.06);
-		color: #6c757d;
+		background: var(--bs-secondary-bg);
+		color: var(--bs-secondary-color);
 	}
 	.tag-badge--future {
 		background: rgba(var(--bs-success-rgb), 0.12);
 		color: var(--bs-success);
+	}
+	:global([data-bs-theme='dark']) .tag-badge--future {
+		color: var(--bs-success-text-emphasis);
 	}
 	.tag-nr {
 		font-size: 1.15rem;

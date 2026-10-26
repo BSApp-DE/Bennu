@@ -100,4 +100,8 @@
 	.region-name:hover {
 		color: var(--bs-primary);
 	}
+	:global([data-bs-theme='dark']) .region-name.active,
+	:global([data-bs-theme='dark']) .region-name:hover {
+		color: var(--bs-primary-text-emphasis);
+	}
 </style>

@@ -1019,7 +1019,7 @@
 				<CardBody class="p-0">
 					<!-- Neues Tag Formular -->
 					{#if showAddTag}
-						<div class="p-3 border-bottom bg-light">
+						<div class="p-3 border-bottom bg-body-tertiary">
 							<Form onsubmit={addTag}>
 								<div class="row g-2 align-items-end">
 									<div class="col-6 col-sm-2">
@@ -1362,7 +1362,7 @@
 				<CardBody class="p-0">
 					<!-- Pool-Auswahl: zeigt ungemeldete Teams des gleichen Sportjahres -->
 					{#if showPoolSelect && !isLocked}
-						<div class="p-3 border-bottom bg-light d-flex gap-2 align-items-end flex-wrap">
+						<div class="p-3 border-bottom bg-body-tertiary d-flex gap-2 align-items-end flex-wrap">
 							<div class="flex-grow-1">
 								<Label class="small" for="pool-select">{$_('mannschaften.select_pool_team')}</Label>
 								<select

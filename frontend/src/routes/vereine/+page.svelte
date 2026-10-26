@@ -218,7 +218,7 @@
 								>
 									<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
 										{#if region.logo_url}
-											<img src={region.logo_url} alt={region.name} class="entity-logo" />
+											<img src={region.logo_url} alt={region.name} class="entity-logo logo-surface" />
 										{:else}
 											<div class="entity-logo-placeholder text-secondary">
 												<Icon name="geo-alt" style="font-size: 2.2rem;" />
@@ -253,7 +253,7 @@
 								>
 									<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
 										{#if v.logo_url}
-											<img src={v.logo_url} alt={v.name} class="entity-logo" />
+											<img src={v.logo_url} alt={v.name} class="entity-logo logo-surface" />
 										{:else}
 											<div class="entity-logo-placeholder text-secondary">
 												<Icon name="shield" style="font-size: 2.2rem;" />
@@ -283,7 +283,7 @@
 							>
 								<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
 									{#if region.logo_url}
-										<img src={region.logo_url} alt={region.name} class="entity-logo" />
+										<img src={region.logo_url} alt={region.name} class="entity-logo logo-surface" />
 									{:else}
 										<div class="entity-logo-placeholder text-secondary">
 											<Icon name="geo-alt" style="font-size: 2.2rem;" />
@@ -347,7 +347,7 @@
 							>
 								<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
 									{#if v.logo_url}
-										<img src={v.logo_url} alt={v.name} class="entity-logo" />
+										<img src={v.logo_url} alt={v.name} class="entity-logo logo-surface" />
 									{:else}
 										<div class="entity-logo-placeholder text-secondary">
 											<Icon name="shield" style="font-size: 2.2rem;" />
@@ -369,7 +369,7 @@
 	.wizard-card {
 		cursor: pointer;
 		transition: box-shadow 0.15s, transform 0.1s;
-		background: white;
+		background: var(--bs-body-bg);
 		min-height: 120px;
 		text-align: center;
 	}

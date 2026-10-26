@@ -1,7 +1,11 @@
 ---
 title: 'Der Startbildschirm'
-rollen: ['besucher', 'sportleiter', 'ligaleiter']
+rollen: ['besucher', 'sportleiter', 'ausrichter', 'ligaleiter', 'admin']
 ---
+
+<script>
+	import { Icon } from '@sveltestrap/sveltestrap';
+</script>
 
 ## Die Navbar
 
@@ -16,6 +20,51 @@ Oben auf jeder Seite findest du die Navigation:
 - **Anmelden**/**Registrieren**, solange du nicht eingeloggt bist; danach dein Benutzername
   mit Profil, Nachrichten sowie „Verwaltung"/„Durchführung" (je nachdem, für welchen Bereich
   du Berechtigungen hast) und „Abmelden"
+- **Farbschema** <Icon name="circle-half" /> — der Umschalter neben dem Sprachwechsler. Mehr dazu im
+  Abschnitt „Farbschema: Hell, Dunkel oder System“ weiter unten.
+- **Rollenwahl** <Icon name="person-badge" /> — erscheint neben dem Sprachwechsler, sobald du
+  mehrere Rollen hast. Mehr dazu im Abschnitt „Rolle wechseln“ weiter unten.
+
+## Farbschema: Hell, Dunkel oder System
+
+Die App gibt es in einem hellen und in einem dunklen Farbschema — für alle Besucher, auch ohne
+Anmeldung. Du wählst es über den Umschalter in der Navbar (neben dem Sprachwechsler). Das Symbol
+zeigt dir, was gerade eingestellt ist:
+
+- **Hell** <Icon name="sun" /> — immer das helle Farbschema.
+- **Dunkel** <Icon name="moon-stars" /> — immer das dunkle Farbschema, zum Beispiel bei wenig
+  Licht oder in einer abgedunkelten Halle.
+- **System** <Icon name="circle-half" /> — die App übernimmt die Einstellung deines Geräts und
+  wechselt mit, sobald sich diese ändert. Das ist die Voreinstellung.
+
+Deine Wahl merkt sich der Browser auf diesem Gerät; beim nächsten Besuch ist sie sofort wieder
+aktiv. Das dunkle Farbschema gilt für alle Seiten, auch für die Beamer-Ansicht und die
+Diagramme. Logos stehen im dunklen Farbschema auf einer weißen Fläche, damit sie gut erkennbar
+bleiben. **Gedruckte Dokumente und PDFs** (zum Beispiel Schusszettel oder Urkunden) sind davon
+nicht betroffen — sie bleiben immer hell.
+
+## Rolle wechseln
+
+Hast du mehrere Rollen (zum Beispiel Sportleiter und Ausrichter), zeigt die Navbar neben dem
+Sprachwechsler deine **aktive Rolle** <Icon name="person-badge" /> an. Mit nur einer Rolle
+erscheint die Rollenwahl nicht.
+
+- **Wechseln:** Klick auf die Rollenwahl und dann auf die gewünschte Rolle. Die aktive Rolle
+  ist mit einem Haken markiert. Nach dem Wechsel lädt die Seite komplett neu.
+- **Was die aktive Rolle bewirkt:** Es zählen nur die Rechte und Zuständigkeiten dieser einen
+  Rolle. Als Sportleiter siehst du und bearbeitest du also nur Daten deines Vereins — auch
+  wenn du zugleich Ausrichter bist. Menüs, Kacheln und Buttons passen sich entsprechend an.
+- **Beim nächsten Login:** Die zuletzt gewählte Rolle ist automatisch wieder aktiv. Auch wenn
+  du nur eine Rolle hast, merkt sich die App sie — kommt später eine weitere Rolle dazu, bleibt
+  deine bisherige zunächst aktiv.
+- **Wurde dir eine Rolle entzogen,** wechselt die App automatisch auf eine deiner übrigen
+  Rollen.
+- **Admins** können zum Testen auf Ligaleiter, Sportleiter oder Ausrichter schalten. In dieser
+  Rolle verlierst du die Admin-Rechte und siehst nur die Daten, die dir selbst zugeordnet sind —
+  so erlebst du die App genau wie jemand mit dieser Rolle. Zum Zurückschalten wählst du wieder
+  „Admin".
+
+Welche Gruppen dir zugeordnet sind, siehst du auf deinem [Profil](/hilfe/profile).
 
 ## Nächste Wettkampftage
 

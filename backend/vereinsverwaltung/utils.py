@@ -26,6 +26,13 @@ def compute_volles_kuerzel_map(regions: list) -> dict:
     return {r.id: get_kuerzel(r.id) for r in regions}
 
 
+def _rolle_zaehlt(user, *rollen: str) -> bool:
+    """Issue #111 — Zuordnungs-Relationen (Vereine, Ligen) gelten nur in der aktiven Rolle, für die
+    sie gedacht sind. Ohne aktive Rolle (kein Header) und als ADMIN unverändert wie bisher."""
+    aktiv = getattr(user, 'aktive_rolle_key', None)
+    return aktiv is None or aktiv == 'ADMIN' or aktiv in rollen
+
+
 def is_ligaleiter(user) -> bool:
     return not user.is_staff and user.has_perm('wettkampf.change_liga')
 
@@ -35,6 +42,8 @@ def is_sportleiter(user) -> bool:
 
 
 def sportleiter_verein_ids(user) -> set[int]:
+    if not _rolle_zaehlt(user, 'SPORTLEITER'):
+        return set()
     return set(user.zugeordnete_vereine.values_list('id', flat=True))
 
 
@@ -43,6 +52,8 @@ def is_ausrichter(user) -> bool:
 
 
 def ausrichter_verein_ids(user) -> set[int]:
+    if not _rolle_zaehlt(user, 'AUSRICHTER'):
+        return set()
     return set(user.zugeordnete_vereine.values_list('id', flat=True))
 
 
@@ -100,7 +111,10 @@ def mitglieder_scope_q(user) -> Q | None:
 
 def verwaltete_liga_ids(user) -> set[int]:
     """Alle Liga-IDs, für die ein User zuständig ist — als primärer Ligaleiter
-    (Liga.verantwortlicher) oder als Co-Ligaleiter (Liga.co_verantwortliche)."""
+    (Liga.verantwortlicher) oder als Co-Ligaleiter (Liga.co_verantwortliche). Nur in der
+    Ligaleiter-Rolle (bzw. ohne aktive Rolle / als Admin), siehe `_rolle_zaehlt`."""
+    if not _rolle_zaehlt(user, 'LIGALEITER'):
+        return set()
     return set(user.verwaltete_ligen.values_list('id', flat=True)) | set(
         user.co_verwaltete_ligen.values_list('id', flat=True)
     )
@@ -119,6 +133,8 @@ def ligaleiter_region_ids(user) -> set[int]:
     """BFS from the regions of the user's own Ligen down to all sub-regions.
     Uses user.verwaltete_ligen (reverse FK on Liga.verantwortlicher) und
     user.co_verwaltete_ligen (reverse M2M auf Liga.co_verantwortliche) — no wettkampf import needed."""
+    if not _rolle_zaehlt(user, 'LIGALEITER'):
+        return set()
     seed_ids = set(user.verwaltete_ligen.values_list('region_id', flat=True)) | set(
         user.co_verwaltete_ligen.values_list('region_id', flat=True)
     )

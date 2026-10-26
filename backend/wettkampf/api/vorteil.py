@@ -4,7 +4,7 @@ from datetime import date as _date
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
-from ninja_jwt.authentication import JWTAuth
+from accounts.auth import RollenJWTAuth
 
 from vereinsverwaltung.utils import darf_wettkampftag_ausrichten, is_ausrichter, is_ligaleiter, verwaltete_liga_ids
 from ..models import Mannschaft, MannschaftVorteil, Wettkampftag
@@ -27,7 +27,7 @@ def _check_vorteil_permission(request, wtag: Wettkampftag) -> None:
     raise HttpError(403, 'Forbidden')
 
 
-@api_controller('/wettkampftage/{wettkampftag_id}/vorteil', auth=JWTAuth(), tags=['Durchführung'])
+@api_controller('/wettkampftage/{wettkampftag_id}/vorteil', auth=RollenJWTAuth(), tags=['Durchführung'])
 class VorteilController:
 
     @route.get('', response=list[int])
