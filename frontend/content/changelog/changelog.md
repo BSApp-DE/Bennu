@@ -20,6 +20,7 @@ title: 'Changelog'
 ## Unreleased
 
 - Hast du mehrere Rollen (zum Beispiel Sportleiter und Ausrichter), wählst du jetzt oben in der Navigation neben dem Sprachwechsler, in welcher Rolle du gerade arbeitest. Dann gelten nur die Rechte und Zuständigkeiten dieser einen Rolle, die Seite lädt neu, und beim nächsten Login ist deine zuletzt gewählte Rolle wieder aktiv. Admins können so zum Testen auf Ligaleiter, Sportleiter oder Ausrichter umschalten.
+- Neu: dunkles Farbschema. Über den neuen Umschalter in der Navigation (neben dem Sprachwechsler) wählst du Hell, Dunkel oder System; bei „System“ folgt die App der Einstellung deines Geräts. Das gilt für alle Seiten, die Beamer-Ansicht und die Diagramme, deine Wahl bleibt im Browser gespeichert, und Logos bleiben auf einer weißen Fläche gut erkennbar. Gedruckte Dokumente und PDFs bleiben unverändert hell.
 
 ## v79 - 2026-10-25
 
