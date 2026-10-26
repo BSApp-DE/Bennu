@@ -35,6 +35,7 @@ def effektiver_user(user, rolle: str):
     eff.get_group_permissions = lambda obj=None: set(perms)
     eff.get_user_permissions = lambda obj=None: set()
     eff.save = _gesperrt
+    eff.refresh_from_db = _gesperrt  # würde is_staff/is_superuser aus der DB zurückholen
     eff.aktive_rolle_key = rolle
     return eff
 

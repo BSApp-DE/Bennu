@@ -132,6 +132,56 @@ class LigaleiterKombinationTests(RollenAuthBase):
         self.assertEqual(self._ids('LIGALEITER'), {self.m_andere.id, self.m_eigen.id})
 
 
+class LigaZustaendigkeitJeRolleTests(RollenAuthBase):
+    """Security-Review #111 (M1): die Liga-Zuständigkeit (Liga.verantwortlicher) gilt nur in der
+    Ligaleiter-Rolle, nicht in einer anderen aktiven Rolle desselben Users."""
+
+    def setUp(self):
+        super().setUp()
+        self.region = self.make_region('Region')
+        self.liga = self.make_liga(region=self.region)
+        self.veranstaltung = self.make_veranstaltung(liga=self.liga)
+        self.tag = self.make_wettkampftag(self.veranstaltung)
+        self.user = self.user_mit('lsa', 'Ligaleiter', 'Sportleiter', 'Ausrichter')
+        self.liga.verantwortlicher = self.user
+        self.liga.save()
+
+    def _patch(self, rolle):
+        return self.req('patch', f'/api/veranstaltungen/{self.veranstaltung.id}', self.user, rolle,
+                        {'name': 'Neu'})
+
+    def test_veranstaltung_patch_nur_als_ligaleiter(self):
+        self.assertEqual(self._patch('SPORTLEITER').status_code, 403)
+        self.assertEqual(self._patch('AUSRICHTER').status_code, 403)
+        self.assertEqual(self._patch('LIGALEITER').status_code, 200)
+        self.assertEqual(self._patch(None).status_code, 200)
+
+    def test_wettkampftag_token_nur_als_ligaleiter(self):
+        url = f'/api/wettkampftage/{self.tag.id}/token'
+        self.assertEqual(self.req('post', url, self.user, 'SPORTLEITER').status_code, 403)
+        self.assertEqual(self.req('post', url, self.user, 'AUSRICHTER').status_code, 403)
+        self.assertEqual(self.req('post', url, self.user, 'LIGALEITER').status_code, 200)
+
+    def test_wettkampftag_loeschen_nur_als_ligaleiter(self):
+        url = f'/api/wettkampftage/{self.tag.id}'
+        self.assertEqual(self.req('delete', url, self.user, 'SPORTLEITER').status_code, 403)
+        self.assertEqual(self.req('delete', url, self.user, 'LIGALEITER').status_code, 204)
+
+    def test_admin_als_ligaleiter_hat_zustaendigkeit_nur_fuer_eigene_ligen(self):
+        staff = self.make_staff()
+        url = f'/api/veranstaltungen/{self.veranstaltung.id}'
+        self.assertEqual(self.req('patch', url, staff, 'LIGALEITER', {'name': 'X'}).status_code, 403)
+        self.assertEqual(self.req('patch', url, staff, 'ADMIN', {'name': 'X'}).status_code, 200)
+
+
+class RefreshFromDbTests(BaseAPITestCase):
+    def test_refresh_from_db_gesperrt(self):
+        eff = effektiver_user(self.make_staff(), 'LIGALEITER')
+        with self.assertRaises(RuntimeError):
+            eff.refresh_from_db()
+        self.assertFalse(eff.is_staff)
+
+
 class HeaderValidierungTests(RollenAuthBase):
     def setUp(self):
         super().setUp()
