@@ -937,11 +937,11 @@
 					<div class="col-4">
 						{#if mpHeim !== null && mpGast !== null}
 							<!-- Je Seite ein eigenes Badge (wie im Spielplan): Sieger grün, Verlierer rot, sonst grau -->
-							<div class="d-flex align-items-center justify-content-center gap-2 fs-6">
+							<div class="d-flex align-items-center justify-content-center gap-2 fs-3">
 								<Badge
 									data-testid="mp-heim"
 									color={mpHeim === 2 ? 'success' : mpHeim === 0 ? 'danger' : 'secondary'}
-									class="px-3 py-2"
+									class="px-4 py-2"
 								>
 									{mpHeim}
 								</Badge>
@@ -949,14 +949,14 @@
 								<Badge
 									data-testid="mp-gast"
 									color={mpGast === 2 ? 'success' : mpGast === 0 ? 'danger' : 'secondary'}
-									class="px-3 py-2"
+									class="px-4 py-2"
 								>
 									{mpGast}
 								</Badge>
-								<span class="text-muted small">MP</span>
+								<span class="text-muted fs-6">MP</span>
 							</div>
 						{:else}
-							<span class="badge bg-light text-muted border fs-6">— : — MP</span>
+							<span class="badge bg-light text-muted border fs-4">— : — MP</span>
 						{/if}
 					</div>
 					<div class="col-4">
