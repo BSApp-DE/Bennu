@@ -5,7 +5,7 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
-from ninja_jwt.authentication import JWTAuth
+from accounts.auth import RollenJWTAuth
 
 from vereinsverwaltung.utils import (
     ausrichter_wettkampftag_kwargs, darf_liga_schreiben, is_ausrichter, is_ligaleiter, is_sportleiter,
@@ -187,7 +187,7 @@ def _validate_ko_spielplan_template(rows: list[SpielplanTemplateRow], groesse: i
             )
 
 
-@api_controller('/veranstaltungen', auth=JWTAuth(), tags=['Veranstaltungen'])
+@api_controller('/veranstaltungen', auth=RollenJWTAuth(), tags=['Veranstaltungen'])
 class VeranstaltungController:
 
     @route.get('', response=list[VeranstaltungSchema])

@@ -5,7 +5,7 @@ from ninja import File
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
 from ninja_extra import api_controller, route
-from ninja_jwt.authentication import JWTAuth
+from accounts.auth import RollenJWTAuth
 
 from wettkampf.api import _svg_to_png
 from wettkampf.api._helpers import _verify_raster_image
@@ -114,7 +114,7 @@ def _check_logo_permission(request, verein_id: int) -> None:
 @api_controller('/regionen', tags=['Regionen'])
 class RegionController:
 
-    @route.get('', response=list[RegionSchema], auth=JWTAuth())
+    @route.get('', response=list[RegionSchema], auth=RollenJWTAuth())
     def list_regionen(self, request, nur_unterste: bool = False):
         # Alle Regionen für korrekte Kürzel-Hierarchie-Berechnung laden
         all_regions = list(Region.objects.all())
@@ -135,7 +135,7 @@ class RegionController:
             qs = qs.exclude(id__in=parent_ids)
         return [_region_to_dict(r, kuerzel_map.get(r.id)) for r in qs]
 
-    @route.post('', response=RegionSchema, auth=JWTAuth())
+    @route.post('', response=RegionSchema, auth=RollenJWTAuth())
     def create_region(self, request, data: RegionCreateSchema):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.add_region')):
             raise HttpError(403, 'Forbidden')
@@ -153,7 +153,7 @@ class RegionController:
         )
         return _region_to_dict(region)
 
-    @route.patch('/{region_id}', response=RegionSchema, auth=JWTAuth())
+    @route.patch('/{region_id}', response=RegionSchema, auth=RollenJWTAuth())
     def update_region(self, request, region_id: int, data: RegionUpdateSchema):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.change_region')):
             raise HttpError(403, 'Forbidden')
@@ -184,7 +184,7 @@ class RegionController:
         region.save()
         return _region_to_dict(region)
 
-    @route.delete('/{region_id}', response={204: None}, auth=JWTAuth())
+    @route.delete('/{region_id}', response={204: None}, auth=RollenJWTAuth())
     def delete_region(self, request, region_id: int):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.delete_region')):
             raise HttpError(403, 'Forbidden')
@@ -206,7 +206,7 @@ class RegionController:
         region.delete()
         return 204, None
 
-    @route.patch('/{region_id}/logo', response=RegionSchema, auth=JWTAuth())
+    @route.patch('/{region_id}/logo', response=RegionSchema, auth=RollenJWTAuth())
     def upload_region_logo(self, request, region_id: int, logo: UploadedFile = File(...)):
         region = Region.objects.get(pk=region_id)
         if not request.user.is_staff:
@@ -228,7 +228,7 @@ class RegionController:
         region.save(update_fields=['logo'])
         return _region_to_dict(region)
 
-    @route.delete('/{region_id}/logo', response={204: None}, auth=JWTAuth())
+    @route.delete('/{region_id}/logo', response={204: None}, auth=RollenJWTAuth())
     def delete_region_logo(self, request, region_id: int):
         region = Region.objects.get(pk=region_id)
         if not request.user.is_staff:
@@ -245,7 +245,7 @@ class RegionController:
 @api_controller('/vereine', tags=['Vereine'])
 class VereinController:
 
-    @route.get('', response=list[VereinSchema], auth=JWTAuth())
+    @route.get('', response=list[VereinSchema], auth=RollenJWTAuth())
     def list_vereine(self, request):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.view_verein')):
             raise HttpError(403, 'Forbidden')
@@ -257,7 +257,7 @@ class VereinController:
             qs = qs.filter(id__in=sportleiter_verein_ids(request.user))
         return [_verein_to_dict(v) for v in qs]
 
-    @route.post('', response=VereinSchema, auth=JWTAuth())
+    @route.post('', response=VereinSchema, auth=RollenJWTAuth())
     def create_verein(self, request, data: CreateVereinSchema):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.add_verein')):
             raise HttpError(403, 'Forbidden')
@@ -281,7 +281,7 @@ class VereinController:
         verein.region = region
         return _verein_to_dict(verein)
 
-    @route.get('/{verein_id}', response=VereinSchema, auth=JWTAuth())
+    @route.get('/{verein_id}', response=VereinSchema, auth=RollenJWTAuth())
     def get_verein(self, request, verein_id: int):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.view_verein')):
             raise HttpError(403, 'Forbidden')
@@ -297,7 +297,7 @@ class VereinController:
                 raise HttpError(403, 'Forbidden')
         return _verein_to_dict(v)
 
-    @route.patch('/{verein_id}', response=VereinSchema, auth=JWTAuth())
+    @route.patch('/{verein_id}', response=VereinSchema, auth=RollenJWTAuth())
     def update_verein(self, request, verein_id: int, data: UpdateVereinSchema):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.change_verein')):
             raise HttpError(403, 'Forbidden')
@@ -342,7 +342,7 @@ class VereinController:
                 Vereinsmitglied.objects.bulk_update(updated, ['mitgliedsnummer'])
         return _verein_to_dict(verein)
 
-    @route.delete('/{verein_id}', response={204: None}, auth=JWTAuth())
+    @route.delete('/{verein_id}', response={204: None}, auth=RollenJWTAuth())
     def delete_verein(self, request, verein_id: int):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.delete_verein')):
             raise HttpError(403, 'Forbidden')
@@ -353,7 +353,7 @@ class VereinController:
         verein.delete()
         return 204, None
 
-    @route.patch('/{verein_id}/logo', response=VereinSchema, auth=JWTAuth())
+    @route.patch('/{verein_id}/logo', response=VereinSchema, auth=RollenJWTAuth())
     def upload_logo(self, request, verein_id: int, logo: UploadedFile = File(...)):
         verein = Verein.objects.select_related('region').get(pk=verein_id)
         _check_logo_permission(request, verein_id)
@@ -372,7 +372,7 @@ class VereinController:
         verein.save(update_fields=['logo'])
         return _verein_to_dict(verein)
 
-    @route.delete('/{verein_id}/logo', response={204: None}, auth=JWTAuth())
+    @route.delete('/{verein_id}/logo', response={204: None}, auth=RollenJWTAuth())
     def delete_logo(self, request, verein_id: int):
         verein = Verein.objects.select_related('region').get(pk=verein_id)
         _check_logo_permission(request, verein_id)
@@ -395,7 +395,7 @@ class VereinController:
             return
         raise HttpError(403, 'Forbidden')
 
-    @route.get('/{verein_id}/benutzer', response=list[VereinBenutzerSchema], auth=JWTAuth())
+    @route.get('/{verein_id}/benutzer', response=list[VereinBenutzerSchema], auth=RollenJWTAuth())
     def list_verein_benutzer(self, request, verein_id: int):
         try:
             verein = Verein.objects.get(pk=verein_id)
@@ -408,7 +408,7 @@ class VereinController:
             for u in verein.mitarbeiter.prefetch_related('groups').all()
         ]
 
-    @route.post('/{verein_id}/benutzer/{user_id}', response={204: None}, auth=JWTAuth())
+    @route.post('/{verein_id}/benutzer/{user_id}', response={204: None}, auth=RollenJWTAuth())
     def add_verein_benutzer(self, request, verein_id: int, user_id: int):
         try:
             verein = Verein.objects.get(pk=verein_id)
@@ -426,7 +426,7 @@ class VereinController:
                               verein=verein, rolle=gruppen_schnappschuss(user))
         return 204, None
 
-    @route.delete('/{verein_id}/benutzer/{user_id}', response={204: None}, auth=JWTAuth())
+    @route.delete('/{verein_id}/benutzer/{user_id}', response={204: None}, auth=RollenJWTAuth())
     def remove_verein_benutzer(self, request, verein_id: int, user_id: int):
         try:
             verein = Verein.objects.get(pk=verein_id)
@@ -441,7 +441,7 @@ class VereinController:
                               verein=verein, rolle=gruppen_schnappschuss(user))
         return 204, None
 
-    @route.post('/{verein_id}/einladen', response=EinladungResultSchema, auth=JWTAuth())
+    @route.post('/{verein_id}/einladen', response=EinladungResultSchema, auth=RollenJWTAuth())
     def einladen(self, request, verein_id: int, data: EinladungSchema):
         from django.contrib.auth.models import Group
 
@@ -511,7 +511,7 @@ class VereinController:
             'message': f'Eine Einladungs-E-Mail wurde an {email} gesendet.',
         }
 
-    @route.get('/{verein_id}/einladungen', response=list[VereinsEinladungSchema], auth=JWTAuth())
+    @route.get('/{verein_id}/einladungen', response=list[VereinsEinladungSchema], auth=RollenJWTAuth())
     def list_verein_einladungen(self, request, verein_id: int):
         try:
             verein = Verein.objects.get(pk=verein_id)
@@ -523,7 +523,7 @@ class VereinController:
             for e in verein.einladungen.order_by('-erstellt_am')
         ]
 
-    @route.delete('/{verein_id}/einladungen/{einladung_id}', response={204: None}, auth=JWTAuth())
+    @route.delete('/{verein_id}/einladungen/{einladung_id}', response={204: None}, auth=RollenJWTAuth())
     def widerrufe_einladung(self, request, verein_id: int, einladung_id: int):
         try:
             verein = Verein.objects.get(pk=verein_id)
@@ -579,7 +579,7 @@ def _sperre_dsgvo_geloescht(mitglied: Vereinsmitglied) -> None:
 @api_controller('/mitglieder', tags=['Vereinsmitglieder'])
 class VereinsmigliedController:
 
-    @route.get('', response=list[VereinsmigliedSchema], auth=JWTAuth())
+    @route.get('', response=list[VereinsmigliedSchema], auth=RollenJWTAuth())
     def list_mitglieder(self, request, verein_id: int | None = None):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.view_vereinsmitglied')):
             raise HttpError(403, 'Forbidden')
@@ -592,7 +592,7 @@ class VereinsmigliedController:
             qs = qs.filter(scope)
         return [_mitglied_to_dict(m) for m in qs]
 
-    @route.post('', response=VereinsmigliedSchema, auth=JWTAuth())
+    @route.post('', response=VereinsmigliedSchema, auth=RollenJWTAuth())
     def create_mitglied(self, request, data: CreateVereinsmitgliedSchema):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.add_vereinsmitglied')):
             raise HttpError(403, 'Forbidden')
@@ -649,7 +649,7 @@ class VereinsmigliedController:
         mitglied.verein = verein
         return _mitglied_to_dict(mitglied)
 
-    @route.get('/{mitglied_id}', response=VereinsmigliedSchema, auth=JWTAuth())
+    @route.get('/{mitglied_id}', response=VereinsmigliedSchema, auth=RollenJWTAuth())
     def get_mitglied(self, request, mitglied_id: int):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.view_vereinsmitglied')):
             raise HttpError(403, 'Forbidden')
@@ -662,7 +662,7 @@ class VereinsmigliedController:
             raise HttpError(403, 'Forbidden')
         return _mitglied_to_dict(m)
 
-    @route.patch('/{mitglied_id}', response=VereinsmigliedSchema, auth=JWTAuth())
+    @route.patch('/{mitglied_id}', response=VereinsmigliedSchema, auth=RollenJWTAuth())
     def update_mitglied(self, request, mitglied_id: int, data: UpdateVereinsmitgliedSchema):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.change_vereinsmitglied')):
             raise HttpError(403, 'Forbidden')
@@ -700,7 +700,7 @@ class VereinsmigliedController:
         mitglied.save()
         return _mitglied_to_dict(mitglied)
 
-    @route.delete('/{mitglied_id}', response={204: None, 200: DeleteMitgliedResultSchema}, auth=JWTAuth())
+    @route.delete('/{mitglied_id}', response={204: None, 200: DeleteMitgliedResultSchema}, auth=RollenJWTAuth())
     def delete_mitglied(self, request, mitglied_id: int):
         from datetime import date
         from django.db.models import ProtectedError
@@ -738,7 +738,7 @@ class VereinsmigliedController:
                 ),
             }
 
-    @route.post('/{mitglied_id}/anonymisieren', response=VereinsmigliedSchema, auth=JWTAuth())
+    @route.post('/{mitglied_id}/anonymisieren', response=VereinsmigliedSchema, auth=RollenJWTAuth())
     def anonymisiere_mitglied(self, request, mitglied_id: int):
         """Zweiter DSGVO-Löschschritt (Issue #92): Vor- und Nachname eines bereits per Löschen
         anonymisierten Mitglieds werden überschrieben. Nicht rückgängig zu machen. Gleiche
@@ -772,7 +772,7 @@ class VereinsmigliedController:
             anonymisiere_namen_in_nachmeldungen(alter_vorname, alter_nachname)
         return _mitglied_to_dict(mitglied)
 
-    @route.patch('/{mitglied_id}/foto', response=VereinsmigliedSchema, auth=JWTAuth())
+    @route.patch('/{mitglied_id}/foto', response=VereinsmigliedSchema, auth=RollenJWTAuth())
     def upload_foto(self, request, mitglied_id: int, foto: UploadedFile = File(...)):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.change_vereinsmitglied')):
             raise HttpError(403, 'Forbidden')
@@ -800,7 +800,7 @@ class VereinsmigliedController:
         mitglied.save(update_fields=['foto'])
         return _mitglied_to_dict(mitglied)
 
-    @route.delete('/{mitglied_id}/foto', response={204: None}, auth=JWTAuth())
+    @route.delete('/{mitglied_id}/foto', response={204: None}, auth=RollenJWTAuth())
     def delete_foto(self, request, mitglied_id: int):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.change_vereinsmitglied')):
             raise HttpError(403, 'Forbidden')

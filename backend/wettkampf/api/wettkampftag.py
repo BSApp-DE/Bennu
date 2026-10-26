@@ -4,7 +4,7 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
-from ninja_jwt.authentication import JWTAuth
+from accounts.auth import RollenJWTAuth
 
 from vereinsverwaltung.models import Verein
 from vereinsverwaltung.utils import (
@@ -54,7 +54,7 @@ def _pruefe_token_zugriff(user, liga_id: int) -> None:
         raise HttpError(403, 'Forbidden')
 
 
-@api_controller('/wettkampftage', auth=JWTAuth(), tags=['Wettkampftage'])
+@api_controller('/wettkampftage', auth=RollenJWTAuth(), tags=['Wettkampftage'])
 class WettkampftagController:
 
     @route.get('', response=list[WettkampftagSchema])

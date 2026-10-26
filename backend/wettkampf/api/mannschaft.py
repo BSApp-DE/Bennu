@@ -8,7 +8,7 @@ from ninja import File
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
 from ninja_extra import api_controller, route
-from ninja_jwt.authentication import JWTAuth
+from accounts.auth import RollenJWTAuth
 
 from nachrichten.utils import benachrichtige_ligaleiter_nachmeldung
 from vereinsverwaltung.models import Verein, Vereinsmitglied
@@ -169,7 +169,7 @@ def _mitglied_out(mm: Mannschaftsmitglied) -> dict:
     }
 
 
-@api_controller('/mannschaften', auth=JWTAuth(), tags=['Mannschaften'])
+@api_controller('/mannschaften', auth=RollenJWTAuth(), tags=['Mannschaften'])
 class MannschaftController:
 
     @route.get('', response=list[MannschaftSchema])
@@ -576,7 +576,7 @@ class MannschaftController:
         )
 
 
-@api_controller('/mannschaftsmitglieder', auth=JWTAuth(), tags=['Mannschaftsmitglieder'])
+@api_controller('/mannschaftsmitglieder', auth=RollenJWTAuth(), tags=['Mannschaftsmitglieder'])
 class MannschaftsmitgliedController:
 
     @route.patch('/{mm_id}', response=MannschaftsmitgliedSchema)

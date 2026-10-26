@@ -4,7 +4,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
-from ninja_jwt.authentication import JWTAuth
+from accounts.auth import RollenJWTAuth
 
 from vereinsverwaltung.utils import darf_wettkampftag_ausrichten, is_ausrichter, is_ligaleiter, verwaltete_liga_ids
 from ._helpers import _can
@@ -15,7 +15,7 @@ from ..models import Match, Veranstaltung
 from ..schemas import BegegnungSchema, SchusszettelSaveSchema
 
 
-@api_controller('/schusszettel', auth=JWTAuth(), tags=['Durchführung'])
+@api_controller('/schusszettel', auth=RollenJWTAuth(), tags=['Durchführung'])
 class SchusszettelController:
 
     @route.get('/{match_id}', response=BegegnungSchema)

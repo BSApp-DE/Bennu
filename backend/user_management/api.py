@@ -3,7 +3,7 @@ from django.contrib.auth.models import Group, Permission
 from django.db import transaction
 from ninja.errors import HttpError
 from ninja_extra import api_controller, route
-from ninja_jwt.authentication import JWTAuth
+from accounts.auth import RollenJWTAuth
 
 from .historie import gruppen_schnappschuss, protokolliere, protokolliere_gruppen_diff
 from .models import BenutzerAenderung
@@ -91,7 +91,7 @@ def _group_to_dict(group) -> dict:
 @api_controller('/users', tags=['Users'])
 class UserController:
 
-    @route.get('', response=list[UserAdminSchema], auth=JWTAuth())
+    @route.get('', response=list[UserAdminSchema], auth=RollenJWTAuth())
     def list_users(self, request, group: str | None = None):
         can_list_all = request.user.is_staff or request.user.has_perm('auth.view_user')
         can_list_by_group = request.user.has_perm('wettkampf.change_veranstaltung')
@@ -102,7 +102,7 @@ class UserController:
             qs = qs.filter(groups__name=group)
         return [_user_to_dict(u) for u in qs]
 
-    @route.get('/historie', response=BenutzerHistorieSchema, auth=JWTAuth())
+    @route.get('/historie', response=BenutzerHistorieSchema, auth=RollenJWTAuth())
     def historie(
         self,
         request,
@@ -146,7 +146,7 @@ class UserController:
         ]
         return {'items': items, 'total': total}
 
-    @route.post('', response=UserAdminSchema, auth=JWTAuth())
+    @route.post('', response=UserAdminSchema, auth=RollenJWTAuth())
     def create_user(self, request, data: CreateUserSchema):
         if not (request.user.is_staff or request.user.has_perm('auth.add_user')):
             raise HttpError(403, 'Forbidden')
@@ -175,7 +175,7 @@ class UserController:
                 )
         return _user_to_dict(user)
 
-    @route.patch('/{user_id}', response=UserAdminSchema, auth=JWTAuth())
+    @route.patch('/{user_id}', response=UserAdminSchema, auth=RollenJWTAuth())
     def update_user(self, request, user_id: int, data: UpdateUserAdminSchema):
         if not (request.user.is_staff or request.user.has_perm('auth.change_user')):
             raise HttpError(403, 'Forbidden')
@@ -219,7 +219,7 @@ class UserController:
 
         return _user_to_dict(user)
 
-    @route.delete('/{user_id}', response={204: None}, auth=JWTAuth())
+    @route.delete('/{user_id}', response={204: None}, auth=RollenJWTAuth())
     def delete_user(self, request, user_id: int):
         if not (request.user.is_staff or request.user.has_perm('auth.delete_user')):
             raise HttpError(403, 'Forbidden')
@@ -237,7 +237,7 @@ class UserController:
             user.delete()
         return 204, None
 
-    @route.delete('/{user_id}/totp', response={204: None}, auth=JWTAuth())
+    @route.delete('/{user_id}/totp', response={204: None}, auth=RollenJWTAuth())
     def reset_user_totp(self, request, user_id: int):
         if not request.user.is_staff:
             raise HttpError(403, 'Forbidden')
@@ -258,7 +258,7 @@ class UserController:
 @api_controller('/groups', tags=['Roles'])
 class GroupController:
 
-    @route.get('', response=list[GroupDetailSchema], auth=JWTAuth())
+    @route.get('', response=list[GroupDetailSchema], auth=RollenJWTAuth())
     def list_groups(self, request):
         if not (request.user.is_staff or request.user.has_perm('auth.view_group')):
             raise HttpError(403, 'Forbidden')
@@ -269,7 +269,7 @@ class GroupController:
             ).order_by('name')
         ]
 
-    @route.post('', response=GroupDetailSchema, auth=JWTAuth())
+    @route.post('', response=GroupDetailSchema, auth=RollenJWTAuth())
     def create_group(self, request, data: CreateGroupSchema):
         if not (request.user.is_staff or request.user.has_perm('auth.add_group')):
             raise HttpError(403, 'Forbidden')
@@ -281,7 +281,7 @@ class GroupController:
             group.permissions.set(Permission.objects.filter(pk__in=data.permissions))
         return _group_to_dict(group)
 
-    @route.patch('/{group_id}', response=GroupDetailSchema, auth=JWTAuth())
+    @route.patch('/{group_id}', response=GroupDetailSchema, auth=RollenJWTAuth())
     def update_group(self, request, group_id: int, data: UpdateGroupSchema):
         if not (request.user.is_staff or request.user.has_perm('auth.change_group')):
             raise HttpError(403, 'Forbidden')
@@ -297,7 +297,7 @@ class GroupController:
             group.permissions.set(Permission.objects.filter(pk__in=data.permissions))
         return _group_to_dict(group)
 
-    @route.delete('/{group_id}', response={204: None}, auth=JWTAuth())
+    @route.delete('/{group_id}', response={204: None}, auth=RollenJWTAuth())
     def delete_group(self, request, group_id: int):
         if not (request.user.is_staff or request.user.has_perm('auth.delete_group')):
             raise HttpError(403, 'Forbidden')
@@ -312,7 +312,7 @@ class GroupController:
 @api_controller('/permissions', tags=['Permissions'])
 class PermissionController:
 
-    @route.get('', response=list[PermissionSchema], auth=JWTAuth())
+    @route.get('', response=list[PermissionSchema], auth=RollenJWTAuth())
     def list_permissions(self, request):
         if not (
                 request.user.is_staff
