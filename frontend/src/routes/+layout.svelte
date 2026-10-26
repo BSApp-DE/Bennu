@@ -29,6 +29,7 @@
 	} from '@sveltestrap/sveltestrap';
 	import ToastContainer from '$lib/components/ToastContainer.svelte';
 	import HelpModal from '$lib/components/HelpModal.svelte';
+	import RoleSwitch from '$lib/components/RoleSwitch.svelte';
 	import { getHelpSlugForRoute } from '$lib/help/routeHelp';
 
 	let { children } = $props();
@@ -217,6 +218,7 @@
 				{/if}
 			{/if}
 			<hr class="d-md-none my-2" />
+			<RoleSwitch />
 			<NavItem>
 				<Dropdown>
 					<DropdownToggle color="outline-secondary" size="sm" caret>
