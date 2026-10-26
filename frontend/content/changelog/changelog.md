@@ -19,6 +19,10 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Hast du mehrere Rollen (zum Beispiel Sportleiter und Ausrichter), wählst du jetzt oben in der Navigation neben dem Sprachwechsler, in welcher Rolle du gerade arbeitest. Dann gelten nur die Rechte und Zuständigkeiten dieser einen Rolle, die Seite lädt neu, und beim nächsten Login ist deine zuletzt gewählte Rolle wieder aktiv. Admins können so zum Testen auf Ligaleiter, Sportleiter oder Ausrichter umschalten.
+
+## v79 - 2026-10-25
+
 - Als Ligaleiter kannst du jetzt auch die Details von Mannschaften im Pool aufrufen, sofern der Verein in deiner Region liegt. Vorher erschien dafür eine Fehlermeldung.
 - Nach längerer Inaktivität erscheint nicht mehr die Fehlermeldung „Invalid token". Die App meldet dich im Hintergrund wieder an, auch bei Datei-Uploads wie Logos und Fotos, und du musst die Seite nicht mehr neu laden.
 - Beim Ausdrucken eines Schusszettels zu einer bereits geschossenen Begegnung stehen jetzt auch die Satzpunkte je Satz (0, 1 oder 2) im Ergebnisraster, nicht mehr nur die Summe und die Matchpunkte.
