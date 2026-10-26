@@ -20,7 +20,8 @@ from backend.request_utils import get_client_ip as _get_client_ip
 from nachrichten.models import Benachrichtigungseinstellung
 from . import captcha
 from .models import AktiveRolle, PasswortResetToken, UserTOTP
-from .rollen import ROLLEN_LABELS, ermittle_letzte_rolle, verfuegbare_rollen
+from .auth import effektiver_user, rolle_aus_request
+from .rollen import ROLLEN_LABELS, STANDARD_GRUPPEN, ermittle_letzte_rolle, verfuegbare_rollen
 from .schemas import (
     CaptchaChallengeSchema, ChangePasswordSchema, EinladungRegisterSchema, PasswortResetSchema, PasswortVergessenSchema, RegisterSchema,
     AktiveRolleSchema, RollenResponseSchema, UpdateProfileSchema, UserSchema,
@@ -30,15 +31,27 @@ User = get_user_model()
 logger = logging.getLogger(__name__)
 
 
-def _user_out(user) -> dict:
+def _user_out(user, rolle: str | None = None) -> dict:
+    """`rolle` (Issue #112): aktive Rolle aus `X-Active-Role` — dann spiegeln `is_staff`,
+    `permissions` und `groups` nur diese Rolle wider; `rollen`/`letzte_rolle` bleiben die des
+    echten Users (sonst könnte der Rollenwechsel sich selbst aussperren)."""
     einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
+    gruppen = list(user.groups.values_list('name', flat=True))
+    sicht = user
+    if rolle:
+        sicht = effektiver_user(user, rolle)
+        # Standardrollen-Gruppen nur für die aktive Rolle; eigene Gruppen bleiben.
+        fremde = set(STANDARD_GRUPPEN.values()) - {STANDARD_GRUPPEN[rolle]}
+        gruppen = [g for g in gruppen if g not in fremde]
+        if STANDARD_GRUPPEN[rolle] not in gruppen:
+            gruppen.append(STANDARD_GRUPPEN[rolle])
     return {
         'id': user.id,
         'username': user.username,
         'email': user.email,
-        'is_staff': user.is_staff,
-        'groups': list(user.groups.values_list('name', flat=True)),
-        'permissions': sorted(user.get_all_permissions()),
+        'is_staff': sicht.is_staff,
+        'groups': gruppen,
+        'permissions': sorted(sicht.get_all_permissions()),
         'benachrichtigungsintervall': einstellung.intervall,
         'nur_neue_nachrichten': einstellung.nur_neue_nachrichten,
         'rollen': verfuegbare_rollen(user),
@@ -765,7 +778,7 @@ class AuthController:
 
     @route.get('/me', response=UserSchema, auth=JWTAuth())
     def me(self, request):
-        return _user_out(request.user)
+        return _user_out(request.user, rolle_aus_request(request, request.user))
 
     @route.get('/rollen', response=RollenResponseSchema, auth=JWTAuth())
     def rollen(self, request):
@@ -811,7 +824,7 @@ class AuthController:
             einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
             einstellung.nur_neue_nachrichten = data.nur_neue_nachrichten
             einstellung.save()
-        return _user_out(user)
+        return _user_out(user, rolle_aus_request(request, user))
 
     @route.post('/change-password', auth=JWTAuth())
     def change_password(self, request, data: ChangePasswordSchema):

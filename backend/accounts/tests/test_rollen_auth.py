@@ -174,6 +174,47 @@ class LigaZustaendigkeitJeRolleTests(RollenAuthBase):
         self.assertEqual(self.req('patch', url, staff, 'ADMIN', {'name': 'X'}).status_code, 200)
 
 
+class MeMitAktiverRolleTests(RollenAuthBase):
+    """Issue #112: /auth/me und /auth/profile spiegeln mit Header nur die aktive Rolle wider."""
+
+    def test_me_mit_header_nur_rechte_der_rolle(self):
+        user = self.user_mit('sa', 'Sportleiter', 'Ausrichter')
+        ohne = self.req('get', '/api/auth/me', user).json()
+        mit = self.req('get', '/api/auth/me', user, 'SPORTLEITER').json()
+        self.assertIn('wettkampf.run_wettkampftag', ohne['permissions'])
+        self.assertNotIn('wettkampf.run_wettkampftag', mit['permissions'])
+        self.assertIn('vereinsverwaltung.manage_own_verein', mit['permissions'])
+        self.assertEqual(mit['groups'], ['Sportleiter'])
+        self.assertEqual(mit['rollen'], ['SPORTLEITER', 'AUSRICHTER'])  # unverändert
+
+    def test_me_admin_als_ligaleiter_ohne_staff(self):
+        staff = self.make_staff()
+        mit = self.req('get', '/api/auth/me', staff, 'LIGALEITER').json()
+        self.assertFalse(mit['is_staff'])
+        self.assertEqual(mit['groups'], ['Ligaleiter'])
+        self.assertEqual(mit['rollen'], ['ADMIN', 'LIGALEITER', 'SPORTLEITER', 'AUSRICHTER'])
+        self.assertTrue(self.req('get', '/api/auth/me', staff, 'ADMIN').json()['is_staff'])
+
+    def test_me_eigene_gruppen_bleiben(self):
+        user = self.user_mit('sa', 'Sportleiter', 'Ausrichter')
+        user.groups.add(Group.objects.create(name='Redaktion'))
+        mit = self.req('get', '/api/auth/me', user, 'AUSRICHTER').json()
+        self.assertEqual(sorted(mit['groups']), ['Ausrichter', 'Redaktion'])
+
+    def test_me_nicht_gehaltene_rolle_403_unbekannte_422(self):
+        user = self.user_mit('s', 'Sportleiter')
+        self.assertEqual(self.req('get', '/api/auth/me', user, 'LIGALEITER').status_code, 403)
+        self.assertEqual(self.req('get', '/api/auth/me', user, 'GOTT').status_code, 422)
+
+    def test_profile_antwort_spiegelt_aktive_rolle(self):
+        user = self.user_mit('sa', 'Sportleiter', 'Ausrichter')
+        r = self.req('patch', '/api/auth/profile', user, 'SPORTLEITER', {'nur_neue_nachrichten': True})
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn('wettkampf.run_wettkampftag', r.json()['permissions'])
+        user.refresh_from_db()
+        self.assertTrue(user.groups.filter(name='Ausrichter').exists())  # DB unverändert
+
+
 class RefreshFromDbTests(BaseAPITestCase):
     def test_refresh_from_db_gesperrt(self):
         eff = effektiver_user(self.make_staff(), 'LIGALEITER')

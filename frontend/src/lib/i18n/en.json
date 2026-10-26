@@ -6,6 +6,17 @@
 		"username_hint": "Uppercase letters or spaces are not allowed in usernames – it was adjusted automatically.",
 		"username_invalid_chars": "Username may only contain letters, digits and @/./+/-/_ (no spaces)."
 	},
+	"rollen": {
+		"title": "Active role",
+		"switch": "Switch role",
+		"current": "You are currently acting as {rolle}.",
+		"switch_failed": "The role could not be switched. Please try again.",
+		"fallback_info": "Your previous role is no longer available. You are now acting as {rolle}.",
+		"ADMIN": "Admin",
+		"LIGALEITER": "League manager",
+		"SPORTLEITER": "Sports manager",
+		"AUSRICHTER": "Host"
+	},
 	"nav": {
 		"logout": "Logout",
 		"login": "Login",

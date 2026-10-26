@@ -82,3 +82,7 @@ def ermittle_letzte_rolle(user) -> str | None:
         return gespeichert
     AktiveRolle.objects.update_or_create(user=user, defaults={'rolle': verfuegbar[0]})
     return verfuegbar[0]
+
+
+# Name der Standardgruppe je Rolle (auch ADMIN) — für die rollenbezogene Gruppenanzeige in /auth/me.
+STANDARD_GRUPPEN = {**_GRUPPENNAME, ADMIN: 'Admin'}

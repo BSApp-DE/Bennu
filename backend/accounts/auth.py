@@ -40,16 +40,25 @@ def effektiver_user(user, rolle: str):
     return eff
 
 
+def rolle_aus_request(request, user) -> str | None:
+    """Validierte aktive Rolle aus `X-Active-Role` (None bei fehlendem/leerem Header).
+    Unbekannter Key → 422, nicht gehaltene Rolle → 403 — nie ein stiller Fallback."""
+    rolle = (request.META.get(ACTIVE_ROLE_HEADER) or '').strip()
+    if not rolle:
+        return None
+    if rolle not in ROLLEN_REIHENFOLGE:
+        raise HttpError(422, 'Unbekannte Rolle.')
+    if rolle not in verfuegbare_rollen(user):
+        raise HttpError(403, 'Du besitzt diese Rolle nicht.')
+    return rolle
+
+
 class RollenJWTAuth(JWTAuth):
     def authenticate(self, request, token):
         user = super().authenticate(request, token)
-        rolle = (request.META.get(ACTIVE_ROLE_HEADER) or '').strip()
-        if not rolle:
+        rolle = rolle_aus_request(request, user)
+        if rolle is None:
             return user
-        if rolle not in ROLLEN_REIHENFOLGE:
-            raise HttpError(422, 'Unbekannte Rolle.')
-        if rolle not in verfuegbare_rollen(user):
-            raise HttpError(403, 'Du besitzt diese Rolle nicht.')
         eff = effektiver_user(user, rolle)
         request.user = eff
         return eff
