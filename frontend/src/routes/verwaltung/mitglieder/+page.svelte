@@ -1,13 +1,12 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { vereineApi, type Vereinsmitglied } from '$lib/api/vereinsverwaltung';
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
-	import { Container, Button, Spinner, Icon, Badge } from '@sveltestrap/sveltestrap';
+	import { Container, Button, Spinner, Icon, Alert, Badge } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 
@@ -45,13 +44,14 @@
 		{ key: 'beitrittsdatum', label: $_('mitglieder.beitrittsdatum') }
 	]);
 
-	onMount(async () => {
-		if (!auth.initialized) return;
-		await load();
-	});
-
+	// Einmalig laden, sobald Auth bereit ist — nicht an `length === 0` koppeln: bei leerer Liste
+	// würde jedes Laden den Effect erneut auslösen (Endlos-Spinner, Issue #129).
+	let loaded = false;
 	$effect(() => {
-		if (auth.initialized && canView && mitglieder.length === 0) load();
+		if (auth.initialized && canView && !loaded) {
+			loaded = true;
+			load();
+		}
 	});
 
 	async function load() {
@@ -114,6 +114,25 @@
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
+	{:else if mitglieder.length === 0}
+		<Alert color="info" class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+			<span>
+				<Icon name="info-circle" class="me-2" />{canCreate
+					? $_('mitglieder.empty_hint')
+					: $_('mitglieder.empty_hint_readonly')}
+			</span>
+			{#if canCreate}
+				<Button
+					id="empty-mitglieder-new"
+					color="success"
+					size="sm"
+					href="/verwaltung/mitglieder/neu"
+				>
+					<Icon name="plus-lg" />
+					{$_('mitglieder.new')}
+				</Button>
+			{/if}
+		</Alert>
 	{:else}
 		<DataTable data={visibleMitglieder} {columns} persistKey="mitglieder">
 			{#snippet cell(row, key)}

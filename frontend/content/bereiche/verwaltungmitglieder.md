@@ -24,3 +24,7 @@ deiner Vereine als Tabelle — sortierbar und über das Suchfeld filterbar.
   diese Einträge ein-/ausblenden. Verlangt die Person ausdrücklich auch die Löschung ihres
   Namens, öffnest du das anonymisierte Mitglied und wählst dort „Vollständig
   anonymisieren" (siehe [Vereinsmitglied bearbeiten](/hilfe/mitgliedbearbeiten)).
+
+Ist noch kein Mitglied angelegt, siehst du statt der Tabelle einen Hinweis. Mit der Berechtigung
+zum Anlegen steht dort direkt der Button **Neues Mitglied** bereit. Sind nur anonymisierte
+Mitglieder vorhanden, bleibt die Tabelle sichtbar (leer, solange „Anonymisierte anzeigen" aus ist).
