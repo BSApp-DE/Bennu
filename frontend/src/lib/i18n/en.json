@@ -467,6 +467,8 @@
 	"vereine": {
 		"title": "Clubs",
 		"new": "New Club",
+		"empty_hint": "There are no clubs yet. Create a club first.",
+		"empty_hint_readonly": "There are no clubs yet.",
 		"name": "Club name",
 		"name_placeholder": "e.g. Archery Club Example",
 		"identifier": "Club number",
@@ -655,6 +657,8 @@
 	"mitglieder": {
 		"title": "Club Members",
 		"new": "New Member",
+		"empty_hint": "There are no club members yet. Create a member first.",
+		"empty_hint_readonly": "There are no club members yet.",
 		"vorname": "First name",
 		"vorname_placeholder": "John",
 		"nachname": "Last name",

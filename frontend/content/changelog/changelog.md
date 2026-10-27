@@ -19,6 +19,10 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Sind unter „Verwaltung → Vereine“ oder „Verwaltung → Vereinsmitglieder“ noch keine Einträge vorhanden, dreht sich nicht mehr endlos ein Ladekreis. Stattdessen siehst du einen Hinweis, dass noch nichts angelegt ist, und – mit entsprechender Berechtigung – direkt einen Button zum Anlegen.
+
+## v82 - 2026-10-26
+
 - Hast du mehrere Rollen (zum Beispiel Sportleiter und Ausrichter), wählst du jetzt oben in der Navigation neben dem Sprachwechsler, in welcher Rolle du gerade arbeitest. Dann gelten nur die Rechte und Zuständigkeiten dieser einen Rolle, die Seite lädt neu, und beim nächsten Login ist deine zuletzt gewählte Rolle wieder aktiv. Admins können so zum Testen auf Ligaleiter, Sportleiter oder Ausrichter umschalten.
 - Neu: dunkles Farbschema. Über den neuen Umschalter in der Navigation (neben dem Sprachwechsler) wählst du Hell, Dunkel oder System; bei „System“ folgt die App der Einstellung deines Geräts. Das gilt für alle Seiten, die Beamer-Ansicht und die Diagramme, deine Wahl bleibt im Browser gespeichert, und Logos bleiben auf einer weißen Fläche gut erkennbar. Gedruckte Dokumente und PDFs bleiben unverändert hell.
 

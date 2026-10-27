@@ -468,6 +468,8 @@
 	"vereine": {
 		"title": "Vereine",
 		"new": "Neuer Verein",
+		"empty_hint": "Es sind noch keine Vereine vorhanden. Lege zuerst einen Verein an.",
+		"empty_hint_readonly": "Es sind noch keine Vereine vorhanden.",
 		"name": "Vereinsname",
 		"name_placeholder": "z. B. Schützenverein Musterstadt",
 		"identifier": "Vereinsnummer",
@@ -656,6 +658,8 @@
 	"mitglieder": {
 		"title": "Vereinsmitglieder",
 		"new": "Neues Mitglied",
+		"empty_hint": "Es sind noch keine Vereinsmitglieder vorhanden. Lege zuerst ein Mitglied an.",
+		"empty_hint_readonly": "Es sind noch keine Vereinsmitglieder vorhanden.",
 		"vorname": "Vorname",
 		"vorname_placeholder": "Max",
 		"nachname": "Nachname",

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { vereineApi, type Verein } from '$lib/api/vereinsverwaltung';
@@ -8,7 +7,7 @@
 	import DataTable, { type Column } from '$lib/components/DataTable.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
-	import { Container, Button, Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { Container, Button, Spinner, Icon, Alert } from '@sveltestrap/sveltestrap';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 
 	const canView = $derived(
@@ -36,13 +35,14 @@
 		{ key: 'website', label: $_('vereine.website') }
 	]);
 
-	onMount(async () => {
-		if (!auth.initialized) return;
-		await load();
-	});
-
+	// Einmalig laden, sobald Auth bereit ist — nicht an `length === 0` koppeln: bei leerer Liste
+	// würde jedes Laden den Effect erneut auslösen (Endlos-Spinner, Issue #129).
+	let loaded = false;
 	$effect(() => {
-		if (auth.initialized && canView && vereine.length === 0) load();
+		if (auth.initialized && canView && !loaded) {
+			loaded = true;
+			load();
+		}
 	});
 
 	async function load() {
@@ -84,6 +84,20 @@
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
+	{:else if vereine.length === 0}
+		<Alert color="info" class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+			<span>
+				<Icon name="info-circle" class="me-2" />{canCreate
+					? $_('vereine.empty_hint')
+					: $_('vereine.empty_hint_readonly')}
+			</span>
+			{#if canCreate}
+				<Button id="empty-vereine-new" color="success" size="sm" href="/verwaltung/vereine/neu">
+					<Icon name="plus-lg" />
+					{$_('vereine.new')}
+				</Button>
+			{/if}
+		</Alert>
 	{:else}
 		<DataTable data={vereine} {columns} persistKey="vereine">
 			{#snippet cell(row, key)}
