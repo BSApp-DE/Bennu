@@ -43,6 +43,45 @@ backend-tests:
     - python -m coverage combine
     - python -m coverage report --fail-under=70
 
+# Migrations-Absicherung (siehe CLAUDE.md, "Migrations-Regeln"): `main` ist Produktion, die
+# Prod-DB kennt nur dessen Migrationen. Der Job verhindert (1) Konflikte/Leaf-Nodes und
+# Modelländerungen ohne Migration und (2) nachträgliche Änderungen an Migrationen, die der
+# Ziel-Branch (main) schon enthält — die sind in Prod bereits angewendet.
+migrations-check:
+  stage: test
+  image: python:3.14
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  cache:
+    key:
+      files:
+        - backend/requirements.txt
+    paths:
+      - .cache/pip
+  variables:
+    PIP_CACHE_DIR: '$CI_PROJECT_DIR/.cache/pip'
+    SECRET_KEY: ci-test-secret-key-not-for-production
+    DEBUG: 'False'
+    ALLOWED_HOSTS: localhost
+    ALLOW_REGISTRATION: 'False'
+    GIT_DEPTH: '0'
+  script:
+    - git fetch origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    # Bereits in main vorhandene Migrationen dürfen weder geändert, gelöscht noch umbenannt werden.
+    - |
+      CHANGED=$(git diff --name-status --diff-filter=MDR "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME...HEAD" -- 'backend/*/migrations/*.py' | grep -v '__init__.py' || true)
+      if [ -n "$CHANGED" ]; then
+        echo "FEHLER: Migrationen, die in $CI_MERGE_REQUEST_TARGET_BRANCH_NAME bereits existieren, wurden geändert/gelöscht/umbenannt (in Prod angewendet!):"
+        echo "$CHANGED"
+        exit 1
+      fi
+    - pip install -r backend/requirements.txt
+    - cd backend
+    # Schlägt bei "Conflicting migrations" (mehrere Leaf-Nodes) oder fehlenden Migrationen fehl.
+    - python manage.py makemigrations --check --dry-run
+    # Kompletter Durchlauf aller Migrationen auf frischer DB.
+    - python manage.py migrate --noinput
+
 frontend-tests:
   stage: test
   image: node:24
