@@ -53,7 +53,8 @@
 		"search_placeholder": "Liga oder Region suchen …",
 		"no_results": "Keine Ergebnisse.",
 		"zurueck": "Zurück",
-		"alle_ligen": "Alle Ligen"
+		"alle_ligen": "Alle Ligen",
+		"disziplin_tabs": "Disziplin wählen"
 	},
 	"liga_detail": {
 		"error_load": "Fehler beim Laden der Liga.",

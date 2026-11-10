@@ -11,6 +11,12 @@ Unter [Ligaübersicht](/ligen) findest du alle Ligen — ganz ohne Login, auch a
 
 ## Ligen auswählen
 
+Über der Kachelansicht wählst du per Reiter die **Disziplin** (z. B. Recurve, Compound).
+Angezeigt werden nur die obersten Ligen dieser Disziplin; ohne Auswahl ist Recurve
+voreingestellt. Die Auswahl steckt in der Adresszeile (`?disziplin=…`), du kannst die Seite
+also direkt mit einer bestimmten Disziplin verlinken. Gibt es nur eine Disziplin, entfällt die
+Reiter-Leiste. Die Suche durchsucht immer alle Ligen, unabhängig vom gewählten Reiter.
+
 Ligen werden hierarchisch als Kacheln dargestellt. Eine Kachel mit Unterligen zeigt ein
 Diagramm-Icon (<Icon name="diagram-3" />); klickst du sie an, klappen die Unterligen darunter
 auf und die Kachel wechselt zu einem blauen Pfeil-Icon (<Icon name="arrow-right-circle" />) —

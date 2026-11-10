@@ -2,8 +2,9 @@
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/stores';
 	import { publicApi, type PublicLiga } from '$lib/api/public';
-	import { Container, Spinner, Icon, Button } from '@sveltestrap/sveltestrap';
+	import { Container, Spinner, Icon, Button, Nav, NavItem, NavLink } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	// ── State ─────────────────────────────────────────────────────────────────
@@ -29,8 +30,47 @@
 
 	// ── Hilfsfunktionen ──────────────────────────────────────────────────────
 
+	function normalize(name: string): string {
+		return name.trim().toLowerCase();
+	}
+
+	const DEFAULT_DISZIPLIN = 'recurve';
+
+	// Disziplin-Tabs: distinkte Disziplinen der Root-Ligen (Originalschreibweise, alphabetisch)
+	const disziplinen = $derived.by(() => {
+		const byKey = new Map<string, string>();
+		for (const l of allLigen) {
+			if (l.uebergeordnete_liga_id !== null) continue;
+			const key = normalize(l.disziplin_name);
+			if (!byKey.has(key)) byKey.set(key, l.disziplin_name.trim());
+		}
+		return [...byKey.values()].sort((a, b) => a.localeCompare(b));
+	});
+
+	// Aktive Disziplin: ?disziplin= (case-insensitive) → Recurve → erster Tab
+	const selectedDisziplin = $derived.by(() => {
+		const param = $page.url.searchParams.get('disziplin');
+		if (param) {
+			const match = disziplinen.find((d) => normalize(d) === normalize(param));
+			if (match) return match;
+		}
+		return (
+			disziplinen.find((d) => normalize(d) === DEFAULT_DISZIPLIN) ?? disziplinen[0] ?? null
+		);
+	});
+
+	function selectDisziplin(name: string) {
+		ligaPath = [];
+		const url = new URL($page.url);
+		url.searchParams.set('disziplin', name);
+		goto(url, { replaceState: true, keepFocus: true, noScroll: true });
+	}
+
 	function childrenOf(parentId: number | null): PublicLiga[] {
-		return allLigen.filter((l) => l.uebergeordnete_liga_id === parentId);
+		const children = allLigen.filter((l) => l.uebergeordnete_liga_id === parentId);
+		if (parentId !== null || selectedDisziplin === null) return children;
+		const key = normalize(selectedDisziplin);
+		return children.filter((l) => normalize(l.disziplin_name) === key);
 	}
 
 	function hasChildren(ligaId: number): boolean {
@@ -149,6 +189,26 @@
 				/>
 			</div>
 		</div>
+
+		{#if !isSearching() && disziplinen.length > 1}
+			<!-- ── Disziplin-Tabs ────────────────────────────────────────────── -->
+			<Nav pills class="mb-4 flex-wrap" aria-label={$_('ligen_uebersicht.disziplin_tabs')}>
+				{#each disziplinen as d (d)}
+					<NavItem>
+						<NavLink
+							href="#"
+							active={d === selectedDisziplin}
+							onclick={(e: MouseEvent) => {
+								e.preventDefault();
+								selectDisziplin(d);
+							}}
+						>
+							{d}
+						</NavLink>
+					</NavItem>
+				{/each}
+			</Nav>
+		{/if}
 
 		{#if isSearching()}
 			<!-- ── Suchergebnisse ────────────────────────────────────────── -->
