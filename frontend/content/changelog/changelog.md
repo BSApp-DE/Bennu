@@ -19,7 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
-- Ligaleiter müssen beim Anlegen und Bearbeiten einer Liga jetzt eine übergeordnete Liga angeben und können dafür nur Ligen wählen, für die sie selbst zuständig sind. Ligen ganz oben in der Hierarchie legen weiterhin nur Admins an.
+- Ligaleiter müssen beim Anlegen einer Liga jetzt eine übergeordnete Liga angeben und können dafür nur Ligen wählen, für die sie selbst zuständig sind. Ligen ganz oben in der Hierarchie legen weiterhin nur Admins an.
 - Die Beamer-Ansicht bleibt jetzt auch nach mehreren Stunden Dauerbetrieb stabil: Sie aktualisiert alle 5 Sekunden, zeigt bei Verbindungsproblemen weiter den letzten Stand mit einem Warnhinweis und lädt sich nach längerem Ausfall selbst neu.
 
 ## v85 - 2026-11-06

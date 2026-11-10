@@ -144,7 +144,10 @@
 	}
 
 	// Bug #133: Ligaleiter (nicht Staff) müssen eine übergeordnete Liga angeben.
-	const uebergeordnetePflicht = $derived(!auth.user?.is_staff);
+	// Pflicht nur beim Anlegen bzw. wenn die bestehende Liga bereits eine Elternliga hat;
+	// bestehende Wurzel-Ligen bleiben ohne Änderung speicherbar.
+	let hatteUebergeordnete = $state(false);
+	const uebergeordnetePflicht = $derived(!auth.user?.is_staff && (isNew || hatteUebergeordnete));
 	const canSave = $derived(
 		!!(name && regionId && disziplinId && (!uebergeordnetePflicht || uebergeordneteLigaId))
 	);
@@ -213,6 +216,7 @@
 				disziplinId = liga.disziplin_id;
 				uebergeordneteLigaId = liga.uebergeordnete_liga_id;
 				uebergeordneteLigaName = liga.uebergeordnete_liga_name;
+				hatteUebergeordnete = liga.uebergeordnete_liga_id !== null;
 				verantwortlicherId = auth.user?.is_staff
 					? liga.verantwortlicher_id
 					: (auth.user?.id ?? null);

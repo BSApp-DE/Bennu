@@ -36,9 +36,12 @@ def _datei_out(d: LigaDatei) -> dict:
 def _pruefe_uebergeordnete_fuer_ligaleiter(user, liga_id, uebergeordnete_id, geaendert: bool):
     """Bug #133 — Ligaleiter (nicht Staff) müssen jede Liga unter eine übergeordnete Liga hängen,
     für die sie selbst zuständig sind; nur Admins dürfen Wurzel-Ligen anlegen. Die Zuständigkeit
-    wird nur bei einer tatsächlichen Änderung geprüft (eine bereits gesetzte fremde Elternliga
-    bleibt beim Bearbeiten unangetastet)."""
+    wird nur bei einer tatsächlichen Änderung geprüft: Beim Anlegen ist die Elternliga Pflicht,
+    beim Speichern einer bestehenden Liga bleibt der Stand (auch ohne oder mit fremder
+    Elternliga) unangetastet, solange die Elternliga nicht geändert wird."""
     if not is_ligaleiter(user):
+        return
+    if liga_id is not None and not geaendert:
         return
     if uebergeordnete_id is None:
         raise HttpError(400, 'Eine Liga braucht eine übergeordnete Liga')

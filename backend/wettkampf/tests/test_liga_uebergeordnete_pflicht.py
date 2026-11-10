@@ -52,9 +52,9 @@ class UebergeordnetePflichtTests(BaseAPITestCase):
         r = self.patch_json(f'{LIGEN_URL}/{kind.id}', {'uebergeordnete_liga_id': None}, user=self.ligaleiter)
         self.assertEqual(r.status_code, 400)
 
-    def test_patch_bestehende_liga_ohne_elternliga_verlangt_eine(self):
+    def test_patch_bestehende_liga_ohne_elternliga_bleibt_speicherbar(self):
         r = self.patch_json(f'{LIGEN_URL}/{self.eigene.id}', {'name': 'Umbenannt'}, user=self.ligaleiter)
-        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.status_code, 200)
 
     def test_patch_unveraenderte_fremde_elternliga_ok(self):
         kind = Liga.objects.create(
