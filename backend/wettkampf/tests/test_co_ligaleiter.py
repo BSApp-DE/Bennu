@@ -53,6 +53,10 @@ class UpdateLigaCoVerantwortlicheTests(BaseAPITestCase):
         self.fremder_ligaleiter = self.grant(self.fremder_ligaleiter, 'change_liga')
         self.liga = Liga.objects.create(
             name='Testliga', region=self.region, disziplin=self.disziplin, verantwortlicher=self.primaer,
+            # Bug #133: Ligaleiter-Ligen brauchen eine übergeordnete Liga.
+            uebergeordnete_liga=Liga.objects.create(
+                name='Wurzel', region=self.region, disziplin=self.disziplin,
+            ),
         )
         self.liga.co_verantwortliche.add(self.co)
 

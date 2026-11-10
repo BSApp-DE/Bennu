@@ -19,6 +19,10 @@ class LigaVerantwortlicherRestrictionTests(BaseAPITestCase):
         # die Region des Tests enthält (Voraussetzung für den bereits bestehenden Region-Check).
         self.bestandsliga = Liga.objects.create(
             name='Bestand', region=self.region, disziplin=self.disziplin, verantwortlicher=self.ligaleiter,
+            # Bug #133: Ligaleiter-Ligen brauchen eine übergeordnete Liga.
+            uebergeordnete_liga=Liga.objects.create(
+                name='Wurzel', region=self.region, disziplin=self.disziplin,
+            ),
         )
         self.anderer_user = self.make_user('anderer')
 
@@ -37,6 +41,7 @@ class LigaVerantwortlicherRestrictionTests(BaseAPITestCase):
             'region_id': self.region.id,
             'disziplin_id': self.disziplin.id,
             'verantwortlicher_id': self.ligaleiter.id,
+            'uebergeordnete_liga_id': self.bestandsliga.id,
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
 
@@ -45,6 +50,7 @@ class LigaVerantwortlicherRestrictionTests(BaseAPITestCase):
             'name': 'Neue Liga',
             'region_id': self.region.id,
             'disziplin_id': self.disziplin.id,
+            'uebergeordnete_liga_id': self.bestandsliga.id,
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
 

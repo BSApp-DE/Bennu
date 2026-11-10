@@ -19,6 +19,11 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Ligaleiter müssen beim Anlegen und Bearbeiten einer Liga jetzt eine übergeordnete Liga angeben und können dafür nur Ligen wählen, für die sie selbst zuständig sind. Ligen ganz oben in der Hierarchie legen weiterhin nur Admins an.
+- Die Beamer-Ansicht bleibt jetzt auch nach mehreren Stunden Dauerbetrieb stabil: Sie aktualisiert alle 5 Sekunden, zeigt bei Verbindungsproblemen weiter den letzten Stand mit einem Warnhinweis und lädt sich nach längerem Ausfall selbst neu.
+
+## v85 - 2026-11-06
+
 - Sind unter „Verwaltung → Vereine“ oder „Verwaltung → Vereinsmitglieder“ noch keine Einträge vorhanden, dreht sich nicht mehr endlos ein Ladekreis. Stattdessen siehst du einen Hinweis, dass noch nichts angelegt ist, und – mit entsprechender Berechtigung – direkt einen Button zum Anlegen.
 
 ## v82 - 2026-10-26

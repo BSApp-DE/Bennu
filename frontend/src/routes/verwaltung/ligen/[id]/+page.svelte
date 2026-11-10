@@ -41,6 +41,7 @@
 	let regionId = $state<number | null>(null);
 	let disziplinId = $state<number | null>(null);
 	let uebergeordneteLigaId = $state<number | null>(null);
+	let uebergeordneteLigaName = $state<string | null>(null);
 	let verantwortlicherId = $state<number | null>(null);
 	// Roher Wert direkt von der API — anders als verantwortlicherId (das für Nicht-Staff
 	// unten immer auf "sich selbst" überschrieben wird, s. loadAll) wird dieser Wert für
@@ -142,7 +143,11 @@
 		}
 	}
 
-	const canSave = $derived(!!(name && regionId && disziplinId));
+	// Bug #133: Ligaleiter (nicht Staff) müssen eine übergeordnete Liga angeben.
+	const uebergeordnetePflicht = $derived(!auth.user?.is_staff);
+	const canSave = $derived(
+		!!(name && regionId && disziplinId && (!uebergeordnetePflicht || uebergeordneteLigaId))
+	);
 
 	// Self-Service-Regel aus #7: primärer Ligaleiter, bestehende Co-Ligaleiter dieser Liga
 	// und Admins dürfen das Co-Ligaleiter-Feld bearbeiten. Nur bei bestehender Liga relevant
@@ -207,6 +212,7 @@
 				regionId = liga.region_id;
 				disziplinId = liga.disziplin_id;
 				uebergeordneteLigaId = liga.uebergeordnete_liga_id;
+				uebergeordneteLigaName = liga.uebergeordnete_liga_name;
 				verantwortlicherId = auth.user?.is_staff
 					? liga.verantwortlicher_id
 					: (auth.user?.id ?? null);
@@ -321,8 +327,20 @@
 
 			<FormGroup class="mb-3">
 				<Label for="uebergeordnete">{$_('ligen.uebergeordnete_liga')}</Label>
-				<select id="uebergeordnete" class="form-select" bind:value={uebergeordneteLigaId}>
-					<option value={null}>{$_('ligen.uebergeordnete_liga_none')}</option>
+				<select
+					id="uebergeordnete"
+					class="form-select"
+					bind:value={uebergeordneteLigaId}
+					required={uebergeordnetePflicht}
+				>
+					{#if uebergeordnetePflicht}
+						<option value={null} disabled>{$_('ligen.uebergeordnete_liga_waehlen')}</option>
+					{:else}
+						<option value={null}>{$_('ligen.uebergeordnete_liga_none')}</option>
+					{/if}
+					{#if uebergeordneteLigaId && uebergeordneteLigaName && !alleligen.some((x) => x.id === uebergeordneteLigaId)}
+						<option value={uebergeordneteLigaId}>{uebergeordneteLigaName}</option>
+					{/if}
 					{#each alleligen as l (l.id)}
 						<option value={l.id}>{l.name}</option>
 					{/each}

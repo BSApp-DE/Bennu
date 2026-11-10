@@ -50,6 +50,9 @@ class HauptverantwortlicherTests(BaseAPITestCase):
     def setUp(self):
         super().setUp()
         self.liga = self.make_liga(region=self.make_region())
+        # Bug #133: Ligaleiter-Ligen brauchen eine übergeordnete Liga.
+        self.liga.uebergeordnete_liga = self.make_liga('Wurzel', region=self.liga.region)
+        self.liga.save()
         self.primaer = self.grant(self.make_user('primaer'), 'change_liga', 'view_liga')
         self.co = self.grant(self.make_user('co'), 'change_liga', 'view_liga')
         self.liga.verantwortlicher = self.primaer

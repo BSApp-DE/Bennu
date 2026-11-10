@@ -33,6 +33,21 @@ def _datei_out(d: LigaDatei) -> dict:
     }
 
 
+def _pruefe_uebergeordnete_fuer_ligaleiter(user, liga_id, uebergeordnete_id, geaendert: bool):
+    """Bug #133 — Ligaleiter (nicht Staff) müssen jede Liga unter eine übergeordnete Liga hängen,
+    für die sie selbst zuständig sind; nur Admins dürfen Wurzel-Ligen anlegen. Die Zuständigkeit
+    wird nur bei einer tatsächlichen Änderung geprüft (eine bereits gesetzte fremde Elternliga
+    bleibt beim Bearbeiten unangetastet)."""
+    if not is_ligaleiter(user):
+        return
+    if uebergeordnete_id is None:
+        raise HttpError(400, 'Eine Liga braucht eine übergeordnete Liga')
+    if liga_id is not None and uebergeordnete_id == liga_id:
+        raise HttpError(400, 'Eine Liga kann nicht ihre eigene übergeordnete Liga sein')
+    if geaendert and uebergeordnete_id not in verwaltete_liga_ids(user):
+        raise HttpError(403, 'Übergeordnete Liga nicht erlaubt')
+
+
 def _liga_out(l: Liga) -> dict:
     if hasattr(l, '_prefetched_objects_cache') and 'dateien' in l._prefetched_objects_cache:
         dateien = [_datei_out(d) for d in l.dateien.all()]
@@ -103,6 +118,9 @@ class LigaController:
             raise HttpError(403, 'Region nicht erlaubt')
         if is_ligaleiter(request.user) and data.verantwortlicher_id not in (None, request.user.id):
             raise HttpError(403, 'Als Ligaleiter darfst du nur dich selbst als Verantwortlichen eintragen')
+        _pruefe_uebergeordnete_fuer_ligaleiter(
+            request.user, None, data.uebergeordnete_liga_id, geaendert=True
+        )
         region = get_object_or_404(Region, id=data.region_id)
         disziplin = get_object_or_404(Disziplin, id=data.disziplin_id)
         uebergeordnete = (
@@ -151,6 +169,15 @@ class LigaController:
             l.region = get_object_or_404(Region, id=data.region_id)
         if data.disziplin_id is not None:
             l.disziplin = get_object_or_404(Disziplin, id=data.disziplin_id)
+        neue_uebergeordnete_id = (
+            data.uebergeordnete_liga_id
+            if 'uebergeordnete_liga_id' in data.model_fields_set
+            else l.uebergeordnete_liga_id
+        )
+        _pruefe_uebergeordnete_fuer_ligaleiter(
+            request.user, l.id, neue_uebergeordnete_id,
+            geaendert=neue_uebergeordnete_id != l.uebergeordnete_liga_id,
+        )
         if 'uebergeordnete_liga_id' in data.model_fields_set:
             l.uebergeordnete_liga = (
                 get_object_or_404(Liga, id=data.uebergeordnete_liga_id)

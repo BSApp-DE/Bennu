@@ -13,8 +13,19 @@
 	let mainEl = $state<HTMLElement | null>(null);
 	let fontSize = $state('1.5rem');
 
-	let refreshInterval: ReturnType<typeof setInterval> | null = null;
+	// Bug #134: Polling sequentiell (nächster Abruf erst nach Abschluss des vorigen), mit
+	// Request-Timeout, Backoff bei Fehlern und automatischem Reload nach Dauerausfall.
+	const POLL_MS = 5000;
+	const REQUEST_TIMEOUT_MS = 15000;
+	const MAX_BACKOFF_MS = 30000;
+	const RELOAD_AFTER_MS = 10 * 60 * 1000;
+
+	let offline = $state(false);
+	let pollTimer: ReturnType<typeof setTimeout> | null = null;
 	let clockInterval: ReturnType<typeof setInterval> | null = null;
+	let destroyed = false;
+	let failures = 0;
+	let firstFailureAt: number | null = null;
 
 	function updateClock() {
 		const now = new Date();
@@ -24,14 +35,48 @@
 		});
 	}
 
+	function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+		return new Promise<T>((resolve, reject) => {
+			const t = setTimeout(() => reject(new Error('timeout')), ms);
+			promise.then(
+				(v) => {
+					clearTimeout(t);
+					resolve(v);
+				},
+				(e) => {
+					clearTimeout(t);
+					reject(e);
+				}
+			);
+		});
+	}
+
 	async function loadTabelle() {
 		try {
-			tabelle = await publicApi.getTabelle(veranstaltungId);
+			tabelle = await withTimeout(publicApi.getTabelle(veranstaltungId), REQUEST_TIMEOUT_MS);
+			failures = 0;
+			firstFailureAt = null;
+			offline = false;
 		} catch {
-			// Stille Fehlerbehandlung — nächster Refresh versucht es erneut
+			// Letzte gültige Tabelle bleibt sichtbar; nur Hinweis + Backoff
+			failures += 1;
+			firstFailureAt ??= Date.now();
+			offline = true;
+			if (Date.now() - firstFailureAt >= RELOAD_AFTER_MS) {
+				// Dauerausfall: Seite komplett neu laden
+				location.reload();
+			}
 		} finally {
 			loading = false;
 		}
+	}
+
+	async function pollLoop() {
+		await loadTabelle();
+		if (destroyed) return;
+		const delay =
+			failures === 0 ? POLL_MS : Math.min(MAX_BACKOFF_MS, POLL_MS * 2 ** Math.min(failures, 4));
+		pollTimer = setTimeout(pollLoop, delay);
 	}
 
 	// Schriftgröße dynamisch berechnen: verfügbare Höhe / (Zeilen + Thead-Anteil) × Faktor
@@ -52,13 +97,13 @@
 
 	onMount(() => {
 		updateClock();
-		loadTabelle();
+		pollLoop();
 		clockInterval = setInterval(updateClock, 60000);
-		refreshInterval = setInterval(loadTabelle, 1000);
 	});
 
 	onDestroy(() => {
-		if (refreshInterval) clearInterval(refreshInterval);
+		destroyed = true;
+		if (pollTimer) clearTimeout(pollTimer);
 		if (clockInterval) clearInterval(clockInterval);
 	});
 </script>
@@ -70,7 +115,10 @@
 <div class="beamer-page">
 	<header class="beamer-header">
 		<div class="beamer-liga">{ligaName || $_('beamer.title')}</div>
-		<div class="beamer-time">{currentTime}</div>
+		<div class="beamer-time">
+			{#if offline}<span class="beamer-offline" title={$_('beamer.offline')}>⚠</span>{/if}
+			{currentTime}
+		</div>
 	</header>
 
 	<div class="beamer-main" bind:this={mainEl}>
@@ -147,6 +195,11 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+
+	.beamer-offline {
+		color: var(--bs-warning);
+		margin-right: 0.5em;
 	}
 
 	.beamer-time {
