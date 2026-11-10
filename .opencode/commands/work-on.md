@@ -10,6 +10,17 @@ Ich möchte an Issue #$ARGUMENTS arbeiten. Führe folgenden Ablauf durch:
 
 ---
 
+## Phase 0 — Branch- und Freeze-Prüfung (siehe `CLAUDE.md`, „Release-Freeze & Hotfixes“)
+
+Bevor du irgendetwas änderst: `git fetch origin`, `git branch --show-current`, und für jedes Issue prüfen, ob der Fehler in **Produktion** (`origin/main`) existiert.
+- **Bug in Prod** → Hotfix-Flow: Branch `hotfix/<beschreibung>` von `origin/main`, minimal fixen, PR gegen `main`, danach Rück-Merge `origin/main` → `DEV` inkl. Migrations-Prüfung (`makemigrations --check --dry-run`). **Nicht** auf `DEV` fixen, **nie** direkt auf `main`.
+- **Nur in `DEV`-Code** → normal auf `DEV`.
+- **Feature-Issue** → ausschließlich `DEV`; `main` ist eingefroren, solange der Freeze gilt.
+- Unsicher oder Hotfix braucht eine **Migration** → vor der Umsetzung beim User nachfragen (Migrations-Regeln in `CLAUDE.md` beachten).
+- Der Plan, den du zur Freigabe vorlegst, nennt den Ziel-Branch ausdrücklich.
+
+---
+
 ## Phase 1 — Issue laden
 
 1. `git remote get-url origin` → GitLab-Projektpfad ermitteln

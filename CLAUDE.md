@@ -36,6 +36,40 @@ Nicht-Entwickler (interne, vertrauenswürdige Verbandsmitarbeiter ohne Git-Kennt
 - `DEV` sammelt Änderungen, bis eine produktive Version fertig ist → dann PR von `DEV` nach `main` → Review → Merge (hier zwingend PR, kein direkter Merge).
 - Nach jedem Feature-Branch-Merge: lokalen Feature-Branch aufräumen, betroffenen Branch (`DEV` bzw. `main`) pullen.
 
+### Release-Freeze & Hotfixes (Stand 2026-11-10: Saison läuft, `main` = Produktion)
+
+Solange die Saison läuft, ist `main` **eingefroren**: Dort landen ausschließlich Bugfixes für Produktion, **niemals ein `DEV`-Merge** (der würde unfertige Features und deren Migrationen mitziehen). `DEV` arbeitet normal an Features weiter. Der Freeze endet nur auf ausdrückliche Anweisung des Users (z. B. in der Pause nach der Saison → dann PR `DEV` → `main`).
+
+**Vor jedem Bugfix klären — ist der Fehler in Produktion?**
+- `git fetch origin` und prüfen, ob der betroffene Code in `origin/main` existiert bzw. der Fehler dort reproduzierbar ist (z. B. `git log origin/main -- <datei>`, `git show origin/main:<datei>`).
+- **Ja (Bug in Prod)** → **Hotfix-Flow**, nicht auf `DEV` fixen.
+- **Nein (Fehler nur in unveröffentlichtem `DEV`-Code)** → normal auf `DEV` fixen.
+- Unsicher → beim User nachfragen, nicht raten.
+
+**Hotfix-Flow:**
+1. `git fetch origin && git checkout -b hotfix/<beschreibung> origin/main` (nie direkt auf `main` committen).
+2. Minimal fixen: nur der Bugfix, **keine Refactorings, keine Features, möglichst keine Migration** (siehe Migrations-Regeln). Test für den Fehler ergänzen.
+3. Committen, pushen, **PR gegen `main`** erstellen (Review durch den User). Nach dem Merge baut die Pipeline den Prod-Container; der User setzt anschließend das Tag `prod-<JJJJ-MM-TT>`.
+4. **Rück-Merge nach `DEV`** (zwingender Abschluss, sonst driftet `DEV` ab): `git checkout DEV && git merge origin/main`. Danach die Migrations-Prüfung (unten) und `changelog.md`-Konflikte lösen (Hotfix-Eintrag aus `main` und `## Unreleased` von `DEV` beide behalten).
+5. Ticket-Label `IN REVIEW` wie gewohnt; im Abschluss-Kommentar den Hotfix-Branch/PR nennen.
+
+Gilt für `/triage-and-fix`, `/work-on` und jede andere Bug-Behandlung. Features (`FEATURE`, `/feature`, `/work-on` zu Feature-Issues) gehen weiterhin ausschließlich nach `DEV`.
+
+### Migrations-Regeln (Prod-DB vs. `DEV`)
+
+Die Prod-Datenbank kennt nur die Migrationen aus `main`. `DEV` enthält zusätzlich unveröffentlichte Migrationen. Daraus folgen **zwingende** Regeln (jeder Verstoß ist ein Produktionsrisiko):
+
+- **Migrationen, die in `origin/main` existieren, sind unantastbar:** nie ändern, löschen, umbenennen, umnummerieren oder squashen — sie sind in Prod bereits angewendet.
+- **Vor jedem `makemigrations`:** `git fetch origin` und prüfen, welche Migrationen `origin/main` hat und welche `DEV` bereits eigene unveröffentlichte (`git diff --stat origin/main -- '*/migrations/'`). Nie blind die nächste Nummer vergeben, ohne die neueste Migration beider Branches zu kennen.
+- **Hotfix-Migration vermeiden.** Lässt sich ein Bug nur mit Schemaänderung beheben, vorher beim User nachfragen. Ist sie unumgänglich: auf dem Hotfix-Branch mit der nächsten Nummer nach dem Stand von `origin/main` anlegen, abwärtskompatibel (nullable/Default, kein Drop/Rename), idempotent.
+- **Nach dem Rück-Merge `main` → `DEV` (und nach jedem Merge von `main`) immer prüfen:**
+  1. `python manage.py makemigrations --check --dry-run` — meldet „Conflicting migrations“ oder neue Änderungen → beheben.
+  2. Zwei Leaf-Nodes in einer App (eine aus `main`, eine aus `DEV`): die **unveröffentlichte `DEV`-Migration** umnummerieren und ihre `dependencies` auf die neue `main`-Migration umstellen (bevorzugt, da noch nirgends produktiv angewendet). Nur wenn die `DEV`-Migration bereits in einer gemeinsam genutzten Test-/Staging-DB lief: stattdessen `makemigrations --merge`.
+  3. Frische SQLite-DB: `python manage.py migrate` komplett durchlaufen lassen; zusätzlich `python manage.py test` für die betroffenen Apps.
+- **Datenmigrationen** (z. B. Backfill für neue Modelle) müssen idempotent sein, vom Schema-Stand der `main`-Migrationen ausgehen, mit `RunPython(..., reverse_code=noop)` und gegen **eine Kopie echter Prod-Daten** probiert werden, bevor sie in `main` gehen (Laufzeit, Constraints, `PROTECT`-Referenzen).
+- **Vor dem Release `DEV` → `main`:** Reihenfolge der Migrationen auf Linearität prüfen (`makemigrations --check`), Backup der Prod-DB einplanen, Migrationen gegen Prod-Daten-Kopie testen, Rückweg (Restore) klären. Der Release-PR benennt alle enthaltenen Migrationen ausdrücklich.
+- **Container:** `entrypoint.sh` führt `migrate` automatisch beim Start aus — ein fehlerhaftes Migrationsset in `main` migriert also sofort die Prod-DB. Deshalb darf nichts nach `main`, was nicht gegen eine Prod-Kopie getestet ist.
+
 ## Fachliche Domänenlogik
 
 → **Siehe [`FACHLICHKEIT.md`](./FACHLICHKEIT.md)** für Rollen, Geschäftsregeln, Schlüsselentitäten und offene Features.
