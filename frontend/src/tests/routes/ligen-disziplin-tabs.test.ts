@@ -75,6 +75,37 @@ describe('Ligen Page – Disziplin-Tabs', () => {
 		}
 	});
 
+	it('sortiert Tabs: Recurve, Compound, Blankbogen, Recurve Sommer, Rest alphabetisch', async () => {
+		(publicApi.listLigen as ReturnType<typeof vi.fn>).mockResolvedValue([
+			liga(1, 'L1', 'Langbogen'),
+			liga(2, 'L2', 'Recurve Sommer'),
+			liga(3, 'L3', 'Instinktivbogen'),
+			liga(4, 'L4', 'Blankbogen'),
+			liga(5, 'L5', 'compound'),
+			liga(6, 'L6', 'Recurve')
+		]);
+		await load();
+		const labels = screen.getAllByRole('button').map((b) => b.textContent?.trim());
+		const tabs = labels.filter((t) =>
+			[
+				'Recurve',
+				'compound',
+				'Blankbogen',
+				'Recurve Sommer',
+				'Instinktivbogen',
+				'Langbogen'
+			].includes(t ?? '')
+		);
+		expect(tabs).toEqual([
+			'Recurve',
+			'compound',
+			'Blankbogen',
+			'Recurve Sommer',
+			'Instinktivbogen',
+			'Langbogen'
+		]);
+	});
+
 	it('wählt ohne Query-Param Recurve (nicht Recurve Sommer) vor', async () => {
 		await load();
 		expect(screen.getByText('Landesliga Nord Recurve')).toBeInTheDocument();
@@ -114,8 +145,8 @@ describe('Ligen Page – Disziplin-Tabs', () => {
 			liga(2, 'Blank-Liga', 'Blankbogen')
 		]);
 		await load();
-		expect(screen.getByText('Blank-Liga')).toBeInTheDocument();
-		expect(screen.queryByText('Comp-Liga')).not.toBeInTheDocument();
+		expect(screen.getByText('Comp-Liga')).toBeInTheDocument();
+		expect(screen.queryByText('Blank-Liga')).not.toBeInTheDocument();
 	});
 
 	it('Tab-Klick schreibt Query-Param per replaceState und setzt den Pfad zurück', async () => {

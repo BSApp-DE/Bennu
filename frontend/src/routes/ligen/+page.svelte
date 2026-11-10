@@ -36,6 +36,14 @@
 
 	const DEFAULT_DISZIPLIN = 'recurve';
 
+	// Feste Reihenfolge der Haupt-Disziplinen, danach alle übrigen alphabetisch
+	const DISZIPLIN_REIHENFOLGE = ['recurve', 'compound', 'blankbogen', 'recurve sommer'];
+
+	function disziplinRang(name: string): number {
+		const idx = DISZIPLIN_REIHENFOLGE.indexOf(normalize(name));
+		return idx === -1 ? DISZIPLIN_REIHENFOLGE.length : idx;
+	}
+
 	// Disziplin-Tabs: distinkte Disziplinen der Root-Ligen (Originalschreibweise, alphabetisch)
 	const disziplinen = $derived.by(() => {
 		const byKey = new Map<string, string>();
@@ -44,7 +52,9 @@
 			const key = normalize(l.disziplin_name);
 			if (!byKey.has(key)) byKey.set(key, l.disziplin_name.trim());
 		}
-		return [...byKey.values()].sort((a, b) => a.localeCompare(b));
+		return [...byKey.values()].sort(
+			(a, b) => disziplinRang(a) - disziplinRang(b) || a.localeCompare(b)
+		);
 	});
 
 	// Aktive Disziplin: ?disziplin= (case-insensitive) → Recurve → erster Tab
