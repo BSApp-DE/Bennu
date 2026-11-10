@@ -26,7 +26,7 @@ eine Liga an oder bearbeitest sie.
 
 ## Optionale Felder
 
-- **Übergeordnete Liga** — falls diese Liga eine Unterliga einer anderen ist
+- **Übergeordnete Liga** — falls diese Liga eine Unterliga einer anderen ist. Als Ligaleiter ist dieses Feld beim **Anlegen Pflicht** (bestehende Ligen ohne übergeordnete Liga kannst du weiter speichern): Du kannst nur Ligen wählen, für die du selbst zuständig bist. Ligen ohne übergeordnete Liga (Wurzel der Liga-Hierarchie) legen nur Admins an.
 - **Beschreibung**
 - **Logo/Wappen** — Upload, erscheint u.a. in der öffentlichen Ligaübersicht
 

@@ -550,6 +550,7 @@
 		"disziplin": "Disziplin",
 		"uebergeordnete_liga": "Übergeordnete Liga",
 		"uebergeordnete_liga_none": "— keine —",
+		"uebergeordnete_liga_waehlen": "— bitte wählen —",
 		"verantwortlicher": "Verantwortlicher",
 		"verantwortlicher_none": "— keiner —",
 		"co_verantwortliche": "Co-Ligaleiter",
@@ -890,6 +891,7 @@
 	},
 	"beamer": {
 		"title": "Aktuelle Tabelle",
+		"offline": "Verbindung zum Server gestört – letzter bekannter Stand",
 		"loading": "Tabelle wird geladen…",
 		"empty": "Noch keine Ergebnisse vorhanden.",
 		"pos": "Pos.",

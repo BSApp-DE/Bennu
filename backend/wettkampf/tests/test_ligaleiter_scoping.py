@@ -19,6 +19,11 @@ class LigaleiterScopingBase(BaseAPITestCase):
         self.region_b = self.make_region('Region B')
         self.liga_a = self.make_liga('Liga A', region=self.region_a)
         self.liga_b = self.make_liga('Liga B', region=self.region_b)
+        # Bug #133: Ligen von Ligaleitern haben eine übergeordnete Liga.
+        wurzel = self.make_liga('Wurzel', region=self.region_a)
+        for liga in (self.liga_a, self.liga_b):
+            liga.uebergeordnete_liga = wurzel
+            liga.save()
         self.ligaleiter_a = self.grant(self.make_user('lla'), *LIGA_PERMS)
         self.liga_a.verantwortlicher = self.ligaleiter_a
         self.liga_a.save()

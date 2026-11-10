@@ -549,6 +549,7 @@
 		"disziplin": "Discipline",
 		"uebergeordnete_liga": "Parent league",
 		"uebergeordnete_liga_none": "— none —",
+		"uebergeordnete_liga_waehlen": "— please select —",
 		"verantwortlicher": "Responsible person",
 		"verantwortlicher_none": "— none —",
 		"co_verantwortliche": "Co-league managers",
@@ -889,6 +890,7 @@
 	},
 	"beamer": {
 		"title": "Current Standings",
+		"offline": "Connection to server lost – showing last known data",
 		"loading": "Loading standings…",
 		"empty": "No results yet.",
 		"pos": "Pos.",
