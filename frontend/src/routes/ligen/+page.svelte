@@ -4,7 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { publicApi, type PublicLiga } from '$lib/api/public';
-	import { Container, Spinner, Icon, Button, Nav, NavItem, NavLink } from '@sveltestrap/sveltestrap';
+	import { Container, Spinner, Icon, Button } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	// ── State ─────────────────────────────────────────────────────────────────
@@ -57,6 +57,17 @@
 		return (
 			disziplinen.find((d) => normalize(d) === DEFAULT_DISZIPLIN) ?? disziplinen[0] ?? null
 		);
+	});
+
+	let disziplinNav = $state<HTMLElement | null>(null);
+
+	// Aktiven Reiter ins Sichtfeld scrollen (Mobile, horizontal scrollbare Leiste)
+	$effect(() => {
+		void selectedDisziplin;
+		if (!disziplinNav) return;
+		disziplinNav
+			.querySelector<HTMLElement>('.nav-link.active')
+			?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
 	});
 
 	function selectDisziplin(name: string) {
@@ -192,22 +203,24 @@
 
 		{#if !isSearching() && disziplinen.length > 1}
 			<!-- ── Disziplin-Tabs ────────────────────────────────────────────── -->
-			<Nav pills class="mb-4 flex-wrap" aria-label={$_('ligen_uebersicht.disziplin_tabs')}>
+			<ul
+				class="nav nav-tabs tab-scroll mb-4"
+				aria-label={$_('ligen_uebersicht.disziplin_tabs')}
+				bind:this={disziplinNav}
+			>
 				{#each disziplinen as d (d)}
-					<NavItem>
-						<NavLink
-							href="#"
-							active={d === selectedDisziplin}
-							onclick={(e: MouseEvent) => {
-								e.preventDefault();
-								selectDisziplin(d);
-							}}
+					<li class="nav-item">
+						<button
+							type="button"
+							class="nav-link"
+							class:active={d === selectedDisziplin}
+							onclick={() => selectDisziplin(d)}
 						>
 							{d}
-						</NavLink>
-					</NavItem>
+						</button>
+					</li>
 				{/each}
-			</Nav>
+			</ul>
 		{/if}
 
 		{#if isSearching()}
@@ -370,6 +383,19 @@
 </Container>
 
 <style>
+	/* Horizontal scrollbare Reiter-Leiste — kein Umbruch auf Mobile */
+	.tab-scroll {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		scrollbar-width: none;
+	}
+	.tab-scroll::-webkit-scrollbar {
+		display: none;
+	}
+	.tab-scroll :global(.nav-link) {
+		white-space: nowrap;
+	}
 	.wizard-card {
 		cursor: pointer;
 		transition: box-shadow 0.15s, transform 0.1s;

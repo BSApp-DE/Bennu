@@ -71,7 +71,7 @@ describe('Ligen Page – Disziplin-Tabs', () => {
 	it('rendert einen Tab je Disziplin der Root-Ligen', async () => {
 		await load();
 		for (const n of ['Blankbogen', 'Compound', 'Recurve', 'Recurve Sommer']) {
-			expect(screen.getByRole('link', { name: n })).toBeInTheDocument();
+			expect(screen.getByRole('button', { name: n })).toBeInTheDocument();
 		}
 	});
 
@@ -80,8 +80,8 @@ describe('Ligen Page – Disziplin-Tabs', () => {
 		expect(screen.getByText('Landesliga Nord Recurve')).toBeInTheDocument();
 		expect(screen.queryByText('Landesliga Nord Compound')).not.toBeInTheDocument();
 		expect(screen.queryByText('Sommerliga')).not.toBeInTheDocument();
-		expect(screen.getByRole('link', { name: 'Recurve' })).toHaveClass('active');
-		expect(screen.getByRole('link', { name: 'Recurve Sommer' })).not.toHaveClass('active');
+		expect(screen.getByRole('button', { name: 'Recurve' })).toHaveClass('active');
+		expect(screen.getByRole('button', { name: 'Recurve Sommer' })).not.toHaveClass('active');
 	});
 
 	it('findet Recurve case-insensitive in den Daten', async () => {
@@ -99,7 +99,7 @@ describe('Ligen Page – Disziplin-Tabs', () => {
 		await load();
 		expect(screen.getByText('Landesliga Nord Compound')).toBeInTheDocument();
 		expect(screen.queryByText('Landesliga Nord Recurve')).not.toBeInTheDocument();
-		expect(screen.getByRole('link', { name: 'Compound' })).toHaveClass('active');
+		expect(screen.getByRole('button', { name: 'Compound' })).toHaveClass('active');
 	});
 
 	it('fällt bei unbekanntem Param auf Recurve zurück', async () => {
@@ -120,7 +120,7 @@ describe('Ligen Page – Disziplin-Tabs', () => {
 
 	it('Tab-Klick schreibt Query-Param per replaceState und setzt den Pfad zurück', async () => {
 		await load();
-		await userEvent.click(screen.getByRole('link', { name: 'Compound' }));
+		await userEvent.click(screen.getByRole('button', { name: 'Compound' }));
 		expect(gotoMock).toHaveBeenCalledTimes(1);
 		const [url, opts] = gotoMock.mock.calls[0];
 		expect((url as URL).searchParams.get('disziplin')).toBe('Compound');
@@ -132,7 +132,7 @@ describe('Ligen Page – Disziplin-Tabs', () => {
 		await load();
 		await userEvent.click(screen.getByText('Landesliga Nord Compound'));
 		expect(screen.getByText('Bezirksliga Compound')).toBeInTheDocument();
-		await userEvent.click(screen.getByRole('link', { name: 'Blankbogen' }));
+		await userEvent.click(screen.getByRole('button', { name: 'Blankbogen' }));
 		pageStore.setUrl('http://localhost/ligen?disziplin=Blankbogen');
 		await waitFor(() => expect(screen.queryByText('Bezirksliga Compound')).not.toBeInTheDocument());
 	});
@@ -143,13 +143,13 @@ describe('Ligen Page – Disziplin-Tabs', () => {
 		]);
 		await load();
 		expect(screen.getByText('Nur-Liga')).toBeInTheDocument();
-		expect(screen.queryByRole('link', { name: 'Recurve' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Recurve' })).not.toBeInTheDocument();
 	});
 
 	it('Suche durchsucht alle Ligen und blendet die Tabs aus', async () => {
 		await load();
 		await userEvent.type(screen.getByRole('searchbox'), 'Sommerliga');
 		expect(screen.getByText('Sommerliga')).toBeInTheDocument();
-		expect(screen.queryByRole('link', { name: 'Compound' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Compound' })).not.toBeInTheDocument();
 	});
 });
