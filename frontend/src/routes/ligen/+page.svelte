@@ -2,6 +2,7 @@
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/stores';
 	import { publicApi, type PublicLiga } from '$lib/api/public';
 	import { Container, Spinner, Icon, Button } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
@@ -29,8 +30,68 @@
 
 	// ── Hilfsfunktionen ──────────────────────────────────────────────────────
 
+	function normalize(name: string): string {
+		return name.trim().toLowerCase();
+	}
+
+	const DEFAULT_DISZIPLIN = 'recurve';
+
+	// Feste Reihenfolge der Haupt-Disziplinen, danach alle übrigen alphabetisch
+	const DISZIPLIN_REIHENFOLGE = ['recurve', 'compound', 'blankbogen', 'recurve sommer'];
+
+	function disziplinRang(name: string): number {
+		const idx = DISZIPLIN_REIHENFOLGE.indexOf(normalize(name));
+		return idx === -1 ? DISZIPLIN_REIHENFOLGE.length : idx;
+	}
+
+	// Disziplin-Tabs: distinkte Disziplinen der Root-Ligen (Originalschreibweise, alphabetisch)
+	const disziplinen = $derived.by(() => {
+		const byKey = new Map<string, string>();
+		for (const l of allLigen) {
+			if (l.uebergeordnete_liga_id !== null) continue;
+			const key = normalize(l.disziplin_name);
+			if (!byKey.has(key)) byKey.set(key, l.disziplin_name.trim());
+		}
+		return [...byKey.values()].sort(
+			(a, b) => disziplinRang(a) - disziplinRang(b) || a.localeCompare(b)
+		);
+	});
+
+	// Aktive Disziplin: ?disziplin= (case-insensitive) → Recurve → erster Tab
+	const selectedDisziplin = $derived.by(() => {
+		const param = $page.url.searchParams.get('disziplin');
+		if (param) {
+			const match = disziplinen.find((d) => normalize(d) === normalize(param));
+			if (match) return match;
+		}
+		return (
+			disziplinen.find((d) => normalize(d) === DEFAULT_DISZIPLIN) ?? disziplinen[0] ?? null
+		);
+	});
+
+	let disziplinNav = $state<HTMLElement | null>(null);
+
+	// Aktiven Reiter ins Sichtfeld scrollen (Mobile, horizontal scrollbare Leiste)
+	$effect(() => {
+		void selectedDisziplin;
+		if (!disziplinNav) return;
+		disziplinNav
+			.querySelector<HTMLElement>('.nav-link.active')
+			?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+	});
+
+	function selectDisziplin(name: string) {
+		ligaPath = [];
+		const url = new URL($page.url);
+		url.searchParams.set('disziplin', name);
+		goto(url, { replaceState: true, keepFocus: true, noScroll: true });
+	}
+
 	function childrenOf(parentId: number | null): PublicLiga[] {
-		return allLigen.filter((l) => l.uebergeordnete_liga_id === parentId);
+		const children = allLigen.filter((l) => l.uebergeordnete_liga_id === parentId);
+		if (parentId !== null || selectedDisziplin === null) return children;
+		const key = normalize(selectedDisziplin);
+		return children.filter((l) => normalize(l.disziplin_name) === key);
 	}
 
 	function hasChildren(ligaId: number): boolean {
@@ -149,6 +210,28 @@
 				/>
 			</div>
 		</div>
+
+		{#if !isSearching() && disziplinen.length > 1}
+			<!-- ── Disziplin-Tabs ────────────────────────────────────────────── -->
+			<ul
+				class="nav nav-tabs tab-scroll mb-4"
+				aria-label={$_('ligen_uebersicht.disziplin_tabs')}
+				bind:this={disziplinNav}
+			>
+				{#each disziplinen as d (d)}
+					<li class="nav-item">
+						<button
+							type="button"
+							class="nav-link"
+							class:active={d === selectedDisziplin}
+							onclick={() => selectDisziplin(d)}
+						>
+							{d}
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 
 		{#if isSearching()}
 			<!-- ── Suchergebnisse ────────────────────────────────────────── -->
@@ -310,6 +393,19 @@
 </Container>
 
 <style>
+	/* Horizontal scrollbare Reiter-Leiste — kein Umbruch auf Mobile */
+	.tab-scroll {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		scrollbar-width: none;
+	}
+	.tab-scroll::-webkit-scrollbar {
+		display: none;
+	}
+	.tab-scroll :global(.nav-link) {
+		white-space: nowrap;
+	}
 	.wizard-card {
 		cursor: pointer;
 		transition: box-shadow 0.15s, transform 0.1s;

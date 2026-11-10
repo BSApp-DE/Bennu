@@ -53,7 +53,8 @@
 		"search_placeholder": "Search league or region …",
 		"no_results": "No results.",
 		"zurueck": "Back",
-		"alle_ligen": "All Leagues"
+		"alle_ligen": "All Leagues",
+		"disziplin_tabs": "Select discipline"
 	},
 	"liga_detail": {
 		"error_load": "Failed to load league.",

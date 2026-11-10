@@ -19,6 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Die öffentliche Ligaübersicht hat jetzt Reiter pro Disziplin (z. B. Recurve, Compound). So siehst du je Landesverband nur noch eine oberste Liga; Recurve ist voreingestellt. Die Suche findet weiterhin Ligen aller Disziplinen.
 - Ligaleiter müssen beim Anlegen einer Liga jetzt eine übergeordnete Liga angeben und können dafür nur Ligen wählen, für die sie selbst zuständig sind. Ligen ganz oben in der Hierarchie legen weiterhin nur Admins an.
 - Die Beamer-Ansicht bleibt jetzt auch nach mehreren Stunden Dauerbetrieb stabil: Sie aktualisiert alle 5 Sekunden, zeigt bei Verbindungsproblemen weiter den letzten Stand mit einem Warnhinweis und lädt sich nach längerem Ausfall selbst neu.
 
