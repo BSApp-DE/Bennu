@@ -234,6 +234,12 @@ class RueckennummernDruckdatenTests(BaseAPITestCase):
         self.assertIn('verein_name', data[0])
         self.assertIn('rueckennummer', data[0])
 
+    def test_wettkampftag_rueckennummern_enthaelt_mannschaftsname(self):
+        r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/rueckennummern', user=self.staff)
+        for d in r.json():
+            self.assertIn(d['verein_name'], d['mannschaft_name'])
+        self.assertEqual(r.json()[0]['mannschaft_name'], f'Aachener SV {self.mann_a.nummer}')
+
     def test_wettkampftag_rueckennummern_sorted_by_verein_und_nummer(self):
         r = self.get(f'/api/wettkampftage/{self.wtag.id}/druckdaten/rueckennummern', user=self.staff)
         namen = [(d['verein_name'], d['rueckennummer']) for d in r.json()]

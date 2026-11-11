@@ -117,6 +117,7 @@ def _rueckennummern_druckdaten(liga, sportjahr: int, mannschaften) -> list[dict]
                 'vorname': vm.vorname,
                 'nachname': vm.nachname,
                 'verein_name': mann.verein.name,
+                'mannschaft_name': f'{mann.verein.name} {mann.nummer}',
                 'rueckennummer': str(mm.rueckennummer) if mm.rueckennummer is not None else '',
                 'liga_name': liga_name,
                 'saison': saison,
