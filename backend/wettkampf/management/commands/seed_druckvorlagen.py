@@ -88,7 +88,7 @@ def _rueckennummern_template() -> dict:
                 'fontSize': 18, 'alignment': 'center',
             },
             {
-                'name': 'verein_name', 'type': 'text', 'content': '{verein_name}', 'readOnly': True,
+                'name': 'mannschaft_name', 'type': 'text', 'content': '{mannschaft_name}', 'readOnly': True,
                 'position': {'x': 20, 'y': 130}, 'width': 170, 'height': 7,
                 'fontSize': 11, 'alignment': 'center', 'fontColor': '#444444',
             },
@@ -1469,7 +1469,7 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         created = 0
         for dokument_typ, build_template in DOKUMENTE.items():
-            _, was_created = DruckVorlage.objects.get_or_create(
+            vorlage, was_created = DruckVorlage.objects.get_or_create(
                 dokument_typ=dokument_typ,
                 ist_standard=True,
                 defaults={
@@ -1480,7 +1480,24 @@ class Command(BaseCommand):
             )
             if was_created:
                 created += 1
+            elif dokument_typ == 'rueckennummern':
+                self._migriere_rueckennummern_mannschaftsname(vorlage)
         self.stdout.write(
             self.style.SUCCESS(
                 f'{created} Standard-Druckvorlagen angelegt, {len(DOKUMENTE) - created} bereits vorhanden.')
         )
+
+    @staticmethod
+    def _migriere_rueckennummern_mannschaftsname(vorlage) -> None:
+        """Hotfix #149: bereits angelegte Standard-Rückennummernvorlagen druckten den Vereinsnamen.
+        Chirurgisch (idempotent): nur das Feld mit `{verein_name}` wird auf `{mannschaft_name}`
+        umgestellt, sonstige Anpassungen an der Vorlage bleiben unangetastet."""
+        geaendert = False
+        for seite in (vorlage.template_json or {}).get('schemas', []):
+            for feld in seite:
+                if feld.get('content') == '{verein_name}':
+                    feld['name'] = 'mannschaft_name'
+                    feld['content'] = '{mannschaft_name}'
+                    geaendert = True
+        if geaendert:
+            vorlage.save(update_fields=['template_json'])

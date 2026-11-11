@@ -28,6 +28,7 @@ export const PLACEHOLDER_CATALOG: Record<DokumentTyp, Placeholder[]> = {
 		{ name: 'vorname', beschreibung: 'Vorname des Schützen', kind: 'text' },
 		{ name: 'nachname', beschreibung: 'Nachname des Schützen', kind: 'text' },
 		{ name: 'verein_name', beschreibung: 'Name des Vereins', kind: 'text' },
+		{ name: 'mannschaft_name', beschreibung: 'Name der Mannschaft (Verein + Nummer)', kind: 'text' },
 		{ name: 'rueckennummer', beschreibung: 'Rückennummer des Schützen', kind: 'text' },
 		{ name: 'liga_name', beschreibung: 'Name der Liga', kind: 'text' },
 		{ name: 'saison', beschreibung: 'Saison im Format "2025/2026"', kind: 'text' },
