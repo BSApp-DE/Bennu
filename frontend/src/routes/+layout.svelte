@@ -132,7 +132,7 @@
 
 <Navbar expand="md" class="bg-body border-bottom px-3 px-md-4 sticky-top">
 	<NavbarBrand href="/" class="d-flex align-items-center gap-2">
-		<img src={logo} alt="BSApp - Bennu Logo" height="38" class="logo-surface" />
+		<img src={logo} alt="BSApp - Bennu Logo" height="38" />
 		<span class="fw-semibold">BSApp - Bennu</span>
 	</NavbarBrand>
 	<NavbarToggler onclick={() => (isNavOpen = !isNavOpen)} />
