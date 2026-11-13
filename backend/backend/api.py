@@ -21,9 +21,9 @@ from wettkampf.extern_api import ExternController
 from wettkampf.public_api import PublicController
 
 api = NinjaExtraAPI(
-    title='BSApp-Liga API',
+    title='BSApp - Bennu API',
     version='1.0.0',
-    description='BSApp-Liga API',
+    description='BSApp - Bennu API',
 )
 
 api.register_controllers(AuthController)

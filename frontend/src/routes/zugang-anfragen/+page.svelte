@@ -118,7 +118,7 @@
 </script>
 
 <svelte:head>
-	<title>{$_('zugang.title')} – BSApp-Liga</title>
+	<title>{$_('zugang.title')} – BSApp - Bennu</title>
 </svelte:head>
 
 <AuthCard title={$_('zugang.title')}>

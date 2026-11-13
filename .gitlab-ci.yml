@@ -160,7 +160,9 @@ e2e-tests:
     - npx playwright install --with-deps
     - PLAYWRIGHT_BASE_URL=http://app.e2e:8000 CI=true npx playwright test
   after_script:
-    - docker compose -f docker-compose.test.yml logs app || true
+    # Nur das Ende des App-Logs: der komplette Access-Log (tausende Asset-Requests) sprengt
+    # sonst das 4-MB-Job-Log-Limit und verdrängt die Playwright-Ausgabe.
+    - docker compose -f docker-compose.test.yml logs --tail 200 app || true
     - docker compose -f docker-compose.test.yml down -v || true
   artifacts:
     when: always

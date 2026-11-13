@@ -230,7 +230,7 @@ def _send_mail_otp(user, mfa_token: str) -> None:
     # Zeitkritisch (Nutzer wartet aktiv im Login-Flow) — direkter, ungedrosselter Versand,
     # kein Huey-Queueing (siehe mail_utils.py-Modul-Docstring).
     send_branded_mail(
-        subject='Dein BSApp-Liga Anmeldecode',
+        subject='Dein BSApp - Bennu Anmeldecode',
         template_name='emails/mfa_otp.html',
         context={'username': user.username, 'code': code},
         recipient_list=[user.email],
@@ -467,7 +467,7 @@ class AuthController:
         totp = pyotp.TOTP(secret)
         uri = totp.provisioning_uri(
             name=request.user.email or request.user.username,
-            issuer_name='BSApp-Liga',
+            issuer_name='BSApp - Bennu',
         )
         # QR-Code als base64 PNG
         img = qrcode.make(uri, image_factory=qrcode.image.pil.PilImage)
@@ -652,7 +652,7 @@ class AuthController:
             PasswortResetToken.objects.filter(user=user, verwendet=False).delete()
             reset_token = PasswortResetToken.objects.create(user=user)
             send_branded_mail_rate_limited(
-                subject='Passwort zurücksetzen — BSApp-Liga',
+                subject='Passwort zurücksetzen — BSApp - Bennu',
                 template_name='emails/passwort_reset.html',
                 context={
                     'username': user.username,

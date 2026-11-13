@@ -201,7 +201,7 @@
 	"home": {
 		"welcome_user": "Welcome, {username}!",
 		"logged_in": "You are logged in.",
-		"welcome": "Welcome to BSApp-Liga",
+		"welcome": "Welcome to BSApp - Bennu",
 		"login_hint_1": "Please",
 		"login_hint_2": "to continue.",
 		"zur_verwaltung": "Administration",
@@ -1095,7 +1095,7 @@
 		"news_anzahl_error": "The number must be a whole number from 1 to 20.",
 		"type_news": "News",
 		"text_block_title_label": "Title",
-		"text_block_title_placeholder": "e.g. Welcome to BSApp-Liga",
+		"text_block_title_placeholder": "e.g. Welcome to BSApp - Bennu",
 		"text_block_content_label": "Content",
 		"titelbild_label": "Header image",
 		"titelbild_upload": "Upload image",

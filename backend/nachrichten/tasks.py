@@ -36,7 +36,7 @@ def _send_immediate_notification(nachricht_id: int) -> None:
         return
 
     send_branded_mail_rate_limited(
-        subject='Neue Nachricht in BSApp-Liga',
+        subject='Neue Nachricht in BSApp - Bennu',
         template_name='emails/nachricht_sofort.html',
         context={'username': n.empfaenger.username},
         recipient_list=[n.empfaenger.email],
@@ -67,7 +67,7 @@ def _send_digest_fuer_intervall(intervall: str) -> int:
             einstellung.save(update_fields=['letzte_benachrichtigung_am'])
             continue
         send_branded_mail_rate_limited(
-            subject='Neue Nachrichten in BSApp-Liga',
+            subject='Neue Nachrichten in BSApp - Bennu',
             template_name='emails/nachricht_digest.html',
             context={'username': user.username, 'anzahl': anzahl},
             recipient_list=[user.email],

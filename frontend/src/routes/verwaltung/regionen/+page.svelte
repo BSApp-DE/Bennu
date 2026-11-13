@@ -228,7 +228,7 @@
 </script>
 
 <svelte:head>
-	<title>{$_('regionen.title')} – BSApp-Liga</title>
+	<title>{$_('regionen.title')} – BSApp - Bennu</title>
 </svelte:head>
 
 <Container xl class="py-4">

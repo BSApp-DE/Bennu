@@ -41,14 +41,14 @@
 	</p>
 {:else}
 	<div class="table-responsive">
-		<table class="table table-striped table-hover align-middle mb-0">
+		<table class="table table-striped table-hover align-middle mb-0" style="min-width: 640px;">
 			<thead class="table-dark">
 				<tr>
 					<th>{$_('homepage.col_datum')}</th>
 					<th>{$_('homepage.col_liga')}</th>
-					<th class="d-none d-md-table-cell">{$_('homepage.col_ort')}</th>
-					<th class="d-none d-sm-table-cell">{$_('homepage.col_beginn')}</th>
-					<th class="d-none d-lg-table-cell">{$_('homepage.col_ausrichter')}</th>
+					<th>{$_('homepage.col_ort')}</th>
+					<th>{$_('homepage.col_beginn')}</th>
+					<th>{$_('homepage.col_ausrichter')}</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -59,12 +59,12 @@
 							<a href="/ligen/{t.liga_id}" class="text-decoration-none fw-semibold">{t.liga_name}</a>
 							<div class="text-muted small">{t.veranstaltung_name} · Tag {t.tag}</div>
 						</td>
-						<td class="d-none d-md-table-cell">
+						<td>
 							{t.ortsname || '—'}
 							{#if t.ortsinfo}<div class="text-muted small">{t.ortsinfo}</div>{/if}
 						</td>
-						<td class="d-none d-sm-table-cell">{t.beginn || '—'}</td>
-						<td class="d-none d-lg-table-cell text-muted small">{t.ausrichter_name || '—'}</td>
+						<td class="text-nowrap">{t.beginn || '—'}</td>
+						<td class="text-muted small">{t.ausrichter_name || '—'}</td>
 					</tr>
 				{/each}
 			</tbody>

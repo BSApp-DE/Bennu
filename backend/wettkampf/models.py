@@ -315,7 +315,7 @@ class WettkampftagToken(models.Model):
 class AltdatenMapping(models.Model):
     """Tracks imported records for idempotent re-imports.
 
-    Maps old system IDs (bogenliga.de MariaDB) to new system IDs (BSApp-Liga Django).
+    Maps old system IDs (bogenliga.de MariaDB) to new system IDs (BSApp - Bennu Django).
     The unique_together constraint on (import_quelle, tabelle, alt_id) ensures that
     re-running the import on the same dump produces zero new objects.
     """

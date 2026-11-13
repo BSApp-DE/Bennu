@@ -49,7 +49,7 @@
 </script>
 
 <svelte:head>
-	<title>{beitrag?.titel ?? $_('news.title')} – BSApp-Liga</title>
+	<title>{beitrag?.titel ?? $_('news.title')} – BSApp - Bennu</title>
 </svelte:head>
 
 <Container xl class="py-4">
@@ -79,7 +79,12 @@
 					<h1 class="h3 mb-1">{beitrag.titel}</h1>
 					<div class="text-muted small mb-3">{formatDatum(beitrag.veroeffentlicht_am)}</div>
 					{#if beitrag.bild_url}
-						<img src={beitrag.bild_url} alt={beitrag.titel} class="img-fluid rounded mb-3" />
+						<img
+							src={beitrag.bild_url}
+							alt={beitrag.titel}
+							class="img-fluid rounded mb-3"
+							style="max-width: 300px; max-height: 300px; width: auto; height: auto;"
+						/>
 					{/if}
 					<div class="rich-content">{@html DOMPurify.sanitize(beitrag.text)}</div>
 				</article>

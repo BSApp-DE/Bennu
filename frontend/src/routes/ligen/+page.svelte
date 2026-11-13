@@ -187,7 +187,7 @@
 </script>
 
 <svelte:head>
-	<title>{$_('ligen_uebersicht.title')} – BSApp-Liga</title>
+	<title>{$_('ligen_uebersicht.title')} – BSApp - Bennu</title>
 </svelte:head>
 
 <Container xl class="py-4">

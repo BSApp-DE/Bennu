@@ -133,7 +133,7 @@
 </script>
 
 <svelte:head>
-	<title>{$_('vereine_hub.title')} – BSApp-Liga</title>
+	<title>{$_('vereine_hub.title')} – BSApp - Bennu</title>
 </svelte:head>
 
 <Container xl class="py-4">

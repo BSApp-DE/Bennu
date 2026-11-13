@@ -1,7 +1,7 @@
 """
 Management-Command: python manage.py import_altdaten <sql_file> [--dry-run] [--verbose]
 
-Importiert Altdaten aus einem bogenliga.de MariaDB-SQL-Dump in das neue BSApp-Liga-System.
+Importiert Altdaten aus einem bogenliga.de MariaDB-SQL-Dump in das neue BSApp - Bennu-System.
 Die 11 Import-Schritte laufen in strikter Reihenfolge, Abhängigkeiten werden aufgelöst und
 der Import ist über das AltdatenMapping-Modell idempotent.
 

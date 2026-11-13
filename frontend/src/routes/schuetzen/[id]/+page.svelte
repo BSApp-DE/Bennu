@@ -33,7 +33,7 @@
 
 <svelte:head>
 	<title>
-		{schuetze ? `${schuetze.vorname} ${schuetze.nachname}` : $_('schuetze.loading')} – BSApp-Liga
+		{schuetze ? `${schuetze.vorname} ${schuetze.nachname}` : $_('schuetze.loading')} – BSApp - Bennu
 	</title>
 </svelte:head>
 

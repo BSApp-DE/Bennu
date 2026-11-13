@@ -120,11 +120,13 @@ test.describe('Darkmode — öffentliche Seiten', () => {
 		});
 	}
 
-	test('Logo in der Navbar liegt im Darkmode auf einer weißen Fläche', async ({ page }) => {
+	test('Logo in der Navbar bekommt im Darkmode keine weiße Fläche (Bennu-Logo hat eigenen Hintergrund)', async ({
+		page
+	}) => {
 		await page.goto('/');
 		const logo = page.locator('.navbar-brand img');
-		await expect(logo).toHaveClass(/logo-surface/);
-		await expect(logo).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+		await expect(logo).not.toHaveClass(/logo-surface/);
+		await expect(logo).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 	});
 
 	test('Im hellen Theme bekommt das Logo keine zusätzliche Fläche', async ({ page }) => {

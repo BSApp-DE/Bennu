@@ -159,7 +159,7 @@
 </script>
 
 <svelte:head>
-	<title>{isNew ? $_('newsadmin.create_title') : $_('newsadmin.edit_title')} – BSApp-Liga</title>
+	<title>{isNew ? $_('newsadmin.create_title') : $_('newsadmin.edit_title')} – BSApp - Bennu</title>
 </svelte:head>
 
 <Container class="py-4" xl>

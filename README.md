@@ -1,4 +1,4 @@
-# BSApp-Liga
+# BSApp - Bennu
 
 Digitale Ligaverwaltung für den Bogensport. Verwaltet den kompletten Wettkampfbetrieb einer Liga — von der Vereins- und Mannschaftsmeldung über die Durchführung am Wettkampftag (Startaufstellung, Spielplan, Trefferaufnahme) bis zur öffentlichen Ligatabelle und Statistik. Produktiv im Einsatz unter **[liga.bsapp.de](https://liga.bsapp.de)**, Anwenderdokumentation direkt in der App unter `/hilfe`.
 

@@ -1,4 +1,4 @@
-# BSApp-Liga — Fachliche Dokumentation
+# BSApp - Bennu — Fachliche Dokumentation
 
 > Diese Datei enthält die fachliche Domänenlogik der App. Sie ergänzt `CLAUDE.md`
 > (technische Konventionen) und soll verhindern, dass Domänenwissen zwischen Chats verloren geht.
@@ -23,7 +23,7 @@ Nicht jede Route bekommt einen eigenen Hilfe-Artikel. Bewusst **ohne** Eintrag i
 
 ## Domäne: Bogensport-Ligaverwaltung
 
-BSApp-Liga verwaltet den Wettkampfbetrieb im Bogensport. Die Kernentitäten sind:
+BSApp - Bennu verwaltet den Wettkampfbetrieb im Bogensport. Die Kernentitäten sind:
 
 ```
 Region
@@ -256,7 +256,7 @@ Sie nutzen ausschließlich die Public-API (`/api/public/...`, `auth=None`).
 
 ### Navigation (öffentlich)
 - **Navbar**: „Ligaübersicht" und „Vereine" als öffentliche Links (links). Rechts: Auth-Links + Sprachwechsler.
-- **Brand-Text**: zeigt immer „BSApp-Liga" — kein dynamischer Liga-Name mehr.
+- **Brand-Text**: zeigt immer „BSApp - Bennu" — kein dynamischer Liga-Name mehr.
 - **`/` (Startseite)**: Allgemeine Willkommensseite — kein Redirect, kein localStorage.
 
 ### Startseiten-Modul News (Issue #97)

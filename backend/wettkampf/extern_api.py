@@ -1,5 +1,5 @@
 """
-BSApp-Liga — Externe App-Schnittstelle (digitale Treffererfassung)
+BSApp - Bennu — Externe App-Schnittstelle (digitale Treffererfassung)
 ===================================================================
 
 Diese API ermöglicht es externen Anwendungen, Pfeilwerte für einen
