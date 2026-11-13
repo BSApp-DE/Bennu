@@ -96,7 +96,7 @@
 </script>
 
 <svelte:head>
-	<title>{$_('newsadmin.title')} – BSApp-Liga</title>
+	<title>{$_('newsadmin.title')} – BSApp - Bennu</title>
 </svelte:head>
 
 <Container xl class="py-4">

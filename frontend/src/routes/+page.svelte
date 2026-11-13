@@ -50,7 +50,7 @@
 </script>
 
 <svelte:head>
-	<title>BSApp-Liga</title>
+	<title>BSApp - Bennu</title>
 </svelte:head>
 
 <Container xl class="py-4">

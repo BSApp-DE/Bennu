@@ -47,7 +47,7 @@
 </script>
 
 <svelte:head>
-	<title>{verein?.name ?? $_('verein.loading')} – BSApp-Liga</title>
+	<title>{verein?.name ?? $_('verein.loading')} – BSApp - Bennu</title>
 </svelte:head>
 
 <Container xl class="py-4">

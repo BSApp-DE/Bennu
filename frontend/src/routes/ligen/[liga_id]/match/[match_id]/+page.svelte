@@ -39,9 +39,9 @@
 
 <svelte:head>
 	{#if match}
-		<title>{$_('match_detail.title', { values: { nr: match.nr, beg: match.begegnung } })} – BSApp-Liga</title>
+		<title>{$_('match_detail.title', { values: { nr: match.nr, beg: match.begegnung } })} – BSApp - Bennu</title>
 	{:else}
-		<title>Match – BSApp-Liga</title>
+		<title>Match – BSApp - Bennu</title>
 	{/if}
 </svelte:head>
 

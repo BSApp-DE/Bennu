@@ -66,7 +66,7 @@ def send_branded_mail(
     context: dict,
     recipient_list: list[str],
 ) -> None:
-    """Rendert ein HTML-Email aus `template_name` + `context` (BSApp-Liga-Branding, siehe
+    """Rendert ein HTML-Email aus `template_name` + `context` (BSApp - Bennu-Branding, siehe
     `backend/templates/emails/base.html`), generiert automatisch einen Plain-Text-Fallback
     (`strip_tags`) und bettet das Logo per CID-Attachment ein. Synchroner, direkter Versand —
     für zeitkritische Mails (MFA-OTP) oder als Ziel eines rate-limitierten Huey-Tasks

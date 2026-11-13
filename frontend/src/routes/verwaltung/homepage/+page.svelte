@@ -173,7 +173,7 @@
 </script>
 
 <svelte:head>
-	<title>{$_('homepage.admin_title')} – BSApp-Liga</title>
+	<title>{$_('homepage.admin_title')} – BSApp - Bennu</title>
 </svelte:head>
 
 <Container class="py-4" xl>

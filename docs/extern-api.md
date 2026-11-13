@@ -1,4 +1,4 @@
-# BSApp-Liga — Externe App-Schnittstelle
+# BSApp - Bennu — Externe App-Schnittstelle
 
 REST-API unter `/api/extern/` für externe Anwendungen zur digitalen Treffererfassung am Schießstand (z. B. eine Smartphone-App).
 

@@ -33,7 +33,7 @@
 </script>
 
 <svelte:head>
-	<title>{mannschaft?.name ?? $_('mannschaft.loading')} – BSApp-Liga</title>
+	<title>{mannschaft?.name ?? $_('mannschaft.loading')} – BSApp - Bennu</title>
 </svelte:head>
 
 <Container xl class="py-4">
