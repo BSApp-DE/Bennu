@@ -25,6 +25,8 @@ Rolle wechselst du über die Rollenwahl in der Navigation (siehe
 
 - **Ligen** — Ligen anlegen, bearbeiten und verwalten
 - **Veranstaltungen** — Wettkampfveranstaltungen und Wettkampftage verwalten
+- **Liga-Berichte** — Zeitungsberichte zu deinen Ligen veröffentlichen und pflegen
+  (Ligaleiter und Admin)
 - **Druckvorlagen** — Vorlagen für Rückennummern, Urkunden und weitere Dokumente gestalten
 
 ## Benutzerverwaltung

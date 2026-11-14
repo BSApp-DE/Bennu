@@ -64,6 +64,32 @@ export interface NewsBild {
 	bild_url: string;
 }
 
+export interface LigaBerichtAdmin {
+	id: number;
+	titel: string;
+	auszug: string;
+	veroeffentlicht_am: string;
+	bild_url: string | null;
+	quelle: string;
+	liga_id: number;
+	liga_name: string;
+	text: string;
+	quelle_url: string;
+	erstellt_am: string;
+	erstellt_von_name: string | null;
+	zuletzt_bearbeitet_von_name: string | null;
+	zuletzt_bearbeitet_am: string;
+}
+
+export interface LigaBerichtPayload {
+	liga_id: number;
+	titel: string;
+	text: string;
+	veroeffentlicht_am?: string;
+	quelle?: string;
+	quelle_url?: string;
+}
+
 export const homepageApi = {
 	getConfig: (): Promise<HomepageConfig> => apiClient.get('/homepage/config'),
 
@@ -103,6 +129,30 @@ export const homepageApi = {
 
 	deleteNewsBild: (token: string, id: number): Promise<void> =>
 		apiClient.delete(`/homepage/news/${id}/bild`, token),
+
+	getLigaBerichteVerwaltung: (token: string): Promise<LigaBerichtAdmin[]> =>
+		apiClient.get('/homepage/liga-berichte/verwaltung', token),
+
+	createLigaBericht: (token: string, data: LigaBerichtPayload): Promise<LigaBerichtAdmin> =>
+		apiClient.post('/homepage/liga-berichte', data, token),
+
+	updateLigaBericht: (
+		token: string,
+		id: number,
+		data: Partial<LigaBerichtPayload>
+	): Promise<LigaBerichtAdmin> => apiClient.patch(`/homepage/liga-berichte/${id}`, data, token),
+
+	deleteLigaBericht: (token: string, id: number): Promise<void> =>
+		apiClient.delete(`/homepage/liga-berichte/${id}`, token),
+
+	uploadLigaBerichtBild: (token: string, id: number, file: File): Promise<NewsBild> => {
+		const fd = new FormData();
+		fd.append('bild', file);
+		return apiClient.uploadFile(`/homepage/liga-berichte/${id}/bild`, fd, token);
+	},
+
+	deleteLigaBerichtBild: (token: string, id: number): Promise<void> =>
+		apiClient.delete(`/homepage/liga-berichte/${id}/bild`, token),
 
 	uploadWidgetTitelbild: (
 		token: string,

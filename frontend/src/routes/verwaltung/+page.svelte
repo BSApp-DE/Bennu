@@ -37,6 +37,10 @@
 	const canSeeVeranstaltungen = $derived(
 		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga'))
 	);
+	// Liga-Berichte (Issue #151): Admin und Ligaleiter (positiver Check, Admin hat alle Rechte).
+	const canSeeBerichte = $derived(
+		!!(auth.user?.is_staff || auth.hasPermission('wettkampf.change_liga'))
+	);
 	// Verwaltungs-Kachel ist für Vorlagen-Verwaltung (Anlegen/Bearbeiten/Löschen) gedacht, nicht
 	// für das reine Drucken (läuft unabhängig über DruckModal auf Verein-/Durchführungsseiten
 	// mit view_druckvorlage) — daher change_druckvorlage statt view_druckvorlage, sonst sähen
@@ -56,6 +60,7 @@
 			canSeeBenutzer ||
 			canSeeLigen ||
 			canSeeVeranstaltungen ||
+			canSeeBerichte ||
 			canSeeDruckvorlagen ||
 			isAdmin
 	);
@@ -133,6 +138,13 @@
 							icon: 'calendar-event',
 							href: '/verwaltung/veranstaltungen',
 							visible: canSeeVeranstaltungen
+						},
+						{
+							title: $_('verwaltung.berichte_title'),
+							desc: $_('verwaltung.berichte_desc'),
+							icon: 'journal-text',
+							href: '/verwaltung/berichte',
+							visible: canSeeBerichte
 						},
 						{
 							title: $_('verwaltung.druckvorlagen_title'),

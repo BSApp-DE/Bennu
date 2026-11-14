@@ -32,6 +32,8 @@ export const ROUTE_HELP_SLUGS: Record<string, string> = {
 	'/verwaltung/druckvorlagen/[id]': 'druckvorlagebearbeiten',
 	'/verwaltung/veranstaltungen': 'verwaltungveranstaltungen',
 	'/verwaltung/veranstaltungen/[id]': 'veranstaltungbearbeiten',
+	'/verwaltung/berichte': 'verwaltungberichte',
+	'/verwaltung/berichte/[id]': 'berichtbearbeiten',
 	'/durchfuehrung': 'durchfuehrung',
 	'/durchfuehrung/[tag_id]': 'durchfuehrungtag',
 	'/durchfuehrung/[tag_id]/schusszettel/[match_id]': 'schusszettel',
