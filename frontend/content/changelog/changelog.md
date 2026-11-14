@@ -19,6 +19,10 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Ligaleiter und Admins können unter „Verwaltung → Liga-Berichte“ Zeitungsberichte zu ihren Ligen anlegen, bearbeiten und löschen — mit Bild, Quelle, Link zum Original und Veröffentlichungsdatum (Berichte mit Datum in der Zukunft bleiben bis dahin unsichtbar). Alle Verantwortlichen und Co-Verantwortlichen einer Liga dürfen deren Berichte pflegen, die Verwaltung zeigt, wer zuletzt bearbeitet hat. Mit dem Speichern bestätigst Du, dass keine Urheberrechte Dritter verletzt werden und Du die redaktionelle Verantwortung übernimmst.
+
+## v119 - 2026-11-14
+
 - Du kannst „BSApp - Bennu“ jetzt auf den Startbildschirm deines Handys legen (iPhone: „Zum Home-Bildschirm“, Android: „App installieren“). Dafür gibt es das passende App-Symbol und ein scharfes Favicon in allen Browsern; die Anleitung steht unter „Der Startbildschirm“ in der Hilfe.
 
 ## v116 - 2026-11-13
