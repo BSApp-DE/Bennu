@@ -23,6 +23,36 @@ Bericht an oder bearbeitest einen vorhandenen.
 - **Link zum Original (optional)** — Adresse des Originalartikels. Sie muss mit `http://` oder
   `https://` beginnen.
 
+## KI-Entwurf
+
+Ist der KI-Entwurf in der App eingerichtet, siehst du neben dem Text den Button „KI-Entwurf"
+(sobald du eine Liga gewählt hast). Die KI schreibt dir daraus einen Entwurf für **Bericht und
+Teaser**. Wenn der Button fehlt, ist die Funktion nicht eingerichtet.
+
+Im Dialog wählst du:
+
+- **Saison und Bezug** — ein bestimmter Wettkampftag oder die ganze Saison. Zur Auswahl stehen
+  nur Saisons mit veröffentlichten Ergebnissen.
+- **Stil und Umfang** — z. B. sachlich oder lebendig, kurz bis lang.
+- **Eigene Hinweise** (optional, bis 1000 Zeichen) — Dinge, die nicht in den Ergebnissen
+  stehen, etwa besondere Momente oder ein Dank an den Ausrichter. Schreibe nur Informationen
+  hinein, die in den Bericht dürfen.
+- **Archivdaten** — bezieht frühere Sportjahre der Liga ein.
+- **Stil an letzten Berichten orientieren** — die KI nimmt die zuletzt veröffentlichten Berichte
+  der Liga als Stilvorlage.
+
+Die KI nutzt ausschließlich Daten, die auch auf den öffentlichen Seiten ohne Login sichtbar sind.
+Der Entwurf wird **nie automatisch gespeichert oder veröffentlicht**: Er landet im Textfeld und
+im Teaser-Feld, und Du prüfst und bearbeitest ihn, bevor Du speicherst. Ein Hinweis erinnert Dich
+daran, Inhalt und Fakten zu kontrollieren. Enthält das Formular schon Text oder einen Teaser,
+fragt die App, ob der Entwurf **angefügt** oder der vorhandene Inhalt **überschrieben** werden
+soll (ein vorhandener Teaser bleibt beim Anfügen erhalten).
+
+Jede Nutzung verbraucht ein Budget, das pro Person und Zeitraum begrenzt ist. Im Dialog siehst du,
+wie viel noch übrig ist und bis wann der Zeitraum läuft. Ist es aufgebraucht, nennt die App das
+Datum, ab dem du wieder einen Entwurf erstellen kannst. Zwischen zwei Entwürfen gibt es eine kurze
+Pause.
+
 ## Bild
 
 Ein Bild (JPG, PNG, WebP, SVG oder GIF, höchstens 2 MB) kannst du erst hinzufügen, nachdem du

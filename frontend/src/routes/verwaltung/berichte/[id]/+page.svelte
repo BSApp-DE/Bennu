@@ -4,6 +4,7 @@
 	import { page } from '$app/stores';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { homepageApi } from '$lib/api/homepage';
+	import { kiApi, type KiEntwurfResponse, type KiStatus } from '$lib/api/ki';
 	import { wettkampfApi, type Liga } from '$lib/api/wettkampf';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import {
@@ -20,6 +21,8 @@
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import FormFooter from '$lib/components/FormFooter.svelte';
 	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
+	import KiEntwurfModal from '$lib/components/KiEntwurfModal.svelte';
+	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 
 	const ALLOWED_IMAGE_TYPES = [
 		'image/jpeg',
@@ -53,6 +56,12 @@
 	let bildUrl = $state<string | null>(null);
 	let bearbeiterName = $state<string | null>(null);
 	let bearbeitetAm = $state<string | null>(null);
+
+	// KI-Entwurf (Issue #155): Status kommt vom Backend; ohne Einrichtung bleibt der Button weg
+	let kiStatus = $state<KiStatus | null>(null);
+	let kiOpen = $state(false);
+	let kiPending = $state<KiEntwurfResponse | null>(null);
+	let kiHinweis = $state(false);
 
 	let loading = $state(true);
 	let saving = $state(false);
@@ -99,6 +108,9 @@
 		bildUrl = null;
 		bearbeiterName = null;
 		bearbeitetAm = null;
+		kiOpen = false;
+		kiPending = null;
+		kiHinweis = false;
 		saving = false;
 		uploadingBild = false;
 		deletingBild = false;
@@ -136,6 +148,50 @@
 		const id = berichtId;
 		if (auth.initialized && canManage) loadData(id);
 	});
+
+	// Status einmal still laden: 403/503/Netzwerkfehler → kein Button, kein Toast
+	let kiStatusGeladen = false;
+	$effect(() => {
+		if (!auth.initialized || !canManage || kiStatusGeladen) return;
+		kiStatusGeladen = true;
+		kiApi
+			.getStatus(auth.accessToken!)
+			.then((st) => (kiStatus = st?.enabled ? st : null))
+			.catch(() => (kiStatus = null));
+	});
+
+	const kiVerfuegbar = $derived(!!(kiStatus?.enabled && ligaId));
+
+	function kiUebernehmen(res: KiEntwurfResponse, modus: 'direkt' | 'anfuegen' | 'ueberschreiben') {
+		if (modus === 'anfuegen') {
+			text = text ? text + res.text_html : res.text_html;
+			teaser = teaser || res.teaser; // vorhandener Teaser bleibt
+		} else if (modus === 'ueberschreiben') {
+			text = res.text_html;
+			teaser = res.teaser || teaser; // ein leerer Teaser überschreibt nie
+		} else {
+			text = res.text_html;
+			teaser = teaser || res.teaser;
+		}
+		kiHinweis = true;
+	}
+
+	function onKiResult(res: KiEntwurfResponse) {
+		if (kiStatus) kiStatus = { ...kiStatus, budget_rest: res.budget_rest };
+		kiOpen = false;
+		const hatText = text.trim() !== '';
+		const teaserKonflikt = teaser.trim() !== '' && res.teaser.trim() !== '';
+		if (hatText || teaserKonflikt) {
+			kiPending = res; // Auswahl: Anfügen / Überschreiben / Abbrechen
+		} else {
+			kiUebernehmen(res, 'direkt');
+		}
+	}
+
+	function kiWahl(modus: 'anfuegen' | 'ueberschreiben') {
+		if (kiPending) kiUebernehmen(kiPending, modus);
+		kiPending = null;
+	}
 
 	async function save(e: Event) {
 		e.preventDefault();
@@ -309,8 +365,28 @@
 			</FormGroup>
 
 			<FormGroup class="mb-3">
-				<div class="form-label">{$_('berichteadmin.text')}</div>
+				<div class="d-flex justify-content-between align-items-center mb-1">
+					<div class="form-label mb-0">{$_('berichteadmin.text')}</div>
+					{#if kiVerfuegbar}
+						<Button
+							id="ki-entwurf-button"
+							color="primary"
+							size="sm"
+							type="button"
+							title={$_('ki.button_title')}
+							onclick={() => (kiOpen = true)}
+						>
+							<Icon name="stars" class="me-1" />{$_('ki.button')}
+						</Button>
+					{/if}
+				</div>
 				<RichTextEditor bind:value={text} />
+				{#if kiHinweis}
+					<Alert color="info" class="d-flex gap-2 align-items-start mt-2 mb-0" id="ki-hinweis">
+						<Icon name="info-circle-fill" class="flex-shrink-0 mt-1" />
+						<div>{$_('ki.hinweis_ki')}</div>
+					</Alert>
+				{/if}
 			</FormGroup>
 
 			<FormField
@@ -417,3 +493,28 @@
 		</div>
 	{/if}
 </Container>
+
+{#if kiStatus && ligaId}
+	<KiEntwurfModal
+		open={kiOpen}
+		ligaId={Number(ligaId)}
+		status={kiStatus}
+		onClose={() => (kiOpen = false)}
+		onResult={onKiResult}
+	/>
+{/if}
+
+<ConfirmModal
+	open={kiPending !== null}
+	title={$_('ki.uebernehmen_title')}
+	message={$_('ki.uebernehmen_text')}
+	confirmLabel={$_('ki.ueberschreiben')}
+	confirmColor="warning"
+	confirmIcon="arrow-repeat"
+	secondaryLabel={$_('ki.anfuegen')}
+	secondaryColor="primary"
+	secondaryIcon="plus-lg"
+	onSecondary={() => kiWahl('anfuegen')}
+	onConfirm={() => kiWahl('ueberschreiben')}
+	onCancel={() => (kiPending = null)}
+/>
