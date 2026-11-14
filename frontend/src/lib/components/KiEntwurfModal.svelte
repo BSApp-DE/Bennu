@@ -44,8 +44,11 @@
 		!!(veranstaltungId && stil && umfang) && !loading && !submitting && !budgetLeer
 	);
 
+	// Immer Berliner Datum: das Budget-Periodenende (z. B. 01.12. 00:00 MEZ) darf nicht je nach
+	// Zeitzone des Browsers auf den Vortag fallen
 	function datumKurz(d: string): string {
 		return new Date(d).toLocaleDateString('de-DE', {
+			timeZone: 'Europe/Berlin',
 			day: '2-digit',
 			month: '2-digit',
 			year: 'numeric'
