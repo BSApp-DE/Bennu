@@ -17,16 +17,22 @@ class AutorCreateTests(LigaBerichtBase):
         self.assertEqual(b.autor, 'Pressewart SV Beispiel')
         self.assertEqual(b.erstellt_von, self.leiter_a)
 
-    def test_ohne_autor_wird_der_name_des_speichernden_users_eingetragen(self):
-        r = self.post_json(BASE, self.body(), self.leiter_a)
-        self.assertEqual(r.status_code, 201)
-        self.assertEqual(r.json()['autor'], 'leiter_a_lb')
+    def test_ohne_autor_ist_422_und_der_login_name_wird_nie_veroeffentlicht(self):
+        # Issue #163: kein stiller Fallback auf den Benutzernamen/vollen Namen des Speichernden
+        daten = self.body()
+        del daten['autor']
+        r = self.post_json(BASE, daten, self.leiter_a)
+        self.assertEqual(r.status_code, 422)
+        self.assertIn('Autor', r.json()['detail'])
+        self.assertEqual(LigaBericht.objects.count(), 0)
 
-    def test_voller_name_hat_vorrang_vor_dem_benutzernamen(self):
+    def test_auch_mit_vollem_namen_des_users_gibt_es_keinen_fallback(self):
         self.leiter_a.first_name, self.leiter_a.last_name = 'Erika', 'Muster'
         self.leiter_a.save()
-        r = self.post_json(BASE, self.body(), self.leiter_a)
-        self.assertEqual(r.json()['autor'], 'Erika Muster')
+        daten = self.body()
+        del daten['autor']
+        self.assertEqual(self.post_json(BASE, daten, self.leiter_a).status_code, 422)
+        self.assertEqual(LigaBericht.objects.count(), 0)
 
     def test_expliziter_leerer_autor_ist_422(self):
         for leer in ('', '   ', '\n', '<b></b>', '<script>x</script>'):
@@ -68,17 +74,16 @@ class AutorUpdateTests(LigaBerichtBase):
         b.refresh_from_db()
         self.assertEqual(b.autor, 'Bleibt')
 
-    def test_altbericht_ohne_autor_bekommt_beim_naechsten_speichern_den_editor(self):
-        b = self.make()  # ohne Autor, wie vor Issue #157
-        self.assertEqual(b.autor, '')
+    def test_altbericht_ohne_autor_braucht_beim_naechsten_speichern_einen_autor(self):
+        b = self.make(autor='')  # wie vor Issue #157
         r = self.patch_json(f'{BASE}/{b.id}', {'titel': 'Geändert'}, self.co_a)
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['autor'], 'co_a_lb')
+        self.assertEqual(r.status_code, 422)
+        self.assertIn('Autor', r.json()['detail'])
         b.refresh_from_db()
-        self.assertEqual(b.autor, 'co_a_lb')
+        self.assertEqual((b.titel, b.autor), ('Titel', ''))  # nichts wurde geändert
 
     def test_altbericht_kann_mit_explizitem_autor_gespeichert_werden(self):
-        b = self.make()
+        b = self.make(autor='')
         r = self.patch_json(f'{BASE}/{b.id}', {'autor': 'Pressewart'}, self.leiter_a)
         self.assertEqual(r.json()['autor'], 'Pressewart')
 
@@ -103,7 +108,7 @@ class AutorUpdateTests(LigaBerichtBase):
         self.assertEqual(b.autor, 'Fremd')
 
     def test_bild_endpoints_aendern_den_autor_nicht(self):
-        b = self.make()  # Altbericht ohne Autor
+        b = self.make(autor='')  # Altbericht ohne Autor
         self.assertEqual(self.upload(b.id, self.leiter_a).status_code, 200)
         self.assertEqual(self.delete(f'{BASE}/{b.id}/bild', self.leiter_a).status_code, 204)
         b.refresh_from_db()
@@ -124,7 +129,7 @@ class AutorOeffentlichTests(LigaBerichtBase):
             self.assertNotIn(key, detail)
 
     def test_altbericht_hat_leeren_autor_im_detail(self):
-        b = self.make()
+        b = self.make(autor='')
         self.assertEqual(self.client.get(f'{BASE}/{b.id}').json()['autor'], '')
 
     def test_zukunftsbericht_bleibt_verborgen(self):

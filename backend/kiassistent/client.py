@@ -9,6 +9,8 @@ from dataclasses import dataclass
 
 import urllib3
 
+from backend.zeitlimit import ZeitlimitUeberschritten, zeitlimit
+
 from .config import KiConfig
 
 logger = logging.getLogger('kiassistent')
@@ -97,11 +99,18 @@ def chat_completion(cfg: KiConfig, messages: list[dict], max_tokens: int) -> Cha
     url = f'{cfg.base_url}/chat/completions'
     body = json.dumps(baue_payload(cfg, messages, max_tokens)).encode('utf-8')
     try:
-        resp = _http.request(
-            'POST', url, body=body, headers=_headers(cfg),
-            timeout=urllib3.Timeout(connect=min(10.0, cfg.timeout), read=cfg.timeout),
-            redirect=False,
-        )
+        # `Timeout(total=…)` begrenzt die Einzelschritte; `zeitlimit` ist die harte Gesamtfrist für
+        # den kompletten Aufruf (inkl. langsam tröpfelnder Antworten) — Security-Review M2 (#159)
+        with zeitlimit(cfg.timeout + 2):
+            resp = _http.request(
+                'POST', url, body=body, headers=_headers(cfg),
+                timeout=urllib3.Timeout(total=cfg.timeout, connect=min(10.0, cfg.timeout)),
+                redirect=False,
+            )
+    except ZeitlimitUeberschritten:
+        logger.warning('KI-Anbieter: Gesamtfrist von %s s überschritten', cfg.timeout)
+        raise KiFehler(504, 'Die KI hat nicht rechtzeitig geantwortet. Bitte versuche es später erneut.',
+                       unsicher=True)
     except urllib3.exceptions.TimeoutError as e:
         logger.warning('KI-Anbieter: Timeout (%s)', type(e).__name__)
         # Lese-Timeout: Die Anfrage wurde gesendet und evtl. bereits abgerechnet; Verbindungs-Timeout

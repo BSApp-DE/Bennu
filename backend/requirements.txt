@@ -30,6 +30,8 @@ markdown-it-py==4.0.0
 # Bild- & SVG-Verarbeitung
 pillow==13.0.0
 cairosvg==2.9.1
+# SVG sicher parsen (Entity-/DTD-Bomben); kommt als Abhängigkeit von cairosvg, hier explizit gepinnt
+defusedxml==0.7.1
 
 # QR-Codes
 qrcode[pil]==8.2

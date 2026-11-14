@@ -47,6 +47,7 @@ const LIGEN = [
 ];
 
 const bestehend = {
+	autor: 'Max Autor',
 	id: 5,
 	titel: 'Auftakt',
 	auszug: 'a',
@@ -104,6 +105,7 @@ describe('Verwaltung Liga-Berichte — Formular', () => {
 		expect(screen.queryByText(/Zuletzt bearbeitet von/)).not.toBeInTheDocument();
 		await user.selectOptions(screen.getByLabelText('Liga'), '2');
 		await user.type(screen.getByLabelText('Titel'), '  Neuer Titel  ');
+		await user.type(screen.getByLabelText('Autor'), 'Max Autor');
 		await user.type(screen.getByLabelText('Text'), '<p>Inhalt</p>');
 		await user.type(screen.getByLabelText('Quelle (optional)'), ' AZ ');
 		await user.type(screen.getByLabelText('Link zum Original (optional)'), 'https://example.org/x');
@@ -132,6 +134,7 @@ describe('Verwaltung Liga-Berichte — Formular', () => {
 		const user = await ready();
 		expect(screen.getByRole('button', { name: /Speichern/ })).toBeDisabled();
 		await user.type(screen.getByLabelText('Titel'), 'Nur Titel');
+		await user.type(screen.getByLabelText('Autor'), 'Max Autor');
 		await user.type(screen.getByLabelText('Text'), 'x');
 		expect(screen.getByRole('button', { name: /Speichern/ })).toBeDisabled();
 		await user.selectOptions(screen.getByLabelText('Liga'), '2');
@@ -156,6 +159,7 @@ describe('Verwaltung Liga-Berichte — Formular', () => {
 		const user = await ready();
 		await user.selectOptions(screen.getByLabelText('Liga'), '2');
 		await user.type(screen.getByLabelText('Titel'), 'T');
+		await user.type(screen.getByLabelText('Autor'), 'Max Autor');
 		await user.type(screen.getByLabelText('Text'), 'x');
 		await user.click(screen.getByRole('button', { name: /Speichern/ }));
 		await waitFor(() => expect(toastFromError).toHaveBeenCalled());

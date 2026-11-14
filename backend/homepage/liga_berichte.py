@@ -124,13 +124,15 @@ def _get_verwaltbar(request, bericht_id: int) -> LigaBericht:
     return b
 
 
-def _autor_festlegen(gesendet, vorhanden: str, user) -> str:
-    """Autor mit redaktioneller Verantwortung (Issue #157) — nie leer speichern.
-    - nicht gesendet: bestehender Autor bleibt; fehlt er (Altbericht/neu), gilt der Anzeigename
-      des speichernden Users
+def _autor_festlegen(gesendet, vorhanden: str) -> str:
+    """Autor mit redaktioneller Verantwortung (Issues #157/#163) — nie leer speichern und nie
+    stillschweigend den Login-Namen veröffentlichen.
+    - nicht gesendet: ein bestehender Autor bleibt; fehlt er (neu/Altbericht) → 422
     - gesendet, aber leer: 422"""
     if gesendet is None:
-        return vorhanden or _clean_autor(_anzeigename(user) or '')
+        if vorhanden:
+            return vorhanden
+        raise HttpError(422, 'Bitte gib einen Autor an.')
     autor = _clean_autor(gesendet)
     if not autor:
         raise HttpError(422, 'Der Autor darf nicht leer sein.')
@@ -173,7 +175,7 @@ class LigaBerichteController:
         b = LigaBericht(
             liga=liga, titel=data.titel, text=_clean_news_text(data.text),
             teaser=_clean_teaser(data.teaser),
-            autor=_autor_festlegen(data.autor, '', request.user),
+            autor=_autor_festlegen(data.autor, ''),
             quelle=data.quelle, quelle_url=data.quelle_url,
             erstellt_von=request.user, zuletzt_bearbeitet_von=request.user,
         )
@@ -202,7 +204,7 @@ class LigaBerichteController:
             b.auszug = _auszug(b.text)
         if data.veroeffentlicht_am is not None:
             b.veroeffentlicht_am = data.veroeffentlicht_am
-        b.autor = _autor_festlegen(data.autor if 'autor' in fields else None, b.autor, request.user)
+        b.autor = _autor_festlegen(data.autor if 'autor' in fields else None, b.autor)
         if 'teaser' in fields and data.teaser is not None:
             b.teaser = _clean_teaser(data.teaser)
         if 'quelle' in fields and data.quelle is not None:

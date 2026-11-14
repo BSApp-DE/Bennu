@@ -4,11 +4,14 @@ Die Defaults passen zu OpenRouter (`https://openrouter.ai/api/v1`), jeder OpenAI
 Anbieter funktioniert über Base-URL, API-Key und Modell. Das Feature ist nur aktiv, wenn alles
 Nötige gesetzt und gültig ist — vor allem ein Budget pro User (nie ohne Begrenzung betreiben).
 """
+import logging
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlparse
 
 from django.conf import settings
+
+logger = logging.getLogger('kiassistent')
 
 PERIODEN = ('tag', 'woche', 'monat')
 EINHEIT_EUR = 'eur'
@@ -58,6 +61,32 @@ def _dezimal(value) -> Decimal | None:
     if not d.is_finite() or d < 0:
         raise ValueError(f'Ungültige Zahl: {text!r}')
     return d
+
+
+_TIMEOUT_PUFFER = 5  # Sekunden Abstand zum Gunicorn-Worker-Timeout
+_warnung_ausgegeben = False
+
+
+def _begrenze_timeout(timeout: float, gunicorn_timeout: str) -> float:
+    """Der KI-Aufruf läuft synchron im Gunicorn-Worker. Ist `KI_TIMEOUT` nicht kleiner als dessen
+    Timeout, schießt Gunicorn den Worker ab, bevor unser Timeout greift (Security-Review M2,
+    Issue #159) → auf `GUNICORN_TIMEOUT - 5 s` begrenzen. Ohne die Variable (lokaler Dev-Server)
+    bleibt der Wert unverändert."""
+    global _warnung_ausgegeben
+    try:
+        grenze = float(gunicorn_timeout) - _TIMEOUT_PUFFER if gunicorn_timeout else None
+    except ValueError:
+        return timeout
+    if grenze is None:
+        return timeout
+    grenze = max(grenze, 1.0)
+    if timeout > grenze:
+        if not _warnung_ausgegeben:
+            logger.warning('KI_TIMEOUT=%s s liegt nicht unter dem Gunicorn-Timeout (%s s) und wird auf '
+                           '%s s begrenzt.', timeout, gunicorn_timeout, grenze)
+            _warnung_ausgegeben = True
+        return grenze
+    return timeout
 
 
 def _aus(fehler: str) -> KiConfig:
@@ -111,6 +140,7 @@ def get_config() -> KiConfig:
         return _aus('KI_TIMEOUT/KI_COOLDOWN_SECONDS ungültig')
     if not 1 <= timeout <= 600 or not 0 <= cooldown <= 3600:
         return _aus('KI_TIMEOUT/KI_COOLDOWN_SECONDS außerhalb des erlaubten Bereichs')
+    timeout = _begrenze_timeout(timeout, str(getattr(s, 'GUNICORN_TIMEOUT', '') or '').strip())
 
     reasoning_raw = str(getattr(s, 'KI_REASONING', '') or '').strip().lower()
     reasoning = ''

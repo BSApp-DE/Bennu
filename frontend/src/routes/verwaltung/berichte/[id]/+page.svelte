@@ -80,11 +80,6 @@
 		!!(ligaId && titel.trim() && autor.trim() && text && veroeffentlichtAm) && !quelleUrlInvalid
 	);
 
-	// Vorbelegung des Autors: Benutzername des angemeldeten Users (die App kennt keinen Klarnamen)
-	function autorVorschlag(): string {
-		return auth.user?.username ?? '';
-	}
-
 	function heute(): string {
 		return new Date().toLocaleDateString('sv-SE');
 	}
@@ -107,7 +102,7 @@
 		ligaId = '';
 		titel = '';
 		teaser = '';
-		autor = autorVorschlag();
+		autor = '';
 		text = '';
 		veroeffentlichtAm = heute();
 		quelle = '';
@@ -137,7 +132,7 @@
 			ligaId = String(b.liga_id);
 			titel = b.titel;
 			teaser = b.teaser ?? '';
-			autor = b.autor || autorVorschlag(); // Altbericht ohne Autor: beim Speichern Pflicht
+			autor = b.autor ?? ''; // Altbericht ohne Autor: beim Speichern Pflicht (kein Login-Name)
 			text = b.text;
 			veroeffentlichtAm = b.veroeffentlicht_am;
 			quelle = b.quelle;

@@ -100,9 +100,10 @@ describe('Liga-Bericht-Formular — Autor (Issue #157)', () => {
 		expect(document.getElementById('autor-hinweis')?.textContent).toContain('öffentlich');
 	});
 
-	it('belegt bei einem neuen Bericht mit dem Benutzernamen vor', async () => {
+	it('belegt bei einem neuen Bericht den Autor NICHT mit dem Login-Namen vor', async () => {
 		await ready();
-		expect(autorFeld()).toHaveValue('erika');
+		expect(autorFeld()).toHaveValue('');
+		expect(autorFeld().value).not.toBe('erika');
 	});
 
 	it('sendet den getrimmten, geänderten Autor beim Anlegen', async () => {
@@ -120,6 +121,8 @@ describe('Liga-Bericht-Formular — Autor (Issue #157)', () => {
 		const user = await ready();
 		await user.type(screen.getByLabelText('Titel'), 'T');
 		await user.type(screen.getByLabelText('Text'), 'x');
+		expect(screen.getByRole('button', { name: /Speichern/ })).toBeDisabled();
+		await user.type(autorFeld(), 'Max');
 		expect(screen.getByRole('button', { name: /Speichern/ })).toBeEnabled();
 		await user.clear(autorFeld());
 		expect(screen.getByRole('button', { name: /Speichern/ })).toBeDisabled();
@@ -134,11 +137,14 @@ describe('Liga-Bericht-Formular — Autor (Issue #157)', () => {
 		expect(autorFeld()).toHaveValue('Max Autor');
 	});
 
-	it('belegt bei einem Altbericht ohne Autor mit dem Benutzernamen vor', async () => {
+	it('lässt bei einem Altbericht ohne Autor das Feld leer und verlangt einen Autor', async () => {
 		pageStore.id = '5';
 		verwaltung.mockResolvedValue([{ ...bericht, autor: '' }]);
-		await ready();
-		expect(autorFeld()).toHaveValue('erika');
+		const user = await ready();
+		expect(autorFeld()).toHaveValue('');
+		expect(screen.getByRole('button', { name: /Speichern/ })).toBeDisabled();
+		await user.type(autorFeld(), 'Pressewart');
+		expect(screen.getByRole('button', { name: /Speichern/ })).toBeEnabled();
 	});
 
 	it('sendet beim Ändern den Autor mit und übernimmt die Serverantwort', async () => {
@@ -163,7 +169,7 @@ describe('Liga-Bericht-Formular — Autor (Issue #157)', () => {
 		unmount();
 		pageStore.id = 'neu';
 		await ready();
-		expect(autorFeld()).toHaveValue('erika');
+		expect(autorFeld()).toHaveValue('');
 	});
 
 	it('lässt den bestehenden Urheberrechts-Hinweis unverändert', async () => {

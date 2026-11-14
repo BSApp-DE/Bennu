@@ -48,13 +48,15 @@ class LigaBerichtBase(BaseAPITestCase):
         self.ausrichter = self.grant(self.make_user('aus_lb'), 'run_wettkampftag')
 
     def make(self, liga=None, titel='Titel', text='<p>Hallo Welt</p>', tage=0, **kw):
+        kw.setdefault('autor', 'Test Autor')  # Issue #163: Autor ist Pflicht (kein Login-Name-Fallback)
         return LigaBericht.objects.create(
             liga=liga or self.liga_a, titel=titel, text=text,
             veroeffentlicht_am=_heute() + datetime.timedelta(days=tage), **kw,
         )
 
     def body(self, **kw):
-        data = {'liga_id': self.liga_a.id, 'titel': 'Neuer Bericht', 'text': '<p>Inhalt</p>'}
+        data = {'liga_id': self.liga_a.id, 'titel': 'Neuer Bericht', 'text': '<p>Inhalt</p>',
+                'autor': 'Test Autor'}  # Issue #163: Autor ist Pflicht
         data.update(kw)
         return data
 

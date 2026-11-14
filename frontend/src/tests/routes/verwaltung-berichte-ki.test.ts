@@ -74,6 +74,7 @@ const ERGEBNIS = {
 };
 
 const bestehend = {
+	autor: 'Max Autor',
 	id: 5,
 	titel: 'Auftakt',
 	auszug: 'a',
@@ -273,6 +274,7 @@ describe('Liga-Bericht-Formular — KI-Entwurf (Issue #155)', () => {
 		(homepageApi.createLigaBericht as ReturnType<typeof vi.fn>).mockResolvedValue(bestehend);
 		const user = await ready();
 		await user.type(screen.getByLabelText('Titel'), 'Titel');
+		await user.type(screen.getByLabelText('Autor'), 'Max Autor');
 		await erzeuge(user);
 		await waitFor(() => expect(textFeld()).toHaveValue(ERGEBNIS.text_html));
 		await user.click(screen.getByRole('button', { name: /Speichern/ }));

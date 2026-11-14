@@ -13,8 +13,8 @@ Bericht an oder bearbeitest einen vorhandenen.
 - **Titel** — maximal 150 Zeichen.
 - **Autor** (Pflicht, höchstens 100 Zeichen) — die Person, die für den Inhalt des Berichts
   redaktionell verantwortlich ist. Das kann eine andere Person sein als die, die den Bericht
-  einstellt, etwa ein Pressewart. Bei neuen Berichten ist dein Benutzername vorbelegt, du kannst
-  ihn überschreiben. Der Autor wird **öffentlich** unter dem Bericht genannt („Von …") — hole
+  einstellt, etwa ein Pressewart. Trage den vollen Namen ein — dein Benutzername wird nicht
+  vorgeschlagen und nie automatisch veröffentlicht. Der Autor wird **öffentlich** unter dem Bericht genannt („Von …") — hole
   vorher sein Einverständnis ein. Ohne Autor kannst du nicht speichern. Berichte, die vor der
   Einführung des Autors entstanden sind, bleiben ohne Autor veröffentlicht; sobald du sie
   bearbeitest und speicherst, ist ein Autor nötig.

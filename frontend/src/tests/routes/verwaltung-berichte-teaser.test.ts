@@ -39,6 +39,7 @@ import { homepageApi } from '$lib/api/homepage';
 import { wettkampfApi } from '$lib/api/wettkampf';
 
 const bestehend = {
+	autor: 'Max Autor',
 	id: 5,
 	titel: 'Auftakt',
 	auszug: 'Gespeicherter Teaser',
@@ -78,6 +79,7 @@ describe('Verwaltung Liga-Berichte — Teaser (Issue #156)', () => {
 
 	async function fuelleMussfelder(user: ReturnType<typeof userEvent.setup>) {
 		await user.type(screen.getByLabelText('Titel'), 'T');
+		await user.type(screen.getByLabelText('Autor'), 'Max Autor');
 		await user.type(screen.getByLabelText('Text'), 'x');
 	}
 
