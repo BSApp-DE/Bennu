@@ -7,6 +7,7 @@
 	import { wettkampfApi, type Liga } from '$lib/api/wettkampf';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import {
+		Alert,
 		Container,
 		Button,
 		Spinner,
@@ -317,9 +318,13 @@
 				{/if}
 			</FormGroup>
 
-			<p class="small text-muted mb-0" id="haftung-hinweis">
-				<Icon name="info-circle" class="me-1" />{$_('berichteadmin.haftung_hinweis')}
-			</p>
+			<Alert color="warning" class="d-flex gap-3 align-items-start mb-0 mt-4" id="haftung-hinweis">
+				<Icon name="exclamation-triangle-fill" class="fs-4 flex-shrink-0" />
+				<div>
+					<div class="fw-bold mb-1">{$_('berichteadmin.haftung_titel')}</div>
+					<div>{$_('berichteadmin.haftung_hinweis')}</div>
+				</div>
+			</Alert>
 			<FormFooter
 				{saving}
 				disabled={!canSave}

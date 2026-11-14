@@ -1102,6 +1102,7 @@
 		"bild_error_type": "Invalid file format. Allowed: JPG, PNG, WebP, SVG and GIF.",
 		"bild_nach_speichern": "You can add the image after saving for the first time.",
 		"text_required": "Please enter a text.",
+		"haftung_titel": "Copyright and responsibility",
 		"haftung_hinweis": "By saving, you confirm that the report does not infringe any third-party copyright and that you take editorial responsibility for its content.",
 		"zuletzt_bearbeitet": "Last edited by {name} on {datum}",
 		"unbekannt": "—",

@@ -27,7 +27,7 @@ entfernen.
 
 ## Verantwortung beim Speichern
 
-Direkt über dem Speichern-Button steht ein Hinweis: Mit dem Speichern bestätigst du, dass der
+Direkt über dem Speichern-Button steht in einem auffälligen gelben Hinweiskasten „Urheberrecht und Verantwortung": Mit dem Speichern bestätigst du, dass der
 Bericht keine Urheberrechte Dritter verletzt und du die redaktionelle Verantwortung für den
 Inhalt übernimmst. Veröffentliche also nur Texte, die du selbst verfasst hast oder für die du
 die Erlaubnis zur Veröffentlichung hast.

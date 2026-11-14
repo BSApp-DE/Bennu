@@ -1103,6 +1103,7 @@
 		"bild_error_type": "Ungültiges Dateiformat. Erlaubt sind JPG, PNG, WebP, SVG und GIF.",
 		"bild_nach_speichern": "Das Bild kannst du nach dem ersten Speichern hinzufügen.",
 		"text_required": "Bitte gib einen Text ein.",
+		"haftung_titel": "Urheberrecht und Verantwortung",
 		"haftung_hinweis": "Mit dem Speichern bestätigst Du, dass der Bericht keine Urheberrechte Dritter verletzt und Du die redaktionelle Verantwortung für den Inhalt übernimmst.",
 		"zuletzt_bearbeitet": "Zuletzt bearbeitet von {name} am {datum}",
 		"unbekannt": "—",
