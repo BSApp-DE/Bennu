@@ -227,6 +227,8 @@ KI_TIMEOUT = os.getenv('KI_TIMEOUT', '60')
 KI_REASONING = os.getenv('KI_REASONING', '')
 KI_REASONING_FORMAT = os.getenv('KI_REASONING_FORMAT', 'auto')
 KI_MAX_TOKENS_PARAM = os.getenv('KI_MAX_TOKENS_PARAM', 'max_tokens')
+# Optional: festes Antwort-Token-Limit (inkl. Reasoning) statt der Berechnung aus Umfang + Reasoning
+KI_MAX_TOKENS = os.getenv('KI_MAX_TOKENS', '')
 KI_REFERER = os.getenv('KI_REFERER') or FRONTEND_URL
 KI_TITEL = os.getenv('KI_TITEL', 'BSApp - Bennu')
 KI_COOLDOWN_SECONDS = os.getenv('KI_COOLDOWN_SECONDS', '20')

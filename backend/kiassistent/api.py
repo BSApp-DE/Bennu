@@ -97,8 +97,12 @@ class KiController:
                 return 429, self._limit(e)
             aufgerufen = True
             try:
-                ergebnis = chat_completion(cfg, prompt.messages, prompt.max_tokens)
+                ergebnis = chat_completion(cfg, prompt.messages, cfg.max_tokens or prompt.max_tokens)
             except KiFehler as e:
+                if e.input_tokens is not None and e.output_tokens is not None:
+                    # Der Anbieter hat den Aufruf abgerechnet (z. B. abgeschnittene Antwort):
+                    # der echte Verbrauch zählt zum Budget, auch wenn der User nichts erhält.
+                    budget.schliesse_ab(nutzung, cfg, e.input_tokens, e.output_tokens)
                 raise HttpError(e.status, e.detail)
             # Der Anbieter hat geantwortet (Tokens sind verbraucht) → zählt zum Budget
             budget.schliesse_ab(nutzung, cfg, ergebnis.input_tokens, ergebnis.output_tokens)

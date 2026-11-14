@@ -20,10 +20,14 @@ class KiFehler(Exception):
     """Fehler beim Anbieter. `status` ist der HTTP-Status, den die App zurückgibt (502/504);
     `detail` ist eine bewusst allgemeine Meldung ohne Anbieter-Interna."""
 
-    def __init__(self, status: int, detail: str):
+    def __init__(self, status: int, detail: str, input_tokens: int | None = None,
+                 output_tokens: int | None = None):
         super().__init__(detail)
         self.status = status
         self.detail = detail
+        # Bereits vom Anbieter abgerechneter Verbrauch (z. B. abgeschnittene Antwort) — zählt zum Budget
+        self.input_tokens = input_tokens
+        self.output_tokens = output_tokens
 
 
 @dataclass(frozen=True)
@@ -60,6 +64,26 @@ def _headers(cfg: KiConfig) -> dict:
     return headers
 
 
+def _zahl(data, feld: str) -> int | None:
+    try:
+        return max(int(data['usage'][feld]), 0)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _usage_text(data) -> str:
+    """Verbrauchsangaben für das Log (nur Zahlen, nie Inhalte oder Key); hilft zu erkennen, ob
+    Reasoning-Tokens das Limit aufgebraucht haben."""
+    try:
+        usage = data['usage']
+        details = usage.get('completion_tokens_details') or {}
+        return (f"completion_tokens={usage.get('completion_tokens')}, "
+                f"reasoning_tokens={details.get('reasoning_tokens')}, "
+                f"prompt_tokens={usage.get('prompt_tokens')}")
+    except (KeyError, TypeError, AttributeError):
+        return 'usage=unbekannt'
+
+
 def _schaetze_tokens(text: str) -> int:
     return max(1, len(text) // 3)
 
@@ -92,9 +116,17 @@ def chat_completion(cfg: KiConfig, messages: list[dict], max_tokens: int) -> Cha
         logger.warning('KI-Anbieter: unerwartetes Antwortformat')
         raise KiFehler(502, 'Die Antwort der KI war nicht verwertbar. Bitte versuche es erneut.')
     if finish == 'length':
-        logger.warning('KI-Antwort wurde abgeschnitten (finish_reason=length)')
-        raise KiFehler(502, 'Die Antwort der KI wurde abgeschnitten. Bitte versuche es mit kürzerem '
-                            'Umfang erneut.')
+        logger.warning(
+            'KI-Antwort abgeschnitten (finish_reason=length): %s, Limit=%s, Ausgabe-Zeichen=%s',
+            _usage_text(data), max_tokens, len(text),
+        )
+        raise KiFehler(
+            502,
+            'Die Antwort der KI wurde abgeschnitten. Bitte versuche es mit kürzerem Umfang '
+            'oder einem anderen Modell erneut.',
+            input_tokens=_zahl(data, 'prompt_tokens'),
+            output_tokens=_zahl(data, 'completion_tokens'),
+        )
     if not isinstance(text, str) or not text.strip():
         raise KiFehler(502, 'Die KI hat keinen Text geliefert. Bitte versuche es erneut.')
 

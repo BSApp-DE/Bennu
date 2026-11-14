@@ -41,6 +41,7 @@ class KiConfig:
     reasoning: str = ''  # bereits auf den Anbieterwert abgebildet, leer = nichts senden
     reasoning_format: str = 'openai'  # 'openrouter' | 'openai' (aufgelöst)
     max_tokens_param: str = 'max_tokens'
+    max_tokens: int | None = None  # Override des berechneten Antwort-Limits, None = berechnen
     referer: str = ''
     titel: str = ''
     cooldown: int = 20
@@ -128,6 +129,16 @@ def get_config() -> KiConfig:
     if tokens_param not in ('max_tokens', 'max_completion_tokens'):
         return _aus('KI_MAX_TOKENS_PARAM ungültig')
 
+    max_tokens_raw = str(getattr(s, 'KI_MAX_TOKENS', '') or '').strip()
+    max_tokens = None
+    if max_tokens_raw:
+        try:
+            max_tokens = int(max_tokens_raw)
+        except ValueError:
+            return _aus('KI_MAX_TOKENS ungültig')
+        if not 100 <= max_tokens <= 100_000:
+            return _aus('KI_MAX_TOKENS außerhalb des erlaubten Bereichs (100–100000)')
+
     return KiConfig(
         enabled=True,
         base_url=base_url,
@@ -142,6 +153,7 @@ def get_config() -> KiConfig:
         reasoning=reasoning,
         reasoning_format=fmt,
         max_tokens_param=tokens_param,
+        max_tokens=max_tokens,
         referer=str(getattr(s, 'KI_REFERER', '') or '').strip(),
         titel=str(getattr(s, 'KI_TITEL', '') or '').strip(),
         cooldown=cooldown,
