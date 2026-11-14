@@ -4,7 +4,7 @@
 	import '../app.css';
 	import { _, locale } from 'svelte-i18n';
 	import { setLocale, languages } from '$lib/i18n';
-	import logo from '$lib/assets/liga-logo.png';
+	import logo from '$lib/assets/liga-logo.svg';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { theme, type ThemeMode } from '$lib/stores/theme.svelte';
 	import { appConfig } from '$lib/stores/config.svelte';
@@ -125,10 +125,6 @@
 		helpModalOpen = false;
 	}
 </script>
-
-<svelte:head>
-	<link rel="icon" href={logo} type="image/png" />
-</svelte:head>
 
 <Navbar expand="md" class="bg-body border-bottom px-3 px-md-4 sticky-top">
 	<NavbarBrand href="/" class="d-flex align-items-center gap-2">
