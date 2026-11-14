@@ -71,7 +71,7 @@
 				>
 					<Icon name={istOffen ? 'chevron-down' : 'chevron-right'} class="text-muted" />
 					<span class="h6 mb-0 fw-semibold text-nowrap">{datumText}</span>
-					<Badge color="primary" class="termine-anzahl"
+					<Badge color="primary" class="termine-anzahl termin-badge"
 						>{$_('homepage.termine_anzahl', { values: { n: g.anzahl } })}</Badge
 					>
 					<span
@@ -79,12 +79,14 @@
 						aria-label={$_('homepage.termine_datum_ligen')}
 					>
 						{#each g.ligen.slice(0, MAX_LIGEN_BADGES) as liga (liga.id)}
-							<Badge color="light" class="text-dark border fw-normal">{liga.name}</Badge>
+							<Badge color="light" class="text-dark border fw-normal termin-badge"
+								>{liga.name}</Badge
+							>
 						{/each}
 						{#if g.ligen.length > MAX_LIGEN_BADGES}
 							<Badge
 								color="secondary"
-								class="termine-ligen-mehr"
+								class="termine-ligen-mehr termin-badge"
 								title={g.ligen
 									.slice(MAX_LIGEN_BADGES)
 									.map((l) => l.name)
@@ -134,6 +136,10 @@
 {/if}
 
 <style>
+	/* eine Stufe größer als die Badge-Standardgröße (0,75em) */
+	:global(.termin-badge) {
+		font-size: 0.875rem;
+	}
 	.termin-kopf:hover {
 		background-color: var(--bs-tertiary-bg);
 	}
