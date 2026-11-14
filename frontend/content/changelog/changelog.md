@@ -20,6 +20,7 @@ title: 'Changelog'
 ## Unreleased
 
 - Ligaleiter und Admins können unter „Verwaltung → Liga-Berichte“ Zeitungsberichte zu ihren Ligen anlegen, bearbeiten und löschen — mit Bild, Quelle, Link zum Original und Veröffentlichungsdatum (Berichte mit Datum in der Zukunft bleiben bis dahin unsichtbar). Alle Verantwortlichen und Co-Verantwortlichen einer Liga dürfen deren Berichte pflegen, die Verwaltung zeigt, wer zuletzt bearbeitet hat. Mit dem Speichern bestätigst Du, dass keine Urheberrechte Dritter verletzt werden und Du die redaktionelle Verantwortung übernimmst.
+- Zeitungsberichte der Ligen sind jetzt öffentlich lesbar: unter „Berichte“ findest du alle veröffentlichten Berichte, in jeder Liga gibt es einen eigenen Reiter „Berichte“, und auf der Startseite kann ein Bereich „Liga-Berichte“ die neuesten Berichte zeigen (Anzahl legt der Admin in der Startseiten-Konfiguration fest). Ein Bericht zeigt Bild, Quelle und — falls angegeben — einen Link zum Originalartikel.
 
 ## v119 - 2026-11-14
 
