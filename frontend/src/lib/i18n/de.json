@@ -1213,8 +1213,6 @@
 		"naechste_wettkampftage_count_label": "Anzahl Termintage",
 		"naechste_wettkampftage_count_suffix": "Tage",
 		"wettkampftage_leer": "Aktuell keine Wettkampftage geplant.",
-		"termine_anzahl": "{n, plural, =1 {1 Termin} other {# Termine}}",
-		"termine_datum_ligen": "Beteiligte Ligen",
 		"termine_mehr": "{n, plural, =1 {1 weiteren Termin anzeigen} other {# weitere Termine anzeigen}}",
 		"termine_weniger": "Weniger anzeigen",
 		"col_datum": "Datum",

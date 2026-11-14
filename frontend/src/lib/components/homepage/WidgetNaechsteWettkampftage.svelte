@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { homepageApi, type NaechsterTerminTag } from '$lib/api/homepage';
 	import { toastFromError } from '$lib/stores/toast.svelte';
-	import { Spinner, Icon, Badge } from '@sveltestrap/sveltestrap';
+	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
 
 	interface Props {
 		/** Anzahl der Termintage (Datums-Gruppen), nicht der Einzeltermine (Issue #167) */
@@ -11,7 +11,6 @@
 	}
 	let { count = 5 }: Props = $props();
 
-	const MAX_LIGEN_BADGES = 3;
 	/** So viele Termine je Tag sind sofort sichtbar, der Rest hinter „weitere anzeigen“ */
 	const VORSCHAU_TERMINE = 2;
 
@@ -54,94 +53,75 @@
 		<Icon name="calendar-x" class="me-1" />{$_('homepage.wettkampftage_leer')}
 	</p>
 {:else}
-	<ul class="list-group list-group-flush termine-gruppen">
-		{#each gruppen as g (g.datum)}
-			{@const alle = !!alleAnzeigen[g.datum]}
-			{@const sichtbar = alle ? g.termine : g.termine.slice(0, VORSCHAU_TERMINE)}
-			{@const weitere = g.termine.length - VORSCHAU_TERMINE}
-			<li class="list-group-item p-0">
-				<div class="termin-kopf d-flex flex-wrap align-items-center gap-2 px-3 py-3">
-					<Icon name="calendar-event" class="text-muted" />
-					<span class="h6 mb-0 fw-semibold text-nowrap">{formatDatum(g.datum)}</span>
-					<Badge color="primary" class="termine-anzahl termin-badge"
-						>{$_('homepage.termine_anzahl', { values: { n: g.anzahl } })}</Badge
-					>
-					<span
-						class="d-flex flex-wrap gap-1 termine-ligen"
-						aria-label={$_('homepage.termine_datum_ligen')}
-					>
-						{#each g.ligen.slice(0, MAX_LIGEN_BADGES) as liga (liga.id)}
-							<Badge color="light" class="text-dark border fw-normal termin-badge"
-								>{liga.name}</Badge
-							>
-						{/each}
-						{#if g.ligen.length > MAX_LIGEN_BADGES}
-							<Badge
-								color="secondary"
-								class="termine-ligen-mehr termin-badge"
-								title={g.ligen
-									.slice(MAX_LIGEN_BADGES)
-									.map((l) => l.name)
-									.join(', ')}>+{g.ligen.length - MAX_LIGEN_BADGES}</Badge
-							>
-						{/if}
-					</span>
-				</div>
-				<div id="termine-{g.datum}" class="table-responsive border-top">
-					<table
-						class="table table-striped table-hover align-middle mb-0"
-						style="min-width: 560px;"
-					>
-						<thead class="table-light">
-							<tr>
-								<th>{$_('homepage.col_liga')}</th>
-								<th>{$_('homepage.col_ort')}</th>
-								<th>{$_('homepage.col_beginn')}</th>
-								<th>{$_('homepage.col_ausrichter')}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each sichtbar as t (t.id)}
-								<tr>
-									<td>
-										<a href="/ligen/{t.liga_id}" class="text-decoration-none fw-semibold"
-											>{t.liga_name}</a
-										>
-										<div class="text-muted small">{t.veranstaltung_name} · Tag {t.tag}</div>
-									</td>
-									<td>
-										{t.ortsname || '—'}
-										{#if t.ortsinfo}<div class="text-muted small">{t.ortsinfo}</div>{/if}
-									</td>
-									<td class="text-nowrap">{t.beginn || '—'}</td>
-									<td class="text-muted small">{t.ausrichter_name || '—'}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-				{#if weitere > 0}
-					<button
-						type="button"
-						class="termine-mehr btn btn-link text-decoration-none w-100 py-2 border-top"
-						aria-expanded={alle}
-						aria-controls="termine-{g.datum}"
-						onclick={() => toggle(g.datum)}
-					>
-						<Icon name={alle ? 'chevron-up' : 'chevron-down'} class="me-1" />{alle
-							? $_('homepage.termine_weniger')
-							: $_('homepage.termine_mehr', { values: { n: weitere } })}
-					</button>
-				{/if}
-			</li>
-		{/each}
-	</ul>
+	<!-- Eine Tabelle für alle Termintage: der Kopf steht nur einmal, die Datumsspalte ist je Tag
+	     über die Zeilen des Tages verbunden (rowspan). -->
+	<div class="table-responsive">
+		<table class="table table-hover align-middle mb-0" style="min-width: 640px;">
+			<thead class="table-light">
+				<tr>
+					<th>{$_('homepage.col_datum')}</th>
+					<th>{$_('homepage.col_liga')}</th>
+					<th>{$_('homepage.col_ort')}</th>
+					<th>{$_('homepage.col_beginn')}</th>
+					<th>{$_('homepage.col_ausrichter')}</th>
+				</tr>
+			</thead>
+			{#each gruppen as g (g.datum)}
+				{@const alle = !!alleAnzeigen[g.datum]}
+				{@const sichtbar = alle ? g.termine : g.termine.slice(0, VORSCHAU_TERMINE)}
+				{@const weitere = g.termine.length - VORSCHAU_TERMINE}
+				<tbody id="termine-{g.datum}">
+					{#each sichtbar as t, i (t.id)}
+						<tr>
+							{#if i === 0}
+								<th
+									scope="rowgroup"
+									rowspan={sichtbar.length + (weitere > 0 ? 1 : 0)}
+									class="termine-datum text-nowrap align-top"
+								>
+									<span class="h6 mb-0 fw-semibold">{formatDatum(g.datum)}</span>
+								</th>
+							{/if}
+							<td>
+								<a href="/ligen/{t.liga_id}" class="text-decoration-none fw-semibold"
+									>{t.liga_name}</a
+								>
+								<div class="text-muted small">{t.veranstaltung_name} · Tag {t.tag}</div>
+							</td>
+							<td>
+								{t.ortsname || '—'}
+								{#if t.ortsinfo}<div class="text-muted small">{t.ortsinfo}</div>{/if}
+							</td>
+							<td class="text-nowrap">{t.beginn || '—'}</td>
+							<td class="text-muted small">{t.ausrichter_name || '—'}</td>
+						</tr>
+					{/each}
+					{#if weitere > 0}
+						<tr>
+							<td colspan="4" class="p-0">
+								<button
+									type="button"
+									class="termine-mehr btn btn-link text-decoration-none w-100 text-start px-3 py-2"
+									aria-expanded={alle}
+									aria-controls="termine-{g.datum}"
+									onclick={() => toggle(g.datum)}
+								>
+									<Icon name={alle ? 'chevron-up' : 'chevron-down'} class="me-1" />{alle
+										? $_('homepage.termine_weniger')
+										: $_('homepage.termine_mehr', { values: { n: weitere } })}
+								</button>
+							</td>
+						</tr>
+					{/if}
+				</tbody>
+			{/each}
+		</table>
+	</div>
 {/if}
 
 <style>
-	/* etwas größer als die Badge-Standardgröße (0,75em) */
-	:global(.termin-badge) {
-		font-size: 0.8125rem;
+	.termine-datum {
+		min-width: 9.5rem;
 	}
 	.termine-mehr:focus-visible {
 		outline: 2px solid var(--bs-primary);

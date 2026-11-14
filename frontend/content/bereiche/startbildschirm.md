@@ -69,12 +69,12 @@ Welche Gruppen dir zugeordnet sind, siehst du auf deinem [Profil](/hilfe/profile
 ## Nächste Wettkampftage
 
 Auf der Startseite siehst du die nächsten anstehenden Wettkampftage, **nach Datum gruppiert**.
-Jeder Termintag zeigt in seiner Kopfzeile das Datum, wie viele Termine es an diesem Tag gibt
-und welche Ligen dabei sind (bis zu drei, bei mehr steht „+2" o. Ä. — fährst du mit der Maus
-darüber, erscheinen die übrigen Ligen). Darunter siehst du sofort die ersten zwei Termine: Liga
-(mit Link zur Ligaseite), Veranstaltung und Wettkampftag, Ort, Beginn und Ausrichter. Gibt es an
-dem Tag mehr Termine, steht darunter „N weitere Termine anzeigen" — ein Klick zeigt alle Termine
-dieses Tages, „Weniger anzeigen" klappt sie wieder ein.
+Die Termine stehen in einer gemeinsamen Tabelle (Datum, Liga/Veranstaltung, Ort, Beginn,
+Ausrichter), nach Datum gruppiert: Das Datum steht nur einmal und gilt für alle Zeilen des Tages
+darunter. Je Tag siehst du sofort die ersten zwei Termine — Liga (mit Link zur Ligaseite),
+Veranstaltung und Wettkampftag, Ort, Beginn und Ausrichter. Gibt es an dem Tag mehr Termine, steht
+darunter „N weitere Termine anzeigen" — ein Klick zeigt alle Termine dieses Tages, „Weniger
+anzeigen" klappt sie wieder ein.
 
 Wie viele Termintage die Startseite zeigt, legt ein Admin in der Startseiten-Konfiguration fest
 („Anzahl Termintage"). Liegen viele Termine am selben Datum, belegen sie nur einen Platz in dieser

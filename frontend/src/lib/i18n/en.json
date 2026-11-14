@@ -1212,8 +1212,6 @@
 		"naechste_wettkampftage_count_label": "Number of days",
 		"naechste_wettkampftage_count_suffix": "days",
 		"wettkampftage_leer": "No competition days scheduled.",
-		"termine_anzahl": "{n, plural, =1 {1 appointment} other {# appointments}}",
-		"termine_datum_ligen": "Leagues involved",
 		"termine_mehr": "{n, plural, =1 {Show 1 more appointment} other {Show # more appointments}}",
 		"termine_weniger": "Show fewer",
 		"col_datum": "Date",
