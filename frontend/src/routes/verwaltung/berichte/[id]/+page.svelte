@@ -29,6 +29,7 @@
 		'image/gif'
 	];
 	const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
+	const TEASER_MAX = 250;
 
 	const isNew = $derived($page.params.id === 'neu');
 	const berichtId = $derived(isNew ? null : Number($page.params.id));
@@ -44,6 +45,7 @@
 	let ligen = $state<Liga[]>([]);
 	let ligaId = $state('');
 	let titel = $state('');
+	let teaser = $state('');
 	let text = $state('');
 	let veroeffentlichtAm = $state('');
 	let quelle = $state('');
@@ -89,6 +91,7 @@
 		ligen = [];
 		ligaId = '';
 		titel = '';
+		teaser = '';
 		text = '';
 		veroeffentlichtAm = heute();
 		quelle = '';
@@ -114,6 +117,7 @@
 			}
 			ligaId = String(b.liga_id);
 			titel = b.titel;
+			teaser = b.teaser ?? '';
 			text = b.text;
 			veroeffentlichtAm = b.veroeffentlicht_am;
 			quelle = b.quelle;
@@ -144,6 +148,7 @@
 			const payload = {
 				liga_id: Number(ligaId),
 				titel: titel.trim(),
+				teaser: teaser.trim(),
 				text,
 				veroeffentlicht_am: veroeffentlichtAm,
 				quelle: quelle.trim(),
@@ -156,6 +161,7 @@
 			} else {
 				const updated = await homepageApi.updateLigaBericht(auth.accessToken!, berichtId!, payload);
 				titel = updated.titel;
+				teaser = updated.teaser ?? '';
 				text = updated.text;
 				veroeffentlichtAm = updated.veroeffentlicht_am;
 				quelle = updated.quelle;
@@ -272,6 +278,22 @@
 				required
 				icon="newspaper"
 			/>
+
+			<FormGroup class="mb-3">
+				<Label for="teaser">{$_('berichteadmin.teaser')}</Label>
+				<textarea
+					id="teaser"
+					class="form-control"
+					rows="2"
+					maxlength={TEASER_MAX}
+					placeholder={$_('berichteadmin.teaser_placeholder')}
+					bind:value={teaser}
+				></textarea>
+				<div class="form-text d-flex justify-content-between gap-3">
+					<span>{$_('berichteadmin.teaser_hint')}</span>
+					<span id="teaser-zaehler" class="text-nowrap">{teaser.length} / {TEASER_MAX}</span>
+				</div>
+			</FormGroup>
 
 			<FormGroup class="mb-3">
 				<Label for="veroeffentlicht_am">{$_('berichteadmin.datum')}</Label>

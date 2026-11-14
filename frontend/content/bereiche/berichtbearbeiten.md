@@ -14,6 +14,10 @@ Bericht an oder bearbeitest einen vorhandenen.
 - **Veröffentlichungsdatum** — ab diesem Tag ist der Bericht öffentlich sichtbar. Liegt es in
   der Zukunft, bleibt der Bericht bis dahin nur in der Verwaltung sichtbar. Vorbelegt ist das
   heutige Datum.
+- **Teaser (optional)** — ein kurzer Anreiztext (höchstens 250 Zeichen, reiner Text). Er
+  erscheint auf den Berichtskarten im Startbildschirm, in der [Berichteübersicht](/hilfe/berichte)
+  und im Reiter „Berichte" einer Liga, nicht im Bericht selbst. Lässt du ihn leer, zeigen die
+  Karten stattdessen automatisch die ersten Zeichen des Berichtstexts.
 - **Text** — der Berichtstext mit Überschriften, Absätzen, Hervorhebungen und Listen.
 - **Quelle (optional)** — z. B. „Aachener Zeitung", wenn der Bericht aus einer Zeitung stammt.
 - **Link zum Original (optional)** — Adresse des Originalartikels. Sie muss mit `http://` oder

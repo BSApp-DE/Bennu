@@ -95,6 +95,7 @@ export interface LigaBerichtAdmin {
 	erstellt_von_name: string | null;
 	zuletzt_bearbeitet_von_name: string | null;
 	zuletzt_bearbeitet_am: string;
+	teaser: string;
 }
 
 export interface LigaBerichtPayload {
@@ -102,6 +103,7 @@ export interface LigaBerichtPayload {
 	titel: string;
 	text: string;
 	veroeffentlicht_am?: string;
+	teaser?: string;
 	quelle?: string;
 	quelle_url?: string;
 }

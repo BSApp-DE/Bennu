@@ -53,6 +53,8 @@ class LigaBericht(models.Model):
     Verwaltung ausgeliefert, nie öffentlich."""
     liga = models.ForeignKey('wettkampf.Liga', on_delete=models.CASCADE, related_name='berichte')
     titel = models.CharField(max_length=150)
+    # Optionaler Anreiztext für die Berichtskarten (reiner Text); leer = automatischer Auszug
+    teaser = models.CharField(max_length=250, blank=True, default='')
     text = models.TextField()  # HTML, serverseitig mit nh3 bereinigt
     veroeffentlicht_am = models.DateField(default=timezone.localdate)
     bild = models.ImageField(upload_to='liga_berichte/', null=True, blank=True)

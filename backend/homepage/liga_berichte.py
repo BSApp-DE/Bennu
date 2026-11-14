@@ -1,6 +1,9 @@
 """Liga-Berichte (Issue #150): öffentliche Leseendpoints und Verwaltung durch Admin und
 (Co-)Verantwortliche der jeweiligen Liga. Zuständigkeit ausschließlich über
 `verwaltete_liga_ids` (respektiert `X-Active-Role`), keine eigene Django-Permission."""
+import html
+
+import nh3
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import File, Query
@@ -32,6 +35,15 @@ from .schemas import (
 )
 
 
+_TEASER_MAX = 250
+
+
+def _clean_teaser(value: str) -> str:
+    """Teaser ist reiner Text: Tags entfernen, Entities auflösen, Leerraum zusammenfassen."""
+    plain = html.unescape(nh3.clean(value or '', tags=set()))
+    return ' '.join(plain.split())[:_TEASER_MAX]
+
+
 def _anzeigename(user):
     if user is None:
         return None
@@ -40,7 +52,7 @@ def _anzeigename(user):
 
 def _list(b: LigaBericht) -> LigaBerichtListSchema:
     return LigaBerichtListSchema(
-        id=b.id, titel=b.titel, auszug=_auszug(b.text),
+        id=b.id, titel=b.titel, auszug=b.teaser or _auszug(b.text),
         veroeffentlicht_am=b.veroeffentlicht_am,
         bild_url=b.bild.url if b.bild else None,
         quelle=b.quelle, liga_id=b.liga_id, liga_name=b.liga.name,
@@ -54,6 +66,7 @@ def _detail(b: LigaBericht) -> LigaBerichtDetailSchema:
 def _admin(b: LigaBericht) -> LigaBerichtAdminSchema:
     return LigaBerichtAdminSchema(
         **_detail(b).dict(),
+        teaser=b.teaser,
         erstellt_am=b.erstellt_am,
         erstellt_von_name=_anzeigename(b.erstellt_von),
         zuletzt_bearbeitet_von_name=_anzeigename(b.zuletzt_bearbeitet_von),
@@ -126,6 +139,7 @@ class LigaBerichteController:
         _require_liga(request, liga.id)
         b = LigaBericht(
             liga=liga, titel=data.titel, text=_clean_news_text(data.text),
+            teaser=_clean_teaser(data.teaser),
             quelle=data.quelle, quelle_url=data.quelle_url,
             erstellt_von=request.user, zuletzt_bearbeitet_von=request.user,
         )
@@ -152,6 +166,8 @@ class LigaBerichteController:
             b.text = _clean_news_text(data.text)
         if data.veroeffentlicht_am is not None:
             b.veroeffentlicht_am = data.veroeffentlicht_am
+        if 'teaser' in fields and data.teaser is not None:
+            b.teaser = _clean_teaser(data.teaser)
         if 'quelle' in fields and data.quelle is not None:
             b.quelle = data.quelle
         if 'quelle_url' in fields and data.quelle_url is not None:
