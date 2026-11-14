@@ -136,9 +136,9 @@
 {/if}
 
 <style>
-	/* eine Stufe größer als die Badge-Standardgröße (0,75em) */
+	/* etwas größer als die Badge-Standardgröße (0,75em) */
 	:global(.termin-badge) {
-		font-size: 0.875rem;
+		font-size: 0.8125rem;
 	}
 	.termin-kopf:hover {
 		background-color: var(--bs-tertiary-bg);
