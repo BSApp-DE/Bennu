@@ -74,7 +74,8 @@
 		"tab_bracket": "Turnierbaum",
 		"tab_ergebnisse": "Ergebnisse",
 		"tab_statistiken": "Statistiken",
-		"tab_coming_soon": "Dieser Bereich ist in Kürze verfügbar."
+		"tab_coming_soon": "Dieser Bereich ist in Kürze verfügbar.",
+		"tab_berichte": "Berichte"
 	},
 	"bracket": {
 		"keine_daten": "Für diese Liga liegt noch kein Turnierbaum vor.",
@@ -1124,6 +1125,21 @@
 		"nicht_gefunden_text": "Diesen Beitrag gibt es nicht oder er ist noch nicht veröffentlicht.",
 		"bild_platzhalter": "Platzhalter-Logo"
 	},
+	"berichte": {
+		"title": "Berichte",
+		"startseite": "Startseite",
+		"alle_lesen": "Alle lesen",
+		"leer": "Aktuell gibt es keine Berichte.",
+		"leer_liga": "Zu dieser Liga gibt es noch keine Berichte.",
+		"lesen": "Weiterlesen",
+		"zurueck": "Zurück zu allen Berichten",
+		"nicht_gefunden_title": "Bericht nicht gefunden",
+		"nicht_gefunden_text": "Diesen Bericht gibt es nicht oder er ist noch nicht veröffentlicht.",
+		"quelle": "Quelle",
+		"zum_original": "Zum Originalartikel",
+		"bild_platzhalter": "Platzhalter-Logo",
+		"liga_link": "Zur Liga"
+	},
 	"homepage": {
 		"admin_title": "Startseiten-Konfiguration",
 		"admin_subtitle": "Widgets hinzufügen, anordnen und konfigurieren",
@@ -1158,7 +1174,8 @@
 		"col_ort": "Ort",
 		"col_beginn": "Beginn",
 		"col_ausrichter": "Ausrichter",
-		"schnellzugriff_hint": "Schnellzugriff auf deine Bereiche"
+		"schnellzugriff_hint": "Schnellzugriff auf deine Bereiche",
+		"type_liga_berichte": "Liga-Berichte"
 	},
 	"einsatzuebersicht": {
 		"btn": "Einsatzübersicht",

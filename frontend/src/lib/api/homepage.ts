@@ -1,6 +1,6 @@
 import { apiClient } from './client';
 
-export type WidgetType = 'text_block' | 'naechste_wettkampftage' | 'news';
+export type WidgetType = 'text_block' | 'naechste_wettkampftage' | 'news' | 'liga_berichte';
 
 export interface HomepageWidget {
 	id: string;
@@ -11,7 +11,7 @@ export interface HomepageWidget {
 	titelbild_url?: string | null;
 	// naechste_wettkampftage
 	count?: number;
-	// news
+	// news, liga_berichte
 	anzahl?: number;
 }
 
@@ -62,6 +62,22 @@ export interface NewsBeitragPayload {
 
 export interface NewsBild {
 	bild_url: string;
+}
+
+export interface LigaBerichtListItem {
+	id: number;
+	titel: string;
+	auszug: string;
+	veroeffentlicht_am: string;
+	bild_url: string | null;
+	quelle: string;
+	liga_id: number;
+	liga_name: string;
+}
+
+export interface LigaBerichtDetail extends LigaBerichtListItem {
+	text: string;
+	quelle_url: string;
 }
 
 export interface LigaBerichtAdmin {
@@ -129,6 +145,19 @@ export const homepageApi = {
 
 	deleteNewsBild: (token: string, id: number): Promise<void> =>
 		apiClient.delete(`/homepage/news/${id}/bild`, token),
+
+	getLigaBerichte: (limit = 3, ligaId?: number): Promise<LigaBerichtListItem[]> =>
+		apiClient.get(
+			`/homepage/liga-berichte?limit=${limit}${ligaId !== undefined ? `&liga_id=${ligaId}` : ''}`
+		),
+
+	getAlleLigaBerichte: (ligaId?: number): Promise<LigaBerichtListItem[]> =>
+		apiClient.get(
+			`/homepage/liga-berichte/alle${ligaId !== undefined ? `?liga_id=${ligaId}` : ''}`
+		),
+
+	getLigaBericht: (id: number): Promise<LigaBerichtDetail> =>
+		apiClient.get(`/homepage/liga-berichte/${id}`),
 
 	getLigaBerichteVerwaltung: (token: string): Promise<LigaBerichtAdmin[]> =>
 		apiClient.get('/homepage/liga-berichte/verwaltung', token),

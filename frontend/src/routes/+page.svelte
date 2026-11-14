@@ -15,6 +15,7 @@
 	} from '@sveltestrap/sveltestrap';
 	import WidgetNaechsteWettkampftage from '$lib/components/homepage/WidgetNaechsteWettkampftage.svelte';
 	import WidgetNews from '$lib/components/homepage/WidgetNews.svelte';
+	import WidgetLigaBerichte from '$lib/components/homepage/WidgetLigaBerichte.svelte';
 	import WidgetTextBlock from '$lib/components/homepage/WidgetTextBlock.svelte';
 
 	let config = $state<HomepageConfig | null>(null);
@@ -106,6 +107,16 @@
 						</CardHeader>
 						<CardBody class="p-0">
 							<WidgetNews anzahl={widget.anzahl ?? 3} />
+						</CardBody>
+					</Card>
+				{:else if widget.type === 'liga_berichte'}
+					<Card class="border-0 shadow-sm">
+						<CardHeader class="bg-transparent fw-semibold">
+							<Icon name="journal-text" class="me-2 text-primary" />
+							{$_('homepage.type_liga_berichte')}
+						</CardHeader>
+						<CardBody class="p-0">
+							<WidgetLigaBerichte anzahl={widget.anzahl ?? 3} />
 						</CardBody>
 					</Card>
 				{:else if widget.type === 'text_block'}

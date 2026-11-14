@@ -74,7 +74,8 @@
 		"tab_bracket": "Bracket",
 		"tab_ergebnisse": "Results",
 		"tab_statistiken": "Statistics",
-		"tab_coming_soon": "This section will be available soon."
+		"tab_coming_soon": "This section will be available soon.",
+		"tab_berichte": "Reports"
 	},
 	"bracket": {
 		"keine_daten": "No bracket is available yet for this league.",
@@ -1123,6 +1124,21 @@
 		"nicht_gefunden_text": "This post does not exist or has not been published yet.",
 		"bild_platzhalter": "Placeholder logo"
 	},
+	"berichte": {
+		"title": "Reports",
+		"startseite": "Home",
+		"alle_lesen": "Read all",
+		"leer": "There are no reports at the moment.",
+		"leer_liga": "There are no reports for this league yet.",
+		"lesen": "Read more",
+		"zurueck": "Back to all reports",
+		"nicht_gefunden_title": "Report not found",
+		"nicht_gefunden_text": "This report does not exist or has not been published yet.",
+		"quelle": "Source",
+		"zum_original": "Go to the original article",
+		"bild_platzhalter": "Placeholder logo",
+		"liga_link": "Go to league"
+	},
 	"homepage": {
 		"admin_title": "Homepage Configuration",
 		"admin_subtitle": "Add, reorder and configure widgets",
@@ -1157,7 +1173,8 @@
 		"col_ort": "Venue",
 		"col_beginn": "Start",
 		"col_ausrichter": "Host",
-		"schnellzugriff_hint": "Quick access to your areas"
+		"schnellzugriff_hint": "Quick access to your areas",
+		"type_liga_berichte": "League reports"
 	},
 	"einsatzuebersicht": {
 		"btn": "Usage overview",

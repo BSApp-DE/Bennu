@@ -77,6 +77,14 @@ Beiträge mit Bild, Titel, Datum und Textauszug. Ein Klick öffnet den ganzen Ar
 „Alle News anzeigen" gelangst du zur Übersicht aller Beiträge — mehr dazu unter
 [News](/hilfe/news).
 
+## Liga-Berichte
+
+Ist auf der Startseite der Bereich „Liga-Berichte" eingerichtet, siehst du dort die
+neuesten Zeitungsberichte aller Ligen mit Bild, Titel, Datum, Liga und Textauszug. Ein Klick
+öffnet den ganzen Bericht; über „Alle lesen" gelangst du zur Übersicht aller Berichte — mehr
+dazu unter [Berichte](/hilfe/berichte). Wie viele Berichte die Startseite zeigt, legt ein Admin
+in der Startseiten-Konfiguration fest.
+
 ## App auf dem Handy installieren
 
 Du kannst „BSApp - Bennu" wie eine App auf den Startbildschirm deines Smartphones legen.
