@@ -50,6 +50,7 @@ class KiEntwurfIn(Schema):
 
 
 class KiEntwurfOut(Schema):
+    titel: str
     text_html: str
     teaser: str
     budget_einheit: str

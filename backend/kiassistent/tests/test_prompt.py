@@ -53,7 +53,7 @@ class PromptTests(BaseAPITestCase):
 
     def test_enthaelt_oeffentliche_daten_des_wettkampftags(self):
         text = self.user_text()
-        for erwartet in ('Württembergliga', 'SGi Ditzingen 2', 'BWT Kirchentellinsfurt 1',
+        for erwartet in ('Württembergliga', 'SGi Ditzingen 2', 'BWT Kirchentellinsfurt',
                          '1. Wettkampftag', 'Ergebnisse des Wettkampftags', '6:2 Satzpunkte',
                          'Tabelle nach dem Wettkampftag', 'Nächster Wettkampftag: 2. Wettkampftag'):
             self.assertIn(erwartet, text)
@@ -106,8 +106,8 @@ class PromptTests(BaseAPITestCase):
         self.assertNotIn('<archiv>', self.user_text())
         text = self.user_text(archiv=True)
         self.assertIn('<archiv>', text)
-        self.assertIn('Abschlusstabelle Sportjahr 2025', text)
-        self.assertNotIn('Sportjahr 2024', text)  # Phase „geplant“ ist nicht öffentlich
+        self.assertIn('Abschlusstabelle Saison 2025/26', text)
+        self.assertNotIn('Saison 2024/25', text)  # Phase „geplant“ ist nicht öffentlich
         self.assertNotIn('SGi Ditzingen 9\n', self.user_text())
 
     def test_archiv_ohne_fruehere_jahre_laesst_abschnitt_weg(self):

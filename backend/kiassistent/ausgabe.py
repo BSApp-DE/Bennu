@@ -16,6 +16,10 @@ _TEASER_ZEILE = re.compile(r'^\s*teaser\s*:\s*(.*)$', re.IGNORECASE)
 
 _md = MarkdownIt('commonmark', {'html': False, 'breaks': False})
 
+_MD_ZEICHEN = re.compile(r'[*`]+|^#+\s*', re.MULTILINE)
+_MD_BILD = re.compile(r'!\[([^\]]*)\]\([^)]*\)')
+_MD_LINK = re.compile(r'\[([^\]]*)\]\([^)]*\)')
+
 
 def _ohne_codezaun(text: str) -> str:
     """Manche Modelle verpacken die Antwort in ```-Zäune — entfernen."""
@@ -27,30 +31,74 @@ def _ohne_codezaun(text: str) -> str:
     return '\n'.join(lines)
 
 
-def trenne_teaser(antwort: str) -> tuple[str, str]:
-    """Erste nicht leere Zeile `TEASER: …` (ggf. mit Folgezeilen bis zur Leerzeile) → (teaser, artikel).
-    Fehlt die Zeile, ist der Teaser leer und die ganze Antwort der Artikel."""
-    text = _ohne_codezaun(antwort)
-    lines = text.split('\n')
+_KOPF_ZEILE = re.compile(r'^\s*(titel|überschrift|teaser)\s*:\s*(.*)$', re.IGNORECASE)
+_BLOCK_START = re.compile(r'^\s*(#|[-*+]\s|\d+[.)]\s|```)')
+TITEL_MAX = 150
+
+
+def trenne_kopf(antwort: str) -> tuple[str, str, str]:
+    """Kopfzeilen `TITEL: …` und `TEASER: …` (Reihenfolge egal, ggf. mit Folgezeilen bis zur
+    Leerzeile) abtrennen → (titel, teaser, artikel). Fehlt eine Zeile, ist der Wert leer; ein
+    fehlender Titel wird (in `verarbeite_antwort`) aus der ersten Überschrift des Artikels gewonnen."""
+    lines = _ohne_codezaun(antwort).split('\n')
     i = 0
     while i < len(lines) and not lines[i].strip():
         i += 1
-    if i >= len(lines):
-        return '', ''
-    m = _TEASER_ZEILE.match(lines[i])
-    if not m:
-        return '', text
-    teaser_teile = [m.group(1)]
-    i += 1
-    while i < len(lines) and lines[i].strip():
-        teaser_teile.append(lines[i])
+    werte: dict[str, list[str]] = {}
+    aktuell = None
+    while i < len(lines):
+        zeile = lines[i]
+        m = _KOPF_ZEILE.match(zeile)
+        if m:
+            aktuell = 'titel' if m.group(1).lower() in ('titel', 'überschrift') else 'teaser'
+            werte.setdefault(aktuell, []).append(m.group(2))
+        elif aktuell and zeile.strip() and not _BLOCK_START.match(zeile):
+            werte[aktuell].append(zeile.strip())  # Folgezeile des Kopfwerts
+        else:
+            break
         i += 1
-    return ' '.join(teaser_teile), '\n'.join(lines[i:])
+    if not werte:
+        return '', '', '\n'.join(lines)
+    rest = lines[i:]
+    while rest and not rest[0].strip():
+        rest = rest[1:]
+    return ' '.join(werte.get('titel', [])), ' '.join(werte.get('teaser', [])), '\n'.join(rest)
 
 
-_MD_ZEICHEN = re.compile(r'[*`]+|^#+\s*', re.MULTILINE)
-_MD_BILD = re.compile(r'!\[([^\]]*)\]\([^)]*\)')
-_MD_LINK = re.compile(r'\[([^\]]*)\]\([^)]*\)')
+def trenne_teaser(antwort: str) -> tuple[str, str]:
+    """Wie `trenne_kopf`, aber nur (teaser, artikel) — der Titel bleibt dabei Teil des Ergebnisses
+    nicht erhalten (Abwärtskompatibilität)."""
+    _titel, teaser, artikel = trenne_kopf(antwort)
+    return teaser, artikel
+
+
+_UEBERSCHRIFT = re.compile(r'^\s*#{1,6}\s+(.+?)\s*#*\s*$')
+
+
+def _titel_aus_ueberschrift(artikel: str) -> tuple[str, str]:
+    """Erste nicht leere Zeile ist eine Markdown-Überschrift → (überschrift, rest)."""
+    lines = artikel.split('\n')
+    i = 0
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    if i < len(lines):
+        m = _UEBERSCHRIFT.match(lines[i])
+        if m:
+            return m.group(1), '\n'.join(lines[i + 1:])
+    return '', artikel
+
+
+def bereinige_titel(roh: str) -> str:
+    """Reiner Text als Überschrift: kein Markdown/HTML, höchstens 150 Zeichen (Wortgrenze)."""
+    text = _MD_LINK.sub(r'\1', roh or '')
+    text = html.unescape(nh3.clean(text, tags=set()))
+    text = _MD_ZEICHEN.sub('', text)
+    text = ' '.join(text.split()).strip(' "„“')
+    if len(text) <= TITEL_MAX:
+        return text
+    return (text[:TITEL_MAX].rsplit(' ', 1)[0] or text[:TITEL_MAX]).rstrip(' ,;:.-–')
+
+
 
 
 def bereinige_teaser(roh: str) -> str:
@@ -81,10 +129,19 @@ def markdown_zu_html(markdown: str) -> str:
     return nh3.clean(roh, tags=_ALLOWED_HTML_TAGS, attributes={}).strip()
 
 
-def verarbeite_antwort(antwort: str) -> tuple[str, str]:
-    """→ (text_html, teaser). `ValueError`, wenn nach der Bereinigung kein Artikel übrig bleibt."""
-    teaser_roh, artikel = trenne_teaser(antwort)
+def verarbeite_antwort(antwort: str) -> tuple[str, str, str]:
+    """→ (text_html, teaser, titel). Die Überschrift gehört nicht in den Text, sondern ins
+    Titelfeld: bevorzugt die `TITEL:`-Zeile, sonst die erste Überschrift des Artikels. Eine im
+    Artikel wiederholte Überschrift wird entfernt. `ValueError`, wenn nach der Bereinigung kein
+    Artikel übrig bleibt."""
+    titel_roh, teaser_roh, artikel = trenne_kopf(antwort)
+    ueberschrift, ohne = _titel_aus_ueberschrift(artikel)
+    if ueberschrift:
+        if not titel_roh:
+            titel_roh, artikel = ueberschrift, ohne
+        elif bereinige_titel(ueberschrift).lower() == bereinige_titel(titel_roh).lower():
+            artikel = ohne  # Titel wurde im Artikel wiederholt
     text_html = markdown_zu_html(artikel)
     if not re.sub(r'<[^>]+>|\s|&nbsp;', '', text_html):
         raise ValueError('Leerer Artikel')
-    return text_html, bereinige_teaser(teaser_roh)
+    return text_html, bereinige_teaser(teaser_roh), bereinige_titel(titel_roh)

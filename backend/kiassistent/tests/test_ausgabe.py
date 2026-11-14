@@ -77,9 +77,11 @@ class MarkdownTests(SimpleTestCase):
         self.assertNotIn(' ', markdown_zu_html('## T\n\nText').split('>')[0])
 
     def test_verarbeite_antwort(self):
-        html, teaser = verarbeite_antwort('TEASER: Kurzer Anreiz.\n\n## Titel\n\nText.')
+        html, teaser, titel = verarbeite_antwort('TEASER: Kurzer Anreiz.\n\n## Titel\n\nText.')
         self.assertEqual(teaser, 'Kurzer Anreiz.')
-        self.assertIn('<h2>Titel</h2>', html)
+        self.assertEqual(titel, 'Titel')  # Überschrift → Titelfeld, nicht in den Text
+        self.assertNotIn('Titel', html)
+        self.assertIn('Text.', html)
         self.assertNotIn('Anreiz', html)
 
     def test_leerer_artikel_ist_fehler(self):

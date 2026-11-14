@@ -103,11 +103,12 @@ class KiController:
             # Der Anbieter hat geantwortet (Tokens sind verbraucht) → zählt zum Budget
             budget.schliesse_ab(nutzung, cfg, ergebnis.input_tokens, ergebnis.output_tokens)
             try:
-                text_html, teaser = verarbeite_antwort(ergebnis.text)
+                text_html, teaser, titel = verarbeite_antwort(ergebnis.text)
             except ValueError:
                 raise HttpError(502, 'Die Antwort der KI war nicht verwertbar. Bitte versuche es erneut.')
             stand = budget.budget_stand(request.user, cfg)
             return 200, KiEntwurfOut(
+                titel=titel,
                 text_html=text_html,
                 teaser=teaser,
                 budget_einheit=cfg.einheit,

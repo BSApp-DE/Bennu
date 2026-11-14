@@ -31,6 +31,8 @@ export interface KiEntwurfRequest {
 }
 
 export interface KiEntwurfResponse {
+	/** Überschrift für das Titelfeld (reiner Text, kann leer sein) */
+	titel: string;
 	text_html: string;
 	teaser: string;
 	budget_einheit: 'eur' | 'tokens';

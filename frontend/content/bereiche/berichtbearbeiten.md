@@ -26,7 +26,7 @@ Bericht an oder bearbeitest einen vorhandenen.
 ## KI-Entwurf
 
 Ist der KI-Entwurf in der App eingerichtet, siehst du neben dem Text den Button „KI-Entwurf"
-(sobald du eine Liga gewählt hast). Die KI schreibt dir daraus einen Entwurf für **Bericht und
+(sobald du eine Liga gewählt hast). Die KI schreibt dir daraus einen Entwurf für **Titel, Bericht und
 Teaser**. Wenn der Button fehlt, ist die Funktion nicht eingerichtet.
 
 Im Dialog wählst du:
@@ -42,11 +42,11 @@ Im Dialog wählst du:
   der Liga als Stilvorlage.
 
 Die KI nutzt ausschließlich Daten, die auch auf den öffentlichen Seiten ohne Login sichtbar sind.
-Der Entwurf wird **nie automatisch gespeichert oder veröffentlicht**: Er landet im Textfeld und
-im Teaser-Feld, und Du prüfst und bearbeitest ihn, bevor Du speicherst. Ein Hinweis erinnert Dich
+Der Entwurf wird **nie automatisch gespeichert oder veröffentlicht**: Die Überschrift landet im
+Titelfeld, der Bericht im Textfeld (ohne Überschrift) und der Anreiztext im Teaser-Feld, und Du prüfst und bearbeitest ihn, bevor Du speicherst. Ein Hinweis erinnert Dich
 daran, Inhalt und Fakten zu kontrollieren. Enthält das Formular schon Text oder einen Teaser,
 fragt die App, ob der Entwurf **angefügt** oder der vorhandene Inhalt **überschrieben** werden
-soll (ein vorhandener Teaser bleibt beim Anfügen erhalten).
+soll (ein vorhandener Titel oder Teaser bleibt beim Anfügen erhalten).
 
 Jede Nutzung verbraucht ein Budget, das pro Person und Zeitraum begrenzt ist. Im Dialog siehst du,
 wie viel noch übrig ist und bis wann der Zeitraum läuft. Ist es aufgebraucht, nennt die App das

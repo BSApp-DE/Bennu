@@ -162,16 +162,19 @@
 
 	const kiVerfuegbar = $derived(!!(kiStatus?.enabled && ligaId));
 
+	// Titel und Teaser folgen derselben Regel: ein leeres Feld wird gefüllt, „Anfügen“ behält einen
+	// vorhandenen Wert, „Überschreiben“ ersetzt ihn, ein leerer KI-Wert überschreibt nie.
 	function kiUebernehmen(res: KiEntwurfResponse, modus: 'direkt' | 'anfuegen' | 'ueberschreiben') {
-		if (modus === 'anfuegen') {
-			text = text ? text + res.text_html : res.text_html;
-			teaser = teaser || res.teaser; // vorhandener Teaser bleibt
-		} else if (modus === 'ueberschreiben') {
+		const kiTitel = (res.titel ?? '').trim();
+		const kiTeaser = (res.teaser ?? '').trim();
+		if (modus === 'ueberschreiben') {
 			text = res.text_html;
-			teaser = res.teaser || teaser; // ein leerer Teaser überschreibt nie
+			titel = kiTitel || titel;
+			teaser = kiTeaser || teaser;
 		} else {
-			text = res.text_html;
-			teaser = teaser || res.teaser;
+			text = modus === 'anfuegen' && text ? text + res.text_html : res.text_html;
+			titel = titel.trim() ? titel : kiTitel;
+			teaser = teaser.trim() ? teaser : kiTeaser;
 		}
 		kiHinweis = true;
 	}
@@ -180,8 +183,9 @@
 		if (kiStatus) kiStatus = { ...kiStatus, budget_rest: res.budget_rest };
 		kiOpen = false;
 		const hatText = text.trim() !== '';
-		const teaserKonflikt = teaser.trim() !== '' && res.teaser.trim() !== '';
-		if (hatText || teaserKonflikt) {
+		const titelKonflikt = titel.trim() !== '' && (res.titel ?? '').trim() !== '';
+		const teaserKonflikt = teaser.trim() !== '' && (res.teaser ?? '').trim() !== '';
+		if (hatText || titelKonflikt || teaserKonflikt) {
 			kiPending = res; // Auswahl: Anfügen / Überschreiben / Abbrechen
 		} else {
 			kiUebernehmen(res, 'direkt');
