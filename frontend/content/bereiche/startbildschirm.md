@@ -76,3 +76,14 @@ Ist auf der Startseite der Bereich „News" eingerichtet, siehst du dort die neu
 Beiträge mit Bild, Titel, Datum und Textauszug. Ein Klick öffnet den ganzen Artikel; über
 „Alle News anzeigen" gelangst du zur Übersicht aller Beiträge — mehr dazu unter
 [News](/hilfe/news).
+
+## App auf dem Handy installieren
+
+Du kannst „BSApp - Bennu" wie eine App auf den Startbildschirm deines Smartphones legen.
+Sie öffnet sich dann im Vollbild ohne Browserleiste und trägt das Bennu-Logo.
+
+- **iPhone / iPad (Safari)** — Tippe auf „Teilen" und dann auf „Zum Home-Bildschirm".
+- **Android (Chrome)** — Öffne das Menü (drei Punkte) und wähle „App installieren" bzw. „Zum Startbildschirm hinzufügen".
+- **Computer (Chrome / Edge)** — Klicke in der Adressleiste auf das Installieren-Symbol.
+
+Die App braucht weiterhin eine Internetverbindung; Offline-Betrieb gibt es nicht.
