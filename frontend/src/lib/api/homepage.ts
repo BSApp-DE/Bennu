@@ -38,6 +38,20 @@ export interface NaechsterWettkampftag {
 	veranstaltung_id: number;
 }
 
+export interface TerminLiga {
+	id: number;
+	name: string;
+}
+
+/** Ein Termintag der Startseite: alle Wettkampftage eines Datums (Issue #166) */
+export interface NaechsterTerminTag {
+	datum: string;
+	/** tatsächliche Zahl der Termine an diesem Datum */
+	anzahl: number;
+	ligen: TerminLiga[];
+	termine: NaechsterWettkampftag[];
+}
+
 export interface NewsBeitragListItem {
 	id: number;
 	titel: string;
@@ -120,6 +134,9 @@ export const homepageApi = {
 
 	getNaechsteWettkampftage: (count = 5): Promise<NaechsterWettkampftag[]> =>
 		apiClient.get(`/homepage/naechste-wettkampftage?count=${count}`),
+
+	getNaechsteTermine: (tage = 5): Promise<NaechsterTerminTag[]> =>
+		apiClient.get(`/homepage/naechste-termine?tage=${tage}`),
 
 	getNews: (limit = 3): Promise<NewsBeitragListItem[]> =>
 		apiClient.get(`/homepage/news?limit=${limit}`),

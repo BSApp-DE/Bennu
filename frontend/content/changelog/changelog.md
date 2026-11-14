@@ -24,6 +24,7 @@ title: 'Changelog'
 - Zu jedem Liga-Bericht kannst Du jetzt einen kurzen Teaser-Text (bis 250 Zeichen) hinterlegen. Er erscheint auf den Berichtskarten auf der Startseite, unter „Berichte“ und im Reiter „Berichte“ einer Liga; ohne Teaser wird wie bisher der Anfang des Berichts gezeigt.
 - Beim Schreiben eines Liga-Berichts kannst Du Dir jetzt einen Entwurf von der KI erstellen lassen (Button „KI-Entwurf“ neben dem Text, sofern die Funktion eingerichtet ist). Du wählst Wettkampftag, Stil und Umfang und kannst eigene Hinweise ergänzen; die KI nutzt nur öffentlich sichtbare Ergebnisse und liefert Überschrift, Bericht und Teaser. Der Entwurf wird nie automatisch veröffentlicht — Du prüfst und bearbeitest ihn vor dem Speichern. Pro Person gibt es dafür ein begrenztes Budget je Zeitraum.
 - Zu jedem Liga-Bericht ist jetzt ein Autor Pflicht — die Person, die für den Inhalt redaktionell verantwortlich ist. Der Autor wird öffentlich unter dem Bericht genannt („Von …“); ein Benutzername wird nie automatisch eingesetzt. Ältere Berichte bleiben ohne Autor veröffentlicht, beim nächsten Speichern musst Du einen angeben.
+- Die Startseite zeigt die nächsten Wettkampftage jetzt nach Datum gruppiert: Pro Termintag siehst Du, wie viele Termine es gibt und welche Ligen dabei sind, und klappst die Termine mit einem Klick auf. So bleiben auch bei vielen Ligen am selben Datum die folgenden Termintage sichtbar. Die Einstellung „Anzahl“ in der Startseiten-Konfiguration zählt jetzt Termintage statt einzelner Termine.
 
 ## v119 - 2026-11-14
 

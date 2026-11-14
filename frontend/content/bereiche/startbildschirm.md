@@ -68,7 +68,17 @@ Welche Gruppen dir zugeordnet sind, siehst du auf deinem [Profil](/hilfe/profile
 
 ## Nächste Wettkampftage
 
-Auf der Startseite siehst du die nächsten anstehenden Wettkampftage der Liga.
+Auf der Startseite siehst du die nächsten anstehenden Wettkampftage, **nach Datum gruppiert**.
+Jede Zeile steht für einen Termintag und zeigt das Datum, wie viele Termine es an diesem Tag gibt
+und welche Ligen dabei sind (bis zu drei, bei mehr steht „+2" o. Ä. — fährst du mit der Maus
+darüber, erscheinen die übrigen Ligen). Ein Klick auf die Zeile klappt die Termine dieses Tages
+auf: Liga (mit Link zur Ligaseite), Veranstaltung und Wettkampftag, Ort, Beginn und Ausrichter.
+Ein weiterer Klick klappt sie wieder zu. Der nächste Termintag ist beim Öffnen der Startseite
+bereits aufgeklappt.
+
+Wie viele Termintage die Startseite zeigt, legt ein Admin in der Startseiten-Konfiguration fest
+(„Anzahl Termintage"). Liegen viele Termine am selben Datum, belegen sie nur einen Platz in dieser
+Liste — so bleiben auch die folgenden Termintage sichtbar.
 
 ## News
 
