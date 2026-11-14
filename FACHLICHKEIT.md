@@ -259,6 +259,14 @@ Sie nutzen ausschließlich die Public-API (`/api/public/...`, `auth=None`).
 - **Brand-Text**: zeigt immer „BSApp - Bennu" — kein dynamischer Liga-Name mehr.
 - **`/` (Startseite)**: Allgemeine Willkommensseite — kein Redirect, kein localStorage.
 
+### Startseiten-Modul Nächste Wettkampftage (Issues #166, #167)
+Das Widget `naechste_wettkampftage` zeigt die nächsten Termine **nach Datum gruppiert**, weil bei vielen Ligen mehr Termine am selben Datum liegen, als ein flaches Limit anzeigen kann.
+
+- **Daten:** Öffentlich ohne Login, nur Wettkampftage ab heute (Berliner Datum), alle Veranstaltungs-Phasen (Issue #38). `GET /api/homepage/naechste-termine?tage=` (Default 5, 1–50) liefert je Termintag `datum`, `anzahl` (tatsächliche Zahl der Termine), `ligen` (eindeutig, nach Name sortiert) und `termine` (gleiche Felder wie `GET /api/homepage/naechste-wettkampftage`, sortiert nach Liga-Name, Tag). Je Datum werden höchstens 200 Termine ausgeliefert (`anzahl` bleibt echt). Zwei Datenbankabfragen, unabhängig von der Zahl der Termine; das Rate-Limit der öffentlichen API gilt auch hier.
+- **`tage` zählt Termintage, nicht Termine:** Ein Tag mit vielen Terminen belegt nur einen Platz; so sieht man auch die folgenden Termintage. Der alte Endpoint `naechste-wettkampftage?count=` bleibt unverändert bestehen.
+- **Konfiguration:** Das Widget-Feld `count` (Startseiten-Konfiguration, `/verwaltung/homepage`) bedeutet jetzt **Anzahl Termintage** (Default 5); gespeicherte Konfigurationen funktionieren unverändert weiter.
+- **Darstellung (Frontend, #167):** Je Datum eine aufklappbare Zeile mit Datum, Anzahl der Termine und den beteiligten Ligen (bis zu 3 Badges, danach „+N“); ein Klick zeigt die Termine dieses Tages (Liga mit Link, Veranstaltung und Tag, Ort, Beginn, Ausrichter). Der erste Termintag ist beim Laden aufgeklappt.
+
 ### Startseiten-Modul News (Issue #97)
 Kleine, datierte Beiträge für die Startseite. Eigenes Modell `homepage.NewsBeitrag` (nicht im JSON-Blob `HomepageConfig.widgets`); die Startseite bindet sie über den Widget-Typ `news` ein.
 

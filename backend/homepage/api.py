@@ -16,6 +16,7 @@ from .models import HomepageConfig, HomepageWidgetBild, NewsBeitrag
 from .schemas import (
     HomepageConfigIn,
     HomepageConfigOut,
+    NaechsterTerminTagSchema,
     NaechsterWettkampftagSchema,
     NewsBeitragAdminSchema,
     NewsBeitragDetailSchema,
@@ -31,6 +32,8 @@ _KNOWN_WIDGET_TYPES = {'text_block', 'naechste_wettkampftage', 'news', 'liga_ber
 _NEWS_ANZAHL_DEFAULT = 3
 _NEWS_ANZAHL_MAX = 20
 _NEWS_AUSZUG_LAENGE = 200
+_TERMINE_TAGE_MAX = 50  # Termintage der Startseite (Issue #166)
+_TERMINE_PRO_TAG_MAX = 200  # Sicherheitsgrenze für die Termine je Datum
 _MAX_IMAGE_SIZE = 2 * 1024 * 1024
 _ALLOWED_IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'}
 
@@ -206,6 +209,53 @@ class HomepageController:
             )
             for t in tage
         ]
+
+    @route.get('/naechste-termine', response=list[NaechsterTerminTagSchema])
+    def naechste_termine(self, request, tage: int = Query(5, ge=1, le=_TERMINE_TAGE_MAX)):
+        """Nächste Termintage ab heute, nach Datum gruppiert (Issue #166). `tage` begrenzt die Zahl der
+        Datums-Gruppen, nicht die der Termine: ein Tag mit vielen Terminen belegt nur einen Platz.
+        Öffentlich; die Daten entsprechen dem Endpoint `naechste-wettkampftage` (alle Phasen)."""
+        from wettkampf.models import Wettkampftag
+        heute = timezone.localdate()
+        daten = list(
+            Wettkampftag.objects.filter(datum__gte=heute)
+            .order_by('datum').values_list('datum', flat=True).distinct()[:tage]
+        )
+        if not daten:
+            return []
+        wettkampftage = (
+            Wettkampftag.objects.filter(datum__in=daten)
+            .select_related('veranstaltung__liga', 'ausrichter')
+            .order_by('datum', 'veranstaltung__liga__name', 'tag', 'id')
+        )
+        gruppen: dict = {d: [] for d in daten}
+        for t in wettkampftage:
+            gruppen[t.datum].append(t)
+        ergebnis = []
+        for datum in daten:
+            tage_liste = gruppen[datum]
+            ligen = {t.veranstaltung.liga_id: t.veranstaltung.liga.name for t in tage_liste}
+            ergebnis.append(NaechsterTerminTagSchema(
+                datum=datum,
+                anzahl=len(tage_liste),
+                ligen=[
+                    {'id': liga_id, 'name': name}
+                    for liga_id, name in sorted(ligen.items(), key=lambda x: (x[1].lower(), x[0]))
+                ],
+                termine=[
+                    NaechsterWettkampftagSchema(
+                        id=t.id, datum=t.datum, tag=t.tag, ortsname=t.ortsname, ortsinfo=t.ortsinfo,
+                        beginn=t.beginn,
+                        ausrichter_name=t.ausrichter.name if t.ausrichter else None,
+                        veranstaltung_name=t.veranstaltung.name,
+                        liga_name=t.veranstaltung.liga.name,
+                        liga_id=t.veranstaltung.liga_id,
+                        veranstaltung_id=t.veranstaltung_id,
+                    )
+                    for t in tage_liste[:_TERMINE_PRO_TAG_MAX]
+                ],
+            ))
+        return ergebnis
 
     # ── News (Issue #97) ──────────────────────────────────────────────────────
     # Statische Pfade (/news/alle, /news/verwaltung) vor /news/{id:int} registrieren.

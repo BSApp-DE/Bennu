@@ -19,6 +19,19 @@ class NaechsterWettkampftagSchema(Schema):
     veranstaltung_id: int
 
 
+class TerminLigaSchema(Schema):
+    id: int
+    name: str
+
+
+class NaechsterTerminTagSchema(Schema):
+    """Ein Termintag der Startseite: alle Wettkampftage eines Datums (Issue #166)."""
+    datum: datetime.date
+    anzahl: int  # tatsächliche Zahl der Termine an diesem Datum (auch wenn `termine` gekappt ist)
+    ligen: list[TerminLigaSchema]
+    termine: list[NaechsterWettkampftagSchema]
+
+
 class HomepageConfigOut(Schema):
     widgets: list[dict[str, Any]]
 
