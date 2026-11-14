@@ -76,7 +76,7 @@ const TAG2 = {
 	]
 };
 
-describe('Widget Nächste Wettkampftage — nach Datum gruppiert (Issue #167)', () => {
+describe('Widget Nächste Wettkampftage — nach Datum gruppiert mit Vorschau (Issue #167)', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		getTermine.mockResolvedValue([TAG1, TAG2]);
@@ -88,18 +88,21 @@ describe('Widget Nächste Wettkampftage — nach Datum gruppiert (Issue #167)', 
 		return userEvent.setup();
 	}
 
-	const kopf = (datum: RegExp) =>
-		screen.getAllByRole('button').find((b) => datum.test(b.textContent ?? '')) as HTMLElement;
+	/** Listenelement (Gruppe) eines Datums */
+	const gruppe = (datum: RegExp) =>
+		screen.getAllByRole('listitem').find((li) => datum.test(li.textContent ?? '')) as HTMLElement;
+	const zeilen = (g: HTMLElement) => within(g).getAllByRole('row').slice(1); // ohne Tabellenkopf
+	const mehrButton = (g: HTMLElement) => within(g).queryByRole('button');
 
 	it('zeigt Spinner, lädt mit der konfigurierten Anzahl Termintage und gruppiert nach Datum', async () => {
 		render(WidgetNaechsteWettkampftage, { count: 7 });
 		expect(screen.getByRole('status')).toBeInTheDocument();
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 		expect(getTermine).toHaveBeenCalledWith(7);
-		const koepfe = screen.getAllByRole('button');
-		expect(koepfe).toHaveLength(2);
-		expect(koepfe[0].textContent).toMatch(/08\.11\.2026/);
-		expect(koepfe[1].textContent).toMatch(/06\.12\.2026/);
+		const gruppen = screen.getAllByRole('listitem');
+		expect(gruppen).toHaveLength(2);
+		expect(gruppen[0].textContent).toMatch(/08\.11\.2026/);
+		expect(gruppen[1].textContent).toMatch(/06\.12\.2026/);
 	});
 
 	it('nutzt ohne Konfiguration den Default 5', async () => {
@@ -109,39 +112,96 @@ describe('Widget Nächste Wettkampftage — nach Datum gruppiert (Issue #167)', 
 
 	it('zeigt je Datum die Anzahl (Singular/Plural)', async () => {
 		await ready();
-		expect(kopf(/08\.11\.2026/).textContent).toContain('5 Termine');
-		expect(kopf(/06\.12\.2026/).textContent).toContain('1 Termin');
-		expect(kopf(/06\.12\.2026/).textContent).not.toContain('1 Termine');
+		expect(gruppe(/08\.11\.2026/).textContent).toContain('5 Termine');
+		expect(gruppe(/06\.12\.2026/).textContent).toContain('1 Termin');
+		expect(gruppe(/06\.12\.2026/).textContent).not.toContain('1 Termine');
 	});
 
 	it('zeigt höchstens drei Liga-Badges und „+N“ für die übrigen (mit Namen im Title)', async () => {
 		await ready();
-		const k = kopf(/08\.11\.2026/);
+		const g = gruppe(/08\.11\.2026/);
+		const badges = g.querySelector('.termine-ligen') as HTMLElement;
 		for (const name of ['Badenliga', 'Bayernliga', 'Hessenliga']) {
-			expect(within(k).getByText(name)).toBeInTheDocument();
+			expect(within(badges).getByText(name)).toBeInTheDocument();
 		}
-		expect(within(k).queryByText('Pfalzliga')).not.toBeInTheDocument();
-		const mehr = within(k).getByText('+2');
-		expect(mehr).toHaveAttribute('title', 'Pfalzliga, Württembergliga');
-		// eine einzelne Liga hat kein „+N“
-		expect(within(kopf(/06\.12\.2026/)).getByText('Württembergliga')).toBeInTheDocument();
-		expect(within(kopf(/06\.12\.2026/)).queryByText(/^\+/)).not.toBeInTheDocument();
+		expect(within(badges).queryByText('Pfalzliga')).not.toBeInTheDocument();
+		expect(within(badges).getByText('+2')).toHaveAttribute('title', 'Pfalzliga, Württembergliga');
+		const einzel = gruppe(/06\.12\.2026/).querySelector('.termine-ligen') as HTMLElement;
+		expect(within(einzel).getByText('Württembergliga')).toBeInTheDocument();
+		expect(within(einzel).queryByText(/^\+/)).not.toBeInTheDocument();
 	});
 
-	it('klappt den ersten Termintag beim Laden auf, die übrigen sind zu', async () => {
+	it('zeigt alle Termintage offen mit nur den ersten zwei Terminen je Tag', async () => {
 		await ready();
-		expect(kopf(/08\.11\.2026/)).toHaveAttribute('aria-expanded', 'true');
-		expect(kopf(/06\.12\.2026/)).toHaveAttribute('aria-expanded', 'false');
-		expect(screen.getAllByRole('table')).toHaveLength(1);
-		expect(document.getElementById('termine-2026-11-08')).toBeInTheDocument();
-		expect(document.getElementById('termine-2026-12-06')).toBeNull();
-		expect(kopf(/08\.11\.2026/)).toHaveAttribute('aria-controls', 'termine-2026-11-08');
+		const g1 = gruppe(/08\.11\.2026/);
+		expect(zeilen(g1)).toHaveLength(2);
+		expect(within(g1).getByRole('link', { name: 'Badenliga' })).toBeInTheDocument();
+		expect(within(g1).getByRole('link', { name: 'Bayernliga' })).toBeInTheDocument();
+		expect(within(g1).queryByRole('link', { name: 'Hessenliga' })).not.toBeInTheDocument();
+		// der zweite Tag ist ebenfalls sofort sichtbar (kein Klick nötig)
+		expect(zeilen(gruppe(/06\.12\.2026/))).toHaveLength(1);
+		expect(screen.getAllByRole('table')).toHaveLength(2);
 	});
 
-	it('zeigt im aufgeklappten Tag alle Termine mit Liga-Link, Veranstaltung, Ort, Beginn und Ausrichter', async () => {
+	it('zeigt den „weitere anzeigen“-Button nur, wenn es mehr als zwei Termine gibt', async () => {
 		await ready();
-		const tabelle = screen.getByRole('table');
-		expect(within(tabelle).getAllByRole('row')).toHaveLength(1 + 5); // Kopf + 5 Termine
+		expect(mehrButton(gruppe(/08\.11\.2026/))).toHaveTextContent('3 weitere Termine anzeigen');
+		expect(mehrButton(gruppe(/06\.12\.2026/))).toBeNull();
+	});
+
+	it('Grenzfälle: genau 2 Termine ohne Button, 3 Termine mit „1 weiteren Termin anzeigen“', async () => {
+		getTermine.mockResolvedValue([
+			{ ...TAG1, anzahl: 2, termine: TAG1.termine.slice(0, 2) },
+			{ ...TAG2, datum: '2026-12-13', anzahl: 3, termine: TAG1.termine.slice(0, 3) }
+		]);
+		await ready();
+		expect(mehrButton(gruppe(/08\.11\.2026/))).toBeNull();
+		expect(zeilen(gruppe(/08\.11\.2026/))).toHaveLength(2);
+		expect(mehrButton(gruppe(/13\.12\.2026/))).toHaveTextContent('1 weiteren Termin anzeigen');
+	});
+
+	it('klappt per Klick die restlichen Termine des Tages auf und wieder zu', async () => {
+		const user = await ready();
+		const g1 = gruppe(/08\.11\.2026/);
+		const knopf = mehrButton(g1)!;
+		expect(knopf).toHaveAttribute('aria-expanded', 'false');
+		expect(knopf).toHaveAttribute('aria-controls', 'termine-2026-11-08');
+		await user.click(knopf);
+		expect(zeilen(g1)).toHaveLength(5);
+		expect(within(g1).getByRole('link', { name: 'Württembergliga' })).toBeInTheDocument();
+		expect(mehrButton(g1)).toHaveAttribute('aria-expanded', 'true');
+		expect(mehrButton(g1)).toHaveTextContent('Weniger anzeigen');
+		await user.click(mehrButton(g1)!);
+		expect(zeilen(g1)).toHaveLength(2);
+		expect(mehrButton(g1)).toHaveTextContent('3 weitere Termine anzeigen');
+	});
+
+	it('klappt jeden Tag unabhängig voneinander auf', async () => {
+		const viele = Array.from({ length: 4 }, (_, i) => termin(400 + i, i + 1, `Liga ${i + 1}`));
+		getTermine.mockResolvedValue([
+			TAG1,
+			{ datum: '2026-12-06', anzahl: 4, ligen: [{ id: 9, name: 'X' }], termine: viele }
+		]);
+		const user = await ready();
+		await user.click(mehrButton(gruppe(/06\.12\.2026/))!);
+		expect(zeilen(gruppe(/06\.12\.2026/))).toHaveLength(4);
+		expect(zeilen(gruppe(/08\.11\.2026/))).toHaveLength(2); // der andere Tag bleibt in der Vorschau
+	});
+
+	it('ist per Tastatur bedienbar (Enter und Leertaste)', async () => {
+		const user = await ready();
+		const g1 = gruppe(/08\.11\.2026/);
+		mehrButton(g1)!.focus();
+		await user.keyboard('{Enter}');
+		expect(zeilen(g1)).toHaveLength(5);
+		await user.keyboard(' ');
+		expect(zeilen(g1)).toHaveLength(2);
+	});
+
+	it('zeigt in den Zeilen Liga-Link, Veranstaltung, Ort, Beginn und Ausrichter', async () => {
+		const user = await ready();
+		await user.click(mehrButton(gruppe(/08\.11\.2026/))!);
+		const tabelle = within(gruppe(/08\.11\.2026/)).getByRole('table');
 		expect(within(tabelle).getByRole('link', { name: 'Badenliga' })).toHaveAttribute(
 			'href',
 			'/ligen/1'
@@ -154,39 +214,6 @@ describe('Widget Nächste Wettkampftage — nach Datum gruppiert (Issue #167)', 
 		// fehlende Angaben als Gedankenstrich
 		const zeile = within(tabelle).getByRole('link', { name: 'Württembergliga' }).closest('tr')!;
 		expect(within(zeile).getAllByText('—')).toHaveLength(3);
-	});
-
-	it('klappt per Klick auf und zu', async () => {
-		const user = await ready();
-		await user.click(kopf(/06\.12\.2026/));
-		expect(kopf(/06\.12\.2026/)).toHaveAttribute('aria-expanded', 'true');
-		expect(screen.getAllByRole('table')).toHaveLength(2);
-		expect(screen.getByText('Altheim')).toBeInTheDocument();
-		await user.click(kopf(/08\.11\.2026/));
-		expect(kopf(/08\.11\.2026/)).toHaveAttribute('aria-expanded', 'false');
-		expect(screen.getAllByRole('table')).toHaveLength(1);
-		await user.click(kopf(/06\.12\.2026/));
-		expect(screen.queryByRole('table')).not.toBeInTheDocument();
-	});
-
-	it('ist per Tastatur bedienbar (Enter und Leertaste)', async () => {
-		const user = await ready();
-		kopf(/06\.12\.2026/).focus();
-		await user.keyboard('{Enter}');
-		expect(kopf(/06\.12\.2026/)).toHaveAttribute('aria-expanded', 'true');
-		await user.keyboard(' ');
-		expect(kopf(/06\.12\.2026/)).toHaveAttribute('aria-expanded', 'false');
-	});
-
-	it('beschriftet den Button mit dem Datum (Title) zum Auf- und Zuklappen', async () => {
-		const user = await ready();
-		expect(kopf(/06\.12\.2026/).getAttribute('title')).toMatch(
-			/Termine am .*06\.12\.2026 anzeigen/
-		);
-		await user.click(kopf(/06\.12\.2026/));
-		expect(kopf(/06\.12\.2026/).getAttribute('title')).toMatch(
-			/Termine am .*06\.12\.2026 ausblenden/
-		);
 	});
 
 	it('zeigt einen Leerzustand ohne Termine', async () => {
@@ -203,7 +230,7 @@ describe('Widget Nächste Wettkampftage — nach Datum gruppiert (Issue #167)', 
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 	});
 
-	it('viele Termine an einem Tag erscheinen als einzelne Gruppe (Kernproblem des Tickets)', async () => {
+	it('viele Termine an einem Tag: Vorschau mit zwei Terminen, der nächste Tag bleibt sichtbar', async () => {
 		const viele = Array.from({ length: 12 }, (_, i) => termin(300 + i, i + 1, `Liga ${i + 1}`));
 		getTermine.mockResolvedValue([
 			{
@@ -215,10 +242,12 @@ describe('Widget Nächste Wettkampftage — nach Datum gruppiert (Issue #167)', 
 			TAG2
 		]);
 		await ready();
-		expect(screen.getAllByRole('button')).toHaveLength(2);
-		expect(kopf(/08\.11\.2026/).textContent).toContain('12 Termine');
-		expect(kopf(/08\.11\.2026/).textContent).toContain('+9');
-		expect(kopf(/06\.12\.2026/)).toBeInTheDocument(); // der nächste Termintag bleibt sichtbar
+		const g1 = gruppe(/08\.11\.2026/);
+		expect(g1.textContent).toContain('12 Termine');
+		expect(g1.textContent).toContain('+9');
+		expect(zeilen(g1)).toHaveLength(2);
+		expect(mehrButton(g1)).toHaveTextContent('10 weitere Termine anzeigen');
+		expect(zeilen(gruppe(/06\.12\.2026/))).toHaveLength(1); // ohne Klick sichtbar
 	});
 });
 
