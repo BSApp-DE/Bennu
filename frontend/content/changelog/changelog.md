@@ -19,8 +19,11 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Du kannst „BSApp - Bennu“ jetzt auf den Startbildschirm deines Handys legen (iPhone: „Zum Home-Bildschirm“, Android: „App installieren“). Dafür gibt es das passende App-Symbol und ein scharfes Favicon in allen Browsern; die Anleitung steht unter „Der Startbildschirm“ in der Hilfe.
+
+## v116 - 2026-11-13
+
 - Die App heißt jetzt „BSApp - Bennu“ und hat ein neues Logo — in der Navigation, in den Seitentiteln und in den E-Mails. Große Bilder in News-Artikeln werden auf höchstens 300 × 300 Pixel verkleinert dargestellt, das Seitenverhältnis bleibt erhalten. Auf der Startseite zeigt „Nächste Wettkampftage“ jetzt auch auf dem Handy alle Spalten (Ort, Beginn, Ausrichter); die Tabelle lässt sich seitlich wischen.
-- Du kannst „BSApp - Bennu“ jetzt auf den Startbildschirm deines Handys legen (iPhone: „Zum Home-Bildschirm“, Android: „App installieren“). Dafür gibt es das passende App-Symbol und einen scharfen Favicon in allen Browsern; die Anleitung steht unter „Der Startbildschirm“ in der Hilfe.
 
 ## v111 - 2026-11-11
 
