@@ -5,7 +5,7 @@
       "label": "Setup",
       "detail": "venv, pip, npm ci, migrate",
       "type": "shell",
-      "command": "cd backend && python3.14 -m venv .venv && .venv/bin/pip install -r requirements.txt && DEBUG=True .venv/bin/python manage.py migrate --noinput && cd ../frontend && npm ci",
+      "command": "cd backend && python3.14 -m venv .venv && .venv/bin/pip install -r requirements.txt && set -a && . ./.env.dev && set +a && .venv/bin/python manage.py migrate --noinput && cd ../frontend && npm ci",
       "presentation": { "panel": "dedicated", "reveal": "always", "clear": true },
       "problemMatcher": [],
       "options": { "statusbar": { "label": "$(tools) Setup", "detail": "Abhaengigkeiten installieren + migrate" } }
@@ -14,7 +14,7 @@
       "label": "Backend",
       "detail": "Django runserver :8000",
       "type": "shell",
-      "command": ".venv/bin/python manage.py runserver 0.0.0.0:8000",
+      "command": "set -a && . ./.env.dev && set +a && .venv/bin/python manage.py runserver 0.0.0.0:8000",
       "options": {
         "cwd": "${workspaceFolder}/backend",
         "env": { "DEBUG": "True", "ALLOWED_HOSTS": "localhost,127.0.0.1" },
@@ -74,7 +74,7 @@
       "label": "Test",
       "detail": "Django Tests",
       "type": "shell",
-      "command": ".venv/bin/python manage.py test",
+      "command": "set -a && . ./.env.dev && set +a && .venv/bin/python manage.py test",
       "options": {
         "cwd": "${workspaceFolder}/backend",
         "env": { "DEBUG": "True" },

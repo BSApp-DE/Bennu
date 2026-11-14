@@ -19,6 +19,15 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Ligaleiter und Admins können unter „Verwaltung → Liga-Berichte“ Zeitungsberichte zu ihren Ligen anlegen, bearbeiten und löschen — mit Bild, Quelle, Link zum Original und Veröffentlichungsdatum (Berichte mit Datum in der Zukunft bleiben bis dahin unsichtbar). Alle Verantwortlichen und Co-Verantwortlichen einer Liga dürfen deren Berichte pflegen, die Verwaltung zeigt, wer zuletzt bearbeitet hat. Mit dem Speichern bestätigst Du, dass keine Urheberrechte Dritter verletzt werden und Du die redaktionelle Verantwortung übernimmst.
+- Zeitungsberichte der Ligen sind jetzt öffentlich lesbar: unter „Berichte“ findest du alle veröffentlichten Berichte, in jeder Liga gibt es einen eigenen Reiter „Berichte“, und auf der Startseite kann ein Bereich „Liga-Berichte“ die neuesten Berichte zeigen (Anzahl legt der Admin in der Startseiten-Konfiguration fest). Ein Bericht zeigt Bild, Quelle und — falls angegeben — einen Link zum Originalartikel.
+- Zu jedem Liga-Bericht kannst Du jetzt einen kurzen Teaser-Text (bis 250 Zeichen) hinterlegen. Er erscheint auf den Berichtskarten auf der Startseite, unter „Berichte“ und im Reiter „Berichte“ einer Liga; ohne Teaser wird wie bisher der Anfang des Berichts gezeigt.
+- Beim Schreiben eines Liga-Berichts kannst Du Dir jetzt einen Entwurf von der KI erstellen lassen (Button „KI-Entwurf“ neben dem Text, sofern die Funktion eingerichtet ist). Du wählst Wettkampftag, Stil und Umfang und kannst eigene Hinweise ergänzen; die KI nutzt nur öffentlich sichtbare Ergebnisse und liefert Überschrift, Bericht und Teaser. Der Entwurf wird nie automatisch veröffentlicht — Du prüfst und bearbeitest ihn vor dem Speichern. Pro Person gibt es dafür ein begrenztes Budget je Zeitraum.
+- Zu jedem Liga-Bericht ist jetzt ein Autor Pflicht — die Person, die für den Inhalt redaktionell verantwortlich ist. Der Autor wird öffentlich unter dem Bericht genannt („Von …“); ein Benutzername wird nie automatisch eingesetzt. Ältere Berichte bleiben ohne Autor veröffentlicht, beim nächsten Speichern musst Du einen angeben.
+- Die Startseite zeigt die nächsten Wettkampftage jetzt nach Datum gruppiert: Die Termine stehen in einer Tabelle, das Datum gilt jeweils für alle Zeilen des Tages; je Tag siehst Du sofort die ersten zwei Termine und klappst den Rest über „weitere Termine anzeigen“ auf; fehlt der gesuchte Tag noch, lädt der Button „Nächste Termintage anzeigen“ unter der Tabelle weitere nach. So bleiben auch bei vielen Ligen am selben Datum die folgenden Termintage sichtbar. Die Einstellung „Anzahl“ in der Startseiten-Konfiguration zählt jetzt Termintage statt einzelner Termine.
+
+## v119 - 2026-11-14
+
 - Du kannst „BSApp - Bennu“ jetzt auf den Startbildschirm deines Handys legen (iPhone: „Zum Home-Bildschirm“, Android: „App installieren“). Dafür gibt es das passende App-Symbol und ein scharfes Favicon in allen Browsern; die Anleitung steht unter „Der Startbildschirm“ in der Hilfe.
 
 ## v116 - 2026-11-13

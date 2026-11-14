@@ -12,6 +12,7 @@
 	import PublicErgebnisse from '$lib/components/PublicErgebnisse.svelte';
 	import PublicStatistiken from '$lib/components/PublicStatistiken.svelte';
 	import PublicFinalBaum from '$lib/components/PublicFinalBaum.svelte';
+	import LigaBerichteTab from '$lib/components/LigaBerichteTab.svelte';
 
 	const KO_MODUS = 2;
 
@@ -118,6 +119,16 @@
 					onclick={() => setTab('statistiken')}
 				>
 					<Icon name="graph-up" class="me-1" />{$_('liga_detail.tab_statistiken')}
+				</button>
+			</li>
+			<li class="nav-item">
+				<button
+					type="button"
+					class="nav-link"
+					class:active={activeTab === 'berichte'}
+					onclick={() => setTab('berichte')}
+				>
+					<Icon name="journal-text" class="me-1" />{$_('liga_detail.tab_berichte')}
 				</button>
 			</li>
 		</ul>
@@ -275,6 +286,9 @@
 
 		{:else if activeTab === 'statistiken'}
 			<PublicStatistiken ligaId={liga.id} />
+
+		{:else if activeTab === 'berichte'}
+			<LigaBerichteTab ligaId={liga.id} />
 		{/if}
 	{/if}
 </Container>

@@ -15,10 +15,14 @@ fi
 
 python manage.py collectstatic --noinput
 
+# Worker-Timeout als Variable: Django kennt ihn (GUNICORN_TIMEOUT) und begrenzt KI_TIMEOUT darunter
+# (Security-Review M2, Issue #159) — ein längerer KI-Aufruf würde sonst den Worker abschießen.
+export GUNICORN_TIMEOUT="${GUNICORN_TIMEOUT:-30}"
+
 exec gunicorn backend.wsgi:application \
     --bind 0.0.0.0:8000 \
     --workers 2 \
-    --timeout 30 \
+    --timeout "$GUNICORN_TIMEOUT" \
     --access-logfile - \
     --error-logfile - \
     --capture-output \

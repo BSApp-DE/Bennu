@@ -97,7 +97,8 @@ enthalten.
 ## App-Zugangscode
 
 Nur für Ligaleiter/Admin. Über den grünen Button generierst du einen Zugangscode für die
-digitale Treffererfassungs-App — der Code ist bis 23:59 Uhr des Folgetages gültig und lässt
+digitale Treffererfassungs-App (z. B. [scoring.bsapp.de](https://scoring.bsapp.de)) — der Code
+ist bis 23:59 Uhr des Folgetages gültig und lässt
 sich jederzeit neu generieren oder widerrufen. Ist ein QR-Code-Template hinterlegt, erscheint
 zusätzlich ein QR-Code auf den gedruckten Schusszetteln, über den die App direkt den
 passenden Zugangscode einliest.

@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     'homepage',
     'backup_manager',
     'nachrichten',
+    'kiassistent',
 ]
 
 MIDDLEWARE = [
@@ -210,6 +211,29 @@ EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'False') == 'True'
 EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'False') == 'True'
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@bsapp.de')
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173')
+
+# KI-Entwurf für Liga-Berichte (Issue #154). Defaults passen zu OpenRouter; jeder
+# OpenAI-kompatible Anbieter funktioniert über KI_BASE_URL/KI_API_KEY/KI_MODELL. Ohne API-Key,
+# Modell und Budget ist das Feature abgeschaltet (siehe kiassistent/config.py).
+KI_BASE_URL = os.getenv('KI_BASE_URL', 'https://openrouter.ai/api/v1')
+KI_API_KEY = os.getenv('KI_API_KEY', '')
+KI_MODELL = os.getenv('KI_MODELL', '')
+KI_PERIODE = os.getenv('KI_PERIODE', 'monat')
+KI_BUDGET_EUR = os.getenv('KI_BUDGET_EUR', '')
+KI_BUDGET_TOKENS = os.getenv('KI_BUDGET_TOKENS', '')
+KI_PREIS_INPUT_PRO_MIO = os.getenv('KI_PREIS_INPUT_PRO_MIO', '')
+KI_PREIS_OUTPUT_PRO_MIO = os.getenv('KI_PREIS_OUTPUT_PRO_MIO', '')
+KI_TIMEOUT = os.getenv('KI_TIMEOUT', '25')
+# Vom Container-Entrypoint gesetzt (Gunicorn-Worker-Timeout); begrenzt KI_TIMEOUT (Issue #159)
+GUNICORN_TIMEOUT = os.getenv('GUNICORN_TIMEOUT', '')
+KI_REASONING = os.getenv('KI_REASONING', '')
+KI_REASONING_FORMAT = os.getenv('KI_REASONING_FORMAT', 'auto')
+KI_MAX_TOKENS_PARAM = os.getenv('KI_MAX_TOKENS_PARAM', 'max_tokens')
+# Optional: festes Antwort-Token-Limit (inkl. Reasoning) statt der Berechnung aus Umfang + Reasoning
+KI_MAX_TOKENS = os.getenv('KI_MAX_TOKENS', '')
+KI_REFERER = os.getenv('KI_REFERER') or FRONTEND_URL
+KI_TITEL = os.getenv('KI_TITEL', 'BSApp - Bennu')
+KI_COOLDOWN_SECONDS = os.getenv('KI_COOLDOWN_SECONDS', '20')
 
 LOGGING = {
     'version': 1,

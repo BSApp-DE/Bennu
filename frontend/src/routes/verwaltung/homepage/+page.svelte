@@ -148,7 +148,9 @@
 	}
 
 	async function save() {
-		const ungueltig = widgets.find((w) => w.type === 'news' && !isValidAnzahl(w.anzahl));
+		const ungueltig = widgets.find(
+			(w) => (w.type === 'news' || w.type === 'liga_berichte') && !isValidAnzahl(w.anzahl)
+		);
 		if (ungueltig) {
 			editingId = ungueltig.id;
 			toasts.error($_('homepage.news_anzahl_error'));
@@ -168,7 +170,8 @@
 	const TYPE_ICONS: Record<WidgetType, string> = {
 		text_block: 'file-text',
 		naechste_wettkampftage: 'calendar-week',
-		news: 'newspaper'
+		news: 'newspaper',
+		liga_berichte: 'journal-text'
 	};
 </script>
 
@@ -212,7 +215,9 @@
 									? $_('homepage.type_text_block')
 									: widget.type === 'news'
 										? $_('homepage.type_news')
-										: $_('homepage.type_naechste_wettkampftage')}
+										: widget.type === 'liga_berichte'
+											? $_('homepage.type_liga_berichte')
+											: $_('homepage.type_naechste_wettkampftage')}
 							</span>
 							{#if widget.type === 'text_block' && widget.title}
 								<span class="text-muted small me-2 text-truncate" style="max-width:200px"
@@ -222,7 +227,7 @@
 								<span class="text-muted small me-2"
 									>{widget.count} {$_('homepage.naechste_wettkampftage_count_suffix')}</span
 								>
-							{:else if widget.type === 'news'}
+							{:else if widget.type === 'news' || widget.type === 'liga_berichte'}
 								<span class="text-muted small me-2"
 									>{widget.anzahl} {$_('homepage.naechste_wettkampftage_count_suffix')}</span
 								>
@@ -356,7 +361,7 @@
 											bind:value={widgets[idx].count}
 										/>
 									</div>
-								{:else if widget.type === 'news'}
+								{:else if widget.type === 'news' || widget.type === 'liga_berichte'}
 									<div style="max-width:180px">
 										<label class="form-label small fw-semibold" for="anzahl-{widget.id}">
 											{$_('homepage.news_anzahl_label')}
@@ -398,6 +403,7 @@
 						>{$_('homepage.type_naechste_wettkampftage')}</option
 					>
 					<option value="news">{$_('homepage.type_news')}</option>
+					<option value="liga_berichte">{$_('homepage.type_liga_berichte')}</option>
 					<option value="text_block">{$_('homepage.type_text_block')}</option>
 				</select>
 				<Button color="success" size="sm" disabled={!addType} onclick={addWidget}>

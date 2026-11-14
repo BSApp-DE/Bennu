@@ -8,7 +8,7 @@ rollen: ['besucher', 'sportleiter', 'ligaleiter']
 </script>
 
 Die Detailansicht einer Liga (aufrufbar über die [Ligaübersicht](/hilfe/ligauebersicht))
-gliedert sich in vier Reiter:
+gliedert sich in fünf Reiter:
 
 - **Überblick** <Icon name="house" /> — aktuelle Saison, kommende Wettkampftage mit
   Datum/Uhrzeit/Ort/Ausrichter
@@ -19,6 +19,7 @@ gliedert sich in vier Reiter:
   Klick auf eine Begegnung öffnet die Match-Detailansicht
 - **Statistiken** <Icon name="graph-up" /> — Pfeilschnitte und Einzelpfeilwerte der
   Schützen
+- **Berichte** <Icon name="journal-text" /> — Zeitungsberichte zu dieser Liga
 
 ## Tabelle
 
@@ -34,3 +35,11 @@ Match-Detailseite mit den Pfeilwerten beider Mannschaften je Satz.
 
 Zeigt Pfeilschnitte und Einzelpfeilwerte der Schützen, gefiltert nach Mannschaft und
 Wettkampftag.
+
+## Berichte
+
+Listet die veröffentlichten Berichte, die zu dieser Liga eingestellt wurden — die neuesten
+stehen oben. Jeder Eintrag zeigt Bild, Titel, Datum, ggf. die Quelle (z. B. die Zeitung) und
+einen kurzen Textauszug. Ein Klick öffnet den ganzen Bericht, siehe
+[Bericht lesen](/hilfe/berichtdetail). Berichte aller Ligen findest du gesammelt unter
+[Berichte](/hilfe/berichte).

@@ -68,7 +68,21 @@ Welche Gruppen dir zugeordnet sind, siehst du auf deinem [Profil](/hilfe/profile
 
 ## Nächste Wettkampftage
 
-Auf der Startseite siehst du die nächsten anstehenden Wettkampftage der Liga.
+Auf der Startseite siehst du die nächsten anstehenden Wettkampftage, **nach Datum gruppiert**.
+Die Termine stehen in einer gemeinsamen Tabelle (Datum, Liga/Veranstaltung, Ort, Beginn,
+Ausrichter), nach Datum gruppiert: Das Datum steht nur einmal und gilt für alle Zeilen des Tages
+darunter. Je Tag siehst du sofort die ersten zwei Termine — Liga (mit Link zur Ligaseite),
+Veranstaltung und Wettkampftag, Ort, Beginn und Ausrichter. Gibt es an dem Tag mehr Termine, steht
+darunter „N weitere Termine anzeigen" — ein Klick zeigt alle Termine dieses Tages, „Weniger
+anzeigen" klappt sie wieder ein.
+
+Fehlt der gesuchte Termintag noch, lädt der Button unter der Tabelle („Nächste 5 Termintage
+anzeigen") die folgenden Termintage nach, ohne dass die bereits geöffneten Tage zuklappen. Der
+Button verschwindet, sobald es keine weiteren Termintage mehr gibt.
+
+Wie viele Termintage die Startseite zeigt, legt ein Admin in der Startseiten-Konfiguration fest
+(„Anzahl Termintage"). Liegen viele Termine am selben Datum, belegen sie nur einen Platz in dieser
+Liste — so bleiben auch die folgenden Termintage sichtbar.
 
 ## News
 
@@ -76,6 +90,14 @@ Ist auf der Startseite der Bereich „News" eingerichtet, siehst du dort die neu
 Beiträge mit Bild, Titel, Datum und Textauszug. Ein Klick öffnet den ganzen Artikel; über
 „Alle News anzeigen" gelangst du zur Übersicht aller Beiträge — mehr dazu unter
 [News](/hilfe/news).
+
+## Liga-Berichte
+
+Ist auf der Startseite der Bereich „Liga-Berichte" eingerichtet, siehst du dort die
+neuesten Zeitungsberichte aller Ligen mit Bild, Titel, Datum, Liga und Textauszug. Ein Klick
+öffnet den ganzen Bericht; über „Alle lesen" gelangst du zur Übersicht aller Berichte — mehr
+dazu unter [Berichte](/hilfe/berichte). Wie viele Berichte die Startseite zeigt, legt ein Admin
+in der Startseiten-Konfiguration fest.
 
 ## App auf dem Handy installieren
 

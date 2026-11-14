@@ -74,6 +74,26 @@ services:
       PUBLIC_RATE_LIMIT_WINDOW_SECONDS: ${PUBLIC_RATE_LIMIT_WINDOW_SECONDS:-60}
       PUBLIC_RATE_LIMIT_WHITELIST: ${PUBLIC_RATE_LIMIT_WHITELIST:-}
 
+      # KI-Entwurf für Liga-Berichte (Issue #154). Defaults passen zu OpenRouter; jeder
+      # OpenAI-kompatible Anbieter geht über KI_BASE_URL/KI_API_KEY/KI_MODELL. Ohne API-Key,
+      # Modell und Budget ist das Feature abgeschaltet (Button wird ausgeblendet).
+      KI_BASE_URL: ${KI_BASE_URL:-https://openrouter.ai/api/v1}
+      KI_API_KEY: ${KI_API_KEY:-}
+      KI_MODELL: ${KI_MODELL:-}
+      KI_PERIODE: ${KI_PERIODE:-monat}
+      KI_BUDGET_EUR: ${KI_BUDGET_EUR:-}
+      KI_BUDGET_TOKENS: ${KI_BUDGET_TOKENS:-}
+      KI_PREIS_INPUT_PRO_MIO: ${KI_PREIS_INPUT_PRO_MIO:-}
+      KI_PREIS_OUTPUT_PRO_MIO: ${KI_PREIS_OUTPUT_PRO_MIO:-}
+      KI_TIMEOUT: ${KI_TIMEOUT:-25}
+      KI_REASONING: ${KI_REASONING:-}
+      KI_REASONING_FORMAT: ${KI_REASONING_FORMAT:-auto}
+      KI_MAX_TOKENS_PARAM: ${KI_MAX_TOKENS_PARAM:-max_tokens}
+      KI_MAX_TOKENS: ${KI_MAX_TOKENS:-}
+      KI_REFERER: ${KI_REFERER:-}
+      KI_TITEL: ${KI_TITEL:-BSApp - Bennu}
+      KI_COOLDOWN_SECONDS: ${KI_COOLDOWN_SECONDS:-20}
+
       # E-Mail (Standard: Ausgabe im Log — für Produktion SMTP konfigurieren)
       EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
       EMAIL_HOST: ${EMAIL_HOST:-localhost}

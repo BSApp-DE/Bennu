@@ -1,14 +1,39 @@
 """Gemeinsam genutzte kleine Hilfsfunktionen ohne Controller-Abhängigkeiten."""
 import io
+import warnings
 
 import cairosvg
 import nh3
+from defusedxml import ElementTree as SafeET
 from django.core.files.uploadedfile import InMemoryUploadedFile
 from ninja.errors import HttpError
+
+from backend.zeitlimit import ZeitlimitUeberschritten, zeitlimit
 
 _ALLOWED_HTML_TAGS = {'p', 'br', 'strong', 'em', 'h2', 'h3', 'ul', 'ol', 'li'}
 _SVG_MAX_DIMENSION = 1000
 _RASTER_MAX_DIMENSION = 1000
+# Security-Review M4 (Issue #161): nicht nur die Dateigröße, auch die Pixelzahl begrenzen — ein
+# kleines PNG kann riesige Pixelmengen enthalten und beim Dekodieren Gigabyte belegen.
+_MAX_PIXEL = 25_000_000
+_SVG_MAX_ELEMENTE = 5000
+_SVG_ZEITLIMIT_SEKUNDEN = 5
+
+
+def _oeffne_bild(upload):
+    """Öffnet das Bild lazy (nur Header), lehnt zu große Pixelzahlen und Dekompressionsbomben ab,
+    bevor Pixeldaten dekodiert werden."""
+    from PIL import Image
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', Image.DecompressionBombWarning)
+            img = Image.open(upload.file)
+            width, height = img.size
+    except Exception:
+        raise HttpError(400, 'Datei ist kein gültiges Bild.')
+    if width * height > _MAX_PIXEL:
+        raise HttpError(400, 'Das Bild hat zu viele Pixel (maximal 25 Megapixel).')
+    return img
 
 
 def _sanitize_html(raw: str) -> str:
@@ -37,16 +62,15 @@ def _verify_raster_image(upload: 'UploadedFile') -> 'UploadedFile':
     Gibt den (ggf. neu erzeugten) Upload zurück; der Aufrufer muss den Rückgabewert
     verwenden.
     """
-    from PIL import Image
+    img = _oeffne_bild(upload)
     try:
-        img = Image.open(upload.file)
         img.verify()
     except Exception:
         raise HttpError(400, 'Datei ist kein gültiges Bild.')
     # Pillow verlangt nach verify() ein frisches Image.open(), bevor weiter mit den
     # Pixeldaten gearbeitet werden darf.
     upload.file.seek(0)
-    img = Image.open(upload.file)
+    img = _oeffne_bild(upload)
 
     if getattr(img, 'is_animated', False):
         return _first_frame_only(img, upload)
@@ -105,7 +129,7 @@ def _first_frame_only(img: 'Image.Image', upload: 'UploadedFile') -> 'InMemoryUp
     """Reduziert ein animiertes Bild (GIF) auf sein erstes Frame und konvertiert es
     nach WebP (Alpha-Kanal bleibt erhalten, deutlich kleiner als GIF)."""
     from PIL import Image as PILImage
-    frame = img.convert('RGBA') if img.mode not in ('RGB', 'RGBA') else img.copy()
+    frame = img.convert('RGBA') if img.mode not in ('RGB', 'RGBA') else img  # ohne Kopie
     if max(frame.size) > _RASTER_MAX_DIMENSION:
         frame.thumbnail((_RASTER_MAX_DIMENSION, _RASTER_MAX_DIMENSION), PILImage.LANCZOS)
     return _save_as(frame, upload, 'WEBP')
@@ -117,10 +141,10 @@ def _resize_raster(
     """Skaliert ein Raster-Bild bei Bedarf auf max. _RASTER_MAX_DIMENSION längste Seite
     herunter und speichert es im ermittelten Zielformat (siehe _target_raster_format)."""
     from PIL import Image as PILImage
-    resized = img.copy()
-    if max(resized.size) > _RASTER_MAX_DIMENSION:
-        resized.thumbnail((_RASTER_MAX_DIMENSION, _RASTER_MAX_DIMENSION), PILImage.LANCZOS)
-    return _save_as(resized, upload, target_format)
+    # `thumbnail` arbeitet in place und nutzt bei JPEG den Draft-Modus — keine volle Kopie nötig
+    if max(img.size) > _RASTER_MAX_DIMENSION:
+        img.thumbnail((_RASTER_MAX_DIMENSION, _RASTER_MAX_DIMENSION), PILImage.LANCZOS)
+    return _save_as(img, upload, target_format)
 
 
 def _verify_generic_image(upload: 'UploadedFile') -> 'UploadedFile':
@@ -135,14 +159,13 @@ def _verify_generic_image(upload: 'UploadedFile') -> 'UploadedFile':
     dabei (wie bei einem generischen Datei-Anhang unkritisch) auf sein erstes Frame
     reduziert, da ein einfaches Re-Encode ohne save_all= das ohnehin bewirkt.
     """
-    from PIL import Image
+    img = _oeffne_bild(upload)
     try:
-        img = Image.open(upload.file)
         img.verify()
     except Exception:
         raise HttpError(400, 'Datei ist kein gültiges Bild.')
     upload.file.seek(0)
-    img = Image.open(upload.file)
+    img = _oeffne_bild(upload)
 
     if img.format in _FORMAT_EXT and not getattr(img, 'is_animated', False):
         upload.file.seek(0)
@@ -165,14 +188,52 @@ def _verify_pdf(upload: 'UploadedFile') -> 'UploadedFile':
     return upload
 
 
+def _svg_href(el) -> str | None:
+    for key, value in el.attrib.items():
+        if key == 'href' or key.endswith('}href'):
+            return value[1:] if value.startswith('#') else None
+    return None
+
+
+def _pruefe_svg(svg_bytes: bytes) -> None:
+    """Lehnt SVGs ab, die sich nicht sicher und schnell rendern lassen (Issue #161): Entity-/DTD-
+    Bomben (defusedxml), zu viele Elemente und verschachtelte `<use>`-Referenzen, die exponentiell
+    viele Renderschritte erzeugen (ein 1-kB-SVG brauchte 17 s CPU)."""
+    try:
+        root = SafeET.fromstring(svg_bytes)
+    except Exception:
+        raise HttpError(400, 'Datei ist kein gültiges SVG.')
+    elemente = list(root.iter())
+    if len(elemente) > _SVG_MAX_ELEMENTE:
+        raise HttpError(400, 'Das SVG ist zu komplex.')
+    nach_id = {el.get('id'): el for el in elemente if el.get('id')}
+    uses = [el for el in elemente if el.tag.rsplit('}', 1)[-1] == 'use']
+    for use in uses:
+        ziel = nach_id.get(_svg_href(use))
+        if ziel is None:
+            continue
+        if any(e is use or e.tag.rsplit('}', 1)[-1] == 'use' for e in ziel.iter()):
+            raise HttpError(400, 'Das SVG enthält verschachtelte Referenzen und ist nicht erlaubt.')
+
+
 def _svg_to_png(upload: 'UploadedFile') -> 'InMemoryUploadedFile':
-    """Render SVG to PNG (max 1000px, no external refs). Returns an InMemoryUploadedFile."""
-    png_bytes = cairosvg.svg2png(
-        file_obj=upload,
-        unsafe=False,
-        output_width=_SVG_MAX_DIMENSION,
-        output_height=_SVG_MAX_DIMENSION,
-    )
+    """Render SVG to PNG (max 1000px, no external refs). Returns an InMemoryUploadedFile.
+    Fehler und zu aufwendige SVGs führen zu 400 (nie zu 500 oder langer CPU-Last)."""
+    upload.file.seek(0)
+    svg_bytes = upload.file.read()
+    _pruefe_svg(svg_bytes)
+    try:
+        with zeitlimit(_SVG_ZEITLIMIT_SEKUNDEN):
+            png_bytes = cairosvg.svg2png(
+                bytestring=svg_bytes,
+                unsafe=False,
+                output_width=_SVG_MAX_DIMENSION,
+                output_height=_SVG_MAX_DIMENSION,
+            )
+    except ZeitlimitUeberschritten:
+        raise HttpError(400, 'Das SVG ist zu aufwendig zu rendern.')
+    except Exception:
+        raise HttpError(400, 'Datei ist kein gültiges SVG.')
     buf = io.BytesIO(png_bytes)
     base_name = upload.name.rsplit('.', 1)[0] if '.' in upload.name else upload.name
     return InMemoryUploadedFile(buf, 'logo', f'{base_name}.png', 'image/png', len(png_bytes), None)

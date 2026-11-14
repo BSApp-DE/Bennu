@@ -66,13 +66,15 @@ class PublicRateLimitMiddleware:
     """
 
     PREFIX = '/api/public/'
+    # Auch die öffentlich lesbaren Startseiten-/News-/Liga-Berichte-Endpoints (Security-Review M1, #158)
+    EXTRA_PREFIXES = ('/api/homepage/',)
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
         limit = settings.PUBLIC_RATE_LIMIT
-        if limit > 0 and request.path.startswith(self.PREFIX):
+        if limit > 0 and request.path.startswith((self.PREFIX, *self.EXTRA_PREFIXES)):
             ip = get_client_ip(request)
             if not ip_in_whitelist(ip, settings.PUBLIC_RATE_LIMIT_WHITELIST):
                 window = settings.PUBLIC_RATE_LIMIT_WINDOW
