@@ -76,6 +76,10 @@ Veranstaltung und Wettkampftag, Ort, Beginn und Ausrichter. Gibt es an dem Tag m
 darunter „N weitere Termine anzeigen" — ein Klick zeigt alle Termine dieses Tages, „Weniger
 anzeigen" klappt sie wieder ein.
 
+Fehlt der gesuchte Termintag noch, lädt der Button unter der Tabelle („Nächste 5 Termintage
+anzeigen") die folgenden Termintage nach, ohne dass die bereits geöffneten Tage zuklappen. Der
+Button verschwindet, sobald es keine weiteren Termintage mehr gibt.
+
 Wie viele Termintage die Startseite zeigt, legt ein Admin in der Startseiten-Konfiguration fest
 („Anzahl Termintage"). Liegen viele Termine am selben Datum, belegen sie nur einen Platz in dieser
 Liste — so bleiben auch die folgenden Termintage sichtbar.

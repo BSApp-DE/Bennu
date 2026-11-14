@@ -1214,6 +1214,7 @@
 		"wettkampftage_leer": "No competition days scheduled.",
 		"termine_mehr": "{n, plural, =1 {Show 1 more appointment} other {Show # more appointments}}",
 		"termine_weniger": "Show fewer",
+		"termine_naechste_tage": "{n, plural, =1 {Show next appointment day} other {Show next # appointment days}}",
 		"col_datum": "Date",
 		"col_liga": "League / Event",
 		"col_ort": "Venue",

@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { homepageApi, type NaechsterTerminTag } from '$lib/api/homepage';
 	import { toastFromError } from '$lib/stores/toast.svelte';
-	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
+	import { Spinner, Icon, Button } from '@sveltestrap/sveltestrap';
 
 	interface Props {
 		/** Anzahl der Termintage (Datums-Gruppen), nicht der Einzeltermine (Issue #167) */
@@ -13,12 +13,17 @@
 
 	/** So viele Termine je Tag sind sofort sichtbar, der Rest hinter „weitere anzeigen“ */
 	const VORSCHAU_TERMINE = 2;
+	/** Obergrenze der Termintage, die das Backend ausliefert (`tage`, Issue #166) */
+	const MAX_TAGE = 50;
 
 	let gruppen = $state<NaechsterTerminTag[]>([]);
 	let loading = $state(true);
+	let angefragt = $state(0); // so viele Termintage wurden zuletzt angefordert (wird in onMount gesetzt)
+	let ladeMehr = $state(false);
 	let alleAnzeigen = $state<Record<string, boolean>>({});
 
 	onMount(async () => {
+		angefragt = count;
 		try {
 			gruppen = await homepageApi.getNaechsteTermine(count);
 		} catch (e) {
@@ -27,6 +32,24 @@
 			loading = false;
 		}
 	});
+
+	// Gibt es so viele Gruppen wie angefordert, existieren evtl. noch spätere Termintage
+	const koennteMehrGeben = $derived(gruppen.length >= angefragt && angefragt < MAX_TAGE);
+	const naechsteAnzahl = $derived(Math.min(Math.max(count, 1), MAX_TAGE - angefragt));
+
+	async function mehrLaden() {
+		if (ladeMehr) return;
+		ladeMehr = true;
+		const neu = Math.min(angefragt + Math.max(count, 1), MAX_TAGE);
+		try {
+			gruppen = await homepageApi.getNaechsteTermine(neu); // aufgeklappte Tage bleiben (nach Datum)
+			angefragt = neu;
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			ladeMehr = false;
+		}
+	}
 
 	function toggle(datum: string) {
 		alleAnzeigen = { ...alleAnzeigen, [datum]: !alleAnzeigen[datum] };
@@ -117,6 +140,24 @@
 			{/each}
 		</table>
 	</div>
+	{#if koennteMehrGeben}
+		<div class="text-center border-top p-2">
+			<Button
+				id="termine-mehr-tage"
+				color="outline-primary"
+				size="sm"
+				disabled={ladeMehr}
+				onclick={mehrLaden}
+			>
+				{#if ladeMehr}
+					<Spinner size="sm" class="me-1" />
+				{:else}
+					<Icon name="calendar-plus" class="me-1" />
+				{/if}
+				{$_('homepage.termine_naechste_tage', { values: { n: naechsteAnzahl } })}
+			</Button>
+		</div>
+	{/if}
 {/if}
 
 <style>

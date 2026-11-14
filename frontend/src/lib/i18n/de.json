@@ -1215,6 +1215,7 @@
 		"wettkampftage_leer": "Aktuell keine Wettkampftage geplant.",
 		"termine_mehr": "{n, plural, =1 {1 weiteren Termin anzeigen} other {# weitere Termine anzeigen}}",
 		"termine_weniger": "Weniger anzeigen",
+		"termine_naechste_tage": "{n, plural, =1 {Nächsten Termintag anzeigen} other {Nächste # Termintage anzeigen}}",
 		"col_datum": "Datum",
 		"col_liga": "Liga / Veranstaltung",
 		"col_ort": "Ort",
