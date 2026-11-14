@@ -55,6 +55,9 @@ class LigaBericht(models.Model):
     titel = models.CharField(max_length=150)
     # Optionaler Anreiztext für die Berichtskarten (reiner Text); leer = automatischer Auszug
     teaser = models.CharField(max_length=250, blank=True, default='')
+    # Automatischer Auszug aus dem Text, beim Speichern berechnet (Security-Review M1): so muss der
+    # öffentliche Lesepfad den Volltext nie bereinigen. Leer bei Altdaten → Fallback auf Berechnung.
+    auszug = models.CharField(max_length=250, blank=True, default='')
     text = models.TextField()  # HTML, serverseitig mit nh3 bereinigt
     veroeffentlicht_am = models.DateField(default=timezone.localdate)
     bild = models.ImageField(upload_to='liga_berichte/', null=True, blank=True)

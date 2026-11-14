@@ -11,7 +11,7 @@ from ninja_extra import api_controller, route
 
 from accounts.auth import RollenJWTAuth
 from homepage.liga_berichte import _require_liga, _require_verwalter
-from vereinsverwaltung.utils import verwaltete_liga_ids
+from vereinsverwaltung.utils import is_ligaleiter, verwaltete_liga_ids
 from wettkampf.models import Liga, Veranstaltung, Wettkampftag
 
 from . import budget
@@ -38,7 +38,10 @@ class KiController:
     def status(self, request):
         # Nur wer tatsächlich eine Liga betreut (oder Admin ist) kann den Entwurf nutzen — so
         # bleibt der Button auch in einer anderen aktiven Rolle ausgeblendet.
-        if not (request.user.is_staff or verwaltete_liga_ids(request.user)):
+        if not (
+            request.user.is_staff
+            or (is_ligaleiter(request.user) and verwaltete_liga_ids(request.user))
+        ):
             raise HttpError(403, 'Nur Administratoren und Ligaleiter können den KI-Entwurf nutzen.')
         cfg = get_config()
         if not cfg.enabled:
@@ -91,18 +94,26 @@ class KiController:
             return 429, self._limit(e)
         aufgerufen = False
         try:
+            max_tokens = cfg.max_tokens or prompt.max_tokens
             try:
-                nutzung = budget.reserviere(request.user, liga, cfg)
+                # Pessimistische Schätzung sofort buchen: bleibt bei Worker-Abbruch/Timeout gebucht
+                nutzung = budget.reserviere(
+                    request.user, liga, cfg,
+                    schaetzung=(budget.schaetze_input_tokens(prompt.messages), max_tokens),
+                )
             except budget.LimitFehler as e:
                 return 429, self._limit(e)
             aufgerufen = True
             try:
-                ergebnis = chat_completion(cfg, prompt.messages, cfg.max_tokens or prompt.max_tokens)
+                ergebnis = chat_completion(cfg, prompt.messages, max_tokens)
             except KiFehler as e:
                 if e.input_tokens is not None and e.output_tokens is not None:
                     # Der Anbieter hat den Aufruf abgerechnet (z. B. abgeschnittene Antwort):
                     # der echte Verbrauch zählt zum Budget, auch wenn der User nichts erhält.
                     budget.schliesse_ab(nutzung, cfg, e.input_tokens, e.output_tokens)
+                elif not e.unsicher:
+                    budget.gib_frei(nutzung)  # sicher nicht abgerechnet (Verbindungsfehler, HTTP ≠ 200)
+                # sonst (unsicher, z. B. Lese-Timeout): die Schätzung bleibt gebucht
                 raise HttpError(e.status, e.detail)
             # Der Anbieter hat geantwortet (Tokens sind verbraucht) → zählt zum Budget
             budget.schliesse_ab(nutzung, cfg, ergebnis.input_tokens, ergebnis.output_tokens)

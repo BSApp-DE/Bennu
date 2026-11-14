@@ -74,6 +74,10 @@ class NewsBildSchema(Schema):
     bild_url: str
 
 
+# Obergrenze für den Berichtstext (Zeichen, vor der Bereinigung) — schützt vor Stored-DoS (M1, #158)
+TEXT_MAX = 50_000
+
+
 def _validate_http_url(v):
     if v is None or v == '':
         return v
@@ -116,7 +120,7 @@ class LigaBerichtAdminSchema(LigaBerichtDetailSchema):
 class LigaBerichtIn(Schema):
     liga_id: int
     titel: str = Field(min_length=1, max_length=150)
-    text: str
+    text: str = Field(max_length=TEXT_MAX)
     veroeffentlicht_am: Optional[datetime.date] = None
     teaser: str = Field(default='', max_length=250)
     autor: Optional[str] = Field(default=None, max_length=100)
@@ -137,7 +141,7 @@ class LigaBerichtIn(Schema):
 class LigaBerichtPatch(Schema):
     liga_id: Optional[int] = None
     titel: Optional[str] = Field(default=None, min_length=1, max_length=150)
-    text: Optional[str] = None
+    text: Optional[str] = Field(default=None, max_length=TEXT_MAX)
     veroeffentlicht_am: Optional[datetime.date] = None
     teaser: Optional[str] = Field(default=None, max_length=250)
     autor: Optional[str] = Field(default=None, max_length=100)

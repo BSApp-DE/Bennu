@@ -18,16 +18,21 @@ _http = urllib3.PoolManager(retries=False)
 
 class KiFehler(Exception):
     """Fehler beim Anbieter. `status` ist der HTTP-Status, den die App zurückgibt (502/504);
-    `detail` ist eine bewusst allgemeine Meldung ohne Anbieter-Interna."""
+    `detail` ist eine bewusst allgemeine Meldung ohne Anbieter-Interna.
+
+    Abrechnung (Security-Review M3, Issue #160): `input_tokens`/`output_tokens` sind der vom
+    Anbieter gemeldete Verbrauch (zählt zum Budget). `unsicher` heißt: Der Anbieter hat die Anfrage
+    vermutlich bearbeitet, meldet aber keinen Verbrauch (z. B. Lese-Timeout) → die Schätzung bleibt
+    gebucht. Beides leer: sicher nicht abgerechnet (Verbindungsfehler, HTTP ≠ 200) → Freigabe."""
 
     def __init__(self, status: int, detail: str, input_tokens: int | None = None,
-                 output_tokens: int | None = None):
+                 output_tokens: int | None = None, unsicher: bool = False):
         super().__init__(detail)
         self.status = status
         self.detail = detail
-        # Bereits vom Anbieter abgerechneter Verbrauch (z. B. abgeschnittene Antwort) — zählt zum Budget
         self.input_tokens = input_tokens
         self.output_tokens = output_tokens
+        self.unsicher = unsicher
 
 
 @dataclass(frozen=True)
@@ -97,38 +102,55 @@ def chat_completion(cfg: KiConfig, messages: list[dict], max_tokens: int) -> Cha
             timeout=urllib3.Timeout(connect=min(10.0, cfg.timeout), read=cfg.timeout),
             redirect=False,
         )
-    except urllib3.exceptions.TimeoutError:
-        logger.warning('KI-Anbieter: Timeout')
-        raise KiFehler(504, 'Die KI hat nicht rechtzeitig geantwortet. Bitte versuche es später erneut.')
+    except urllib3.exceptions.TimeoutError as e:
+        logger.warning('KI-Anbieter: Timeout (%s)', type(e).__name__)
+        # Lese-Timeout: Die Anfrage wurde gesendet und evtl. bereits abgerechnet; Verbindungs-Timeout
+        # dagegen sicher nicht.
+        raise KiFehler(
+            504, 'Die KI hat nicht rechtzeitig geantwortet. Bitte versuche es später erneut.',
+            unsicher=isinstance(e, urllib3.exceptions.ReadTimeoutError),
+        )
     except urllib3.exceptions.HTTPError as e:
         logger.warning('KI-Anbieter nicht erreichbar: %s', type(e).__name__)
-        raise KiFehler(502, 'Die KI ist aktuell nicht erreichbar. Bitte versuche es später erneut.')
+        raise KiFehler(
+            502, 'Die KI ist aktuell nicht erreichbar. Bitte versuche es später erneut.',
+            unsicher=isinstance(e, urllib3.exceptions.ProtocolError),  # Abbruch mitten in der Antwort
+        )
 
     if resp.status != 200:
         logger.warning('KI-Anbieter antwortete mit HTTP %s', resp.status)
         raise KiFehler(502, 'Die KI hat die Anfrage nicht verarbeitet. Bitte versuche es später erneut.')
     try:
         data = json.loads(resp.data.decode('utf-8'))
+    except ValueError:
+        logger.warning('KI-Anbieter: Antwort ist kein JSON')
+        raise KiFehler(502, 'Die Antwort der KI war nicht verwertbar. Bitte versuche es erneut.',
+                       unsicher=True)
+
+    # Jede 200-Antwort mit Verbrauchsangabe wird abgerechnet, auch wenn der Text unbrauchbar ist
+    tokens_in, tokens_out = _zahl(data, 'prompt_tokens'), _zahl(data, 'completion_tokens')
+
+    def _abgerechnet(detail: str) -> KiFehler:
+        return KiFehler(502, detail, input_tokens=tokens_in, output_tokens=tokens_out,
+                        unsicher=tokens_in is None or tokens_out is None)
+
+    try:
         choice = data['choices'][0]
         text = choice['message']['content'] or ''
         finish = choice.get('finish_reason')
-    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+    except (KeyError, IndexError, TypeError, AttributeError):
         logger.warning('KI-Anbieter: unerwartetes Antwortformat')
-        raise KiFehler(502, 'Die Antwort der KI war nicht verwertbar. Bitte versuche es erneut.')
+        raise _abgerechnet('Die Antwort der KI war nicht verwertbar. Bitte versuche es erneut.')
     if finish == 'length':
         logger.warning(
             'KI-Antwort abgeschnitten (finish_reason=length): %s, Limit=%s, Ausgabe-Zeichen=%s',
             _usage_text(data), max_tokens, len(text),
         )
-        raise KiFehler(
-            502,
-            'Die Antwort der KI wurde abgeschnitten. Bitte versuche es mit kürzerem Umfang '
-            'oder einem anderen Modell erneut.',
-            input_tokens=_zahl(data, 'prompt_tokens'),
-            output_tokens=_zahl(data, 'completion_tokens'),
-        )
+        raise _abgerechnet('Die Antwort der KI wurde abgeschnitten. Bitte versuche es mit kürzerem '
+                           'Umfang oder einem anderen Modell erneut.')
     if not isinstance(text, str) or not text.strip():
-        raise KiFehler(502, 'Die KI hat keinen Text geliefert. Bitte versuche es erneut.')
+        logger.warning('KI-Antwort ohne Text (finish_reason=%s): %s', finish, _usage_text(data))
+        raise _abgerechnet('Die KI hat keinen Text geliefert. Bitte versuche es erneut.')
 
     usage = data.get('usage') if isinstance(data, dict) else None
     try:

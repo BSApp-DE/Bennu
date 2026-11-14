@@ -1,6 +1,7 @@
 """Liga-Berichte (Issue #150): öffentliche Leseendpoints und Verwaltung durch Admin und
-(Co-)Verantwortliche der jeweiligen Liga. Zuständigkeit ausschließlich über
-`verwaltete_liga_ids` (respektiert `X-Active-Role`), keine eigene Django-Permission."""
+(Co-)Verantwortliche der jeweiligen Liga. Zuständigkeit über `verwaltete_liga_ids`
+(respektiert `X-Active-Role`) **und** die vorhandene Permission `change_liga` (Security-Review M5);
+keine eigene Django-Permission."""
 import html
 
 import nh3
@@ -45,6 +46,7 @@ def _clean_teaser(value: str) -> str:
 
 
 _AUTOR_MAX = 100
+_ALLE_MAX = 200
 
 
 def _clean_autor(value: str) -> str:
@@ -61,7 +63,7 @@ def _anzeigename(user):
 
 def _list(b: LigaBericht) -> LigaBerichtListSchema:
     return LigaBerichtListSchema(
-        id=b.id, titel=b.titel, auszug=b.teaser or _auszug(b.text),
+        id=b.id, titel=b.titel, auszug=b.teaser or b.auszug or _auszug(b.text),
         veroeffentlicht_am=b.veroeffentlicht_am,
         bild_url=b.bild.url if b.bild else None,
         quelle=b.quelle, liga_id=b.liga_id, liga_name=b.liga.name,
@@ -97,7 +99,12 @@ def _published(liga_id: int | None = None):
 
 
 def _darf_liga(user, liga_id: int) -> bool:
-    return bool(user.is_staff) or liga_id in verwaltete_liga_ids(user)
+    """Admin, oder Ligaleiter (`change_liga`) mit Zuständigkeit für die Liga. Die Zuordnung allein
+    genügt nicht: bei Rollenentzug (Permission weg) muss eine verbliebene Zuordnung wirkungslos sein
+    (Security-Review M5, Issue #162)."""
+    return bool(user.is_staff) or (
+        user.has_perm('wettkampf.change_liga') and liga_id in verwaltete_liga_ids(user)
+    )
 
 
 def _require_liga(request, liga_id: int) -> None:
@@ -107,7 +114,7 @@ def _require_liga(request, liga_id: int) -> None:
 
 def _require_verwalter(request) -> None:
     user = request.user
-    if not (user.is_staff or is_ligaleiter(user) or verwaltete_liga_ids(user)):
+    if not (user.is_staff or is_ligaleiter(user)):
         raise HttpError(403, 'Nur Administratoren und Ligaleiter können Liga-Berichte verwalten.')
 
 
@@ -145,8 +152,10 @@ class LigaBerichteController:
         return [_list(b) for b in _published(liga_id)[:limit]]
 
     @route.get('/liga-berichte/alle', response=list[LigaBerichtListSchema])
-    def alle(self, request, liga_id: int | None = None):
-        return [_list(b) for b in _published(liga_id)]
+    def alle(self, request, liga_id: int | None = None,
+             limit: int = Query(_ALLE_MAX, ge=1, le=_ALLE_MAX), offset: int = Query(0, ge=0)):
+        # Begrenzt (Security-Review M1): neueste zuerst, `offset` zum Blättern
+        return [_list(b) for b in _published(liga_id)[offset:offset + limit]]
 
     @route.get('/liga-berichte/verwaltung', response=list[LigaBerichtAdminSchema], auth=RollenJWTAuth())
     def verwaltung(self, request):
@@ -168,6 +177,7 @@ class LigaBerichteController:
             quelle=data.quelle, quelle_url=data.quelle_url,
             erstellt_von=request.user, zuletzt_bearbeitet_von=request.user,
         )
+        b.auszug = _auszug(b.text)
         if data.veroeffentlicht_am:
             b.veroeffentlicht_am = data.veroeffentlicht_am
         b.save()
@@ -189,6 +199,7 @@ class LigaBerichteController:
             b.titel = data.titel
         if data.text is not None:
             b.text = _clean_news_text(data.text)
+            b.auszug = _auszug(b.text)
         if data.veroeffentlicht_am is not None:
             b.veroeffentlicht_am = data.veroeffentlicht_am
         b.autor = _autor_festlegen(data.autor if 'autor' in fields else None, b.autor, request.user)

@@ -98,10 +98,15 @@ def budget_stand(user, cfg: KiConfig) -> BudgetStand:
     )
 
 
-def reserviere(user, liga, cfg: KiConfig) -> KiNutzung:
-    """Prüft das Budget und legt vor dem LLM-Call eine Zeile mit Status `fehler` an, die nach
-    dem Erfolg aktualisiert wird. Die Prüfung läuft in einer Transaktion mit Zeilen-Sperre auf dem
-    User (PostgreSQL), damit parallele Anfragen desselben Users serialisiert werden."""
+def reserviere(user, liga, cfg: KiConfig, schaetzung: tuple[int, int] | None = None) -> KiNutzung:
+    """Prüft das Budget und legt vor dem LLM-Call eine Zeile an, die nach dem Aufruf auf den echten
+    Verbrauch korrigiert wird. Die Prüfung läuft in einer Transaktion mit Zeilen-Sperre auf dem
+    User (PostgreSQL), damit parallele Anfragen desselben Users serialisiert werden.
+
+    Mit `schaetzung=(Input-Tokens, max. Output-Tokens)` wird eine **zählende** Reservierung gebucht
+    (Status `ok`, pessimistische Werte): Bricht der Worker mitten im Aufruf ab, bleibt der Betrag
+    gebucht (Security-Review M3, Issue #160). Ohne Schätzung entsteht wie bisher eine nicht
+    zählende Zeile (Status `fehler`)."""
     with transaction.atomic():
         get_user_model().objects.select_for_update().get(pk=user.pk)
         stand = budget_stand(user, cfg)
@@ -111,7 +116,14 @@ def reserviere(user, liga, cfg: KiConfig) -> KiNutzung:
                 'Dein KI-Budget für diese Periode ist aufgebraucht.',
                 periode_ende=stand.periode_ende,
             )
-        return KiNutzung.objects.create(user_id=user.pk, liga=liga)
+        if schaetzung is None:
+            return KiNutzung.objects.create(user_id=user.pk, liga=liga)
+        tokens_in, tokens_out = schaetzung
+        return KiNutzung.objects.create(
+            user_id=user.pk, liga=liga, status=KiNutzung.Status.OK,
+            input_tokens=tokens_in, output_tokens=tokens_out,
+            kosten_eur=berechne_kosten(cfg, tokens_in, tokens_out),
+        )
 
 
 def schliesse_ab(nutzung: KiNutzung, cfg: KiConfig, input_tokens: int, output_tokens: int) -> None:
@@ -119,6 +131,21 @@ def schliesse_ab(nutzung: KiNutzung, cfg: KiConfig, input_tokens: int, output_to
     nutzung.output_tokens = output_tokens
     nutzung.kosten_eur = berechne_kosten(cfg, input_tokens, output_tokens)
     nutzung.status = KiNutzung.Status.OK
+    nutzung.save(update_fields=['input_tokens', 'output_tokens', 'kosten_eur', 'status'])
+
+
+def schaetze_input_tokens(messages: list[dict]) -> int:
+    """Grobe, eher großzügige Schätzung der Prompt-Tokens (deutscher Text ≈ 3 Zeichen je Token)."""
+    zeichen = sum(len(str(m.get('content', ''))) for m in messages)
+    return zeichen // 3 + 1
+
+
+def gib_frei(nutzung: KiNutzung) -> None:
+    """Reservierung zurücknehmen: der Aufruf wurde sicher nicht abgerechnet."""
+    nutzung.input_tokens = 0
+    nutzung.output_tokens = 0
+    nutzung.kosten_eur = 0
+    nutzung.status = KiNutzung.Status.FEHLER
     nutzung.save(update_fields=['input_tokens', 'output_tokens', 'kosten_eur', 'status'])
 
 
