@@ -88,6 +88,12 @@ def _validate_http_url(v):
     parsed = urlparse(v)
     if parsed.scheme not in ('http', 'https') or not parsed.netloc:
         raise ValueError('Der Link muss mit http:// oder https:// beginnen.')
+    # Security-Review N7 (#164): keine Leer-/Steuerzeichen im Link, keine Zugangsdaten (Userinfo),
+    # die einen anderen Host vortäuschen könnten (https://vertraut.de@boese.de)
+    if any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in v):
+        raise ValueError('Der Link darf keine Leer- oder Steuerzeichen enthalten.')
+    if parsed.username is not None or parsed.password is not None or '@' in parsed.netloc:
+        raise ValueError('Der Link darf keine Zugangsdaten enthalten.')
     return v
 
 

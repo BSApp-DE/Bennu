@@ -1,5 +1,7 @@
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.utils import timezone
 
 
@@ -83,3 +85,13 @@ class LigaBericht(models.Model):
 
     def __str__(self):
         return self.titel
+
+
+@receiver(post_delete, sender=LigaBericht)
+def _bericht_bilddatei_entfernen(sender, instance, **kwargs):
+    """Die Bilddatei wird bei jedem Löschen entfernt — auch wenn der Bericht per Kaskade mit seiner
+    Liga verschwindet (Security-Review N7, Issue #164). Nach dem Commit, damit ein Rollback die
+    Datei nicht verwaist zurücklässt."""
+    if instance.bild:
+        storage, name = instance.bild.storage, instance.bild.name
+        transaction.on_commit(lambda: storage.delete(name))

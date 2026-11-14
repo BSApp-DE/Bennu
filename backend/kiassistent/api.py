@@ -82,18 +82,24 @@ class KiController:
         if veranstaltung.phase not in PUBLIC_PHASEN:
             raise HttpError(404, _KEINE_DATEN)
 
-        prompt = baue_prompt(
-            liga=liga, veranstaltung=veranstaltung, wettkampftag=wettkampftag,
-            stil=data.stil, umfang=data.umfang, hinweise=data.hinweise,
-            archiv=data.archiv, stilbeispiele=data.stilbeispiele, reasoning=cfg.reasoning,
-        )
-
         try:
             budget.hole_lock(request.user, cfg)
         except budget.LimitFehler as e:
             return 429, self._limit(e)
         aufgerufen = False
         try:
+            # Günstige Prüfungen zuerst (Lock, Cooldown, Budget), erst danach der aufwendige
+            # Prompt-Aufbau mit Tabellenberechnungen (Security-Review N2, Issue #164)
+            try:
+                budget.pruefe_budget(request.user, cfg)
+            except budget.LimitFehler as e:
+                return 429, self._limit(e)
+            prompt = baue_prompt(
+                liga=liga, veranstaltung=veranstaltung, wettkampftag=wettkampftag,
+                stil=data.stil, umfang=data.umfang, hinweise=data.hinweise,
+                archiv=data.archiv, stilbeispiele=data.stilbeispiele, reasoning=cfg.reasoning,
+            )
+
             max_tokens = cfg.max_tokens or prompt.max_tokens
             try:
                 # Pessimistische Schätzung sofort buchen: bleibt bei Worker-Abbruch/Timeout gebucht

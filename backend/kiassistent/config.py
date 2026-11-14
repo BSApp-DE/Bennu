@@ -5,7 +5,7 @@ Anbieter funktioniert über Base-URL, API-Key und Modell. Das Feature ist nur ak
 Nötige gesetzt und gültig ist — vor allem ein Budget pro User (nie ohne Begrenzung betreiben).
 """
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlparse
 
@@ -14,6 +14,7 @@ from django.conf import settings
 logger = logging.getLogger('kiassistent')
 
 PERIODEN = ('tag', 'woche', 'monat')
+_LOKALE_HOSTS = ('localhost', '127.0.0.1', '::1')
 EINHEIT_EUR = 'eur'
 EINHEIT_TOKENS = 'tokens'
 
@@ -33,7 +34,7 @@ class KiConfig:
     enabled: bool
     fehler: str = ''
     base_url: str = ''
-    api_key: str = ''
+    api_key: str = field(default='', repr=False)  # nie im repr/Log (Issue #164)
     modell: str = ''
     periode: str = 'monat'
     einheit: str = EINHEIT_EUR
@@ -105,8 +106,12 @@ def get_config() -> KiConfig:
         return _aus('KI_API_KEY fehlt')
     if not modell:
         return _aus('KI_MODELL fehlt')
-    if urlparse(base_url).scheme not in ('http', 'https') or not urlparse(base_url).netloc:
+    parsed_url = urlparse(base_url)
+    if parsed_url.scheme not in ('http', 'https') or not parsed_url.netloc:
         return _aus('KI_BASE_URL ist keine gültige http(s)-URL')
+    if parsed_url.scheme == 'http' and (parsed_url.hostname or '') not in _LOKALE_HOSTS:
+        # Der API-Key ginge sonst im Klartext über das Netz (Security-Review N4, Issue #164)
+        return _aus('KI_BASE_URL muss https:// nutzen (http:// nur für localhost)')
 
     periode = str(getattr(s, 'KI_PERIODE', '') or 'monat').strip().lower()
     if periode not in PERIODEN:
@@ -125,6 +130,9 @@ def get_config() -> KiConfig:
             return _aus('KI_BUDGET_EUR muss größer 0 sein')
         if preis_in is None or preis_out is None:
             return _aus('KI_BUDGET_EUR braucht KI_PREIS_INPUT_PRO_MIO und KI_PREIS_OUTPUT_PRO_MIO')
+        if preis_in <= 0 or preis_out <= 0:
+            # Preise 0 ergäben Kosten 0 und damit ein faktisch unbegrenztes Budget
+            return _aus('KI_PREIS_*_PRO_MIO müssen größer 0 sein (für kostenlose Modelle KI_BUDGET_TOKENS nutzen)')
         einheit, budget = EINHEIT_EUR, budget_eur
     elif budget_tokens is not None:
         if budget_tokens <= 0:

@@ -120,7 +120,12 @@ def _require_verwalter(request) -> None:
 
 def _get_verwaltbar(request, bericht_id: int) -> LigaBericht:
     b = get_object_or_404(_qs(), pk=bericht_id)
-    _require_liga(request, b.liga_id)
+    if not _darf_liga(request.user, b.liga_id):
+        if b.veroeffentlicht_am > timezone.localdate():
+            # Unveröffentlichte Berichte fremder Ligen existieren für Unberechtigte nicht
+            # (Security-Review N7, Issue #164); veröffentlichte sind ohnehin öffentlich → 403
+            raise HttpError(404, 'Nicht gefunden.')
+        raise HttpError(403, 'Du bist für diese Liga nicht zuständig.')
     return b
 
 

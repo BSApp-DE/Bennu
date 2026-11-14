@@ -98,6 +98,17 @@ def budget_stand(user, cfg: KiConfig) -> BudgetStand:
     )
 
 
+def pruefe_budget(user, cfg: KiConfig) -> None:
+    """Günstige Vorabprüfung ohne Schreibzugriff (eine Aggregat-Abfrage): 429, wenn das Budget der
+    Periode aufgebraucht ist. Die verbindliche Prüfung samt Reservierung bleibt `reserviere`."""
+    stand = budget_stand(user, cfg)
+    if stand.verbraucht >= cfg.budget:
+        raise LimitFehler(
+            'budget', 'Dein KI-Budget für diese Periode ist aufgebraucht.',
+            periode_ende=stand.periode_ende,
+        )
+
+
 def reserviere(user, liga, cfg: KiConfig, schaetzung: tuple[int, int] | None = None) -> KiNutzung:
     """Prüft das Budget und legt vor dem LLM-Call eine Zeile an, die nach dem Aufruf auf den echten
     Verbrauch korrigiert wird. Die Prüfung läuft in einer Transaktion mit Zeilen-Sperre auf dem

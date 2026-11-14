@@ -17,6 +17,9 @@ logger = logging.getLogger('kiassistent')
 
 _http = urllib3.PoolManager(retries=False)
 
+# Antworten größer als das werden verworfen (Security-Review N4, Issue #164)
+MAX_ANTWORT_BYTES = 1_000_000
+
 
 class KiFehler(Exception):
     """Fehler beim Anbieter. `status` ist der HTTP-Status, den die App zurückgibt (502/504);
@@ -78,6 +81,26 @@ def _zahl(data, feld: str) -> int | None:
         return None
 
 
+class _AntwortZuGross(Exception):
+    pass
+
+
+def _lese_body(resp) -> bytes:
+    """Liest den Antwort-Body begrenzt (höchstens MAX_ANTWORT_BYTES). Echte urllib3-Antworten
+    werden gestreamt gelesen; einfache Objekte mit `.data` (Tests) bleiben unterstützt."""
+    if hasattr(resp, 'read'):
+        try:
+            daten = resp.read(MAX_ANTWORT_BYTES + 1)
+        finally:
+            if hasattr(resp, 'release_conn'):
+                resp.release_conn()
+    else:
+        daten = resp.data
+    if len(daten) > MAX_ANTWORT_BYTES:
+        raise _AntwortZuGross()
+    return daten
+
+
 def _usage_text(data) -> str:
     """Verbrauchsangaben für das Log (nur Zahlen, nie Inhalte oder Key); hilft zu erkennen, ob
     Reasoning-Tokens das Limit aufgebraucht haben."""
@@ -106,6 +129,7 @@ def chat_completion(cfg: KiConfig, messages: list[dict], max_tokens: int) -> Cha
                 'POST', url, body=body, headers=_headers(cfg),
                 timeout=urllib3.Timeout(total=cfg.timeout, connect=min(10.0, cfg.timeout)),
                 redirect=False,
+                preload_content=False,
             )
     except ZeitlimitUeberschritten:
         logger.warning('KI-Anbieter: Gesamtfrist von %s s überschritten', cfg.timeout)
@@ -130,7 +154,11 @@ def chat_completion(cfg: KiConfig, messages: list[dict], max_tokens: int) -> Cha
         logger.warning('KI-Anbieter antwortete mit HTTP %s', resp.status)
         raise KiFehler(502, 'Die KI hat die Anfrage nicht verarbeitet. Bitte versuche es später erneut.')
     try:
-        data = json.loads(resp.data.decode('utf-8'))
+        rohdaten = _lese_body(resp)
+        data = json.loads(rohdaten.decode('utf-8'))
+    except _AntwortZuGross:
+        logger.warning('KI-Anbieter: Antwort größer als %s Bytes verworfen', MAX_ANTWORT_BYTES)
+        raise KiFehler(502, 'Die Antwort der KI war zu groß. Bitte versuche es erneut.', unsicher=True)
     except ValueError:
         logger.warning('KI-Anbieter: Antwort ist kein JSON')
         raise KiFehler(502, 'Die Antwort der KI war nicht verwertbar. Bitte versuche es erneut.',

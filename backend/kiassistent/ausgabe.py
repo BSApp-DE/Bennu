@@ -12,13 +12,18 @@ from markdown_it import MarkdownIt
 from homepage.api import _ALLOWED_HTML_TAGS
 
 TEASER_MAX = 250
+# Obergrenze der verarbeiteten Modellantwort (Zeichen) — begrenzt den Regex-/Markdown-Aufwand
+# (Security-Review N1, Issue #164)
+MAX_ANTWORT_ZEICHEN = 60_000
 _TEASER_ZEILE = re.compile(r'^\s*teaser\s*:\s*(.*)$', re.IGNORECASE)
 
 _md = MarkdownIt('commonmark', {'html': False, 'breaks': False})
 
 _MD_ZEICHEN = re.compile(r'[*`]+|^#+\s*', re.MULTILINE)
-_MD_BILD = re.compile(r'!\[([^\]]*)\]\([^)]*\)')
-_MD_LINK = re.compile(r'\[([^\]]*)\]\([^)]*\)')
+# Begrenzte, possessive Quantoren (Python ≥ 3.11): kein Backtracking → linearer Aufwand auch bei
+# 50.000 aufeinanderfolgenden `[` (vorher quadratisch)
+_MD_BILD = re.compile(r'!\[([^\[\]]{0,500}+)\]\([^)]{0,2000}+\)')
+_MD_LINK = re.compile(r'\[([^\[\]]{0,500}+)\]\([^)]{0,2000}+\)')
 
 
 def _ohne_codezaun(text: str) -> str:
@@ -72,7 +77,15 @@ def trenne_teaser(antwort: str) -> tuple[str, str]:
     return teaser, artikel
 
 
-_UEBERSCHRIFT = re.compile(r'^\s*#{1,6}\s+(.+?)\s*#*\s*$')
+
+def _ueberschrift_zeile(zeile: str) -> str | None:
+    """Text einer Markdown-Überschriftzeile (`# …` bis `###### …`) in linearer Zeit, sonst None."""
+    s = zeile.lstrip()
+    n = len(s) - len(s.lstrip('#'))
+    if not 1 <= n <= 6 or len(s) <= n or not s[n].isspace():
+        return None
+    text = s[n:].strip().rstrip('#').rstrip()
+    return text or None
 
 
 def _titel_aus_ueberschrift(artikel: str) -> tuple[str, str]:
@@ -82,9 +95,9 @@ def _titel_aus_ueberschrift(artikel: str) -> tuple[str, str]:
     while i < len(lines) and not lines[i].strip():
         i += 1
     if i < len(lines):
-        m = _UEBERSCHRIFT.match(lines[i])
-        if m:
-            return m.group(1), '\n'.join(lines[i + 1:])
+        text = _ueberschrift_zeile(lines[i])
+        if text:
+            return text, '\n'.join(lines[i + 1:])
     return '', artikel
 
 
@@ -134,6 +147,7 @@ def verarbeite_antwort(antwort: str) -> tuple[str, str, str]:
     Titelfeld: bevorzugt die `TITEL:`-Zeile, sonst die erste Überschrift des Artikels. Eine im
     Artikel wiederholte Überschrift wird entfernt. `ValueError`, wenn nach der Bereinigung kein
     Artikel übrig bleibt."""
+    antwort = (antwort or '')[:MAX_ANTWORT_ZEICHEN]
     titel_roh, teaser_roh, artikel = trenne_kopf(antwort)
     ueberschrift, ohne = _titel_aus_ueberschrift(artikel)
     if ueberschrift:
