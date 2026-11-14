@@ -51,6 +51,19 @@
 		}
 	}
 
+	// Ansicht je Termintag; `offset` zählt die sichtbaren Termine davor, damit die Zeilenfarben
+	// über alle Termintage hinweg abwechseln (weiß/grau)
+	const ansicht = $derived.by(() => {
+		let offset = 0;
+		return gruppen.map((g) => {
+			const alle = !!alleAnzeigen[g.datum];
+			const sichtbar = alle ? g.termine : g.termine.slice(0, VORSCHAU_TERMINE);
+			const eintrag = { g, alle, sichtbar, weitere: g.termine.length - VORSCHAU_TERMINE, offset };
+			offset += sichtbar.length;
+			return eintrag;
+		});
+	});
+
 	function toggle(datum: string) {
 		alleAnzeigen = { ...alleAnzeigen, [datum]: !alleAnzeigen[datum] };
 	}
@@ -89,13 +102,10 @@
 					<th>{$_('homepage.col_ausrichter')}</th>
 				</tr>
 			</thead>
-			{#each gruppen as g (g.datum)}
-				{@const alle = !!alleAnzeigen[g.datum]}
-				{@const sichtbar = alle ? g.termine : g.termine.slice(0, VORSCHAU_TERMINE)}
-				{@const weitere = g.termine.length - VORSCHAU_TERMINE}
+			{#each ansicht as { g, alle, sichtbar, weitere, offset } (g.datum)}
 				<tbody id="termine-{g.datum}">
 					{#each sichtbar as t, i (t.id)}
-						<tr>
+						<tr class:termin-grau={(offset + i) % 2 === 1}>
 							{#if i === 0}
 								<th
 									scope="rowgroup"
@@ -163,6 +173,12 @@
 <style>
 	.termine-datum {
 		min-width: 9.5rem;
+		/* die verbundene Datumszelle bleibt neutral, nur die Terminzeilen wechseln die Farbe */
+		--bs-table-bg-type: transparent;
+	}
+	/* jede zweite Terminzeile grau — dieselbe Farbe wie table-striped (auch im Dunkelmodus) */
+	.termin-grau {
+		--bs-table-bg-type: var(--bs-table-striped-bg);
 	}
 	.termine-mehr:focus-visible {
 		outline: 2px solid var(--bs-primary);
