@@ -269,6 +269,18 @@ Kleine, datierte Beiträge für die Startseite. Eigenes Modell `homepage.NewsBei
 - **Verwaltung (Frontend):** `/verwaltung/news` (nur Admin, Kachel unter „System"): Tabelle mit Titel, Datum und Status „veröffentlicht"/„geplant" (Datum in der Zukunft), Löschen mit Bestätigung. `/verwaltung/news/[id]` (`neu` = Anlegen): Titel, Text (WYSIWYG), Veröffentlichungsdatum, Artikelbild (erst nach dem ersten Speichern, Prüfung Typ + 2 MB vor dem Upload). Das Widget `news` mit „Anzahl" (1–20) wird in `/verwaltung/homepage` hinzugefügt.
 - **Bild:** wie Widget-Titelbild — JPEG/PNG/WebP/GIF/SVG, max. 2 MB, Inhalt per Pillow verifiziert, SVG wird zu PNG gerendert. Neuer Upload ersetzt (löscht) die alte Datei; Löschen des Beitrags oder des Bilds entfernt die Datei aus dem Storage.
 
+### Liga-Berichte (Issue #150)
+Zeitungsberichte zu einer Liga. Eigenes Modell `homepage.LigaBericht` (Tabelle neben `NewsBeitrag`, das unverändert bleibt und nur vom Admin gepflegt wird). Die Startseite bindet sie über den Widget-Typ `liga_berichte` ein; öffentliche Seiten und Verwaltung folgen in den Frontend-Issues (#151, #152).
+
+- **Zuordnung:** Ein Bericht gehört zu genau einer Liga. Anlegen, Ändern, Löschen und Bild-Verwaltung dürfen der Admin (`is_staff`) und **jeder** Verantwortliche oder Co-Verantwortliche dieser Liga (`Liga.verantwortlicher` + `co_verantwortliche`, über `verwaltete_liga_ids`) — nicht nur der Ersteller. Andere Rollen (Sportleiter, Ausrichter) → 403. Es gibt bewusst **keine eigene Django-Permission**, das Scoping läuft ausschließlich über die Liga-Zuständigkeit (respektiert `X-Active-Role`: ein Admin in der Rolle `LIGALEITER` sieht und ändert nur seine eigenen Ligen). Ein Liga-Wechsel per PATCH verlangt Zuständigkeit für die Quell- **und** die Ziel-Liga.
+- **Felder:** Titel (1–150, getrimmt), Text (HTML, auf `p, br, strong, em, h2, h3, ul, ol, li` bereinigt, nach Bereinigung nicht leer), Veröffentlichungsdatum (Default heute), optionales Bild, optionale Quelle (z. B. „Aachener Zeitung“, max. 150), optionaler Link zum Original (nur `http`/`https`, max. 200).
+- **Sichtbarkeit:** Öffentlich nur Berichte mit `veroeffentlicht_am <= heute`; Zukunft nur in der Verwaltung (Detail → 404). Sortierung neueste zuerst. Öffentliche Endpoints: `GET /api/homepage/liga-berichte?limit=&liga_id=`, `/liga-berichte/alle?liga_id=`, `/liga-berichte/{id}`.
+- **Letzter Bearbeiter:** Es werden Ersteller und **zuletzt Bearbeitender** (+ Zeitpunkt) gespeichert; jede Änderung (PATCH, Bild-Upload, Bild-Löschen) setzt ihn neu. Die Angabe ist ausschließlich in der Verwaltung sichtbar (`GET /api/homepage/liga-berichte/verwaltung`: `erstellt_von_name`, `zuletzt_bearbeitet_von_name`, `zuletzt_bearbeitet_am`; Name = voller Name oder Benutzername, `null` bei gelöschtem User), nie in den öffentlichen Endpoints.
+- **Haftung:** Mit dem Einstellen bestätigt der Ligaleiter, dass keine Urheberrechte Dritter verletzt werden und er die redaktionelle Verantwortung übernimmt (Hinweistext im Frontend, Issue #151).
+- **Widget `liga_berichte`:** Konfig-Feld `anzahl` (ganze Zahl 1–20, Default 3); ungültig → 422.
+- **Bild:** Regeln wie News (JPEG/PNG/WebP/GIF/SVG→PNG, max. 2 MB, Pillow-Prüfung, Austausch löscht die alte Datei, Löschen des Berichts entfernt die Datei).
+- **Bekannte Lücke:** Wird eine Liga gelöscht, werden ihre Berichte per CASCADE mitgelöscht; deren Bilddateien bleiben im Storage zurück (selten, da Ligen viele `PROTECT`-Referenzen haben).
+
 ### Liga-Hub `/ligen/[liga_id]`
 Zentraler Anlaufpunkt für alle liga-spezifischen Informationen. Aufgebaut als **Tab-Interface**:
 

@@ -27,7 +27,7 @@ from .schemas import (
 )
 
 _ALLOWED_HTML_TAGS = {'p', 'br', 'strong', 'em', 'h2', 'h3', 'ul', 'ol', 'li'}
-_KNOWN_WIDGET_TYPES = {'text_block', 'naechste_wettkampftage', 'news'}
+_KNOWN_WIDGET_TYPES = {'text_block', 'naechste_wettkampftage', 'news', 'liga_berichte'}
 _NEWS_ANZAHL_DEFAULT = 3
 _NEWS_ANZAHL_MAX = 20
 _NEWS_AUSZUG_LAENGE = 200
@@ -43,6 +43,10 @@ def _sanitize_widgets(widgets: list[dict]) -> list[dict]:
             widget['content'] = nh3.clean(str(widget['content']), tags=_ALLOWED_HTML_TAGS)
         if widget.get('type') == 'news':
             widget['anzahl'] = _validate_news_anzahl(widget.get('anzahl', _NEWS_ANZAHL_DEFAULT))
+        if widget.get('type') == 'liga_berichte':
+            widget['anzahl'] = _validate_anzahl(
+                widget.get('anzahl', _NEWS_ANZAHL_DEFAULT), 'Berichte',
+            )
         # titelbild_url ist abgeleitet (aus HomepageWidgetBild) und wird nie persistiert,
         # sonst könnte ein veralteter Wert nach Löschen des Bilds stehen bleiben.
         widget.pop('titelbild_url', None)
@@ -50,11 +54,15 @@ def _sanitize_widgets(widgets: list[dict]) -> list[dict]:
     return result
 
 
-def _validate_news_anzahl(value) -> int:
+def _validate_anzahl(value, label: str) -> int:
     # bool ist Subklasse von int — explizit ausschließen
     if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= _NEWS_ANZAHL_MAX:
-        raise HttpError(422, f'Anzahl der News muss eine ganze Zahl von 1 bis {_NEWS_ANZAHL_MAX} sein.')
+        raise HttpError(422, f'Anzahl der {label} muss eine ganze Zahl von 1 bis {_NEWS_ANZAHL_MAX} sein.')
     return value
+
+
+def _validate_news_anzahl(value) -> int:
+    return _validate_anzahl(value, 'News')
 
 
 def _auszug(text_html: str) -> str:

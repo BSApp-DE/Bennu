@@ -72,3 +72,78 @@ class NewsBeitragPatch(Schema):
 
 class NewsBildSchema(Schema):
     bild_url: str
+
+
+def _validate_http_url(v):
+    if v is None or v == '':
+        return v
+    from urllib.parse import urlparse
+    if not isinstance(v, str):
+        raise ValueError('Ungültiger Link.')
+    v = v.strip()
+    parsed = urlparse(v)
+    if parsed.scheme not in ('http', 'https') or not parsed.netloc:
+        raise ValueError('Der Link muss mit http:// oder https:// beginnen.')
+    return v
+
+
+class LigaBerichtListSchema(Schema):
+    """Öffentlich: bewusst ohne Ersteller/Bearbeiter."""
+    id: int
+    titel: str
+    auszug: str
+    veroeffentlicht_am: datetime.date
+    bild_url: Optional[str] = None
+    quelle: str
+    liga_id: int
+    liga_name: str
+
+
+class LigaBerichtDetailSchema(LigaBerichtListSchema):
+    text: str
+    quelle_url: str
+
+
+class LigaBerichtAdminSchema(LigaBerichtDetailSchema):
+    erstellt_am: datetime.datetime
+    erstellt_von_name: Optional[str] = None
+    zuletzt_bearbeitet_von_name: Optional[str] = None
+    zuletzt_bearbeitet_am: datetime.datetime
+
+
+class LigaBerichtIn(Schema):
+    liga_id: int
+    titel: str = Field(min_length=1, max_length=150)
+    text: str
+    veroeffentlicht_am: Optional[datetime.date] = None
+    quelle: str = Field(default='', max_length=150)
+    quelle_url: str = Field(default='', max_length=200)
+
+    @field_validator('titel', 'quelle', mode='before')
+    @classmethod
+    def _trim(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator('quelle_url', mode='before')
+    @classmethod
+    def _url(cls, v):
+        return _validate_http_url(v)
+
+
+class LigaBerichtPatch(Schema):
+    liga_id: Optional[int] = None
+    titel: Optional[str] = Field(default=None, min_length=1, max_length=150)
+    text: Optional[str] = None
+    veroeffentlicht_am: Optional[datetime.date] = None
+    quelle: Optional[str] = Field(default=None, max_length=150)
+    quelle_url: Optional[str] = Field(default=None, max_length=200)
+
+    @field_validator('titel', 'quelle', mode='before')
+    @classmethod
+    def _trim(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator('quelle_url', mode='before')
+    @classmethod
+    def _url(cls, v):
+        return _validate_http_url(v)

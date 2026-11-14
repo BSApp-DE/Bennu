@@ -6,6 +6,7 @@ from backend.schemas import VersionSchema
 from accounts.api import AuthController
 from einstellungen.api import EinstellungenController
 from homepage.api import HomepageController
+from homepage.liga_berichte import LigaBerichteController
 from nachrichten.public_api import ZugangAnfrageController
 from nachrichten.api import NachrichtController
 from user_management.api import GroupController, PermissionController, UserController
@@ -49,6 +50,7 @@ api.register_controllers(EinstellungenController)
 api.register_controllers(PublicController)
 api.register_controllers(ExternController)
 api.register_controllers(HomepageController)
+api.register_controllers(LigaBerichteController)
 api.register_controllers(NachrichtController)
 api.register_controllers(ZugangAnfrageController)
 

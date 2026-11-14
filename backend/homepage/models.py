@@ -45,3 +45,34 @@ class NewsBeitrag(models.Model):
 
     def __str__(self):
         return self.titel
+
+
+class LigaBericht(models.Model):
+    """Zeitungsbericht zu einer Liga (Issue #150). Zuständig für Anlegen/Ändern/Löschen sind der
+    Admin und die (Co-)Verantwortlichen der Liga. Wer zuletzt bearbeitet hat, wird nur in der
+    Verwaltung ausgeliefert, nie öffentlich."""
+    liga = models.ForeignKey('wettkampf.Liga', on_delete=models.CASCADE, related_name='berichte')
+    titel = models.CharField(max_length=150)
+    text = models.TextField()  # HTML, serverseitig mit nh3 bereinigt
+    veroeffentlicht_am = models.DateField(default=timezone.localdate)
+    bild = models.ImageField(upload_to='liga_berichte/', null=True, blank=True)
+    quelle = models.CharField(max_length=150, blank=True, default='')
+    quelle_url = models.URLField(blank=True, default='')
+    erstellt_von = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='+',
+    )
+    zuletzt_bearbeitet_von = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='+',
+    )
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+    zuletzt_bearbeitet_am = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-veroeffentlicht_am', '-id']
+        verbose_name = 'Liga-Bericht'
+        verbose_name_plural = 'Liga-Berichte'
+
+    def __str__(self):
+        return self.titel
