@@ -70,8 +70,8 @@
 					onclick={() => toggle(g.datum)}
 				>
 					<Icon name={istOffen ? 'chevron-down' : 'chevron-right'} class="text-muted" />
-					<span class="fw-semibold text-nowrap">{datumText}</span>
-					<Badge color="primary" class="termine-anzahl"
+					<span class="fw-semibold text-nowrap fs-5">{datumText}</span>
+					<Badge color="primary" class="termine-anzahl fs-6"
 						>{$_('homepage.termine_anzahl', { values: { n: g.anzahl } })}</Badge
 					>
 					<span
@@ -79,12 +79,12 @@
 						aria-label={$_('homepage.termine_datum_ligen')}
 					>
 						{#each g.ligen.slice(0, MAX_LIGEN_BADGES) as liga (liga.id)}
-							<Badge color="light" class="text-dark border fw-normal">{liga.name}</Badge>
+							<Badge color="light" class="text-dark border fw-normal fs-6">{liga.name}</Badge>
 						{/each}
 						{#if g.ligen.length > MAX_LIGEN_BADGES}
 							<Badge
 								color="secondary"
-								class="termine-ligen-mehr"
+								class="termine-ligen-mehr fs-6"
 								title={g.ligen
 									.slice(MAX_LIGEN_BADGES)
 									.map((l) => l.name)
