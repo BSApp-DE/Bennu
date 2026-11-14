@@ -1,0 +1,110 @@
+"""OpenAI-kompatibler Chat-Completions-Client (Issue #154), Defaults für OpenRouter.
+
+Bewusst über das ohnehin gepinnte `urllib3` statt einer weiteren HTTP-Bibliothek. Das Modul ist
+die einzige Stelle, die mit dem Anbieter spricht (in Tests per `mock.patch` ersetzt). Der API-Key
+wird nur im Authorization-Header gesendet und nie geloggt oder weitergegeben."""
+import json
+import logging
+from dataclasses import dataclass
+
+import urllib3
+
+from .config import KiConfig
+
+logger = logging.getLogger('kiassistent')
+
+_http = urllib3.PoolManager(retries=False)
+
+
+class KiFehler(Exception):
+    """Fehler beim Anbieter. `status` ist der HTTP-Status, den die App zurückgibt (502/504);
+    `detail` ist eine bewusst allgemeine Meldung ohne Anbieter-Interna."""
+
+    def __init__(self, status: int, detail: str):
+        super().__init__(detail)
+        self.status = status
+        self.detail = detail
+
+
+@dataclass(frozen=True)
+class ChatErgebnis:
+    text: str
+    input_tokens: int
+    output_tokens: int
+
+
+def _reasoning_felder(cfg: KiConfig) -> dict:
+    if not cfg.reasoning:
+        return {}  # nichts senden — manche Anbieter lehnen unbekannte Parameter ab
+    if cfg.reasoning_format == 'openrouter':
+        return {'reasoning': {'effort': cfg.reasoning}}
+    return {'reasoning_effort': cfg.reasoning}
+
+
+def baue_payload(cfg: KiConfig, messages: list[dict], max_tokens: int) -> dict:
+    payload = {'model': cfg.modell, 'messages': messages, cfg.max_tokens_param: max_tokens}
+    payload.update(_reasoning_felder(cfg))
+    return payload
+
+
+def _headers(cfg: KiConfig) -> dict:
+    headers = {
+        'Authorization': f'Bearer {cfg.api_key}',
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+    }
+    if cfg.referer:
+        headers['HTTP-Referer'] = cfg.referer  # OpenRouter: App-Zuordnung, sonst ignoriert
+    if cfg.titel:
+        headers['X-Title'] = cfg.titel
+    return headers
+
+
+def _schaetze_tokens(text: str) -> int:
+    return max(1, len(text) // 3)
+
+
+def chat_completion(cfg: KiConfig, messages: list[dict], max_tokens: int) -> ChatErgebnis:
+    url = f'{cfg.base_url}/chat/completions'
+    body = json.dumps(baue_payload(cfg, messages, max_tokens)).encode('utf-8')
+    try:
+        resp = _http.request(
+            'POST', url, body=body, headers=_headers(cfg),
+            timeout=urllib3.Timeout(connect=min(10.0, cfg.timeout), read=cfg.timeout),
+            redirect=False,
+        )
+    except urllib3.exceptions.TimeoutError:
+        logger.warning('KI-Anbieter: Timeout')
+        raise KiFehler(504, 'Die KI hat nicht rechtzeitig geantwortet. Bitte versuche es später erneut.')
+    except urllib3.exceptions.HTTPError as e:
+        logger.warning('KI-Anbieter nicht erreichbar: %s', type(e).__name__)
+        raise KiFehler(502, 'Die KI ist aktuell nicht erreichbar. Bitte versuche es später erneut.')
+
+    if resp.status != 200:
+        logger.warning('KI-Anbieter antwortete mit HTTP %s', resp.status)
+        raise KiFehler(502, 'Die KI hat die Anfrage nicht verarbeitet. Bitte versuche es später erneut.')
+    try:
+        data = json.loads(resp.data.decode('utf-8'))
+        choice = data['choices'][0]
+        text = choice['message']['content'] or ''
+        finish = choice.get('finish_reason')
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+        logger.warning('KI-Anbieter: unerwartetes Antwortformat')
+        raise KiFehler(502, 'Die Antwort der KI war nicht verwertbar. Bitte versuche es erneut.')
+    if finish == 'length':
+        logger.warning('KI-Antwort wurde abgeschnitten (finish_reason=length)')
+        raise KiFehler(502, 'Die Antwort der KI wurde abgeschnitten. Bitte versuche es mit kürzerem '
+                            'Umfang erneut.')
+    if not isinstance(text, str) or not text.strip():
+        raise KiFehler(502, 'Die KI hat keinen Text geliefert. Bitte versuche es erneut.')
+
+    usage = data.get('usage') if isinstance(data, dict) else None
+    try:
+        input_tokens = int(usage['prompt_tokens'])
+        output_tokens = int(usage['completion_tokens'])
+    except (KeyError, TypeError, ValueError):
+        # Ohne Verbrauchsangabe darf das Budget nicht umgangen werden → grob schätzen
+        logger.warning('KI-Anbieter lieferte kein usage — Tokens werden geschätzt')
+        input_tokens = _schaetze_tokens(' '.join(str(m.get('content', '')) for m in messages))
+        output_tokens = _schaetze_tokens(text)
+    return ChatErgebnis(text=text, input_tokens=max(input_tokens, 0), output_tokens=max(output_tokens, 0))

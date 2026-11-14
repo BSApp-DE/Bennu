@@ -327,6 +327,68 @@ class PublicBracketSchema(Schema):
     runden: list[BracketRundSchema]
 
 
+def build_ergebnisse(wt) -> list[dict]:
+    """Begegnungsergebnisse eines Wettkampftags (öffentliche Darstellung). Wird vom öffentlichen
+    Endpoint und vom KI-Prompt-Builder (Issue #154) genutzt, damit beide exakt dieselben Daten sehen."""
+    matches = list(
+        Match.objects
+        .filter(wettkampftag=wt)
+        .select_related('mannschaft__verein')
+        .order_by('nr', 'scheibennummer')
+    )
+
+    passen_by_match: dict = defaultdict(list)
+    for p in Passe.objects.filter(match__wettkampftag=wt).only(
+            'match_id', 'lfd_nr', 'ringzahl_pfeil1', 'ringzahl_pfeil2'
+    ):
+        passen_by_match[p.match_id].append(p)
+
+    grouped: dict = defaultdict(list)
+    for m in matches:
+        grouped[(m.nr, m.begegnung)].append(m)
+
+    def _name(match):
+        if not match.mannschaft_id:
+            return None
+        try:
+            return f'{match.mannschaft.verein.name} {match.mannschaft.nummer}'
+        except Exception:
+            return None
+
+    result = []
+    for (nr, beg), pair in sorted(grouped.items()):
+        if len(pair) != 2:
+            continue
+        heim = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
+        gast = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
+
+        result.append({
+            'match_id': heim.id,
+            'nr': nr,
+            'begegnung': beg,
+            'mannschaft_id': heim.mannschaft_id,
+            'mannschaft_name': _name(heim),
+            'satz1': _calc_satz_summe(heim, 1, passen_by_match),
+            'satz2': _calc_satz_summe(heim, 2, passen_by_match),
+            'satz3': _calc_satz_summe(heim, 3, passen_by_match),
+            'satz4': _calc_satz_summe(heim, 4, passen_by_match),
+            'satz5': _calc_satz_summe(heim, 5, passen_by_match),
+            'gegner_id': gast.mannschaft_id,
+            'gegner_name': _name(gast),
+            'gegner_satz1': _calc_satz_summe(gast, 1, passen_by_match),
+            'gegner_satz2': _calc_satz_summe(gast, 2, passen_by_match),
+            'gegner_satz3': _calc_satz_summe(gast, 3, passen_by_match),
+            'gegner_satz4': _calc_satz_summe(gast, 4, passen_by_match),
+            'gegner_satz5': _calc_satz_summe(gast, 5, passen_by_match),
+            'satzpunkte_heim': heim.satzpunkte,
+            'satzpunkte_gast': gast.satzpunkte,
+            'matchpunkte_heim': heim.matchpunkte,
+            'matchpunkte_gast': gast.matchpunkte,
+        })
+
+    return result
+
+
 @api_controller('/public', auth=None, tags=['Public'])
 class PublicController:
 
@@ -1031,64 +1093,7 @@ class PublicController:
     @route.get('/ergebnisse/{wettkampftag_id}', response=list[BegegnungErgebnisSchema])
     def get_ergebnisse(self, request, wettkampftag_id: int):
         wt = get_object_or_404(Wettkampftag, id=wettkampftag_id)
-
-        matches = list(
-            Match.objects
-            .filter(wettkampftag=wt)
-            .select_related('mannschaft__verein')
-            .order_by('nr', 'scheibennummer')
-        )
-
-        passen_by_match: dict = defaultdict(list)
-        for p in Passe.objects.filter(match__wettkampftag=wt).only(
-                'match_id', 'lfd_nr', 'ringzahl_pfeil1', 'ringzahl_pfeil2'
-        ):
-            passen_by_match[p.match_id].append(p)
-
-        grouped: dict = defaultdict(list)
-        for m in matches:
-            grouped[(m.nr, m.begegnung)].append(m)
-
-        def _name(match):
-            if not match.mannschaft_id:
-                return None
-            try:
-                return f'{match.mannschaft.verein.name} {match.mannschaft.nummer}'
-            except Exception:
-                return None
-
-        result = []
-        for (nr, beg), pair in sorted(grouped.items()):
-            if len(pair) != 2:
-                continue
-            heim = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
-            gast = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
-
-            result.append({
-                'match_id': heim.id,
-                'nr': nr,
-                'begegnung': beg,
-                'mannschaft_id': heim.mannschaft_id,
-                'mannschaft_name': _name(heim),
-                'satz1': _calc_satz_summe(heim, 1, passen_by_match),
-                'satz2': _calc_satz_summe(heim, 2, passen_by_match),
-                'satz3': _calc_satz_summe(heim, 3, passen_by_match),
-                'satz4': _calc_satz_summe(heim, 4, passen_by_match),
-                'satz5': _calc_satz_summe(heim, 5, passen_by_match),
-                'gegner_id': gast.mannschaft_id,
-                'gegner_name': _name(gast),
-                'gegner_satz1': _calc_satz_summe(gast, 1, passen_by_match),
-                'gegner_satz2': _calc_satz_summe(gast, 2, passen_by_match),
-                'gegner_satz3': _calc_satz_summe(gast, 3, passen_by_match),
-                'gegner_satz4': _calc_satz_summe(gast, 4, passen_by_match),
-                'gegner_satz5': _calc_satz_summe(gast, 5, passen_by_match),
-                'satzpunkte_heim': heim.satzpunkte,
-                'satzpunkte_gast': gast.satzpunkte,
-                'matchpunkte_heim': heim.matchpunkte,
-                'matchpunkte_gast': gast.matchpunkte,
-            })
-
-        return result
+        return build_ergebnisse(wt)
 
     @route.get('/schuetzen/{mitglied_id}', response=PublicSchuetzeDetailSchema, auth=None)
     def get_schuetze_public(self, request, mitglied_id: int):

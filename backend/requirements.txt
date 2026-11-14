@@ -24,6 +24,9 @@ pyotp==2.10.0
 # HTML-Sanitierung
 nh3==0.3.6
 
+# KI-Entwurf: Markdown → HTML (Issue #154, MIT-Lizenz; bringt mdurl, MIT, mit)
+markdown-it-py==4.0.0
+
 # Bild- & SVG-Verarbeitung
 pillow==13.0.0
 cairosvg==2.9.1
