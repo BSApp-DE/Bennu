@@ -1076,6 +1076,7 @@
 		"edit_title": "Liga-Bericht bearbeiten",
 		"col_titel": "Titel",
 		"col_liga": "Liga",
+		"col_autor": "Autor",
 		"col_datum": "Veröffentlicht am",
 		"col_status": "Status",
 		"col_bearbeitet": "Zuletzt bearbeitet",
@@ -1085,6 +1086,9 @@
 		"filter_alle": "Alle Ligen",
 		"titel": "Titel",
 		"titel_placeholder": "z. B. Spannender Auftakt in Ditzingen",
+		"autor": "Autor",
+		"autor_placeholder": "z. B. Erika Muster",
+		"autor_hint": "Der Autor übernimmt die redaktionelle Verantwortung für den Inhalt und wird öffentlich unter dem Bericht genannt.",
 		"liga": "Liga",
 		"liga_waehlen": "Bitte wählen …",
 		"text": "Text",
@@ -1177,7 +1181,8 @@
 		"quelle": "Quelle",
 		"zum_original": "Zum Originalartikel",
 		"bild_platzhalter": "Platzhalter-Logo",
-		"liga_link": "Zur Liga"
+		"liga_link": "Zur Liga",
+		"von_autor": "Von {autor}"
 	},
 	"homepage": {
 		"admin_title": "Startseiten-Konfiguration",

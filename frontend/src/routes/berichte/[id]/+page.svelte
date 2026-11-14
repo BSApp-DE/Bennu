@@ -88,6 +88,11 @@
 						<a href="/ligen/{bericht.liga_id}?tab=berichte" id="bericht-liga-link"
 							>{bericht.liga_name}</a
 						>
+						{#if bericht.autor}
+							<span id="bericht-autor"
+								>· {$_('berichte.von_autor', { values: { autor: bericht.autor } })}</span
+							>
+						{/if}
 					</div>
 					{#if bericht.bild_url}
 						<img

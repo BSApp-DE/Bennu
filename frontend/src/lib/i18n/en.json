@@ -1075,6 +1075,7 @@
 		"edit_title": "Edit league report",
 		"col_titel": "Title",
 		"col_liga": "League",
+		"col_autor": "Author",
 		"col_datum": "Published on",
 		"col_status": "Status",
 		"col_bearbeitet": "Last edited",
@@ -1084,6 +1085,9 @@
 		"filter_alle": "All leagues",
 		"titel": "Title",
 		"titel_placeholder": "e.g. Exciting season opener in Ditzingen",
+		"autor": "Author",
+		"autor_placeholder": "e.g. Erika Muster",
+		"autor_hint": "The author takes editorial responsibility for the content and is named publicly below the report.",
 		"liga": "League",
 		"liga_waehlen": "Please select …",
 		"text": "Text",
@@ -1176,7 +1180,8 @@
 		"quelle": "Source",
 		"zum_original": "Go to the original article",
 		"bild_platzhalter": "Placeholder logo",
-		"liga_link": "Go to league"
+		"liga_link": "Go to league",
+		"von_autor": "By {autor}"
 	},
 	"homepage": {
 		"admin_title": "Homepage Configuration",

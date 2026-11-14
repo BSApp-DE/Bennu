@@ -1,0 +1,137 @@
+"""Tests für den Autor mit redaktioneller Verantwortung (Issue #157)."""
+from homepage.models import LigaBericht
+from homepage.tests.test_liga_berichte import BASE, LigaBerichtBase
+
+
+class AutorCreateTests(LigaBerichtBase):
+
+    def test_create_mit_autor_getrimmt_und_im_admin_geliefert(self):
+        r = self.post_json(BASE, self.body(autor='  Erika   Muster  '), self.leiter_a)
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual(r.json()['autor'], 'Erika Muster')
+        self.assertEqual(LigaBericht.objects.get(pk=r.json()['id']).autor, 'Erika Muster')
+
+    def test_autor_kann_eine_andere_person_sein_als_der_ersteller(self):
+        r = self.post_json(BASE, self.body(autor='Pressewart SV Beispiel'), self.leiter_a)
+        b = LigaBericht.objects.get(pk=r.json()['id'])
+        self.assertEqual(b.autor, 'Pressewart SV Beispiel')
+        self.assertEqual(b.erstellt_von, self.leiter_a)
+
+    def test_ohne_autor_wird_der_name_des_speichernden_users_eingetragen(self):
+        r = self.post_json(BASE, self.body(), self.leiter_a)
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.json()['autor'], 'leiter_a_lb')
+
+    def test_voller_name_hat_vorrang_vor_dem_benutzernamen(self):
+        self.leiter_a.first_name, self.leiter_a.last_name = 'Erika', 'Muster'
+        self.leiter_a.save()
+        r = self.post_json(BASE, self.body(), self.leiter_a)
+        self.assertEqual(r.json()['autor'], 'Erika Muster')
+
+    def test_expliziter_leerer_autor_ist_422(self):
+        for leer in ('', '   ', '\n', '<b></b>', '<script>x</script>'):
+            with self.subTest(repr(leer)):
+                self.assertEqual(self.post_json(BASE, self.body(autor=leer), self.admin).status_code, 422)
+        self.assertEqual(LigaBericht.objects.count(), 0)
+
+    def test_zu_langer_autor_422(self):
+        self.assertEqual(self.post_json(BASE, self.body(autor='x' * 100), self.admin).status_code, 201)
+        self.assertEqual(self.post_json(BASE, self.body(autor='x' * 101), self.admin).status_code, 422)
+
+    def test_html_im_autor_wird_zu_klartext(self):
+        r = self.post_json(BASE, self.body(autor='<b>Max</b> &amp; <i>Co</i><script>alert(1)</script>'), self.admin)
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.json()['autor'], 'Max & Co')
+
+    def test_zugriff_unveraendert(self):
+        self.assertEqual(self.post_json(BASE, self.body(autor='A')).status_code, 401)
+        self.assertEqual(
+            self.post_json(BASE, self.body(liga_id=self.liga_b.id, autor='A'), self.leiter_a).status_code, 403,
+        )
+        for user in (self.sport, self.ausrichter):
+            self.assertEqual(self.post_json(BASE, self.body(autor='A'), user).status_code, 403)
+
+
+class AutorUpdateTests(LigaBerichtBase):
+
+    def test_patch_setzt_und_aendert_den_autor(self):
+        b = self.make(autor='Alt')
+        r = self.patch_json(f'{BASE}/{b.id}', {'autor': 'Neu'}, self.co_a)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()['autor'], 'Neu')
+        b.refresh_from_db()
+        self.assertEqual((b.autor, b.zuletzt_bearbeitet_von), ('Neu', self.co_a))
+
+    def test_patch_ohne_autor_laesst_ihn_unveraendert(self):
+        b = self.make(autor='Bleibt')
+        self.patch_json(f'{BASE}/{b.id}', {'titel': 'Anderer Titel'}, self.leiter_a)
+        b.refresh_from_db()
+        self.assertEqual(b.autor, 'Bleibt')
+
+    def test_altbericht_ohne_autor_bekommt_beim_naechsten_speichern_den_editor(self):
+        b = self.make()  # ohne Autor, wie vor Issue #157
+        self.assertEqual(b.autor, '')
+        r = self.patch_json(f'{BASE}/{b.id}', {'titel': 'Geändert'}, self.co_a)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['autor'], 'co_a_lb')
+        b.refresh_from_db()
+        self.assertEqual(b.autor, 'co_a_lb')
+
+    def test_altbericht_kann_mit_explizitem_autor_gespeichert_werden(self):
+        b = self.make()
+        r = self.patch_json(f'{BASE}/{b.id}', {'autor': 'Pressewart'}, self.leiter_a)
+        self.assertEqual(r.json()['autor'], 'Pressewart')
+
+    def test_patch_mit_leerem_autor_ist_422_und_aendert_nichts(self):
+        b = self.make(autor='Bleibt')
+        for leer in ('', '   '):
+            self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'autor': leer}, self.admin).status_code, 422)
+        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'autor': 'x' * 101}, self.admin).status_code, 422)
+        b.refresh_from_db()
+        self.assertEqual(b.autor, 'Bleibt')
+
+    def test_patch_html_im_autor_wird_klartext(self):
+        b = self.make(autor='Alt')
+        r = self.patch_json(f'{BASE}/{b.id}', {'autor': '<i>Max</i>'}, self.admin)
+        self.assertEqual(r.json()['autor'], 'Max')
+
+    def test_patch_fremde_liga_403_und_autor_unveraendert(self):
+        b = self.make(liga=self.liga_b, autor='Fremd')
+        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'autor': 'Hack'}, self.leiter_a).status_code, 403)
+        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'autor': 'Hack'}).status_code, 401)
+        b.refresh_from_db()
+        self.assertEqual(b.autor, 'Fremd')
+
+    def test_bild_endpoints_aendern_den_autor_nicht(self):
+        b = self.make()  # Altbericht ohne Autor
+        self.assertEqual(self.upload(b.id, self.leiter_a).status_code, 200)
+        self.assertEqual(self.delete(f'{BASE}/{b.id}/bild', self.leiter_a).status_code, 204)
+        b.refresh_from_db()
+        self.assertEqual(b.autor, '')
+
+
+class AutorOeffentlichTests(LigaBerichtBase):
+
+    def test_autor_nur_im_oeffentlichen_detail(self):
+        b = self.make(autor='Erika Muster')
+        detail = self.client.get(f'{BASE}/{b.id}').json()
+        self.assertEqual(detail['autor'], 'Erika Muster')
+        for url in (BASE, f'{BASE}/alle'):
+            item = self.client.get(url).json()[0]
+            self.assertNotIn('autor', item)
+        # Ersteller/Bearbeiter bleiben weiterhin nicht öffentlich
+        for key in ('erstellt_von', 'erstellt_von_name', 'zuletzt_bearbeitet_von_name'):
+            self.assertNotIn(key, detail)
+
+    def test_altbericht_hat_leeren_autor_im_detail(self):
+        b = self.make()
+        self.assertEqual(self.client.get(f'{BASE}/{b.id}').json()['autor'], '')
+
+    def test_zukunftsbericht_bleibt_verborgen(self):
+        b = self.make(autor='Geheim', tage=3)
+        self.assertEqual(self.client.get(f'{BASE}/{b.id}').status_code, 404)
+
+    def test_verwaltung_liefert_den_autor(self):
+        self.make(autor='Erika Muster')
+        item = self.get(f'{BASE}/verwaltung', self.admin).json()[0]
+        self.assertEqual(item['autor'], 'Erika Muster')

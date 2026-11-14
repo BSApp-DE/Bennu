@@ -102,6 +102,7 @@ class LigaBerichtListSchema(Schema):
 class LigaBerichtDetailSchema(LigaBerichtListSchema):
     text: str
     quelle_url: str
+    autor: str
 
 
 class LigaBerichtAdminSchema(LigaBerichtDetailSchema):
@@ -118,10 +119,11 @@ class LigaBerichtIn(Schema):
     text: str
     veroeffentlicht_am: Optional[datetime.date] = None
     teaser: str = Field(default='', max_length=250)
+    autor: Optional[str] = Field(default=None, max_length=100)
     quelle: str = Field(default='', max_length=150)
     quelle_url: str = Field(default='', max_length=200)
 
-    @field_validator('titel', 'quelle', 'teaser', mode='before')
+    @field_validator('titel', 'quelle', 'teaser', 'autor', mode='before')
     @classmethod
     def _trim(cls, v):
         return v.strip() if isinstance(v, str) else v
@@ -138,10 +140,11 @@ class LigaBerichtPatch(Schema):
     text: Optional[str] = None
     veroeffentlicht_am: Optional[datetime.date] = None
     teaser: Optional[str] = Field(default=None, max_length=250)
+    autor: Optional[str] = Field(default=None, max_length=100)
     quelle: Optional[str] = Field(default=None, max_length=150)
     quelle_url: Optional[str] = Field(default=None, max_length=200)
 
-    @field_validator('titel', 'quelle', 'teaser', mode='before')
+    @field_validator('titel', 'quelle', 'teaser', 'autor', mode='before')
     @classmethod
     def _trim(cls, v):
         return v.strip() if isinstance(v, str) else v

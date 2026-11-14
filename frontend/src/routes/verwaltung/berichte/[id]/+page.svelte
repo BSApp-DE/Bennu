@@ -49,6 +49,7 @@
 	let ligaId = $state('');
 	let titel = $state('');
 	let teaser = $state('');
+	let autor = $state('');
 	let text = $state('');
 	let veroeffentlichtAm = $state('');
 	let quelle = $state('');
@@ -76,8 +77,13 @@
 
 	const quelleUrlInvalid = $derived(!urlOk(quelleUrl));
 	const canSave = $derived(
-		!!(ligaId && titel.trim() && text && veroeffentlichtAm) && !quelleUrlInvalid
+		!!(ligaId && titel.trim() && autor.trim() && text && veroeffentlichtAm) && !quelleUrlInvalid
 	);
+
+	// Vorbelegung des Autors: Benutzername des angemeldeten Users (die App kennt keinen Klarnamen)
+	function autorVorschlag(): string {
+		return auth.user?.username ?? '';
+	}
 
 	function heute(): string {
 		return new Date().toLocaleDateString('sv-SE');
@@ -101,6 +107,7 @@
 		ligaId = '';
 		titel = '';
 		teaser = '';
+		autor = autorVorschlag();
 		text = '';
 		veroeffentlichtAm = heute();
 		quelle = '';
@@ -130,6 +137,7 @@
 			ligaId = String(b.liga_id);
 			titel = b.titel;
 			teaser = b.teaser ?? '';
+			autor = b.autor || autorVorschlag(); // Altbericht ohne Autor: beim Speichern Pflicht
 			text = b.text;
 			veroeffentlichtAm = b.veroeffentlicht_am;
 			quelle = b.quelle;
@@ -209,6 +217,7 @@
 				liga_id: Number(ligaId),
 				titel: titel.trim(),
 				teaser: teaser.trim(),
+				autor: autor.trim(),
 				text,
 				veroeffentlicht_am: veroeffentlichtAm,
 				quelle: quelle.trim(),
@@ -222,6 +231,7 @@
 				const updated = await homepageApi.updateLigaBericht(auth.accessToken!, berichtId!, payload);
 				titel = updated.titel;
 				teaser = updated.teaser ?? '';
+				autor = updated.autor || autor;
 				text = updated.text;
 				veroeffentlichtAm = updated.veroeffentlicht_am;
 				quelle = updated.quelle;
@@ -338,6 +348,17 @@
 				required
 				icon="newspaper"
 			/>
+
+			<FormField
+				id="autor"
+				label={$_('berichteadmin.autor')}
+				bind:value={autor}
+				placeholder={$_('berichteadmin.autor_placeholder')}
+				maxlength={100}
+				required
+				icon="person"
+			/>
+			<div class="form-text mb-3 mt-n2" id="autor-hinweis">{$_('berichteadmin.autor_hint')}</div>
 
 			<FormGroup class="mb-3">
 				<Label for="teaser">{$_('berichteadmin.teaser')}</Label>

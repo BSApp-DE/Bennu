@@ -58,6 +58,8 @@ class LigaBericht(models.Model):
     text = models.TextField()  # HTML, serverseitig mit nh3 bereinigt
     veroeffentlicht_am = models.DateField(default=timezone.localdate)
     bild = models.ImageField(upload_to='liga_berichte/', null=True, blank=True)
+    # Autor mit redaktioneller Verantwortung (Issue #157); leer nur bei Altberichten
+    autor = models.CharField(max_length=100, blank=True, default='')
     quelle = models.CharField(max_length=150, blank=True, default='')
     quelle_url = models.URLField(blank=True, default='')
     erstellt_von = models.ForeignKey(

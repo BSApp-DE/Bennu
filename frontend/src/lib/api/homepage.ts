@@ -78,6 +78,8 @@ export interface LigaBerichtListItem {
 export interface LigaBerichtDetail extends LigaBerichtListItem {
 	text: string;
 	quelle_url: string;
+	/** Autor mit redaktioneller Verantwortung; leer bei Altberichten (Issue #157) */
+	autor: string;
 }
 
 export interface LigaBerichtAdmin {
@@ -96,6 +98,7 @@ export interface LigaBerichtAdmin {
 	zuletzt_bearbeitet_von_name: string | null;
 	zuletzt_bearbeitet_am: string;
 	teaser: string;
+	autor: string;
 }
 
 export interface LigaBerichtPayload {
@@ -104,6 +107,7 @@ export interface LigaBerichtPayload {
 	text: string;
 	veroeffentlicht_am?: string;
 	teaser?: string;
+	autor?: string;
 	quelle?: string;
 	quelle_url?: string;
 }

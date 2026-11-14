@@ -11,7 +11,8 @@ Die Seite zeigt einen vollständigen Zeitungsbericht zu einer Liga. Du erreichst
 Du siehst:
 
 - **Titel und Datum** des Berichts sowie die **Liga**, zu der er gehört — ein Klick auf den
-  Liganamen führt zu den Berichten dieser Liga
+  Liganamen führt zu den Berichten dieser Liga. Dahinter steht „Von …" mit dem **Autor**, der
+  für den Inhalt redaktionell verantwortlich ist (bei älteren Berichten ohne Angabe entfällt das)
 - ein **Bild**, falls eines hinterlegt ist (es wird höchstens 300 × 300 Pixel groß
   dargestellt, das Seitenverhältnis bleibt erhalten)
 - den **Berichtstext**

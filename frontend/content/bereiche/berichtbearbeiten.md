@@ -11,6 +11,13 @@ Bericht an oder bearbeitest einen vorhandenen.
 - **Liga** — zu welcher Liga der Bericht gehört. Du kannst nur Ligen wählen, für die du
   zuständig bist. Betreust du genau eine Liga, ist sie bereits vorausgewählt.
 - **Titel** — maximal 150 Zeichen.
+- **Autor** (Pflicht, höchstens 100 Zeichen) — die Person, die für den Inhalt des Berichts
+  redaktionell verantwortlich ist. Das kann eine andere Person sein als die, die den Bericht
+  einstellt, etwa ein Pressewart. Bei neuen Berichten ist dein Benutzername vorbelegt, du kannst
+  ihn überschreiben. Der Autor wird **öffentlich** unter dem Bericht genannt („Von …") — hole
+  vorher sein Einverständnis ein. Ohne Autor kannst du nicht speichern. Berichte, die vor der
+  Einführung des Autors entstanden sind, bleiben ohne Autor veröffentlicht; sobald du sie
+  bearbeitest und speicherst, ist ein Autor nötig.
 - **Veröffentlichungsdatum** — ab diesem Tag ist der Bericht öffentlich sichtbar. Liegt es in
   der Zukunft, bleibt der Bericht bis dahin nur in der Verwaltung sichtbar. Vorbelegt ist das
   heutige Datum.

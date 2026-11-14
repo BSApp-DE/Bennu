@@ -66,13 +66,15 @@
 			.map((b) => ({
 				...b,
 				status: b.veroeffentlicht_am <= heute() ? 'veroeffentlicht' : 'geplant',
-				bearbeitet: bearbeitet(b)
+				bearbeitet: bearbeitet(b),
+				autor: b.autor || '—'
 			}))
 	);
 
 	const columns: Column[] = $derived([
 		{ key: 'titel', label: $_('berichteadmin.col_titel') },
 		{ key: 'liga_name', label: $_('berichteadmin.col_liga') },
+		{ key: 'autor', label: $_('berichteadmin.col_autor') },
 		{
 			key: 'veroeffentlicht_am',
 			label: $_('berichteadmin.col_datum'),

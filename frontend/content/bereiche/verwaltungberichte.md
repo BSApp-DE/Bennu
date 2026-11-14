@@ -13,7 +13,7 @@ eigenen Ligen, Admins sehen alle. Über den grünen Button legst du einen neuen 
 
 Die Tabelle zeigt pro Bericht:
 
-- **Titel** und die zugehörige **Liga**
+- **Titel**, die zugehörige **Liga** und der **Autor** (bei älteren Berichten „—")
 - **Veröffentlicht am** — das Datum, ab dem der Bericht öffentlich sichtbar ist
 - **Status** — „veröffentlicht" oder „geplant" (Datum liegt in der Zukunft; geplante Berichte
   sind nur hier sichtbar)
