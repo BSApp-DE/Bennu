@@ -1,5 +1,8 @@
 """Issue #122 — Rate-Limit für /api/public/*."""
+from unittest import mock
+
 from django.core.cache import cache, caches
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 
 URL = '/api/public/ligen'
@@ -60,3 +63,33 @@ class PublicRateLimitTests(TestCase):
             self._get(f'2001:db8:0:1::{i + 1}')
         self.assertEqual(self._get('2001:db8:0:1:ffff::9').status_code, 429)
         self.assertNotEqual(self._get('2001:db8:0:2::1').status_code, 429)
+
+
+DB_CACHES = {
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'rl168-default'},
+    'ratelimit': {'BACKEND': 'django.core.cache.backends.db.DatabaseCache', 'LOCATION': 'rl168_cache'},
+}
+
+
+@override_settings(
+    PUBLIC_RATE_LIMIT=5, PUBLIC_RATE_LIMIT_WINDOW=60, PUBLIC_RATE_LIMIT_WHITELIST=[], CACHES=DB_CACHES
+)
+class PublicRateLimitDatabaseCacheTests(TestCase):
+    """Issue #168 — beim DatabaseCache verlängert incr() die Lebensdauer; Zähler lief bei Dauerlast nie ab."""
+
+    databases = {'default'}
+
+    def setUp(self):
+        call_command('createcachetable', 'rl168_cache', verbosity=0)
+        caches['ratelimit'].clear()
+
+    def _get(self, now):
+        with mock.patch('backend.request_utils.time', mock.Mock(time=lambda: now), create=True):
+            return self.client.get(URL, REMOTE_ADDR='10.0.0.1')
+
+    def test_dauerlast_wird_im_naechsten_fenster_wieder_zugelassen(self):
+        for i in range(20):  # weit über dem Limit, auch abgewiesene Requests laufen weiter
+            self._get(6000 + i)
+        self.assertEqual(self._get(6030).status_code, 429)
+        # Nächstes 60-s-Fenster: frischer Zähler, trotz ununterbrochener Anfragen zuvor
+        self.assertNotEqual(self._get(6060).status_code, 429)

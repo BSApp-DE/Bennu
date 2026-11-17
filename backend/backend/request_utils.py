@@ -1,5 +1,6 @@
 """Gemeinsame Hilfsfunktionen für Request-Metadaten (app-übergreifend, ohne Django-App-Bindung)."""
 import ipaddress
+import time
 
 from django.conf import settings
 from django.core.cache import caches
@@ -78,7 +79,10 @@ class PublicRateLimitMiddleware:
             ip = get_client_ip(request)
             if not ip_in_whitelist(ip, settings.PUBLIC_RATE_LIMIT_WHITELIST):
                 window = settings.PUBLIC_RATE_LIMIT_WINDOW
-                key = f'public_rl:{rate_limit_key_ip(ip)}'
+                # Fensternummer im Key: festes Fenster unabhängig vom Ablaufverhalten des Cache-Backends.
+                # Beim DatabaseCache setzt BaseCache.incr() den Timeout bei jedem Aufruf auf den Default
+                # (300 s) zurück — ohne Fensternummer lief der Zähler bei Dauerlast nie ab (Issue #168).
+                key = f'public_rl:{rate_limit_key_ip(ip)}:{int(time.time()) // window}'
                 cache = caches['ratelimit']
                 cache.add(key, 0, timeout=window)
                 try:
