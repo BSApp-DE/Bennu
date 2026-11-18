@@ -356,7 +356,8 @@ Die Schusszettel-Seite (`/durchfuehrung/[tag_id]/schusszettel/[match_id]`) läuf
 - Wurden bereits Passen gespeichert, wird Phase 2 direkt geöffnet (kein erneutes Auswählen nötig)
 
 ### Phase 2 — Eingabe
-- Pfeilwerte (0–10) je Schütze, Satz (1–5) und Pfeil (P1/P2) — gesamt 60 Werte pro Begegnung
+- Pfeilwerte (0–10) je Schütze, Satz (1–5) und Pfeil (P1/P2) — gesamt 60 Werte pro Begegnung (Maximum, wenn alle 5 Sätze geschossen werden)
+- **Matchlänge:** Satzsieg = 2 Satzpunkte, Gleichstand (beide Summen > 0) = 1:1. Ein Match ist beendet, sobald eine Mannschaft **6 Satzpunkte** erreicht (Sieg, 2 Matchpunkte) oder es nach 5 Sätzen 5:5 steht — es dauert also **3 bis 5 Sätze**. Ein Schütze hat deshalb 3–5 Passen (6–10 Pfeile) je Match; Match-Ringsummen verschiedener Matches sind nicht direkt vergleichbar, Statistiken müssen mit Schnitt je Pfeil arbeiten (Statistik-Planung #181ff.).
 - **Reihenfolge je Schütze (Regelwerk, nicht vom Programm erzwungen):** erst der höhere, dann der niedrigere Pfeilwert
   (z. B. 9 und 7, nicht 7 und 9)
 - Cursor wandert automatisch vorwärts (Satz für Satz, Schütze für Schütze)
