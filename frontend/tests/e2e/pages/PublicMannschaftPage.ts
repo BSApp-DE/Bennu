@@ -15,7 +15,7 @@ export class PublicMannschaftPage extends BasePage {
 	}
 
 	kaderRow(name: string) {
-		return this.page.locator('tbody tr', { hasText: name });
+		return this.page.locator('.kader-item', { hasText: name });
 	}
 
 	linkToSchuetze(name: string) {

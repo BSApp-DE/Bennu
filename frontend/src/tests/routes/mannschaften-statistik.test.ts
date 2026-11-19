@@ -1,0 +1,65 @@
+import { render, screen, waitFor } from '@testing-library/svelte';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import Page from '../../routes/mannschaften/[id]/+page.svelte';
+
+vi.mock('$lib/stores/toast.svelte', () => ({ toastFromError: vi.fn() }));
+vi.mock('$app/stores', async () => {
+	const { readable } = await import('svelte/store');
+	return { page: readable({ params: { id: '3' } }) };
+});
+vi.mock('$lib/api/public', () => ({
+	publicApi: { getMannschaftDetail: vi.fn(), getTeamRecord: vi.fn() }
+}));
+
+import { publicApi } from '$lib/api/public';
+
+const detail = (event: unknown) => ({
+	id: 3,
+	name: 'BSC 1',
+	number: 1,
+	description: '',
+	photo_url: null,
+	club: { id: 1, name: 'BSC' },
+	event,
+	members: []
+});
+
+describe('Mannschaftsseite — Statistik-Bereich', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		(publicApi.getTeamRecord as ReturnType<typeof vi.fn>).mockResolvedValue({
+			team_id: 3,
+			encounters: 1,
+			wins: 1,
+			draws: 0,
+			losses: 0,
+			sets_won: 4,
+			sets_drawn: 0,
+			sets_lost: 1,
+			set_win_share: 80,
+			set_points_for: 8,
+			set_points_against: 2,
+			set_point_quota: 80
+		});
+	});
+
+	it('shows the statistics card with the Bilanz tab for a team in an event', async () => {
+		(publicApi.getMannschaftDetail as ReturnType<typeof vi.fn>).mockResolvedValue(
+			detail({ id: 5, league_name: 'Liga A', season: '2025/2026' })
+		);
+		render(Page);
+		expect(await screen.findByText('Statistiken')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Bilanz' })).toHaveClass('active');
+		expect(await screen.findByText('Siege: 1')).toBeInTheDocument();
+		expect(publicApi.getTeamRecord).toHaveBeenCalledWith(3);
+	});
+
+	it('hides the statistics card without an event', async () => {
+		(publicApi.getMannschaftDetail as ReturnType<typeof vi.fn>).mockResolvedValue(detail(null));
+		render(Page);
+		await waitFor(() => expect(publicApi.getMannschaftDetail).toHaveBeenCalled());
+		await screen.findByText('Kader');
+		expect(screen.queryByText('Statistiken')).not.toBeInTheDocument();
+		expect(publicApi.getTeamRecord).not.toHaveBeenCalled();
+	});
+});

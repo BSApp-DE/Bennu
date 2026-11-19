@@ -246,6 +246,21 @@ export interface PublicMannschaftVeranstaltung {
 	season: string;
 }
 
+export interface PublicTeamRecord {
+	team_id: number;
+	encounters: number; // decided encounters = wins + draws + losses
+	wins: number;
+	draws: number;
+	losses: number;
+	sets_won: number;
+	sets_drawn: number;
+	sets_lost: number;
+	set_win_share: number | null; // percent 0-100, 1 decimal
+	set_points_for: number;
+	set_points_against: number;
+	set_point_quota: number | null; // percent, 1 decimal
+}
+
 export interface PublicMannschaftDetail {
 	id: number;
 	name: string;
@@ -413,6 +428,9 @@ export const publicApi = {
 
 	getMannschaftDetail: (mannschaftId: number) =>
 		apiClient.get<PublicMannschaftDetail>(`/public/mannschaften/${mannschaftId}`),
+
+	getTeamRecord: (teamId: number) =>
+		apiClient.get<PublicTeamRecord>(`/public/teams/${teamId}/record`),
 
 	getStatistikSchnitte: (veranstaltungId: number, mannschaftId: number) =>
 		apiClient.get<SchuetzeSchnitt[]>(

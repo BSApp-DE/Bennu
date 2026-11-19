@@ -5,6 +5,7 @@
 	import { publicApi, type PublicMannschaftDetail } from '$lib/api/public';
 	import { Container, Spinner, Icon, Badge, Modal, ModalBody } from '@sveltestrap/sveltestrap';
 	import DOMPurify from 'dompurify';
+	import TeamRecord from '$lib/components/TeamRecord.svelte';
 
 	let lightboxOpen = $state(false);
 	import { toastFromError } from '$lib/stores/toast.svelte';
@@ -14,6 +15,13 @@
 	let mannschaft = $state<PublicMannschaftDetail | null>(null);
 	let loading = $state(true);
 	let notFound = $state(false);
+
+	// Statistik-Reiter (wie Liga-Hub/Schützenseite) — weitere Auswertungen kommen hier hinzu
+	type StatTab = 'bilanz';
+	let activeTab = $state<StatTab>('bilanz');
+	const STAT_TABS: { key: StatTab; icon: string; label: string }[] = [
+		{ key: 'bilanz', icon: 'bar-chart-steps', label: 'mannschaft.bilanz' }
+	];
 
 	onMount(async () => {
 		loading = true;
@@ -106,36 +114,70 @@
 		{/if}
 
 		<!-- Kader -->
-		<div class="card">
-			<div class="card-header fw-semibold">
+		<div class="card shadow-sm border-0">
+			<div class="card-header bg-transparent fw-semibold">
 				<Icon name="person-lines-fill" class="me-1" />{$_('mannschaft.kader')}
 				<span class="text-muted fw-normal ms-2 small">({mannschaft.members.length})</span>
 			</div>
-			<div class="card-body p-0">
+			<div class="card-body">
 				{#if mannschaft.members.length === 0}
-					<p class="text-muted m-3">{$_('mannschaft.kein_kader')}</p>
+					<p class="text-muted mb-0">{$_('mannschaft.kein_kader')}</p>
 				{:else}
-					<table class="table table-striped table-hover mb-0">
-						<thead>
-							<tr>
-								<th style="width:70px">{$_('mannschaft.rueckennummer')}</th>
-								<th>{$_('mannschaft.name')}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each mannschaft.members as m (m.id)}
-								<tr>
-									<td class="fw-semibold">{m.back_number ?? '—'}</td>
-									<td>
-										<a href="/schuetzen/{m.id}">{m.first_name} {m.last_name}</a>
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
+					<ul class="list-unstyled row g-3 mb-0">
+						{#each mannschaft.members as m (m.id)}
+							<li class="col-12 col-sm-6 col-lg-4 col-xxl-3 kader-item">
+								<div class="d-flex align-items-center gap-2">
+									<Badge
+										color="primary"
+										class="fs-6 flex-shrink-0 text-center"
+										style="min-width:2.5rem;"
+										title={$_('mannschaft.rueckennummer')}
+									>
+										{m.back_number ?? '—'}
+									</Badge>
+									<a
+										href="/schuetzen/{m.id}"
+										class="card flex-grow-1 text-decoration-none shadow-sm kader-card"
+									>
+										<span class="card-body py-2 px-3 fw-semibold text-truncate"
+											>{m.first_name} {m.last_name}</span
+										>
+									</a>
+								</div>
+							</li>
+						{/each}
+					</ul>
 				{/if}
 			</div>
 		</div>
+
+		<!-- Statistiken (nur mit Veranstaltung) -->
+		{#if mannschaft.event}
+			<div class="card shadow-sm border-0 mt-4">
+				<div class="card-header bg-transparent fw-semibold">
+					<Icon name="graph-up" class="me-1" />{$_('mannschaft.statistiken')}
+				</div>
+				<div class="card-body">
+					<ul class="nav nav-tabs tab-scroll mb-3">
+						{#each STAT_TABS as t (t.key)}
+							<li class="nav-item">
+								<button
+									type="button"
+									class="nav-link"
+									class:active={activeTab === t.key}
+									onclick={() => (activeTab = t.key)}
+								>
+									<Icon name={t.icon} class="me-1" />{$_(t.label)}
+								</button>
+							</li>
+						{/each}
+					</ul>
+					{#if activeTab === 'bilanz'}
+						<TeamRecord teamId={mannschaft.id} />
+					{/if}
+				</div>
+			</div>
+		{/if}
 	{/if}
 </Container>
 
@@ -158,3 +200,22 @@
 		</ModalBody>
 	</Modal>
 {/if}
+
+<style>
+	/* Horizontal scrollbare Tab-Leiste — kein Umbruch auf Mobile (wie Liga-Hub) */
+	.tab-scroll {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		scrollbar-width: none;
+	}
+	.tab-scroll::-webkit-scrollbar {
+		display: none;
+	}
+	.tab-scroll :global(.nav-link) {
+		white-space: nowrap;
+	}
+	.kader-card:hover {
+		background: var(--bs-tertiary-bg);
+	}
+</style>
