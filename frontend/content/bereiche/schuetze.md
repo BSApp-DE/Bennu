@@ -12,7 +12,7 @@ Du erreichst sie auf zwei Wegen: über den Reiter „Schützen" der
 
 ## Auswertungen und Trefferverteilung
 
-Die Tabelle „Saisonübersicht“ zeigt den Pfeilschnitt je Saison. Darunter findest Du den Bereich „Auswertungen“. Mit der **Saison-Auswahl**
+Die Tabelle „Saisonübersicht“ zeigt den Pfeilschnitt je Saison. Darunter findest Du den Bereich „Auswertungen“, der wie die Liga-Seite in Reiter aufgeteilt ist (Trefferverteilung, Konstanz, Formkurve). Mit der **Saison-Auswahl**
 oben rechts legst Du fest, für welche Saison die Auswertungen gelten. Zur Wahl stehen alle
 Saisons, in denen der Schütze eingesetzt war, sowie „Alle Saisons“. Vorausgewählt ist die
 jüngste Saison. Gezählt werden nur laufende und abgeschlossene Veranstaltungen.
@@ -32,3 +32,11 @@ stark die Ergebnisse um den Schnitt schwanken: Je kleiner sie ist, desto gleichm
 Der **Variationskoeffizient** setzt sie in Prozent ins Verhältnis zum Schnitt. Daraus ergibt sich die
 Einstufung: unter 20 % „Sehr konstant“ (grün), unter 30 % „Konstant“ (blau), ab 30 % „Schwankend“
 (gelb). Liegen weniger als 10 Sätze vor, erscheint stattdessen der Hinweis „Zu wenig Daten“.
+
+Die **Formkurve** zeigt, wie sich der Schütze über eine Saison entwickelt hat. Sie gilt immer für
+genau eine Saison; ist „Alle Saisons“ gewählt, bittet ein Hinweis darum, eine Saison auszuwählen.
+Das Liniendiagramm trägt je Wettkampftag den **Tagesschnitt** (Schnitt je Pfeil) ein, dazu den
+**gleitenden Schnitt** über die letzten bis zu drei gespielten Tage und als gestrichelte Linie den
+**Saisonschnitt**. Der gleitende Schnitt glättet einzelne Ausreißer. Hat der Schütze an einem Tag
+mehrere Begegnungen geschossen, zählt der Tag als Ganzes; Tage, an denen er nicht geschossen hat,
+fehlen. Darunter listet eine Tabelle dieselben Werte mit Datum und Anzahl der Sätze.

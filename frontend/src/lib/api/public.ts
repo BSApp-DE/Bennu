@@ -311,6 +311,22 @@ export interface PublicShooterConsistency {
 	rating: ConsistencyRating | null;
 }
 
+export interface FormCurveDay {
+	match_day_id: number;
+	day_number: number;
+	date: string | null; // ISO date
+	pass_count: number;
+	average: number; // per arrow, 2 decimals
+	moving_average: number; // last <= 3 played days incl. current, weighted by pass count
+}
+
+export interface PublicShooterFormCurve {
+	event_id: number;
+	season: string; // "2026/2027"
+	season_average: number | null;
+	days: FormCurveDay[];
+}
+
 export interface VereinSchuetzeSchnitt {
 	member_id: number;
 	name: string;
@@ -447,6 +463,11 @@ export const publicApi = {
 	getShooterHitDistribution: (memberId: number, eventId?: number | null) =>
 		apiClient.get<PublicShooterHitDistribution>(
 			`/public/shooters/${memberId}/hit-distribution${eventId != null ? `?event_id=${eventId}` : ''}`
+		),
+
+	getShooterFormCurve: (memberId: number, eventId: number) =>
+		apiClient.get<PublicShooterFormCurve>(
+			`/public/shooters/${memberId}/form-curve?event_id=${eventId}`
 		),
 
 	getShooterConsistency: (memberId: number, eventId?: number | null) =>

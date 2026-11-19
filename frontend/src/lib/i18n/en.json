@@ -845,7 +845,20 @@
 		"konstanz_einstufung": "Rating",
 		"konstanz_sehr_konstant": "Very consistent",
 		"konstanz_konstant": "Consistent",
-		"konstanz_schwankend": "Fluctuating"
+		"konstanz_schwankend": "Fluctuating",
+		"formkurve": "Form curve",
+		"formkurve_alle_saisons": "The form curve covers exactly one season. Please select a season above.",
+		"formkurve_keine": "No arrow scores in this season yet.",
+		"formkurve_chart_label": "Line chart: average per match day",
+		"formkurve_x_achse": "Match day",
+		"formkurve_y_achse": "Average per arrow",
+		"formkurve_tag_schnitt": "Day average",
+		"formkurve_gleitend": "Moving average (3 days)",
+		"formkurve_saison_schnitt": "Season average",
+		"formkurve_tag": "Day",
+		"formkurve_datum": "Date",
+		"formkurve_passen": "Sets",
+		"formkurve_erklaerung": "The moving average combines the last up to three played match days and smooths out single outliers."
 	},
 	"durchfuehrung": {
 		"nav": "Competition",

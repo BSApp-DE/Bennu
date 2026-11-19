@@ -9,6 +9,7 @@
 	import { toastFromError } from '$lib/stores/toast.svelte';
 	import ShooterHitDistribution from '$lib/components/ShooterHitDistribution.svelte';
 	import ShooterConsistency from '$lib/components/ShooterConsistency.svelte';
+	import ShooterFormCurve from '$lib/components/ShooterFormCurve.svelte';
 
 	const schuetzeId = $derived(Number($page.params.id));
 
@@ -18,6 +19,14 @@
 	let lightboxOpen = $state(false);
 	// Gemeinsame Saison-Auswahl für alle Statistik-Komponenten ('all' = alle Saisons)
 	let selectedSeason = $state<string>('all');
+	// Aktiver Statistik-Tab (nur der aktive Tab rendert und lädt seine Daten)
+	type StatTab = 'treffer' | 'konstanz' | 'formkurve';
+	let activeTab = $state<StatTab>('treffer');
+	const STAT_TABS: { key: StatTab; icon: string; label: string }[] = [
+		{ key: 'treffer', icon: 'bullseye', label: 'schuetze.trefferverteilung' },
+		{ key: 'konstanz', icon: 'distribute-vertical', label: 'schuetze.konstanz' },
+		{ key: 'formkurve', icon: 'graph-up-arrow', label: 'schuetze.formkurve' }
+	];
 
 	const seasonOptions = $derived.by(() => {
 		const seen = new Set<number>();
@@ -171,10 +180,27 @@
 				</div>
 			</div>
 			<div class="card-body">
-				<h2 class="h6">{$_('schuetze.trefferverteilung')}</h2>
-				<ShooterHitDistribution memberId={schuetze.id} eventId={selectedEventId} />
-				<h2 class="h6 mt-4">{$_('schuetze.konstanz')}</h2>
-				<ShooterConsistency memberId={schuetze.id} eventId={selectedEventId} />
+				<ul class="nav nav-tabs tab-scroll mb-3">
+					{#each STAT_TABS as t (t.key)}
+						<li class="nav-item">
+							<button
+								type="button"
+								class="nav-link"
+								class:active={activeTab === t.key}
+								onclick={() => (activeTab = t.key)}
+							>
+								<Icon name={t.icon} class="me-1" />{$_(t.label)}
+							</button>
+						</li>
+					{/each}
+				</ul>
+				{#if activeTab === 'treffer'}
+					<ShooterHitDistribution memberId={schuetze.id} eventId={selectedEventId} />
+				{:else if activeTab === 'konstanz'}
+					<ShooterConsistency memberId={schuetze.id} eventId={selectedEventId} />
+				{:else}
+					<ShooterFormCurve memberId={schuetze.id} eventId={selectedEventId} />
+				{/if}
 			</div>
 		</div>
 	{/if}
@@ -202,3 +228,19 @@
 		</ModalBody>
 	</Modal>
 {/if}
+
+<style>
+	/* Horizontal scrollbare Tab-Leiste — kein Umbruch auf Mobile (wie Liga-Hub) */
+	.tab-scroll {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		scrollbar-width: none;
+	}
+	.tab-scroll::-webkit-scrollbar {
+		display: none;
+	}
+	.tab-scroll :global(.nav-link) {
+		white-space: nowrap;
+	}
+</style>

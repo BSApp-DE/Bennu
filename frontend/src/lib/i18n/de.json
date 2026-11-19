@@ -846,7 +846,20 @@
 		"konstanz_einstufung": "Einstufung",
 		"konstanz_sehr_konstant": "Sehr konstant",
 		"konstanz_konstant": "Konstant",
-		"konstanz_schwankend": "Schwankend"
+		"konstanz_schwankend": "Schwankend",
+		"formkurve": "Formkurve",
+		"formkurve_alle_saisons": "Die Formkurve gilt für genau eine Saison. Bitte wähle oben eine Saison aus.",
+		"formkurve_keine": "Noch keine Pfeilwerte in dieser Saison.",
+		"formkurve_chart_label": "Liniendiagramm: Schnitt je Wettkampftag",
+		"formkurve_x_achse": "Wettkampftag",
+		"formkurve_y_achse": "Schnitt je Pfeil",
+		"formkurve_tag_schnitt": "Tagesschnitt",
+		"formkurve_gleitend": "Gleitender Schnitt (3 Tage)",
+		"formkurve_saison_schnitt": "Saisonschnitt",
+		"formkurve_tag": "Tag",
+		"formkurve_datum": "Datum",
+		"formkurve_passen": "Passen",
+		"formkurve_erklaerung": "Der gleitende Schnitt fasst die letzten bis zu drei gespielten Wettkampftage zusammen und glättet so einzelne Ausreißer."
 	},
 	"durchfuehrung": {
 		"nav": "Durchführung",
