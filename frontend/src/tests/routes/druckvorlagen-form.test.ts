@@ -58,16 +58,16 @@ import { druckvorlagenApi } from '$lib/api/druckvorlagen';
 const standardVorlage: DruckVorlage = {
 	id: 5,
 	name: 'Standard Rückennummern',
-	dokument_typ: 'rueckennummern',
-	sichtbarkeit: 'oeffentlich',
+	document_type: 'rueckennummern',
+	visibility: 'oeffentlich',
 	owner_id: 99,
 	template_json: { basePdf: 'x', schemas: [[]] },
-	ist_standard: true,
-	erstellt_am: '2026-01-01T00:00:00Z',
-	aktualisiert_am: '2026-01-01T00:00:00Z'
+	is_default: true,
+	created_at: '2026-01-01T00:00:00Z',
+	updated_at: '2026-01-01T00:00:00Z'
 };
 
-const ownVorlage: DruckVorlage = { ...standardVorlage, id: 6, owner_id: 1, ist_standard: false };
+const ownVorlage: DruckVorlage = { ...standardVorlage, id: 6, owner_id: 1, is_default: false };
 
 describe('Druckvorlage Create/Edit', () => {
 	beforeEach(() => {
@@ -93,7 +93,7 @@ describe('Druckvorlage Create/Edit', () => {
 		await waitFor(() =>
 			expect(druckvorlagenApi.create).toHaveBeenCalledWith(
 				'token',
-				expect.objectContaining({ name: 'Meine Urkunde', dokument_typ: 'urkunde' })
+				expect.objectContaining({ name: 'Meine Urkunde', document_type: 'urkunde' })
 			)
 		);
 		expect(goto).toHaveBeenCalledWith('/verwaltung/druckvorlagen/7');

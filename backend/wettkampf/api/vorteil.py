@@ -40,7 +40,7 @@ class VorteilController:
     def set_vorteil(self, request, wettkampftag_id: int, data: VorteilCreateSchema):
         wtag = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
         _check_vorteil_permission(request, wtag)
-        mannschaft = get_object_or_404(Mannschaft, id=data.mannschaft_id)
+        mannschaft = get_object_or_404(Mannschaft, id=data.team_id)
         MannschaftVorteil.objects.get_or_create(wettkampftag=wtag, mannschaft=mannschaft)
         return 204, None
 

@@ -18,16 +18,16 @@ const mockVeranstaltungen = [{ id: 10, sportjahr: 2025, phase: 2 }];
 
 const eintrag = (overrides: Partial<Record<string, unknown>> = {}) => ({
 	position: 1,
-	mannschaft_id: 1,
-	mannschaft_name: 'Verein A 1',
-	verein_id: 1,
-	verein_name: 'Verein A',
-	matchpunkte: 2,
-	matchpunkte_neg: 0,
-	satzpunkte_netto: 4,
-	satzpunkte_pos: 8,
-	satzpunkte_neg: 4,
-	startposition: 1,
+	team_id: 1,
+	team_name: 'Verein A 1',
+	club_id: 1,
+	club_name: 'Verein A',
+	match_points: 2,
+	match_points_neg: 0,
+	set_points_net: 4,
+	set_points_pos: 8,
+	set_points_neg: 4,
+	start_position: 1,
 	avg_set_score: 54.25,
 	...overrides
 });
@@ -50,7 +50,7 @@ describe('PublicTabelle', () => {
 
 	it('zeigt "–" wenn eine Mannschaft noch keinen Satz geschossen hat', async () => {
 		(publicApi.getTabelle as ReturnType<typeof vi.fn>).mockResolvedValue([
-			eintrag({ mannschaft_id: 1, avg_set_score: null })
+			eintrag({ team_id: 1, avg_set_score: null })
 		]);
 		render(PublicTabelle, { ligaId: 1 });
 		await waitFor(() => expect(screen.getByText('–')).toBeInTheDocument());
@@ -58,8 +58,8 @@ describe('PublicTabelle', () => {
 
 	it('sortiert nach Ø Satz beim Klick auf den Spaltenkopf, Position bleibt unverändert', async () => {
 		(publicApi.getTabelle as ReturnType<typeof vi.fn>).mockResolvedValue([
-			eintrag({ position: 1, mannschaft_id: 1, mannschaft_name: 'Team A', avg_set_score: 50 }),
-			eintrag({ position: 2, mannschaft_id: 2, mannschaft_name: 'Team B', avg_set_score: 60 })
+			eintrag({ position: 1, team_id: 1, team_name: 'Team A', avg_set_score: 50 }),
+			eintrag({ position: 2, team_id: 2, team_name: 'Team B', avg_set_score: 60 })
 		]);
 		render(PublicTabelle, { ligaId: 1 });
 		await waitFor(() => expect(screen.getByText('Team A')).toBeInTheDocument());

@@ -101,18 +101,18 @@ def _validate_spielplan_template(rows: list[SpielplanTemplateRow], groesse: int)
     if not default:
         raise HttpError(400, f'Kein Standard-Template für Ligagröße {groesse}')
     expected_pairs = {(r[0], r[1]) for r in default}
-    given_pairs = {(r.nr, r.beg) for r in rows}
+    given_pairs = {(r.number, r.pair) for r in rows}
     if expected_pairs != given_pairs:
         raise HttpError(400, 'Runden/Begegnungs-Struktur stimmt nicht mit der Ligagröße überein')
     rounds: dict = defaultdict(list)
     for r in rows:
         if r.home != 0 and r.home == r.away:
-            raise HttpError(400, f'Runde {r.nr}, Begegnung {r.beg}: Heim und Gast müssen verschieden sein')
+            raise HttpError(400, f'Runde {r.number}, Begegnung {r.pair}: Heim und Gast müssen verschieden sein')
         if r.home != 0 and not (1 <= r.home <= groesse):
             raise HttpError(400, f'Positionen müssen zwischen 1 und {groesse} liegen (oder 0 für Freilos)')
         if r.away != 0 and not (1 <= r.away <= groesse):
             raise HttpError(400, f'Positionen müssen zwischen 1 und {groesse} liegen (oder 0 für Freilos)')
-        rounds[r.nr].extend([p for p in (r.home, r.away) if p != 0])
+        rounds[r.number].extend([p for p in (r.home, r.away) if p != 0])
     for nr, positions in rounds.items():
         if len(positions) != len(set(positions)):
             raise HttpError(400, f'Runde {nr}: Jede Tabellenposition darf nur einmal vorkommen')
@@ -125,17 +125,17 @@ def _validate_ko_spielplan_template(rows: list[SpielplanTemplateRow], groesse: i
 
     # Duplikat-Check vor dem Set-Vergleich: given_pairs ist ein Set und würde eine Zeile mit
     # doppeltem (nr, beg) sonst stillschweigend kollabieren lassen (Issue #69).
-    if len({(r.nr, r.beg) for r in rows}) != len(rows):
+    if len({(r.number, r.pair) for r in rows}) != len(rows):
         raise HttpError(400, 'Runde/Begegnung-Kombination doppelt vergeben')
 
     expected_pairs = {(r[0], r[1]) for r in default}
-    given_pairs = {(r.nr, r.beg) for r in rows}
+    given_pairs = {(r.number, r.pair) for r in rows}
     if expected_pairs != given_pairs:
         raise HttpError(400, 'Runden/Begegnungs-Struktur stimmt nicht mit der Ligagröße überein')
 
     round1_positions = []
     for r in rows:
-        if r.nr == 1:
+        if r.number == 1:
             round1_positions.extend([r.home, r.away])
         elif r.home != 0 or r.away != 0:
             # Ab Runde 2 kommen Teams ausschließlich über die Eltern-Begegnung (parent_home/
@@ -144,7 +144,7 @@ def _validate_ko_spielplan_template(rows: list[SpielplanTemplateRow], groesse: i
             # die Bracket-Eltern-Logik umgehen (Issue #69).
             raise HttpError(
                 400,
-                f'Runde {r.nr}, Begegnung {r.beg}: home/away müssen 0 sein '
+                f'Runde {r.number}, Begegnung {r.pair}: home/away müssen 0 sein '
                 f'(Teams kommen aus der Eltern-Begegnung)',
             )
     if sorted(round1_positions) != list(range(1, groesse + 1)):
@@ -157,14 +157,14 @@ def _validate_ko_spielplan_template(rows: list[SpielplanTemplateRow], groesse: i
     scheiben_max = max(s for r in default for s in (r[4], r[5]))
     scheiben_by_round: dict[int, list[int]] = defaultdict(list)
     for r in rows:
-        for s in (r.scheibe_home, r.scheibe_away):
+        for s in (r.target_home, r.target_away):
             if s is None or not (1 <= s <= scheiben_max):
                 raise HttpError(
                     400,
-                    f'Runde {r.nr}, Begegnung {r.beg}: Scheibennummer muss zwischen 1 und '
+                    f'Runde {r.number}, Begegnung {r.pair}: Scheibennummer muss zwischen 1 und '
                     f'{scheiben_max} liegen',
                 )
-        scheiben_by_round[r.nr].extend([r.scheibe_home, r.scheibe_away])
+        scheiben_by_round[r.number].extend([r.target_home, r.target_away])
     for nr, scheiben in scheiben_by_round.items():
         if len(scheiben) != len(set(scheiben)):
             # scheibe_home/scheibe_away sind bei KO (anders als Satzsystem) frei editierbare
@@ -173,17 +173,17 @@ def _validate_ko_spielplan_template(rows: list[SpielplanTemplateRow], groesse: i
             # UniqueConstraint wettkampftag/nr/scheibennummer) auffliegen (Issue #69).
             raise HttpError(400, f'Runde {nr}: Jede Scheibennummer darf pro Runde nur einmal vorkommen')
 
-    by_pair = {(r.nr, r.beg): r for r in rows}
+    by_pair = {(r.number, r.pair): r for r in rows}
     for r in rows:
-        if not r.parent_nr:
+        if not r.parent_number:
             continue
-        if r.parent_nr >= r.nr:
+        if r.parent_number >= r.number:
             raise HttpError(
-                400, f'Runde {r.nr}, Begegnung {r.beg}: parent_nr muss kleiner als die eigene Runde sein'
+                400, f'Runde {r.number}, Begegnung {r.pair}: parent_nr muss kleiner als die eigene Runde sein'
             )
-        if (r.parent_nr, r.parent_home) not in by_pair or (r.parent_nr, r.parent_away) not in by_pair:
+        if (r.parent_number, r.parent_home) not in by_pair or (r.parent_number, r.parent_away) not in by_pair:
             raise HttpError(
-                400, f'Runde {r.nr}, Begegnung {r.beg}: referenzierte Eltern-Begegnung existiert nicht'
+                400, f'Runde {r.number}, Begegnung {r.pair}: referenzierte Eltern-Begegnung existiert nicht'
             )
 
 
@@ -448,12 +448,12 @@ class VeranstaltungController:
             if is_ko:
                 return [
                     SpielplanTemplateRow(
-                        nr=r[0], beg=r[1], home=r[2], away=r[3], scheibe_home=r[4], scheibe_away=r[5],
-                        parent_nr=r[6], parent_home=r[7], parent_away=r[8],
+                        number=r[0], pair=r[1], home=r[2], away=r[3], target_home=r[4], target_away=r[5],
+                        parent_number=r[6], parent_home=r[7], parent_away=r[8],
                     )
                     for r in source
                 ]
-            return [SpielplanTemplateRow(nr=r[0], beg=r[1], home=r[2], away=r[3]) for r in source]
+            return [SpielplanTemplateRow(number=r[0], pair=r[1], home=r[2], away=r[3]) for r in source]
 
         if _is_valid_custom_spielplan(v):
             return SpielplanTemplateOut(rows=_rows(v.custom_spielplan), is_custom=True)
@@ -468,13 +468,13 @@ class VeranstaltungController:
         if v.liga.modus == Liga.Modus.KOSYSTEM:
             _validate_ko_spielplan_template(data.rows, v.groesse)
             v.custom_spielplan = [
-                [r.nr, r.beg, r.home, r.away, r.scheibe_home, r.scheibe_away, r.parent_nr, r.parent_home,
+                [r.number, r.pair, r.home, r.away, r.target_home, r.target_away, r.parent_number, r.parent_home,
                  r.parent_away]
                 for r in data.rows
             ]
         else:
             _validate_spielplan_template(data.rows, v.groesse)
-            v.custom_spielplan = [[r.nr, r.beg, r.home, r.away] for r in data.rows]
+            v.custom_spielplan = [[r.number, r.pair, r.home, r.away] for r in data.rows]
         v.save(update_fields=['custom_spielplan'])
         return SpielplanTemplateOut(rows=data.rows, is_custom=True)
 

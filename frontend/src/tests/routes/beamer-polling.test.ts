@@ -26,11 +26,11 @@ import { publicApi } from '$lib/api/public';
 const getTabelle = publicApi.getTabelle as ReturnType<typeof vi.fn>;
 const EINTRAG = {
 	position: 1,
-	mannschaft_id: 1,
-	mannschaft_name: 'SV Test 1',
-	matchpunkte: 4,
-	matchpunkte_neg: 0,
-	satzpunkte_netto: 3
+	team_id: 1,
+	team_name: 'SV Test 1',
+	match_points: 4,
+	match_points_neg: 0,
+	set_points_net: 3
 };
 
 describe('Beamer — Polling (Bug #134)', () => {

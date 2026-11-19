@@ -96,13 +96,13 @@ const veranstaltung: Veranstaltung = {
 const standardVorlage: DruckVorlage = {
 	id: 1,
 	name: 'Standard',
-	dokument_typ: 'aushang',
-	sichtbarkeit: 'oeffentlich',
+	document_type: 'aushang',
+	visibility: 'oeffentlich',
 	owner_id: 1,
 	template_json: { basePdf: { width: 210, height: 297 }, schemas: [[]] },
-	ist_standard: true,
-	erstellt_am: '2026-01-01T00:00:00Z',
-	aktualisiert_am: '2026-01-01T00:00:00Z'
+	is_default: true,
+	created_at: '2026-01-01T00:00:00Z',
+	updated_at: '2026-01-01T00:00:00Z'
 };
 
 describe('Durchführung Wettkampftag-Detail — Aushang-Button (Issue #126)', () => {

@@ -96,13 +96,13 @@ const veranstaltung: Veranstaltung = {
 const standardVorlage: DruckVorlage = {
 	id: 1,
 	name: 'Standard',
-	dokument_typ: 'mannschaftsschild',
-	sichtbarkeit: 'oeffentlich',
+	document_type: 'mannschaftsschild',
+	visibility: 'oeffentlich',
 	owner_id: 1,
 	template_json: { basePdf: { width: 297, height: 210 }, schemas: [[]] },
-	ist_standard: true,
-	erstellt_am: '2026-01-01T00:00:00Z',
-	aktualisiert_am: '2026-01-01T00:00:00Z'
+	is_default: true,
+	created_at: '2026-01-01T00:00:00Z',
+	updated_at: '2026-01-01T00:00:00Z'
 };
 
 describe('Durchführung Wettkampftag-Detail — Mannschaftsschilder-Button', () => {

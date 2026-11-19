@@ -17,18 +17,18 @@ import { wettkampfApi } from '$lib/api/wettkampf';
 
 const eintrag = (overrides: Partial<Record<string, unknown>> = {}) => ({
 	position: 1,
-	mannschaft_id: 1,
-	mannschaft_name: 'Verein A 1',
-	verein_id: 1,
-	verein_name: 'Verein A',
-	matchpunkte: 2,
-	matchpunkte_neg: 0,
-	satzpunkte_netto: 4,
-	satzpunkte_pos: 8,
-	satzpunkte_neg: 4,
-	startposition: 1,
+	team_id: 1,
+	team_name: 'Verein A 1',
+	club_id: 1,
+	club_name: 'Verein A',
+	match_points: 2,
+	match_points_neg: 0,
+	set_points_net: 4,
+	set_points_pos: 8,
+	set_points_neg: 4,
+	start_position: 1,
 	avg_set_score: 54.25,
-	hat_vorteil: false,
+	has_advantage: false,
 	...overrides
 });
 
@@ -41,8 +41,8 @@ describe('LigaTabelle', () => {
 
 	it('shows a star badge for teams with hat_vorteil', async () => {
 		vi.mocked(wettkampfApi.getTabelle).mockResolvedValue([
-			eintrag({ mannschaft_id: 1, mannschaft_name: 'Team A', hat_vorteil: true }),
-			eintrag({ mannschaft_id: 2, mannschaft_name: 'Team B', hat_vorteil: false })
+			eintrag({ team_id: 1, team_name: 'Team A', has_advantage: true }),
+			eintrag({ team_id: 2, team_name: 'Team B', has_advantage: false })
 		]);
 		render(LigaTabelle, { veranstaltungId: 10, token: 'tok' });
 		await waitFor(() => expect(screen.getByText('Team A')).toBeInTheDocument());
@@ -52,8 +52,8 @@ describe('LigaTabelle', () => {
 
 	it('does not show the toggle action when canManageVorteil is false', async () => {
 		vi.mocked(wettkampfApi.getTabelle).mockResolvedValue([
-			eintrag({ mannschaft_id: 1, matchpunkte: 2, satzpunkte_netto: 4 }),
-			eintrag({ mannschaft_id: 2, matchpunkte: 2, satzpunkte_netto: 4 })
+			eintrag({ team_id: 1, match_points: 2, set_points_net: 4 }),
+			eintrag({ team_id: 2, match_points: 2, set_points_net: 4 })
 		]);
 		render(LigaTabelle, {
 			veranstaltungId: 10,
@@ -67,9 +67,9 @@ describe('LigaTabelle', () => {
 
 	it('shows the toggle action only for rows tied with a neighbor when authorized', async () => {
 		vi.mocked(wettkampfApi.getTabelle).mockResolvedValue([
-			eintrag({ mannschaft_id: 1, matchpunkte: 2, satzpunkte_netto: 4 }),
-			eintrag({ mannschaft_id: 2, matchpunkte: 2, satzpunkte_netto: 4 }),
-			eintrag({ mannschaft_id: 3, matchpunkte: 0, satzpunkte_netto: -8 })
+			eintrag({ team_id: 1, match_points: 2, set_points_net: 4 }),
+			eintrag({ team_id: 2, match_points: 2, set_points_net: 4 }),
+			eintrag({ team_id: 3, match_points: 0, set_points_net: -8 })
 		]);
 		render(LigaTabelle, {
 			veranstaltungId: 10,
@@ -85,8 +85,8 @@ describe('LigaTabelle', () => {
 	it('calls setVorteil when toggling a team without an active advantage', async () => {
 		const user = userEvent.setup();
 		vi.mocked(wettkampfApi.getTabelle).mockResolvedValue([
-			eintrag({ mannschaft_id: 1, matchpunkte: 2, satzpunkte_netto: 4, hat_vorteil: false }),
-			eintrag({ mannschaft_id: 2, matchpunkte: 2, satzpunkte_netto: 4, hat_vorteil: false })
+			eintrag({ team_id: 1, match_points: 2, set_points_net: 4, has_advantage: false }),
+			eintrag({ team_id: 2, match_points: 2, set_points_net: 4, has_advantage: false })
 		]);
 		vi.mocked(wettkampfApi.setVorteil).mockResolvedValue(undefined);
 		render(LigaTabelle, {
@@ -103,8 +103,8 @@ describe('LigaTabelle', () => {
 	it('calls removeVorteil when toggling a team with an active advantage', async () => {
 		const user = userEvent.setup();
 		vi.mocked(wettkampfApi.getTabelle).mockResolvedValue([
-			eintrag({ mannschaft_id: 1, matchpunkte: 2, satzpunkte_netto: 4, hat_vorteil: true }),
-			eintrag({ mannschaft_id: 2, matchpunkte: 2, satzpunkte_netto: 4, hat_vorteil: false })
+			eintrag({ team_id: 1, match_points: 2, set_points_net: 4, has_advantage: true }),
+			eintrag({ team_id: 2, match_points: 2, set_points_net: 4, has_advantage: false })
 		]);
 		vi.mocked(wettkampfApi.removeVorteil).mockResolvedValue(undefined);
 		render(LigaTabelle, {

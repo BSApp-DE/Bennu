@@ -97,11 +97,11 @@ class VeranstaltungScopeVorlagenResolutionTests(BaseAPITestCase):
     def test_scope_veranstaltung_liefert_standard_fuer_eigenen_ligaleiter(self):
         r = self.get(
             DRUCKVORLAGEN_URL, user=self.ligaleiter,
-            dokument_typ='rueckennummern', scope_type='veranstaltung', scope_id=self.veranstaltung.id,
+            document_type='rueckennummern', scope_type='veranstaltung', scope_id=self.veranstaltung.id,
         )
         self.assertEqual(r.status_code, 200)
         data = {v['id']: v for v in r.json()}
-        self.assertTrue(data[self.standard.id]['ist_veranstaltung_standard'])
+        self.assertTrue(data[self.standard.id]['is_event_default'])
 
     def test_veranstaltungs_override_hat_vorrang(self):
         override = DruckVorlage.objects.create(
@@ -114,19 +114,19 @@ class VeranstaltungScopeVorlagenResolutionTests(BaseAPITestCase):
         )
         r = self.get(
             DRUCKVORLAGEN_URL, user=self.ligaleiter,
-            dokument_typ='rueckennummern', scope_type='veranstaltung', scope_id=self.veranstaltung.id,
+            document_type='rueckennummern', scope_type='veranstaltung', scope_id=self.veranstaltung.id,
         )
         self.assertEqual(r.status_code, 200)
         data = {v['id']: v for v in r.json()}
-        self.assertTrue(data[override.id]['ist_veranstaltung_standard'])
-        self.assertFalse(data[self.standard.id]['ist_veranstaltung_standard'])
+        self.assertTrue(data[override.id]['is_event_default'])
+        self.assertFalse(data[self.standard.id]['is_event_default'])
 
     def test_ungueltige_veranstaltung_bricht_liste_nicht(self):
         r = self.get(
             DRUCKVORLAGEN_URL, user=self.ligaleiter,
-            dokument_typ='rueckennummern', scope_type='veranstaltung', scope_id=999999,
+            document_type='rueckennummern', scope_type='veranstaltung', scope_id=999999,
         )
         self.assertEqual(r.status_code, 200)
         data = r.json()
         self.assertEqual(len(data), 1)
-        self.assertFalse(data[0]['ist_veranstaltung_standard'])
+        self.assertFalse(data[0]['is_event_default'])

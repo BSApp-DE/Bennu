@@ -675,7 +675,7 @@ class SpielplanTemplateAPITests(BaseAPITestCase):
 
     def test_set_custom_template(self):
         from wettkampf.api import _SPIELPLAENE
-        rows = [{'nr': r[0], 'beg': r[1], 'home': r[2], 'away': r[3]} for r in _SPIELPLAENE[4]]
+        rows = [{'number': r[0], 'pair': r[1], 'home': r[2], 'away': r[3]} for r in _SPIELPLAENE[4]]
         r = self.patch_json(
             f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}/spielplan-template',
             {'rows': rows},
@@ -686,7 +686,7 @@ class SpielplanTemplateAPITests(BaseAPITestCase):
 
     def test_reset_custom_template(self):
         from wettkampf.api import _SPIELPLAENE
-        rows = [{'nr': r[0], 'beg': r[1], 'home': r[2], 'away': r[3]} for r in _SPIELPLAENE[4]]
+        rows = [{'number': r[0], 'pair': r[1], 'home': r[2], 'away': r[3]} for r in _SPIELPLAENE[4]]
         self.patch_json(
             f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}/spielplan-template',
             {'rows': rows},
@@ -720,7 +720,7 @@ class TabelleAPITests(BaseAPITestCase):
         ids = [m.id for m in mannschaften]
         r = self.post_json(
             f'/api/veranstaltungen/{self.veranstaltung.id}/tabelle/startaufstellung',
-            {'mannschaft_ids': ids},
+            {'team_ids': ids},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
@@ -731,7 +731,7 @@ class TabelleAPITests(BaseAPITestCase):
     def test_startaufstellung_wrong_ids(self):
         r = self.post_json(
             f'/api/veranstaltungen/{self.veranstaltung.id}/tabelle/startaufstellung',
-            {'mannschaft_ids': [999999]},
+            {'team_ids': [999999]},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 400)

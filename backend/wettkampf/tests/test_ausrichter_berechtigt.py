@@ -148,9 +148,9 @@ class AusrichterBerechtigtZugriffTests(AusrichterBerechtigtBase):
 
     def test_vorteil(self):
         url = f'{TAGE_URL}/{self.tag1.id}/vorteil'
-        self.assertEqual(self.post_json(url, {'mannschaft_id': self.m_heim.id}, user=self.ausrichter).status_code, 204)
+        self.assertEqual(self.post_json(url, {'team_id': self.m_heim.id}, user=self.ausrichter).status_code, 204)
         self.sperre(self.tag1)
-        self.assertEqual(self.post_json(url, {'mannschaft_id': self.m_gast.id}, user=self.ausrichter).status_code, 403)
+        self.assertEqual(self.post_json(url, {'team_id': self.m_gast.id}, user=self.ausrichter).status_code, 403)
 
     def test_schusszettel_speichern(self):
         payload = {'match_home': {'id': self.match_home.id}, 'match_away': {'id': self.match_away.id}}
@@ -205,7 +205,7 @@ class AusrichterBerechtigtZugriffTests(AusrichterBerechtigtBase):
             payload = {'match_home': {'id': self.match_home.id}, 'match_away': {'id': self.match_away.id}}
             self.assertEqual(self.post_json('/api/schusszettel', payload, user=user).status_code, 200)
         self.assertEqual(self.post_json(
-            f'{TAGE_URL}/{self.tag1.id}/vorteil', {'mannschaft_id': self.m_heim.id}, user=self.ligaleiter,
+            f'{TAGE_URL}/{self.tag1.id}/vorteil', {'team_id': self.m_heim.id}, user=self.ligaleiter,
         ).status_code, 204)
         self.assertEqual(self.get(
             f'/api/veranstaltungen/{self.veranstaltung.id}/druckdaten/mannschaftsschild', user=self.ligaleiter,

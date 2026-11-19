@@ -93,14 +93,14 @@ export interface Veranstaltung {
 }
 
 export interface SpielplanTemplateRow {
-	nr: number;
-	beg: number;
+	number: number;
+	pair: number;
 	home: number;
 	away: number;
 	// Nur für KO-Ligen (Issue #66/#67) — bei Satzsystem-Ligen unbenutzt.
-	scheibe_home?: number;
-	scheibe_away?: number;
-	parent_nr?: number;
+	target_home?: number;
+	target_away?: number;
+	parent_number?: number;
 	parent_home?: number;
 	parent_away?: number;
 }
@@ -280,75 +280,75 @@ export interface CreateMannschaftsmitgliedData {
 export interface Passe {
 	id: number;
 	match_id: number;
-	mannschaftsmitglied_id: number;
-	vereinsmitglied_name: string;
-	rueckennummer: number | null;
-	lfd_nr: number;
-	ringzahl_pfeil1: number | null;
-	ringzahl_pfeil2: number | null;
+	team_member_id: number;
+	member_name: string;
+	back_number: number | null;
+	sequence_number: number;
+	ring_value_arrow1: number | null;
+	ring_value_arrow2: number | null;
 }
 
 export interface WettkampfMatch {
 	id: number;
-	wettkampftag_id: number;
-	nr: number;
-	begegnung: number;
-	mannschaft_id: number | null;
-	mannschaft_name: string | null;
-	scheibennummer: number;
-	satzpunkte: number | null;
-	matchpunkte: number | null;
-	strafpunkte_satz1: number;
-	strafpunkte_satz2: number;
-	strafpunkte_satz3: number;
-	strafpunkte_satz4: number;
-	strafpunkte_satz5: number;
-	passen: Passe[];
+	match_day_id: number;
+	number: number;
+	pairing: number;
+	team_id: number | null;
+	team_name: string | null;
+	target_number: number;
+	set_points: number | null;
+	match_points: number | null;
+	penalty_points_set1: number;
+	penalty_points_set2: number;
+	penalty_points_set3: number;
+	penalty_points_set4: number;
+	penalty_points_set5: number;
+	volleys: Passe[];
 	bracket_parent_home_id: number | null;
 	bracket_parent_away_id: number | null;
-	vorteil_heim: boolean | null;
-	stechen_ausstehend: boolean;
+	advantage_home: boolean | null;
+	shoot_off_pending: boolean;
 }
 
 export interface Begegnung {
-	nr: number;
-	begegnung: number;
+	number: number;
+	pairing: number;
 	match_home: WettkampfMatch;
 	match_away: WettkampfMatch;
 }
 
 export interface TabellenEintrag {
 	position: number;
-	mannschaft_id: number;
-	mannschaft_name: string;
-	verein_id: number;
-	verein_name: string;
-	matchpunkte: number;
-	matchpunkte_neg: number;
-	satzpunkte_netto: number;
-	satzpunkte_pos: number;
-	satzpunkte_neg: number;
-	startposition: number | null;
+	team_id: number;
+	team_name: string;
+	club_id: number;
+	club_name: string;
+	match_points: number;
+	match_points_neg: number;
+	set_points_net: number;
+	set_points_pos: number;
+	set_points_neg: number;
+	start_position: number | null;
 	avg_set_score: number | null;
-	hat_vorteil: boolean;
+	has_advantage: boolean;
 }
 
 export interface PasseInput {
-	mannschaftsmitglied_id: number;
-	lfd_nr: number;
-	ringzahl_pfeil1: number | null;
-	ringzahl_pfeil2: number | null;
+	team_member_id: number;
+	sequence_number: number;
+	ring_value_arrow1: number | null;
+	ring_value_arrow2: number | null;
 }
 
 export interface MatchInput {
 	id: number;
-	strafpunkte_satz1: number;
-	strafpunkte_satz2: number;
-	strafpunkte_satz3: number;
-	strafpunkte_satz4: number;
-	strafpunkte_satz5: number;
-	passen: PasseInput[];
-	vorteil_heim?: boolean | null;
+	penalty_points_set1: number;
+	penalty_points_set2: number;
+	penalty_points_set3: number;
+	penalty_points_set4: number;
+	penalty_points_set5: number;
+	volleys: PasseInput[];
+	advantage_home?: boolean | null;
 }
 
 export interface SchusszettelSaveData {
@@ -512,7 +512,7 @@ export const wettkampfApi = {
 	) => {
 		const params = new URLSearchParams();
 		if (beforeTag !== undefined) params.set('before_tag', String(beforeTag));
-		if (wettkampftagId !== undefined) params.set('wettkampftag_id', String(wettkampftagId));
+		if (wettkampftagId !== undefined) params.set('match_day_id', String(wettkampftagId));
 		const qs = params.toString();
 		return client.get<TabellenEintrag[]>(
 			`/veranstaltungen/${veranstaltungId}/tabelle${qs ? `?${qs}` : ''}`,
@@ -522,7 +522,7 @@ export const wettkampfApi = {
 	setStartaufstellung: (token: string, veranstaltungId: number, mannschaftIds: number[]) =>
 		client.post<TabellenEintrag[]>(
 			`/veranstaltungen/${veranstaltungId}/tabelle/startaufstellung`,
-			{ mannschaft_ids: mannschaftIds },
+			{ team_ids: mannschaftIds },
 			token
 		),
 
@@ -530,11 +530,7 @@ export const wettkampfApi = {
 	getVorteile: (token: string, wettkampftagId: number) =>
 		client.get<number[]>(`/wettkampftage/${wettkampftagId}/vorteil`, token),
 	setVorteil: (token: string, wettkampftagId: number, mannschaftId: number) =>
-		client.post<void>(
-			`/wettkampftage/${wettkampftagId}/vorteil`,
-			{ mannschaft_id: mannschaftId },
-			token
-		),
+		client.post<void>(`/wettkampftage/${wettkampftagId}/vorteil`, { team_id: mannschaftId }, token),
 	removeVorteil: (token: string, wettkampftagId: number, mannschaftId: number) =>
 		client.delete<void>(`/wettkampftage/${wettkampftagId}/vorteil/${mannschaftId}`, token),
 

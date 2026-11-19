@@ -15,9 +15,9 @@ VERANSTALTUNGEN_URL = '/api/veranstaltungen'
 def _default_ko_rows():
     return [
         {
-            'nr': r[0], 'beg': r[1], 'home': r[2], 'away': r[3],
-            'scheibe_home': r[4], 'scheibe_away': r[5],
-            'parent_nr': r[6], 'parent_home': r[7], 'parent_away': r[8],
+            'number': r[0], 'pair': r[1], 'home': r[2], 'away': r[3],
+            'target_home': r[4], 'target_away': r[5],
+            'parent_number': r[6], 'parent_home': r[7], 'parent_away': r[8],
         }
         for r in _KO_SPIELPLAN_8
     ]
@@ -74,8 +74,8 @@ class KOSpielplanTemplateAPITests(BaseAPITestCase):
     def test_set_custom_ko_template_cycle_rejected(self):
         rows = _default_ko_rows()
         for row in rows:
-            if row['nr'] == 2 and row['beg'] == 1:
-                row['parent_nr'] = 2  # zeigt auf die eigene Runde statt eine frühere
+            if row['number'] == 2 and row['pair'] == 1:
+                row['parent_number'] = 2  # zeigt auf die eigene Runde statt eine frühere
         r = self.patch_json(
             f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}/spielplan-template', {'rows': rows}, user=self.staff,
         )
@@ -122,9 +122,9 @@ class KOSpielplanCreationWithCustomTemplateTests(BaseAPITestCase):
         # Custom-Template: Halbfinale per Kreuz-Setzung statt Standard-Direktsetzung (Issue #65)
         rows = _default_ko_rows()
         for row in rows:
-            if row['nr'] == 2 and row['beg'] == 1:
+            if row['number'] == 2 and row['pair'] == 1:
                 row['parent_home'], row['parent_away'] = 1, 4
-            if row['nr'] == 2 and row['beg'] == 2:
+            if row['number'] == 2 and row['pair'] == 2:
                 row['parent_home'], row['parent_away'] = 2, 3
         r = self.patch_json(
             f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}/spielplan-template', {'rows': rows}, user=self.staff,

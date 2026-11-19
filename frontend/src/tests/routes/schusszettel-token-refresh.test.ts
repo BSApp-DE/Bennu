@@ -51,24 +51,24 @@ import { wettkampfApi } from '$lib/api/wettkampf';
 function baseMatch(overrides: Partial<WettkampfMatch> = {}): WettkampfMatch {
 	return {
 		id: 1,
-		wettkampftag_id: 1,
-		nr: 1,
-		begegnung: 1,
-		mannschaft_id: 5,
-		mannschaft_name: 'Heim-Team',
-		scheibennummer: 1,
-		satzpunkte: null,
-		matchpunkte: null,
-		strafpunkte_satz1: 0,
-		strafpunkte_satz2: 0,
-		strafpunkte_satz3: 0,
-		strafpunkte_satz4: 0,
-		strafpunkte_satz5: 0,
-		passen: [],
+		match_day_id: 1,
+		number: 1,
+		pairing: 1,
+		team_id: 5,
+		team_name: 'Heim-Team',
+		target_number: 1,
+		set_points: null,
+		match_points: null,
+		penalty_points_set1: 0,
+		penalty_points_set2: 0,
+		penalty_points_set3: 0,
+		penalty_points_set4: 0,
+		penalty_points_set5: 0,
+		volleys: [],
 		bracket_parent_home_id: null,
 		bracket_parent_away_id: null,
-		vorteil_heim: null,
-		stechen_ausstehend: false,
+		advantage_home: null,
+		shoot_off_pending: false,
 		...overrides
 	};
 }
@@ -93,14 +93,14 @@ const wettkampftag: Wettkampftag = {
 };
 
 const beg: Begegnung = {
-	nr: 1,
-	begegnung: 1,
-	match_home: baseMatch({ id: 1, scheibennummer: 1 }),
+	number: 1,
+	pairing: 1,
+	match_home: baseMatch({ id: 1, target_number: 1 }),
 	match_away: baseMatch({
 		id: 2,
-		scheibennummer: 2,
-		mannschaft_id: 6,
-		mannschaft_name: 'Gast-Team'
+		target_number: 2,
+		team_id: 6,
+		team_name: 'Gast-Team'
 	})
 };
 

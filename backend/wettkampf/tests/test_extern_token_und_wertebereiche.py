@@ -87,6 +87,9 @@ class PassenSpeichernBase(BaseAPITestCase):
     def _passe(self, mm_id, lfd_nr=1, p1=10, p2=10):
         return {'mannschaftsmitglied_id': mm_id, 'lfd_nr': lfd_nr, 'ringzahl_pfeil1': p1, 'ringzahl_pfeil2': p2}
 
+    def _passe_web(self, mm_id, lfd_nr=1, p1=10, p2=10):
+        return {'team_member_id': mm_id, 'sequence_number': lfd_nr, 'ring_value_arrow1': p1, 'ring_value_arrow2': p2}
+
     def assert_alte_passe_erhalten(self):
         passen = list(Passe.objects.filter(match=self.match1))
         self.assertEqual(len(passen), 1)
@@ -138,8 +141,8 @@ class PassenAtomarTests(PassenSpeichernBase):
     def test_schusszettel_fremder_schuetze_laesst_alte_passen_stehen(self):
         staff = self.make_staff()
         payload = {
-            'match_home': {'id': self.match1.id, 'passen': [self._passe(self.mm2.id)]},
-            'match_away': {'id': self.match2.id, 'passen': []},
+            'match_home': {'id': self.match1.id, 'volleys': [self._passe_web(self.mm2.id)]},
+            'match_away': {'id': self.match2.id, 'volleys': []},
         }
         r = self.post_json('/api/schusszettel', payload, user=staff)
         self.assertEqual(r.status_code, 404)
@@ -147,15 +150,15 @@ class PassenAtomarTests(PassenSpeichernBase):
 
     def test_schusszettel_wertebereich_422(self):
         staff = self.make_staff()
-        for bad in (self._passe(self.mm1.id, p1=11), self._passe(self.mm1.id, lfd_nr=6)):
+        for bad in (self._passe_web(self.mm1.id, p1=11), self._passe_web(self.mm1.id, lfd_nr=6)):
             payload = {
-                'match_home': {'id': self.match1.id, 'passen': [bad]},
-                'match_away': {'id': self.match2.id, 'passen': []},
+                'match_home': {'id': self.match1.id, 'volleys': [bad]},
+                'match_away': {'id': self.match2.id, 'volleys': []},
             }
             self.assertEqual(self.post_json('/api/schusszettel', payload, user=staff).status_code, 422)
         payload = {
-            'match_home': {'id': self.match1.id, 'strafpunkte_satz2': -10, 'passen': []},
-            'match_away': {'id': self.match2.id, 'passen': []},
+            'match_home': {'id': self.match1.id, 'penalty_points_set2': -10, 'volleys': []},
+            'match_away': {'id': self.match2.id, 'volleys': []},
         }
         self.assertEqual(self.post_json('/api/schusszettel', payload, user=staff).status_code, 422)
         self.assert_alte_passe_erhalten()
@@ -163,8 +166,8 @@ class PassenAtomarTests(PassenSpeichernBase):
     def test_schusszettel_gueltig_ersetzt_passen(self):
         staff = self.make_staff()
         payload = {
-            'match_home': {'id': self.match1.id, 'passen': [self._passe(self.mm1.id, lfd_nr=2, p1=7, p2=6)]},
-            'match_away': {'id': self.match2.id, 'passen': []},
+            'match_home': {'id': self.match1.id, 'volleys': [self._passe_web(self.mm1.id, lfd_nr=2, p1=7, p2=6)]},
+            'match_away': {'id': self.match2.id, 'volleys': []},
         }
         self.assertEqual(self.post_json('/api/schusszettel', payload, user=staff).status_code, 200)
         self.assertEqual(

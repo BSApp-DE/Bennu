@@ -196,3 +196,30 @@ Ein Begriff wird überall gleich übersetzt. Fehlt ein Begriff, wird er in **der
 | Einsatzübersicht: Bezeichnung / gleiche Disziplin / aktuelle Mannschaften | `label` / `same_discipline` / `current_teams` |
 | Query: `sportjahr` / `include_abgeschlossen` / `gleiches_jahr` | `sport_year` / `include_completed` / `same_year` |
 | Query: `verein_id` / `veranstaltung_id` (Mannschaften, Wettkampftage) | `club_id` / `event_id` |
+
+### Durchführung & Druckvorlagen (Issue #207)
+| Deutsch | Englisch |
+|---|---|
+| Match/Passe: `wettkampftag_id` / `nr` / `begegnung` | `match_day_id` / `number` / `pairing` |
+| Mannschaft(-sname) im Match / in der Tabelle | `team_id` / `team_name` |
+| Verein in der Tabelle | `club_id` / `club_name` |
+| `scheibennummer` | `target_number` |
+| `satzpunkte` / `matchpunkte` | `set_points` / `match_points` |
+| `satzpunkte_netto` / `_pos` / `_neg` | `set_points_net` / `set_points_pos` / `set_points_neg` |
+| `matchpunkte_neg` | `match_points_neg` |
+| `strafpunkte_satzN` | `penalty_points_setN` |
+| `passen` | `volleys` |
+| `mannschaftsmitglied_id` / `vereinsmitglied_name` | `team_member_id` / `member_name` |
+| `rueckennummer` / `lfd_nr` | `back_number` / `sequence_number` |
+| `ringzahl_pfeilN` | `ring_value_arrowN` |
+| `vorteil_heim` / `hat_vorteil` | `advantage_home` / `has_advantage` |
+| `stechen_ausstehend` | `shoot_off_pending` |
+| `startposition` | `start_position` |
+| Spielplan-Zeile: `nr` / `beg` / `scheibe_home|away` / `parent_nr` | `number` / `pair` / `target_home|away` / `parent_number` |
+| Startaufstellung / Vorteil: `mannschaft_id(s)` | `team_id` / `team_ids` |
+| Druckvorlage: `dokument_typ` / `sichtbarkeit` | `document_type` / `visibility` |
+| Druckvorlage: `ist_standard` / `ist_veranstaltung_standard` | `is_default` / `is_event_default` |
+| Druckvorlage: `erstellt_am` / `aktualisiert_am` | `created_at` / `updated_at` |
+| Query: Tabelle `wettkampftag_id` / Druckvorlagen `dokument_typ` | `match_day_id` / `document_type` |
+
+**Ausnahme — Druckdaten-Merge-Keys:** Die Schlüssel der Druckdaten (`GET /api/wettkampftage/{id}/druckdaten/{typ}`, z. B. `vorname`, `mannschaft_name`, `team1_name`) sind **Daten** und Platzhalter in gespeicherten PDFme-Vorlagen, keine API-Feldnamen — sie bleiben deutsch (Entscheidung 2026-11-19).

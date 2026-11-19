@@ -44,7 +44,7 @@ class VorteilMehrereTageTests(BaseAPITestCase):
 
     @staticmethod
     def _pos(tabelle, mannschaft):
-        return next(e['position'] for e in tabelle if e['mannschaft_id'] == mannschaft.id)
+        return next(e['position'] for e in tabelle if e.get('team_id', e.get('mannschaft_id')) == mannschaft.id)
 
     def test_standard_tabelle_ignoriert_leeren_folgetag(self):
         tabelle = _get_tabelle(self.va)
@@ -55,11 +55,11 @@ class VorteilMehrereTageTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 200)
         tabelle = r.json()
         self.assertLess(self._pos(tabelle, self.m0), self._pos(tabelle, self.m1))
-        self.assertTrue(next(e for e in tabelle if e['mannschaft_id'] == self.m0.id)['hat_vorteil'])
+        self.assertTrue(next(e for e in tabelle if e['team_id'] == self.m0.id)['has_advantage'])
 
     def test_explizite_wettkampftag_id_hat_vorrang(self):
         r = self.get(
-            f'/api/veranstaltungen/{self.va.id}/tabelle?before_tag=2&wettkampftag_id={self.tag2.id}',
+            f'/api/veranstaltungen/{self.va.id}/tabelle?before_tag=2&match_day_id={self.tag2.id}',
             user=self.staff,
         )
         tabelle = r.json()
@@ -67,7 +67,7 @@ class VorteilMehrereTageTests(BaseAPITestCase):
 
     def test_tabelle_vor_tag_1_hat_keinen_vortag_und_keinen_stern(self):
         r = self.get(f'/api/veranstaltungen/{self.va.id}/tabelle?before_tag=1', user=self.staff)
-        self.assertFalse(any(e['hat_vorteil'] for e in r.json()))
+        self.assertFalse(any(e['has_advantage'] for e in r.json()))
 
     def test_spielplan_sortierung_fuer_folgetag_nutzt_stern_des_vortags(self):
         ranked = _get_ranked_mannschaften(self.va, before_tag=2)

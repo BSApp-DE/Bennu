@@ -89,19 +89,6 @@ PENDING_CLASSES: set[str] = {
     'wettkampf.public_api.VereinTabellenverlaufLigaSchema',
     'wettkampf.public_api.VereinTabellenverlaufPunktSchema',
     'wettkampf.public_api.VereinTabellenverlaufSerieSchema',
-    # #207 wettkampf Durchführung
-    'wettkampf.schemas.BegegnungSchema',
-    'wettkampf.schemas.CreateDruckVorlageSchema',
-    'wettkampf.schemas.DruckVorlageSchema',
-    'wettkampf.schemas.MatchInputSchema',
-    'wettkampf.schemas.MatchSchema',
-    'wettkampf.schemas.PasseInputSchema',
-    'wettkampf.schemas.PasseSchema',
-    'wettkampf.schemas.SpielplanTemplateRow',
-    'wettkampf.schemas.StartaufstellungSchema',
-    'wettkampf.schemas.TabellenEintragSchema',
-    'wettkampf.schemas.UpdateDruckVorlageSchema',
-    'wettkampf.schemas.VorteilCreateSchema',
 }
 
 
@@ -179,7 +166,6 @@ class SchemaFieldNamesEnglishTests(SimpleTestCase):
 
 # Noch nicht umgestellte Query-Parameter ("METHOD /pfad param"). Extern-API ausgenommen.
 PENDING_QUERY_PARAMS: set[str] = {
-    'GET /api/druckvorlagen dokument_typ',
     'GET /api/public/ligen/{liga_id}/bracket veranstaltung_id',
     'GET /api/public/mannschaften veranstaltung_id',
     'GET /api/public/regionen nur_unterste',
@@ -191,7 +177,6 @@ PENDING_QUERY_PARAMS: set[str] = {
     'GET /api/public/statistik/schnitte/alle veranstaltung_id',
     'GET /api/public/veranstaltungen liga_id',
     'GET /api/public/wettkampftage veranstaltung_id',
-    'GET /api/veranstaltungen/{veranstaltung_id}/tabelle wettkampftag_id',
 }
 
 

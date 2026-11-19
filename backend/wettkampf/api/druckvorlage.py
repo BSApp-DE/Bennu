@@ -927,7 +927,7 @@ class DruckvorlageController:
 
     @route.get('', response=list[DruckVorlageSchema])
     def list_druckvorlagen(
-            self, request, dokument_typ: str | None = None,
+            self, request, document_type: str | None = None,
             scope_type: str | None = None, scope_id: int | None = None,
     ):
         if not _can(request.user, 'wettkampf.view_druckvorlage'):
@@ -936,21 +936,21 @@ class DruckvorlageController:
         # bekommen sie serverseitig nur die aufgelöste Einzel-Vorlage zurück (Veranstaltungs-
         # Override oder globaler ist_standard-Fallback). Ligaleiter/Admin (change_druckvorlage)
         # behalten die volle, freie Auswahl — für sie greift dieser Zweig bewusst nicht.
-        if scope_type and scope_id and dokument_typ and not _can(request.user, 'wettkampf.change_druckvorlage'):
+        if scope_type and scope_id and document_type and not _can(request.user, 'wettkampf.change_druckvorlage'):
             veranstaltung = _resolve_scope_veranstaltung(request, scope_type, scope_id)
-            vorlage = _resolve_standard_vorlage(veranstaltung, dokument_typ)
+            vorlage = _resolve_standard_vorlage(veranstaltung, document_type)
             return [vorlage] if vorlage else []
         qs = _visible_queryset(request.user)
-        if dokument_typ:
-            qs = qs.filter(dokument_typ=dokument_typ)
+        if document_type:
+            qs = qs.filter(dokument_typ=document_type)
         vorlagen = list(qs)
         # Ligaleiter/Admin behalten die volle Auswahl, aber der Client soll die Veranstaltungs-
         # Standardvorlage als Default vorschlagen können statt nur der globalen ist_standard-
         # Vorlage (Issue #116) — dafür hier zusätzlich markieren, welche Vorlage das ist.
-        if scope_type and scope_id and dokument_typ:
+        if scope_type and scope_id and document_type:
             veranstaltung = _veranstaltung_from_scope_unchecked(scope_type, scope_id)
             if veranstaltung is not None:
-                standard = _resolve_standard_vorlage(veranstaltung, dokument_typ)
+                standard = _resolve_standard_vorlage(veranstaltung, document_type)
                 standard_id = standard.id if standard else None
                 for v in vorlagen:
                     v.ist_veranstaltung_standard = v.id == standard_id
@@ -968,8 +968,8 @@ class DruckvorlageController:
             raise HttpError(403, 'Forbidden')
         return DruckVorlage.objects.create(
             name=data.name,
-            dokument_typ=data.dokument_typ,
-            sichtbarkeit=data.sichtbarkeit,
+            dokument_typ=data.document_type,
+            sichtbarkeit=data.visibility,
             owner=request.user,
             template_json=data.template_json,
         )
@@ -985,8 +985,8 @@ class DruckvorlageController:
             raise HttpError(403, 'Forbidden')
         if data.name is not None:
             vorlage.name = data.name
-        if data.sichtbarkeit is not None:
-            vorlage.sichtbarkeit = data.sichtbarkeit
+        if data.visibility is not None:
+            vorlage.sichtbarkeit = data.visibility
         if data.template_json is not None:
             vorlage.template_json = data.template_json
         vorlage.save()

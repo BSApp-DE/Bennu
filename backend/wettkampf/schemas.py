@@ -109,13 +109,13 @@ class VeranstaltungSchema(Schema):
 
 
 class SpielplanTemplateRow(Schema):
-    nr: int
-    beg: int
+    number: int
+    pair: int
     home: int
     away: int
-    scheibe_home: int | None = None
-    scheibe_away: int | None = None
-    parent_nr: int = 0
+    target_home: int | None = None
+    target_away: int | None = None
+    parent_number: int = 0
     parent_home: int = 0
     parent_away: int = 0
 
@@ -304,26 +304,26 @@ class UpdateMannschaftsmitgliedSchema(Schema):
 
 class TabellenEintragSchema(Schema):
     position: int
-    mannschaft_id: int
-    mannschaft_name: str
-    verein_id: int
-    verein_name: str
-    matchpunkte: int
-    matchpunkte_neg: int
-    satzpunkte_netto: int
-    satzpunkte_pos: int
-    satzpunkte_neg: int
-    startposition: Optional[int] = None
+    team_id: int
+    team_name: str
+    club_id: int
+    club_name: str
+    match_points: int
+    match_points_neg: int
+    set_points_net: int
+    set_points_pos: int
+    set_points_neg: int
+    start_position: Optional[int] = None
     avg_set_score: Optional[float] = None
-    hat_vorteil: bool = False
+    has_advantage: bool = False
 
 
 class StartaufstellungSchema(Schema):
-    mannschaft_ids: list[int]
+    team_ids: list[int]
 
 
 class VorteilCreateSchema(Schema):
-    mannschaft_id: int
+    team_id: int
 
 
 # ── Durchführung: Match & Passe ──────────────────────────────────────────────
@@ -331,39 +331,39 @@ class VorteilCreateSchema(Schema):
 class PasseSchema(Schema):
     id: int
     match_id: int
-    mannschaftsmitglied_id: int
-    vereinsmitglied_name: str
-    rueckennummer: Optional[int] = None
-    lfd_nr: int
-    ringzahl_pfeil1: Optional[int] = None
-    ringzahl_pfeil2: Optional[int] = None
+    team_member_id: int
+    member_name: str
+    back_number: Optional[int] = None
+    sequence_number: int
+    ring_value_arrow1: Optional[int] = None
+    ring_value_arrow2: Optional[int] = None
 
 
 class MatchSchema(Schema):
     id: int
-    wettkampftag_id: int
-    nr: int
-    begegnung: int
-    mannschaft_id: Optional[int] = None
-    mannschaft_name: Optional[str] = None
-    scheibennummer: int
-    satzpunkte: Optional[int] = None
-    matchpunkte: Optional[int] = None
-    strafpunkte_satz1: int
-    strafpunkte_satz2: int
-    strafpunkte_satz3: int
-    strafpunkte_satz4: int
-    strafpunkte_satz5: int
-    passen: list[PasseSchema] = []
+    match_day_id: int
+    number: int
+    pairing: int
+    team_id: Optional[int] = None
+    team_name: Optional[str] = None
+    target_number: int
+    set_points: Optional[int] = None
+    match_points: Optional[int] = None
+    penalty_points_set1: int
+    penalty_points_set2: int
+    penalty_points_set3: int
+    penalty_points_set4: int
+    penalty_points_set5: int
+    volleys: list[PasseSchema] = []
     bracket_parent_home_id: Optional[int] = None
     bracket_parent_away_id: Optional[int] = None
-    vorteil_heim: Optional[bool] = None
-    stechen_ausstehend: bool = False
+    advantage_home: Optional[bool] = None
+    shoot_off_pending: bool = False
 
 
 class BegegnungSchema(Schema):
-    nr: int
-    begegnung: int
+    number: int
+    pairing: int
     match_home: MatchSchema
     match_away: MatchSchema
 
@@ -388,21 +388,21 @@ MAX_STRAFPUNKTE = 60  # 3 Schützen × 2 Pfeile × 10 Ringe — mehr kann eine M
 
 class PasseInputSchema(Schema):
     id: Optional[int] = None
-    mannschaftsmitglied_id: int
-    lfd_nr: int = Field(ge=1, le=MAX_LFD_NR)
-    ringzahl_pfeil1: Optional[int] = Field(None, ge=0, le=MAX_RINGZAHL)
-    ringzahl_pfeil2: Optional[int] = Field(None, ge=0, le=MAX_RINGZAHL)
+    team_member_id: int
+    sequence_number: int = Field(ge=1, le=MAX_LFD_NR)
+    ring_value_arrow1: Optional[int] = Field(None, ge=0, le=MAX_RINGZAHL)
+    ring_value_arrow2: Optional[int] = Field(None, ge=0, le=MAX_RINGZAHL)
 
 
 class MatchInputSchema(Schema):
     id: int
-    strafpunkte_satz1: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
-    strafpunkte_satz2: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
-    strafpunkte_satz3: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
-    strafpunkte_satz4: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
-    strafpunkte_satz5: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
-    passen: list[PasseInputSchema] = []
-    vorteil_heim: Optional[bool] = None
+    penalty_points_set1: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
+    penalty_points_set2: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
+    penalty_points_set3: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
+    penalty_points_set4: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
+    penalty_points_set5: int = Field(0, ge=0, le=MAX_STRAFPUNKTE)
+    volleys: list[PasseInputSchema] = []
+    advantage_home: Optional[bool] = None
 
 
 class SchusszettelSaveSchema(Schema):
@@ -467,37 +467,62 @@ class EinsatzMitgliedSchema(Schema):
 class DruckVorlageSchema(Schema):
     id: int
     name: str
-    dokument_typ: str
-    sichtbarkeit: str
+    document_type: str
+    visibility: str
     owner_id: Optional[int] = None
     template_json: dict[str, Any]
-    ist_standard: bool
+    is_default: bool
     # Nur gesetzt, wenn die Liste scope-bezogen (Veranstaltung) abgefragt wurde (Issue #116) —
     # markiert die Vorlage, die für diese Veranstaltung als Standard hinterlegt ist (Override
     # aus VeranstaltungDruckVorlage, sonst globaler ist_standard-Fallback).
-    ist_veranstaltung_standard: bool = False
-    erstellt_am: datetime
-    aktualisiert_am: datetime
+    is_event_default: bool = False
+    created_at: datetime
+    updated_at: datetime
+
+    # ORM-Felder bleiben deutsch (Schema-Feldnamen-Regel, Issue #207) — Mapping per Resolver.
+    @staticmethod
+    def resolve_document_type(obj):
+        return obj.dokument_typ
+
+    @staticmethod
+    def resolve_visibility(obj):
+        return obj.sichtbarkeit
+
+    @staticmethod
+    def resolve_is_default(obj):
+        return obj.ist_standard
+
+    @staticmethod
+    def resolve_is_event_default(obj):
+        return getattr(obj, "ist_veranstaltung_standard", False)
+
+    @staticmethod
+    def resolve_created_at(obj):
+        return obj.erstellt_am
+
+    @staticmethod
+    def resolve_updated_at(obj):
+        return obj.aktualisiert_am
 
 
 class CreateDruckVorlageSchema(Schema):
     name: str
-    dokument_typ: str
-    sichtbarkeit: str = 'privat'
+    document_type: str
+    visibility: str = 'privat'
     template_json: dict[str, Any]
 
-    @field_validator('dokument_typ')
+    @field_validator('document_type')
     @classmethod
-    def dokument_typ_valid(cls, v: str) -> str:
+    def document_type_valid(cls, v: str) -> str:
         from .models import DruckVorlage
 
         if v not in DruckVorlage.DokumentTyp.values:
-            raise ValueError(f'Ungültiger dokument_typ. Gültig: {", ".join(DruckVorlage.DokumentTyp.values)}')
+            raise ValueError(f'Ungültiger document_type. Gültig: {", ".join(DruckVorlage.DokumentTyp.values)}')
         return v
 
-    @field_validator('sichtbarkeit')
+    @field_validator('visibility')
     @classmethod
-    def sichtbarkeit_valid(cls, v: str) -> str:
+    def visibility_valid(cls, v: str) -> str:
         from .models import DruckVorlage
 
         if v not in DruckVorlage.Sichtbarkeit.values:
@@ -507,12 +532,12 @@ class CreateDruckVorlageSchema(Schema):
 
 class UpdateDruckVorlageSchema(Schema):
     name: Optional[str] = None
-    sichtbarkeit: Optional[str] = None
+    visibility: Optional[str] = None
     template_json: Optional[dict[str, Any]] = None
 
-    @field_validator('sichtbarkeit')
+    @field_validator('visibility')
     @classmethod
-    def sichtbarkeit_valid(cls, v: Optional[str]) -> Optional[str]:
+    def visibility_valid(cls, v: Optional[str]) -> Optional[str]:
         from .models import DruckVorlage
 
         if v is not None and v not in DruckVorlage.Sichtbarkeit.values:

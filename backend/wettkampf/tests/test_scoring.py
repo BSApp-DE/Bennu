@@ -387,7 +387,7 @@ class VorteilEndpointTests(BaseAPITestCase):
         return f'/api/wettkampftage/{wtag_id or self.wtag.id}/vorteil'
 
     def test_staff_kann_setzen_auflisten_entfernen(self):
-        r = self.post_json(self._url(), {'mannschaft_id': self.mannschaft.id}, user=self.staff)
+        r = self.post_json(self._url(), {'team_id': self.mannschaft.id}, user=self.staff)
         self.assertEqual(r.status_code, 204)
 
         r = self.get(self._url(), user=self.staff)
@@ -400,8 +400,8 @@ class VorteilEndpointTests(BaseAPITestCase):
         self.assertEqual(r.json(), [])
 
     def test_setzen_ist_idempotent(self):
-        self.post_json(self._url(), {'mannschaft_id': self.mannschaft.id}, user=self.staff)
-        r = self.post_json(self._url(), {'mannschaft_id': self.mannschaft.id}, user=self.staff)
+        self.post_json(self._url(), {'team_id': self.mannschaft.id}, user=self.staff)
+        r = self.post_json(self._url(), {'team_id': self.mannschaft.id}, user=self.staff)
         self.assertEqual(r.status_code, 204)
         self.assertEqual(MannschaftVorteil.objects.filter(wettkampftag=self.wtag).count(), 1)
 
@@ -416,14 +416,14 @@ class VorteilEndpointTests(BaseAPITestCase):
     def test_sportleiter_ist_verboten(self):
         sportleiter = self.make_user('sl')
         self.grant(sportleiter, 'manage_own_verein')
-        r = self.post_json(self._url(), {'mannschaft_id': self.mannschaft.id}, user=sportleiter)
+        r = self.post_json(self._url(), {'team_id': self.mannschaft.id}, user=sportleiter)
         self.assertEqual(r.status_code, 403)
 
     def test_ligaleiter_eigener_liga_erlaubt(self):
         ligaleiter = self.make_user('ll_vorteil')
         self.grant(ligaleiter, 'change_liga')
         ligaleiter.verwaltete_ligen.add(self.liga)
-        r = self.post_json(self._url(), {'mannschaft_id': self.mannschaft.id}, user=ligaleiter)
+        r = self.post_json(self._url(), {'team_id': self.mannschaft.id}, user=ligaleiter)
         self.assertEqual(r.status_code, 204)
 
     def test_ligaleiter_fremder_liga_verboten(self):
@@ -431,7 +431,7 @@ class VorteilEndpointTests(BaseAPITestCase):
         self.grant(ligaleiter, 'change_liga')
         andere_liga = self.make_liga(region=self.make_region('Andere Region'))
         ligaleiter.verwaltete_ligen.add(andere_liga)
-        r = self.post_json(self._url(), {'mannschaft_id': self.mannschaft.id}, user=ligaleiter)
+        r = self.post_json(self._url(), {'team_id': self.mannschaft.id}, user=ligaleiter)
         self.assertEqual(r.status_code, 403)
 
     def test_ausrichter_innerhalb_zeitfenster_erlaubt(self):
@@ -442,7 +442,7 @@ class VorteilEndpointTests(BaseAPITestCase):
         ausrichter = self.make_user('ar_ok')
         self.grant(ausrichter, 'run_wettkampftag')
         ausrichter.zugeordnete_vereine.add(self.verein)
-        r = self.post_json(self._url(wtag_heute.id), {'mannschaft_id': self.mannschaft.id}, user=ausrichter)
+        r = self.post_json(self._url(wtag_heute.id), {'team_id': self.mannschaft.id}, user=ausrichter)
         self.assertEqual(r.status_code, 204)
 
     def test_ausrichter_ausserhalb_zeitfenster_verboten(self):
@@ -452,7 +452,7 @@ class VorteilEndpointTests(BaseAPITestCase):
         ausrichter = self.make_user('ar_spaet')
         self.grant(ausrichter, 'run_wettkampftag')
         ausrichter.zugeordnete_vereine.add(self.verein)
-        r = self.post_json(self._url(), {'mannschaft_id': self.mannschaft.id}, user=ausrichter)
+        r = self.post_json(self._url(), {'team_id': self.mannschaft.id}, user=ausrichter)
         self.assertEqual(r.status_code, 403)
 
     def test_ausrichter_falscher_verein_verboten(self):
@@ -464,7 +464,7 @@ class VorteilEndpointTests(BaseAPITestCase):
         ausrichter = self.make_user('ar_falsch')
         self.grant(ausrichter, 'run_wettkampftag')
         ausrichter.zugeordnete_vereine.add(anderer_verein)
-        r = self.post_json(self._url(wtag_heute.id), {'mannschaft_id': self.mannschaft.id}, user=ausrichter)
+        r = self.post_json(self._url(wtag_heute.id), {'team_id': self.mannschaft.id}, user=ausrichter)
         self.assertEqual(r.status_code, 403)
 
 
@@ -472,7 +472,7 @@ class SpielplanTemplateValidationTests(TestCase):
     """Tests für _validate_spielplan_template."""
 
     def _rows(self, groesse):
-        return [SpielplanTemplateRow(nr=r[0], beg=r[1], home=r[2], away=r[3])
+        return [SpielplanTemplateRow(number=r[0], pair=r[1], home=r[2], away=r[3])
                 for r in _SPIELPLAENE[groesse]]
 
     def test_valid_template_4er(self):
@@ -505,7 +505,7 @@ class SpielplanTemplateValidationTests(TestCase):
         from ninja.errors import HttpError
         rows = self._rows(4)
         # Erste Zeile: home = away setzen
-        bad = SpielplanTemplateRow(nr=rows[0].nr, beg=rows[0].beg, home=1, away=1)
+        bad = SpielplanTemplateRow(number=rows[0].number, pair=rows[0].pair, home=1, away=1)
         rows_bad = [bad] + rows[1:]
         with self.assertRaises(HttpError):
             _validate_spielplan_template(rows_bad, 4)
@@ -513,7 +513,7 @@ class SpielplanTemplateValidationTests(TestCase):
     def test_out_of_range_position(self):
         from ninja.errors import HttpError
         rows = self._rows(4)
-        bad = SpielplanTemplateRow(nr=rows[0].nr, beg=rows[0].beg, home=5, away=rows[0].away)  # 5 > groesse=4
+        bad = SpielplanTemplateRow(number=rows[0].number, pair=rows[0].pair, home=5, away=rows[0].away)  # 5 > groesse=4
         rows_bad = [bad] + rows[1:]
         with self.assertRaises(HttpError):
             _validate_spielplan_template(rows_bad, 4)
@@ -524,10 +524,10 @@ class SpielplanTemplateValidationTests(TestCase):
         # In Runde 1: Beide Begegnungen so setzen, dass Position 1 zweimal vorkommt
         rows_copy = []
         for r in rows:
-            if r.nr == 1 and r.beg == 1:
-                rows_copy.append(SpielplanTemplateRow(nr=r.nr, beg=r.beg, home=1, away=2))
-            elif r.nr == 1 and r.beg == 2:
-                rows_copy.append(SpielplanTemplateRow(nr=r.nr, beg=r.beg, home=1, away=3))  # 1 doppelt
+            if r.number == 1 and r.pair == 1:
+                rows_copy.append(SpielplanTemplateRow(number=r.number, pair=r.pair, home=1, away=2))
+            elif r.number == 1 and r.pair == 2:
+                rows_copy.append(SpielplanTemplateRow(number=r.number, pair=r.pair, home=1, away=3))  # 1 doppelt
             else:
                 rows_copy.append(r)
         with self.assertRaises(HttpError):

@@ -218,8 +218,8 @@ class SchusszettelGetTests(FullMatchSetup):
         r = self.get(f'{SCHUSSZETTEL_URL}/{self.match_home.id}', user=self.staff)
         self.assertEqual(r.status_code, 200)
         data = r.json()
-        self.assertEqual(data['nr'], 1)
-        self.assertEqual(data['begegnung'], 1)
+        self.assertEqual(data['number'], 1)
+        self.assertEqual(data['pairing'], 1)
         self.assertIn('match_home', data)
         self.assertIn('match_away', data)
 
@@ -241,17 +241,17 @@ class SchusszettelLigaleiterScopingUndPhaseTests(FullMatchSetup):
         return {
             'match_home': {
                 'id': self.match_home.id,
-                'strafpunkte_satz1': 0, 'strafpunkte_satz2': 0,
-                'strafpunkte_satz3': 0, 'strafpunkte_satz4': 0,
-                'strafpunkte_satz5': 0,
-                'passen': [],
+                'penalty_points_set1': 0, 'penalty_points_set2': 0,
+                'penalty_points_set3': 0, 'penalty_points_set4': 0,
+                'penalty_points_set5': 0,
+                'volleys': [],
             },
             'match_away': {
                 'id': self.match_away.id,
-                'strafpunkte_satz1': 0, 'strafpunkte_satz2': 0,
-                'strafpunkte_satz3': 0, 'strafpunkte_satz4': 0,
-                'strafpunkte_satz5': 0,
-                'passen': [],
+                'penalty_points_set1': 0, 'penalty_points_set2': 0,
+                'penalty_points_set3': 0, 'penalty_points_set4': 0,
+                'penalty_points_set5': 0,
+                'volleys': [],
             },
         }
 
@@ -289,27 +289,27 @@ class SchusszettelSaveTests(FullMatchSetup):
 
     def _passe_data(self, mm_id, lfd_nr, p1=9, p2=8):
         return {
-            'mannschaftsmitglied_id': mm_id,
-            'lfd_nr': lfd_nr,
-            'ringzahl_pfeil1': p1,
-            'ringzahl_pfeil2': p2,
+            'team_member_id': mm_id,
+            'sequence_number': lfd_nr,
+            'ring_value_arrow1': p1,
+            'ring_value_arrow2': p2,
         }
 
     def _save_payload(self, home_passen=None, away_passen=None):
         return {
             'match_home': {
                 'id': self.match_home.id,
-                'strafpunkte_satz1': 0, 'strafpunkte_satz2': 0,
-                'strafpunkte_satz3': 0, 'strafpunkte_satz4': 0,
-                'strafpunkte_satz5': 0,
-                'passen': home_passen or [],
+                'penalty_points_set1': 0, 'penalty_points_set2': 0,
+                'penalty_points_set3': 0, 'penalty_points_set4': 0,
+                'penalty_points_set5': 0,
+                'volleys': home_passen or [],
             },
             'match_away': {
                 'id': self.match_away.id,
-                'strafpunkte_satz1': 0, 'strafpunkte_satz2': 0,
-                'strafpunkte_satz3': 0, 'strafpunkte_satz4': 0,
-                'strafpunkte_satz5': 0,
-                'passen': away_passen or [],
+                'penalty_points_set1': 0, 'penalty_points_set2': 0,
+                'penalty_points_set3': 0, 'penalty_points_set4': 0,
+                'penalty_points_set5': 0,
+                'volleys': away_passen or [],
             },
         }
 
@@ -344,7 +344,7 @@ class SchusszettelSaveTests(FullMatchSetup):
         passen_home = [self._passe_data(self.mm_home.id, 1, 10, 10)]
         passen_away = [self._passe_data(self.mm_away.id, 1, 8, 8)]
         payload = self._save_payload(passen_home, passen_away)
-        payload['match_home']['strafpunkte_satz1'] = 5  # 20 - 5 = 15 < 16 → Away gewinnt
+        payload['match_home']['penalty_points_set1'] = 5  # 20 - 5 = 15 < 16 → Away gewinnt
         r = self.post_json(SCHUSSZETTEL_URL, payload, user=self.staff)
         self.assertEqual(r.status_code, 200)
         self.match_away.refresh_from_db()
@@ -359,17 +359,17 @@ class SchusszettelSaveTests(FullMatchSetup):
         payload = {
             'match_home': {
                 'id': 999999,
-                'strafpunkte_satz1': 0, 'strafpunkte_satz2': 0,
-                'strafpunkte_satz3': 0, 'strafpunkte_satz4': 0,
-                'strafpunkte_satz5': 0,
-                'passen': [],
+                'penalty_points_set1': 0, 'penalty_points_set2': 0,
+                'penalty_points_set3': 0, 'penalty_points_set4': 0,
+                'penalty_points_set5': 0,
+                'volleys': [],
             },
             'match_away': {
                 'id': self.match_away.id,
-                'strafpunkte_satz1': 0, 'strafpunkte_satz2': 0,
-                'strafpunkte_satz3': 0, 'strafpunkte_satz4': 0,
-                'strafpunkte_satz5': 0,
-                'passen': [],
+                'penalty_points_set1': 0, 'penalty_points_set2': 0,
+                'penalty_points_set3': 0, 'penalty_points_set4': 0,
+                'penalty_points_set5': 0,
+                'volleys': [],
             },
         }
         r = self.post_json(SCHUSSZETTEL_URL, payload, user=self.staff)
@@ -388,15 +388,15 @@ class SchusszettelSaveTests(FullMatchSetup):
         payload = {
             'match_home': {
                 'id': self.match_home.id,  # Begegnung 1
-                'strafpunkte_satz1': 0, 'strafpunkte_satz2': 0,
-                'strafpunkte_satz3': 0, 'strafpunkte_satz4': 0,
-                'strafpunkte_satz5': 0, 'passen': [],
+                'penalty_points_set1': 0, 'penalty_points_set2': 0,
+                'penalty_points_set3': 0, 'penalty_points_set4': 0,
+                'penalty_points_set5': 0, 'volleys': [],
             },
             'match_away': {
                 'id': other_away.id,  # Begegnung 2 → mismatch
-                'strafpunkte_satz1': 0, 'strafpunkte_satz2': 0,
-                'strafpunkte_satz3': 0, 'strafpunkte_satz4': 0,
-                'strafpunkte_satz5': 0, 'passen': [],
+                'penalty_points_set1': 0, 'penalty_points_set2': 0,
+                'penalty_points_set3': 0, 'penalty_points_set4': 0,
+                'penalty_points_set5': 0, 'volleys': [],
             },
         }
         r = self.post_json(SCHUSSZETTEL_URL, payload, user=self.staff)

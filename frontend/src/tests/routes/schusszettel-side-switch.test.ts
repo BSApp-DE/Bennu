@@ -70,36 +70,36 @@ function buildPassen(mitglieder: Mannschaftsmitglied[]) {
 	return mitglieder.map((mm, i) => ({
 		id: mm.id,
 		match_id: 1,
-		mannschaftsmitglied_id: mm.id,
-		vereinsmitglied_name: mm.member_name,
-		rueckennummer: mm.back_number,
-		lfd_nr: 1,
-		ringzahl_pfeil1: null,
-		ringzahl_pfeil2: null
+		team_member_id: mm.id,
+		member_name: mm.member_name,
+		back_number: mm.back_number,
+		sequence_number: 1,
+		ring_value_arrow1: null,
+		ring_value_arrow2: null
 	}));
 }
 
 function baseMatch(overrides: Partial<WettkampfMatch> = {}): WettkampfMatch {
 	return {
 		id: 1,
-		wettkampftag_id: 1,
-		nr: 1,
-		begegnung: 1,
-		mannschaft_id: 5,
-		mannschaft_name: 'Heim-Team',
-		scheibennummer: 5,
-		satzpunkte: null,
-		matchpunkte: null,
-		strafpunkte_satz1: 0,
-		strafpunkte_satz2: 0,
-		strafpunkte_satz3: 0,
-		strafpunkte_satz4: 0,
-		strafpunkte_satz5: 0,
-		passen: [],
+		match_day_id: 1,
+		number: 1,
+		pairing: 1,
+		team_id: 5,
+		team_name: 'Heim-Team',
+		target_number: 5,
+		set_points: null,
+		match_points: null,
+		penalty_points_set1: 0,
+		penalty_points_set2: 0,
+		penalty_points_set3: 0,
+		penalty_points_set4: 0,
+		penalty_points_set5: 0,
+		volleys: [],
 		bracket_parent_home_id: null,
 		bracket_parent_away_id: null,
-		vorteil_heim: null,
-		stechen_ausstehend: false,
+		advantage_home: null,
+		shoot_off_pending: false,
 		...overrides
 	};
 }
@@ -124,15 +124,15 @@ const wettkampftag: Wettkampftag = {
 };
 
 const beg: Begegnung = {
-	nr: 1,
-	begegnung: 1,
-	match_home: baseMatch({ id: 1, scheibennummer: 5, passen: buildPassen(heimMitglieder) }),
+	number: 1,
+	pairing: 1,
+	match_home: baseMatch({ id: 1, target_number: 5, volleys: buildPassen(heimMitglieder) }),
 	match_away: baseMatch({
 		id: 2,
-		scheibennummer: 6,
-		mannschaft_id: 6,
-		mannschaft_name: 'Gast-Team',
-		passen: buildPassen(gastMitglieder)
+		target_number: 6,
+		team_id: 6,
+		team_name: 'Gast-Team',
+		volleys: buildPassen(gastMitglieder)
 	})
 };
 

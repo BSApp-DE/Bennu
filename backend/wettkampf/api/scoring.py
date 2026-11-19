@@ -37,12 +37,12 @@ def _passe_out(p: Passe) -> dict:
     return {
         'id': p.id,
         'match_id': p.match_id,
-        'mannschaftsmitglied_id': p.mannschaftsmitglied_id,
-        'vereinsmitglied_name': f'{vm.vorname} {vm.nachname}',
-        'rueckennummer': p.mannschaftsmitglied.rueckennummer,
-        'lfd_nr': p.lfd_nr,
-        'ringzahl_pfeil1': p.ringzahl_pfeil1,
-        'ringzahl_pfeil2': p.ringzahl_pfeil2,
+        'team_member_id': p.mannschaftsmitglied_id,
+        'member_name': f'{vm.vorname} {vm.nachname}',
+        'back_number': p.mannschaftsmitglied.rueckennummer,
+        'sequence_number': p.lfd_nr,
+        'ring_value_arrow1': p.ringzahl_pfeil1,
+        'ring_value_arrow2': p.ringzahl_pfeil2,
     }
 
 
@@ -58,24 +58,24 @@ def _match_out(m: Match) -> dict:
         passen = [_passe_out(p) for p in m.passen.all()]
     return {
         'id': m.id,
-        'wettkampftag_id': m.wettkampftag_id,
-        'nr': m.nr,
-        'begegnung': m.begegnung,
-        'mannschaft_id': m.mannschaft_id,
-        'mannschaft_name': name,
-        'scheibennummer': m.scheibennummer,
-        'satzpunkte': m.satzpunkte,
-        'matchpunkte': m.matchpunkte,
-        'strafpunkte_satz1': m.strafpunkte_satz1,
-        'strafpunkte_satz2': m.strafpunkte_satz2,
-        'strafpunkte_satz3': m.strafpunkte_satz3,
-        'strafpunkte_satz4': m.strafpunkte_satz4,
-        'strafpunkte_satz5': m.strafpunkte_satz5,
-        'passen': passen,
+        'match_day_id': m.wettkampftag_id,
+        'number': m.nr,
+        'pairing': m.begegnung,
+        'team_id': m.mannschaft_id,
+        'team_name': name,
+        'target_number': m.scheibennummer,
+        'set_points': m.satzpunkte,
+        'match_points': m.matchpunkte,
+        'penalty_points_set1': m.strafpunkte_satz1,
+        'penalty_points_set2': m.strafpunkte_satz2,
+        'penalty_points_set3': m.strafpunkte_satz3,
+        'penalty_points_set4': m.strafpunkte_satz4,
+        'penalty_points_set5': m.strafpunkte_satz5,
+        'volleys': passen,
         'bracket_parent_home_id': m.bracket_parent_home_id,
         'bracket_parent_away_id': m.bracket_parent_away_id,
-        'vorteil_heim': m.vorteil_heim,
-        'stechen_ausstehend': m.stechen_ausstehend,
+        'advantage_home': m.vorteil_heim,
+        'shoot_off_pending': m.stechen_ausstehend,
     }
 
 
@@ -88,24 +88,24 @@ def _match_out_with_passen(m: Match) -> dict:
             pass
     return {
         'id': m.id,
-        'wettkampftag_id': m.wettkampftag_id,
-        'nr': m.nr,
-        'begegnung': m.begegnung,
-        'mannschaft_id': m.mannschaft_id,
-        'mannschaft_name': name,
-        'scheibennummer': m.scheibennummer,
-        'satzpunkte': m.satzpunkte,
-        'matchpunkte': m.matchpunkte,
-        'strafpunkte_satz1': m.strafpunkte_satz1,
-        'strafpunkte_satz2': m.strafpunkte_satz2,
-        'strafpunkte_satz3': m.strafpunkte_satz3,
-        'strafpunkte_satz4': m.strafpunkte_satz4,
-        'strafpunkte_satz5': m.strafpunkte_satz5,
-        'passen': [_passe_out(p) for p in m.passen.all()],
+        'match_day_id': m.wettkampftag_id,
+        'number': m.nr,
+        'pairing': m.begegnung,
+        'team_id': m.mannschaft_id,
+        'team_name': name,
+        'target_number': m.scheibennummer,
+        'set_points': m.satzpunkte,
+        'match_points': m.matchpunkte,
+        'penalty_points_set1': m.strafpunkte_satz1,
+        'penalty_points_set2': m.strafpunkte_satz2,
+        'penalty_points_set3': m.strafpunkte_satz3,
+        'penalty_points_set4': m.strafpunkte_satz4,
+        'penalty_points_set5': m.strafpunkte_satz5,
+        'volleys': [_passe_out(p) for p in m.passen.all()],
         'bracket_parent_home_id': m.bracket_parent_home_id,
         'bracket_parent_away_id': m.bracket_parent_away_id,
-        'vorteil_heim': m.vorteil_heim,
-        'stechen_ausstehend': m.stechen_ausstehend,
+        'advantage_home': m.vorteil_heim,
+        'shoot_off_pending': m.stechen_ausstehend,
     }
 
 
@@ -365,8 +365,8 @@ def _matches_to_begegnungen(wtag: Wettkampftag) -> list[dict]:
         home = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
         away = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
         result.append({
-            'nr': nr,
-            'begegnung': beg,
+            'number': nr,
+            'pairing': beg,
             'match_home': _match_out_with_passen(home),
             'match_away': _match_out_with_passen(away),
         })
@@ -582,3 +582,18 @@ def _get_ranked_mannschaften(
         mannschaften.sort(key=lambda m: id_to_pos.get(m.id, 999))
 
     return mannschaften
+
+
+_TABELLE_API_KEYS = {
+    'mannschaft_id': 'team_id', 'mannschaft_name': 'team_name', 'verein_id': 'club_id',
+    'verein_name': 'club_name', 'matchpunkte': 'match_points', 'matchpunkte_neg': 'match_points_neg',
+    'satzpunkte_netto': 'set_points_net', 'satzpunkte_pos': 'set_points_pos',
+    'satzpunkte_neg': 'set_points_neg', 'startposition': 'start_position',
+    'hat_vorteil': 'has_advantage',
+}
+
+
+def tabelle_api_out(rows: list[dict]) -> list[dict]:
+    """Bildet die internen Tabellenzeilen (``_get_tabelle``, auch von Extern-API/Druckdaten genutzt,
+    deshalb unverändert deutsch) auf die englischen Schema-Feldnamen der Web-API ab (Issue #207)."""
+    return [{_TABELLE_API_KEYS.get(k, k): v for k, v in row.items()} for row in rows]

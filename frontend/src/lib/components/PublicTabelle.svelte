@@ -214,15 +214,15 @@
 							</tr>
 						</thead>
 						<tbody>
-							{#each angezeigteTabelle as eintrag (eintrag.mannschaft_id)}
+							{#each angezeigteTabelle as eintrag (eintrag.team_id)}
 								<tr>
 									<td class="fw-bold ps-3">{eintrag.position}</td>
 									<td>
-										<span>{eintrag.mannschaft_name}</span>
-										<span class="text-muted small ms-1">({eintrag.verein_name})</span>
-										{#if eintrag.hat_vorteil}
+										<span>{eintrag.team_name}</span>
+										<span class="text-muted small ms-1">({eintrag.club_name})</span>
+										{#if eintrag.has_advantage}
 											<Icon
-												id="vorteil-badge-{eintrag.mannschaft_id}"
+												id="vorteil-badge-{eintrag.team_id}"
 												name="star-fill"
 												class="text-warning ms-1"
 												title={$_('tabelle.vorteil_badge_tooltip')}
@@ -230,17 +230,17 @@
 										{/if}
 									</td>
 									<td class="text-end fw-semibold text-nowrap">
-										{eintrag.matchpunkte}
+										{eintrag.match_points}
 										<span class="text-muted fw-normal small ms-1"
-											>({eintrag.matchpunkte}:{eintrag.matchpunkte_neg})</span
+											>({eintrag.match_points}:{eintrag.match_points_neg})</span
 										>
 									</td>
 									<td
 										class="text-end"
-										class:text-success={eintrag.satzpunkte_netto >= 0}
-										class:text-danger={eintrag.satzpunkte_netto < 0}
+										class:text-success={eintrag.set_points_net >= 0}
+										class:text-danger={eintrag.set_points_net < 0}
 									>
-										{eintrag.satzpunkte_netto >= 0 ? '+' : ''}{eintrag.satzpunkte_netto}
+										{eintrag.set_points_net >= 0 ? '+' : ''}{eintrag.set_points_net}
 									</td>
 									<td class="text-end">{formatAvgSetScore(eintrag.avg_set_score)}</td>
 								</tr>

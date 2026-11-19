@@ -628,8 +628,8 @@
 	function getTemplateRounds(rows: SpielplanTemplateRow[]) {
 		const map = new Map<number, { nr: number; rows: SpielplanTemplateRow[] }>();
 		for (const row of rows) {
-			if (!map.has(row.nr)) map.set(row.nr, { nr: row.nr, rows: [] });
-			map.get(row.nr)!.rows.push(row);
+			if (!map.has(row.number)) map.set(row.number, { nr: row.number, rows: [] });
+			map.get(row.number)!.rows.push(row);
 		}
 		return [...map.values()].sort((a, b) => a.nr - b.nr);
 	}
@@ -645,7 +645,7 @@
 	// referenzieren beide dieselbe Halbfinal-Runde (_KO_SPIELPLAN_8: nr=3 und nr=4 haben
 	// jeweils parent_nr=2), nicht ihre unmittelbare Vorgängerrunde.
 	function parentBegegnungOptions(rows: SpielplanTemplateRow[], parentNr: number) {
-		return rows.filter((r) => r.nr === parentNr).map((r) => r.beg);
+		return rows.filter((r) => r.number === parentNr).map((r) => r.pair);
 	}
 
 	// Bronze-Finale = vorletzte Runde (Verlierer der Vorrunde spielen um Platz 3), Gold-Finale
@@ -654,7 +654,7 @@
 	// Für die Beschriftung der Parent-Auswahl in Folgerunden muss der Editor dieselbe Regel
 	// spiegeln, sonst suggeriert das UI fälschlich "Sieger" für das Bronze-Finale.
 	function isBronzeRound(rows: SpielplanTemplateRow[], roundNr: number): boolean {
-		const maxRound = Math.max(...rows.map((r) => r.nr));
+		const maxRound = Math.max(...rows.map((r) => r.number));
 		return roundNr === maxRound - 1 && maxRound >= 2;
 	}
 
@@ -664,7 +664,7 @@
 	// Issue #65). Für diese beiden letzten Runden zeigt der Editor die Begegnung daher nur
 	// noch als Text an, nicht mehr als Dropdown — nur die Scheibenzuordnung bleibt editierbar.
 	function isFinalsRound(rows: SpielplanTemplateRow[], roundNr: number): boolean {
-		const maxRound = Math.max(...rows.map((r) => r.nr));
+		const maxRound = Math.max(...rows.map((r) => r.number));
 		return roundNr >= maxRound - 1 && maxRound >= 2;
 	}
 
@@ -672,7 +672,7 @@
 	// Startposition 1..groesse genau einmal vergeben — sofortiges Feedback statt Server-Roundtrip.
 	function validateRound1Positions(): string | null {
 		if (!isKoVeranstaltung) return null;
-		const positions = templateRows.filter((r) => r.nr === 1).flatMap((r) => [r.home, r.away]);
+		const positions = templateRows.filter((r) => r.number === 1).flatMap((r) => [r.home, r.away]);
 		const expected = positionOptions(groesse);
 		const sorted = [...positions].sort((a, b) => a - b);
 		const valid = sorted.length === expected.length && sorted.every((p, i) => p === expected[i]);
@@ -1599,12 +1599,12 @@
 												</tr>
 											</thead>
 											<tbody>
-												{#each round.rows as row (row.beg)}
+												{#each round.rows as row (row.pair)}
 													{@const idx = templateRows.findIndex(
-														(r) => r.nr === row.nr && r.beg === row.beg
+														(r) => r.number === row.number && r.pair === row.pair
 													)}
 													<tr>
-														<td class="fw-semibold">{row.beg}</td>
+														<td class="fw-semibold">{row.pair}</td>
 														{#if round.nr === 1}
 															<td>
 																<select
@@ -1647,7 +1647,7 @@
 																	class="form-select form-select-sm"
 																	bind:value={templateRows[idx].parent_home}
 																>
-																	{#each parentBegegnungOptions(templateRows, row.parent_nr ?? 0) as beg (beg)}
+																	{#each parentBegegnungOptions(templateRows, row.parent_number ?? 0) as beg (beg)}
 																		<option value={beg}
 																			>{$_('spielplan_template.begegnungsnummer')} {beg}</option
 																		>
@@ -1660,7 +1660,7 @@
 																	class="form-select form-select-sm"
 																	bind:value={templateRows[idx].parent_away}
 																>
-																	{#each parentBegegnungOptions(templateRows, row.parent_nr ?? 0) as beg (beg)}
+																	{#each parentBegegnungOptions(templateRows, row.parent_number ?? 0) as beg (beg)}
 																		<option value={beg}
 																			>{$_('spielplan_template.begegnungsnummer')} {beg}</option
 																		>
@@ -1673,7 +1673,7 @@
 																type="number"
 																min="1"
 																class="form-control form-control-sm"
-																bind:value={templateRows[idx].scheibe_home}
+																bind:value={templateRows[idx].target_home}
 															/>
 														</td>
 														<td>
@@ -1681,7 +1681,7 @@
 																type="number"
 																min="1"
 																class="form-control form-control-sm"
-																bind:value={templateRows[idx].scheibe_away}
+																bind:value={templateRows[idx].target_away}
 															/>
 														</td>
 													</tr>
@@ -1701,10 +1701,10 @@
 											<tbody>
 												{#each round.rows as row}
 													{@const idx = templateRows.findIndex(
-														(r) => r.nr === row.nr && r.beg === row.beg
+														(r) => r.number === row.number && r.pair === row.pair
 													)}
-													{@const scheibe1 = (row.beg - 1) * 2 + 1}
-													{@const scheibe2 = (row.beg - 1) * 2 + 2}
+													{@const scheibe1 = (row.pair - 1) * 2 + 1}
+													{@const scheibe2 = (row.pair - 1) * 2 + 2}
 													<tr>
 														<td class="fw-semibold">{scheibe1}+{scheibe2}</td>
 														<td>

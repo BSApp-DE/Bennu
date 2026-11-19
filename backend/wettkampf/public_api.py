@@ -9,6 +9,7 @@ from ninja_extra import api_controller, route
 from einstellungen.models import AppSetting
 from .api import _get_tabelle, _lade_tabellen_daten, _berechne_tabelle, _calc_satz_summe
 from .api._bracket import assemble_bracket
+from .api.scoring import tabelle_api_out
 from .models import Liga, Veranstaltung, Wettkampftag, Match, Passe, Mannschaft
 from .schemas import TabellenEintragSchema
 
@@ -518,7 +519,7 @@ class PublicController:
     @route.get('/tabelle/{veranstaltung_id}', response=list[TabellenEintragSchema])
     def get_tabelle_public(self, request, veranstaltung_id: int, before_tag: Optional[int] = None):
         v = get_object_or_404(Veranstaltung, id=veranstaltung_id, phase__in=[2, 3])
-        return _get_tabelle(v, before_tag=before_tag)
+        return tabelle_api_out(_get_tabelle(v, before_tag=before_tag))
 
     @route.get('/mannschaften', response=list[PublicMannschaftSchema])
     def list_mannschaften(self, request, veranstaltung_id: int):

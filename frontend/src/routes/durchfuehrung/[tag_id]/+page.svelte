@@ -196,8 +196,8 @@
 	const rounds = $derived(() => {
 		const map = new Map<number, Begegnung[]>();
 		for (const b of begegnungen) {
-			if (!map.has(b.nr)) map.set(b.nr, []);
-			map.get(b.nr)!.push(b);
+			if (!map.has(b.number)) map.set(b.number, []);
+			map.get(b.number)!.push(b);
 		}
 		return Array.from(map.entries())
 			.sort(([a], [b]) => a - b)
@@ -226,7 +226,7 @@
 		let highestScored: number | null = null;
 		for (const r of rs) {
 			const allScored = r.items.every(
-				(b) => b.match_home.matchpunkte !== null && b.match_away.matchpunkte !== null
+				(b) => b.match_home.match_points !== null && b.match_away.match_points !== null
 			);
 			if (allScored) highestScored = r.nr;
 		}
@@ -234,12 +234,12 @@
 		const nextRound = rs.find((r) => r.nr === highestScored + 1);
 		if (!nextRound) return null;
 		const hasEmptySlots = nextRound.items.some(
-			(b) => b.match_home.mannschaft_id === null || b.match_away.mannschaft_id === null
+			(b) => b.match_home.team_id === null || b.match_away.team_id === null
 		);
 		if (!hasEmptySlots) return null;
 		const currentRound = rs.find((r) => r.nr === highestScored);
 		const pendingStechen = !!currentRound?.items.some(
-			(b) => b.match_home.stechen_ausstehend || b.match_away.stechen_ausstehend
+			(b) => b.match_home.shoot_off_pending || b.match_away.shoot_off_pending
 		);
 		return { nextRoundNr: highestScored + 1, pendingStechen };
 	});
@@ -318,7 +318,7 @@
 			tabelle = await wettkampfApi.setStartaufstellung(
 				auth.accessToken!,
 				veranstaltung.id,
-				tabelle.map((e) => e.mannschaft_id)
+				tabelle.map((e) => e.team_id)
 			);
 			startaufstellungSaved = true;
 			setTimeout(() => (startaufstellungSaved = false), 3000);
@@ -472,7 +472,7 @@
 									</tr>
 								</thead>
 								<tbody>
-									{#each tabelle as eintrag, i (eintrag.mannschaft_id)}
+									{#each tabelle as eintrag, i (eintrag.team_id)}
 										<tr
 											class={dragOverIdx === i && dragSourceIdx !== i ? 'table-info' : ''}
 											draggable={canManageSpielplan}
@@ -486,17 +486,17 @@
 												<td class="text-muted ps-3"><Icon name="grip-vertical" /></td>
 											{/if}
 											<td class="fw-bold">{i + 1}</td>
-											<td>{eintrag.mannschaft_name}</td>
+											<td>{eintrag.team_name}</td>
 											<td class="text-end text-nowrap">
-												{eintrag.matchpunkte}
+												{eintrag.match_points}
 												<span class="text-muted small ms-1"
-													>({eintrag.matchpunkte}:{eintrag.matchpunkte_neg})</span
+													>({eintrag.match_points}:{eintrag.match_points_neg})</span
 												>
 											</td>
 											<td class="text-end">
-												{eintrag.satzpunkte_netto >= 0
-													? '+' + eintrag.satzpunkte_netto
-													: eintrag.satzpunkte_netto}
+												{eintrag.set_points_net >= 0
+													? '+' + eintrag.set_points_net
+													: eintrag.set_points_net}
 											</td>
 										</tr>
 									{/each}
@@ -580,41 +580,41 @@
 							<div class="table-responsive">
 								<table class="table table-hover align-middle mb-0 border rounded">
 									<tbody>
-										{#each round.items as beg (beg.begegnung)}
+										{#each round.items as beg (beg.pairing)}
 											<tr>
 												<td style="width:36px" class="text-muted ps-3">
-													<small>#{beg.begegnung}</small>
+													<small>#{beg.pairing}</small>
 												</td>
 												<td class="text-end fw-semibold">
-													{beg.match_home.mannschaft_name ?? '—'}
+													{beg.match_home.team_name ?? '—'}
 												</td>
 												<td class="text-center" style="width:120px">
-													{#if beg.match_home.satzpunkte !== null && beg.match_away.satzpunkte !== null}
+													{#if beg.match_home.set_points !== null && beg.match_away.set_points !== null}
 														<span
-															class="badge {beg.match_home.matchpunkte === 2
+															class="badge {beg.match_home.match_points === 2
 																? 'bg-success'
-																: beg.match_home.matchpunkte === 0
+																: beg.match_home.match_points === 0
 																	? 'bg-danger'
 																	: 'bg-secondary'} me-1"
 														>
-															{beg.match_home.satzpunkte}
+															{beg.match_home.set_points}
 														</span>
 														<span class="text-muted">:</span>
 														<span
-															class="badge {beg.match_away.matchpunkte === 2
+															class="badge {beg.match_away.match_points === 2
 																? 'bg-success'
-																: beg.match_away.matchpunkte === 0
+																: beg.match_away.match_points === 0
 																	? 'bg-danger'
 																	: 'bg-secondary'} ms-1"
 														>
-															{beg.match_away.satzpunkte}
+															{beg.match_away.set_points}
 														</span>
 													{:else}
 														<span class="text-muted">— : —</span>
 													{/if}
 												</td>
 												<td class="fw-semibold">
-													{beg.match_away.mannschaft_name ?? '—'}
+													{beg.match_away.team_name ?? '—'}
 												</td>
 												{#if canEnterResults}
 													<td class="text-end pe-3">

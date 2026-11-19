@@ -72,46 +72,46 @@ import { druckvorlagenApi } from '$lib/api/druckvorlagen';
 // Runde 1 = Viertelfinale-Äquivalent (2 Begegnungen), Runde 2 = Bronze, Runde 3 = Gold.
 const KO_TEMPLATE_ROWS_4 = [
 	{
-		nr: 1,
-		beg: 1,
+		number: 1,
+		pair: 1,
 		home: 1,
 		away: 4,
-		scheibe_home: 3,
-		scheibe_away: 4,
-		parent_nr: 0,
+		target_home: 3,
+		target_away: 4,
+		parent_number: 0,
 		parent_home: 0,
 		parent_away: 0
 	},
 	{
-		nr: 1,
-		beg: 2,
+		number: 1,
+		pair: 2,
 		home: 2,
 		away: 3,
-		scheibe_home: 5,
-		scheibe_away: 6,
-		parent_nr: 0,
+		target_home: 5,
+		target_away: 6,
+		parent_number: 0,
 		parent_home: 0,
 		parent_away: 0
 	},
 	{
-		nr: 2,
-		beg: 1,
+		number: 2,
+		pair: 1,
 		home: 0,
 		away: 0,
-		scheibe_home: 3,
-		scheibe_away: 4,
-		parent_nr: 1,
+		target_home: 3,
+		target_away: 4,
+		parent_number: 1,
 		parent_home: 1,
 		parent_away: 2
 	},
 	{
-		nr: 3,
-		beg: 1,
+		number: 3,
+		pair: 1,
 		home: 0,
 		away: 0,
-		scheibe_home: 3,
-		scheibe_away: 4,
-		parent_nr: 1,
+		target_home: 3,
+		target_away: 4,
+		parent_number: 1,
 		parent_home: 1,
 		parent_away: 2
 	}
@@ -123,90 +123,90 @@ const KO_TEMPLATE_ROWS_4 = [
 // (parent_nr=2) — nicht ihre jeweils unmittelbare Vorgängerrunde.
 const KO_TEMPLATE_ROWS_8 = [
 	{
-		nr: 1,
-		beg: 1,
+		number: 1,
+		pair: 1,
 		home: 1,
 		away: 8,
-		scheibe_home: 1,
-		scheibe_away: 2,
-		parent_nr: 0,
+		target_home: 1,
+		target_away: 2,
+		parent_number: 0,
 		parent_home: 0,
 		parent_away: 0
 	},
 	{
-		nr: 1,
-		beg: 2,
+		number: 1,
+		pair: 2,
 		home: 2,
 		away: 7,
-		scheibe_home: 3,
-		scheibe_away: 4,
-		parent_nr: 0,
+		target_home: 3,
+		target_away: 4,
+		parent_number: 0,
 		parent_home: 0,
 		parent_away: 0
 	},
 	{
-		nr: 1,
-		beg: 3,
+		number: 1,
+		pair: 3,
 		home: 3,
 		away: 6,
-		scheibe_home: 5,
-		scheibe_away: 6,
-		parent_nr: 0,
+		target_home: 5,
+		target_away: 6,
+		parent_number: 0,
 		parent_home: 0,
 		parent_away: 0
 	},
 	{
-		nr: 1,
-		beg: 4,
+		number: 1,
+		pair: 4,
 		home: 4,
 		away: 5,
-		scheibe_home: 7,
-		scheibe_away: 8,
-		parent_nr: 0,
+		target_home: 7,
+		target_away: 8,
+		parent_number: 0,
 		parent_home: 0,
 		parent_away: 0
 	},
 	{
-		nr: 2,
-		beg: 1,
+		number: 2,
+		pair: 1,
 		home: 0,
 		away: 0,
-		scheibe_home: 3,
-		scheibe_away: 4,
-		parent_nr: 1,
+		target_home: 3,
+		target_away: 4,
+		parent_number: 1,
 		parent_home: 1,
 		parent_away: 2
 	},
 	{
-		nr: 2,
-		beg: 2,
+		number: 2,
+		pair: 2,
 		home: 0,
 		away: 0,
-		scheibe_home: 5,
-		scheibe_away: 6,
-		parent_nr: 1,
+		target_home: 5,
+		target_away: 6,
+		parent_number: 1,
 		parent_home: 3,
 		parent_away: 4
 	},
 	{
-		nr: 3,
-		beg: 1,
+		number: 3,
+		pair: 1,
 		home: 0,
 		away: 0,
-		scheibe_home: 3,
-		scheibe_away: 4,
-		parent_nr: 2,
+		target_home: 3,
+		target_away: 4,
+		parent_number: 2,
 		parent_home: 1,
 		parent_away: 2
 	},
 	{
-		nr: 4,
-		beg: 1,
+		number: 4,
+		pair: 1,
 		home: 0,
 		away: 0,
-		scheibe_home: 3,
-		scheibe_away: 4,
-		parent_nr: 2,
+		target_home: 3,
+		target_away: 4,
+		parent_number: 2,
 		parent_home: 1,
 		parent_away: 2
 	}
@@ -290,8 +290,8 @@ describe('Veranstaltungs-Formular — KO-Spielplan-Editor (Issue #67)', () => {
 		await waitFor(() => expect(wettkampfApi.setSpielplanTemplate).toHaveBeenCalled());
 		const [, , rows] = (wettkampfApi.setSpielplanTemplate as ReturnType<typeof vi.fn>).mock
 			.calls[0];
-		expect(rows[0]).toMatchObject({ scheibe_home: 3, scheibe_away: 4 });
-		expect(rows.some((r: { parent_nr: number }) => r.parent_nr === 1)).toBe(true);
+		expect(rows[0]).toMatchObject({ target_home: 3, target_away: 4 });
+		expect(rows.some((r: { parent_number: number }) => r.parent_number === 1)).toBe(true);
 	});
 
 	it('blockiert das Speichern bei unvollständiger Setzliste in Runde 1 (Client-Validierung)', async () => {
@@ -329,8 +329,8 @@ describe('Veranstaltungs-Formular — KO-Spielplan-Editor (Issue #67)', () => {
 		);
 		(wettkampfApi.getSpielplanTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
 			rows: [
-				{ nr: 1, beg: 1, home: 1, away: 4 },
-				{ nr: 1, beg: 2, home: 2, away: 3 }
+				{ number: 1, pair: 1, home: 1, away: 4 },
+				{ number: 1, pair: 2, home: 2, away: 3 }
 			],
 			is_custom: false
 		});
