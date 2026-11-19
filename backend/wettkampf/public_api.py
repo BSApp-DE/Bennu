@@ -357,6 +357,18 @@ class PublicShooterPersonalBestsSchema(Schema):
     best_match: Optional[PersonalBestMatchSchema]
 
 
+class SetProgressionEntrySchema(Schema):
+    set_number: int  # 1-5
+    pass_count: int
+    average: Optional[float]  # per arrow, 2 decimals; None without passes
+
+
+class PublicShooterSetProgressionSchema(Schema):
+    event_id: Optional[int]  # None = all seasons
+    overall_average: Optional[float]  # per arrow, 2 decimals
+    sets: list[SetProgressionEntrySchema]  # always 5 entries, set_number 1..5
+
+
 class VereinSchuetzeSchnittSchema(Schema):
     member_id: int
     name: str
@@ -1905,3 +1917,61 @@ class PublicController:
                 **context(top['match']),
             }
         return result
+
+    @route.get(
+        '/shooters/{member_id}/set-progression',
+        response=PublicShooterSetProgressionSchema,
+        auth=None,
+    )
+    def get_shooter_set_progression(self, request, member_id: int, event_id: Optional[int] = None):
+        from django.db.models import Count, F, Sum
+        from vereinsverwaltung.models import Vereinsmitglied
+
+        mitglied = get_object_or_404(Vereinsmitglied, id=member_id)
+
+        passen = Passe.objects.filter(
+            mannschaftsmitglied__vereinsmitglied=mitglied,
+            ringzahl_pfeil1__isnull=False,
+            ringzahl_pfeil2__isnull=False,
+        )
+        if event_id is not None:
+            event = get_object_or_404(
+                Veranstaltung,
+                id=event_id,
+                phase__in=[Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN],
+            )
+            passen = passen.filter(match__wettkampftag__veranstaltung=event)
+            if not passen.exists():
+                raise Http404('Shooter has no scores in this event.')
+        else:
+            passen = passen.filter(
+                match__wettkampftag__veranstaltung__phase__in=[
+                    Veranstaltung.Phase.LAUFEND,
+                    Veranstaltung.Phase.ABGESCHLOSSEN,
+                ]
+            )
+
+        agg = {
+            row['lfd_nr']: row
+            for row in passen.values('lfd_nr').annotate(
+                total=Sum(F('ringzahl_pfeil1') + F('ringzahl_pfeil2')), count=Count('id')
+            )
+        }
+        sets = []
+        grand_total = grand_count = 0
+        for nr in range(1, 6):
+            row = agg.get(nr)
+            count = row['count'] if row else 0
+            total = row['total'] if row else 0
+            grand_total += total
+            grand_count += count
+            sets.append({
+                'set_number': nr,
+                'pass_count': count,
+                'average': round(total / (count * 2), 2) if count else None,
+            })
+        return {
+            'event_id': event_id,
+            'overall_average': round(grand_total / (grand_count * 2), 2) if grand_count else None,
+            'sets': sets,
+        }
