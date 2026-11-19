@@ -175,6 +175,7 @@ class PublicMannschaftVereinSchema(Schema):
 
 class PublicMannschaftVeranstaltungSchema(Schema):
     id: int
+    league_id: int
     league_name: str
     season: str
 
@@ -1066,6 +1067,7 @@ class PublicController:
         if m.veranstaltung:
             veranstaltung = {
                 'id': m.veranstaltung.id,
+                'league_id': m.veranstaltung.liga_id,
                 'league_name': m.veranstaltung.liga.name,
                 'season': f'{m.veranstaltung.sportjahr}/{m.veranstaltung.sportjahr + 1}',
             }

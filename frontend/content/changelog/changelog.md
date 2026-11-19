@@ -19,6 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Auf der Mannschaftsseite gibt es im Bereich „Statistiken“ den neuen Reiter „Direkter Vergleich“: Du wählst einen Gegner derselben Saison und siehst alle Begegnungen der beiden Mannschaften mit Bilanz, Satzpunkten, Matchpunkten und Link zur Begegnung.
 - Auf der Mannschaftsseite gibt es jetzt den Bereich „Statistiken“ (in Reitern) mit der Sieg- und Satzbilanz der Saison: Siege, Unentschieden und Niederlagen, gewonnene/unentschiedene/verlorene Sätze mit Anteil sowie Satzpunkte für:gegen mit Quote.
 - Im Bereich „Auswertungen“ der Schützenseite zeigt die neue Formkurve (die Auswertungen sind in Reiter gegliedert) für die gewählte Saison den Schnitt je Wettkampftag, den gleitenden Schnitt über die letzten drei Tage und den Saisonschnitt als Liniendiagramm mit Tabelle.
 - Im Bereich „Auswertungen“ der Schützenseite zeigt die neue Konstanz, wie gleichmäßig ein Schütze schießt: Schnitt, Standardabweichung, Minimum, Maximum und Median der Sätze und Pfeile sowie die Einstufung „sehr konstant“, „konstant“ oder „schwankend“ (ab 10 gewerteten Sätzen).

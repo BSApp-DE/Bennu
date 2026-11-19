@@ -26,3 +26,13 @@ einen Blick:
 - **Satzpunkte:** Satzpunkte für:gegen mit Quote (Anteil der eigenen Satzpunkte an allen).
 
 Solange noch keine Begegnung gewertet ist, steht dort „Noch keine gewerteten Begegnungen“.
+
+Der Reiter **Direkter Vergleich** zeigt, wie die Mannschaft gegen einen bestimmten Gegner
+derselben Saison abgeschnitten hat. Wähle den Gegner in der Auswahl; angezeigt werden die
+Bilanz aus Sicht der Mannschaft (Siege, Unentschieden, Niederlagen), die Summe der Satzpunkte
+und eine Tabelle aller Begegnungen mit Tag, Datum, Satz- und Matchpunkten. Über „Details“ gelangst
+Du zur Detailseite der Begegnung. Noch nicht gespielte Begegnungen sind mit „Noch nicht gespielt“
+markiert und zählen nicht zur Bilanz; ein Stechen, das noch offen ist, ebenfalls nicht. Haben
+die beiden Mannschaften in der Saison noch nicht gegeneinander geschossen, steht dort ein
+entsprechender Hinweis. Mit dem Link-Parameter `?gegner=<Nummer der Mannschaft>` lässt sich ein
+Gegner direkt vorwählen.

@@ -1,14 +1,22 @@
 import { render, screen, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Page from '../../routes/mannschaften/[id]/+page.svelte';
 
 vi.mock('$lib/stores/toast.svelte', () => ({ toastFromError: vi.fn() }));
 vi.mock('$app/stores', async () => {
 	const { readable } = await import('svelte/store');
-	return { page: readable({ params: { id: '3' } }) };
+	return {
+		page: readable({ params: { id: '3' }, url: new URL('http://localhost/mannschaften/3') })
+	};
 });
 vi.mock('$lib/api/public', () => ({
-	publicApi: { getMannschaftDetail: vi.fn(), getTeamRecord: vi.fn() }
+	publicApi: {
+		getMannschaftDetail: vi.fn(),
+		getTeamRecord: vi.fn(),
+		listMannschaften: vi.fn(),
+		getTeamComparison: vi.fn()
+	}
 }));
 
 import { publicApi } from '$lib/api/public';
@@ -45,13 +53,28 @@ describe('Mannschaftsseite — Statistik-Bereich', () => {
 
 	it('shows the statistics card with the Bilanz tab for a team in an event', async () => {
 		(publicApi.getMannschaftDetail as ReturnType<typeof vi.fn>).mockResolvedValue(
-			detail({ id: 5, league_name: 'Liga A', season: '2025/2026' })
+			detail({ id: 5, league_id: 2, league_name: 'Liga A', season: '2025/2026' })
 		);
 		render(Page);
 		expect(await screen.findByText('Statistiken')).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Bilanz' })).toHaveClass('active');
 		expect(await screen.findByText('Siege: 1')).toBeInTheDocument();
 		expect(publicApi.getTeamRecord).toHaveBeenCalledWith(3);
+	});
+
+	it('switches to the Direkter Vergleich tab', async () => {
+		(publicApi.getMannschaftDetail as ReturnType<typeof vi.fn>).mockResolvedValue(
+			detail({ id: 5, league_id: 2, league_name: 'Liga A', season: '2025/2026' })
+		);
+		(publicApi.listMannschaften as ReturnType<typeof vi.fn>).mockResolvedValue([
+			{ id: 3, name: 'BSC 1' },
+			{ id: 4, name: 'SV Gast 2' }
+		]);
+		render(Page);
+		await userEvent.click(await screen.findByRole('button', { name: 'Direkter Vergleich' }));
+		expect(await screen.findByLabelText('Gegner')).toBeInTheDocument();
+		expect(publicApi.listMannschaften).toHaveBeenCalledWith(5);
+		expect(screen.getByRole('button', { name: 'Direkter Vergleich' })).toHaveClass('active');
 	});
 
 	it('hides the statistics card without an event', async () => {

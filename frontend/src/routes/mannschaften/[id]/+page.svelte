@@ -6,6 +6,7 @@
 	import { Container, Spinner, Icon, Badge, Modal, ModalBody } from '@sveltestrap/sveltestrap';
 	import DOMPurify from 'dompurify';
 	import TeamRecord from '$lib/components/TeamRecord.svelte';
+	import TeamComparison from '$lib/components/TeamComparison.svelte';
 
 	let lightboxOpen = $state(false);
 	import { toastFromError } from '$lib/stores/toast.svelte';
@@ -17,10 +18,14 @@
 	let notFound = $state(false);
 
 	// Statistik-Reiter (wie Liga-Hub/Schützenseite) — weitere Auswertungen kommen hier hinzu
-	type StatTab = 'bilanz';
-	let activeTab = $state<StatTab>('bilanz');
+	type StatTab = 'bilanz' | 'vergleich';
+	// Deep-Link `?gegner=<id>`: Gegner vorwählen und direkt den Vergleich zeigen
+	const gegnerParam = Number($page.url.searchParams.get('gegner'));
+	const initialOpponentId = Number.isInteger(gegnerParam) && gegnerParam > 0 ? gegnerParam : null;
+	let activeTab = $state<StatTab>(initialOpponentId ? 'vergleich' : 'bilanz');
 	const STAT_TABS: { key: StatTab; icon: string; label: string }[] = [
-		{ key: 'bilanz', icon: 'bar-chart-steps', label: 'mannschaft.bilanz' }
+		{ key: 'bilanz', icon: 'bar-chart-steps', label: 'mannschaft.bilanz' },
+		{ key: 'vergleich', icon: 'arrow-left-right', label: 'mannschaft.vergleich' }
 	];
 
 	onMount(async () => {
@@ -174,6 +179,13 @@
 					</ul>
 					{#if activeTab === 'bilanz'}
 						<TeamRecord teamId={mannschaft.id} />
+					{:else}
+						<TeamComparison
+							teamId={mannschaft.id}
+							eventId={mannschaft.event.id}
+							leagueId={mannschaft.event.league_id}
+							{initialOpponentId}
+						/>
 					{/if}
 				</div>
 			</div>

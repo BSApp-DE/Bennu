@@ -242,6 +242,7 @@ export interface PublicMannschaftVerein {
 
 export interface PublicMannschaftVeranstaltung {
 	id: number;
+	league_id: number;
 	league_name: string;
 	season: string;
 }
@@ -259,6 +260,33 @@ export interface PublicTeamRecord {
 	set_points_for: number;
 	set_points_against: number;
 	set_point_quota: number | null; // percent, 1 decimal
+}
+
+export interface TeamComparisonTeam {
+	id: number;
+	name: string;
+}
+
+export interface TeamComparisonEncounter {
+	match_id: number; // home match id, as used by /ligen/[league_id]/match/[match_id]
+	match_day_id: number;
+	match_day_number: number;
+	date: string | null; // ISO date
+	set_points_for: number | null; // null = not played / no result yet
+	set_points_against: number | null;
+	match_points_for: number | null; // null = not played or shoot-off still open
+	match_points_against: number | null;
+}
+
+export interface PublicTeamComparison {
+	team: TeamComparisonTeam;
+	opponent: TeamComparisonTeam;
+	wins: number; // from the view of `team`
+	draws: number;
+	losses: number;
+	set_points_for: number;
+	set_points_against: number;
+	encounters: TeamComparisonEncounter[]; // ascending by match day
 }
 
 export interface PublicMannschaftDetail {
@@ -428,6 +456,11 @@ export const publicApi = {
 
 	getMannschaftDetail: (mannschaftId: number) =>
 		apiClient.get<PublicMannschaftDetail>(`/public/mannschaften/${mannschaftId}`),
+
+	getTeamComparison: (teamId: number, opponentId: number) =>
+		apiClient.get<PublicTeamComparison>(
+			`/public/teams/${teamId}/comparison?opponent_id=${opponentId}`
+		),
 
 	getTeamRecord: (teamId: number) =>
 		apiClient.get<PublicTeamRecord>(`/public/teams/${teamId}/record`),
