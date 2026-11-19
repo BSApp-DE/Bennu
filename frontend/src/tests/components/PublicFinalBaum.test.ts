@@ -14,70 +14,70 @@ vi.mock('$lib/api/public', () => ({
 
 import { publicApi } from '$lib/api/public';
 
-const mockVeranstaltungen = [{ id: 10, sportjahr: 2025, phase: 2 }];
+const mockVeranstaltungen = [{ id: 10, sport_year: 2025, phase: 2 }];
 
 const emptyTeam = (placeholder: string) => ({
-	mannschaft_id: null,
-	mannschaft_name: null,
+	team_id: null,
+	team_name: null,
 	placeholder,
-	satzpunkte: null,
-	matchpunkte: null,
-	ist_sieger: false
+	set_points: null,
+	match_points: null,
+	is_winner: false
 });
 
 const team = (id: number, name: string, satzpunkte: number, ist_sieger: boolean) => ({
-	mannschaft_id: id,
-	mannschaft_name: name,
+	team_id: id,
+	team_name: name,
 	placeholder: null,
-	satzpunkte,
-	matchpunkte: ist_sieger ? 2 : 0,
-	ist_sieger
+	set_points: satzpunkte,
+	match_points: ist_sieger ? 2 : 0,
+	is_winner: ist_sieger
 });
 
 const mockBracket4 = {
-	liga_id: 1,
-	veranstaltung_id: 10,
-	groesse: 4,
-	runden: [
+	league_id: 1,
+	event_id: 10,
+	size: 4,
+	rounds: [
 		{
-			nr: 1,
+			number: 1,
 			label: 'Halbfinale',
-			ist_f3_runde: false,
+			is_third_place_round: false,
 			matches: [
 				{
 					match_id: 101,
-					nr: 1,
-					begegnung: 1,
-					heim: team(1, 'Verein A', 6, true),
-					gast: team(2, 'Verein B', 4, false),
-					stechen_ausstehend: false,
+					round: 1,
+					pairing: 1,
+					home: team(1, 'Verein A', 6, true),
+					away: team(2, 'Verein B', 4, false),
+					shoot_off_pending: false,
 					bracket_parent_home_id: null,
 					bracket_parent_away_id: null
 				},
 				{
 					match_id: 102,
-					nr: 1,
-					begegnung: 2,
-					heim: team(3, 'Verein C', 5, false),
-					gast: team(4, 'Verein D', 5, false),
-					stechen_ausstehend: true,
+					round: 1,
+					pairing: 2,
+					home: team(3, 'Verein C', 5, false),
+					away: team(4, 'Verein D', 5, false),
+					shoot_off_pending: true,
 					bracket_parent_home_id: null,
 					bracket_parent_away_id: null
 				}
 			]
 		},
 		{
-			nr: 2,
+			number: 2,
 			label: 'Finale',
-			ist_f3_runde: false,
+			is_third_place_round: false,
 			matches: [
 				{
 					match_id: 103,
-					nr: 2,
-					begegnung: 1,
-					heim: emptyTeam('Sieger aus Halbfinale 1'),
-					gast: emptyTeam('Sieger aus Halbfinale 2'),
-					stechen_ausstehend: false,
+					round: 2,
+					pairing: 1,
+					home: emptyTeam('Sieger aus Halbfinale 1'),
+					away: emptyTeam('Sieger aus Halbfinale 2'),
+					shoot_off_pending: false,
 					bracket_parent_home_id: 101,
 					bracket_parent_away_id: 102
 				}
@@ -106,15 +106,13 @@ describe('PublicFinalBaum', () => {
 
 	it('shows empty state when no rounds are returned', async () => {
 		(publicApi.getBracket as ReturnType<typeof vi.fn>).mockResolvedValue({
-			liga_id: 1,
-			veranstaltung_id: 10,
-			groesse: 4,
-			runden: []
+			league_id: 1,
+			event_id: 10,
+			size: 4,
+			rounds: []
 		});
 		render(PublicFinalBaum, { ligaId: 1 });
-		await waitFor(() =>
-			expect(screen.getByText(/noch kein Turnierbaum/i)).toBeInTheDocument()
-		);
+		await waitFor(() => expect(screen.getByText(/noch kein Turnierbaum/i)).toBeInTheDocument());
 	});
 
 	it('renders round labels and team names', async () => {
@@ -149,9 +147,7 @@ describe('PublicFinalBaum', () => {
 	it('shows placeholder text for open bracket slots', async () => {
 		(publicApi.getBracket as ReturnType<typeof vi.fn>).mockResolvedValue(mockBracket4);
 		render(PublicFinalBaum, { ligaId: 1 });
-		await waitFor(() =>
-			expect(screen.getByText('Sieger aus Halbfinale 1')).toBeInTheDocument()
-		);
+		await waitFor(() => expect(screen.getByText('Sieger aus Halbfinale 1')).toBeInTheDocument());
 		expect(screen.getByText('Sieger aus Halbfinale 2')).toBeInTheDocument();
 	});
 
@@ -174,8 +170,8 @@ describe('PublicFinalBaum', () => {
 
 	it('shows a Sportjahr filter when multiple seasons are available', async () => {
 		(publicApi.listVeranstaltungen as ReturnType<typeof vi.fn>).mockResolvedValue([
-			{ id: 10, sportjahr: 2025, phase: 2 },
-			{ id: 9, sportjahr: 2024, phase: 3 }
+			{ id: 10, sport_year: 2025, phase: 2 },
+			{ id: 9, sport_year: 2024, phase: 3 }
 		]);
 		(publicApi.getBracket as ReturnType<typeof vi.fn>).mockResolvedValue(mockBracket4);
 		render(PublicFinalBaum, { ligaId: 1 });

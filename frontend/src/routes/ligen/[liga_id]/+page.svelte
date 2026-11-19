@@ -55,10 +55,7 @@
 		<div class="text-center py-5"><Spinner /></div>
 	{:else if liga}
 		<Breadcrumb
-			items={[
-				{ label: $_('ligen_uebersicht.title'), href: '/ligen' },
-				{ label: liga.name }
-			]}
+			items={[{ label: $_('ligen_uebersicht.title'), href: '/ligen' }, { label: liga.name }]}
 		/>
 
 		<!-- ── Header ─────────────────────────────────────────────────────── -->
@@ -67,12 +64,12 @@
 			<div class="text-muted small">
 				<Icon name="geo-alt" class="me-1" />{liga.region_name}
 				<span class="mx-2">·</span>
-				<Icon name="bullseye" class="me-1" />{liga.disziplin_name}
-				{#if liga.uebergeordnete_liga_name}
+				<Icon name="bullseye" class="me-1" />{liga.discipline_name}
+				{#if liga.parent_league_name}
 					<span class="mx-2">·</span>
 					<Icon name="diagram-3" class="me-1" />
-					<a href="/ligen/{liga.uebergeordnete_liga_id}" class="text-muted">
-						{liga.uebergeordnete_liga_name}
+					<a href="/ligen/{liga.parent_league_id}" class="text-muted">
+						{liga.parent_league_name}
 					</a>
 				{/if}
 			</div>
@@ -97,8 +94,8 @@
 					class:active={activeTab === 'tabelle'}
 					onclick={() => setTab('tabelle')}
 				>
-					<Icon name={liga.modus === KO_MODUS ? 'diagram-2' : 'bar-chart-line'} class="me-1" />
-					{liga.modus === KO_MODUS ? $_('liga_detail.tab_bracket') : $_('liga_detail.tab_tabelle')}
+					<Icon name={liga.mode === KO_MODUS ? 'diagram-2' : 'bar-chart-line'} class="me-1" />
+					{liga.mode === KO_MODUS ? $_('liga_detail.tab_bracket') : $_('liga_detail.tab_tabelle')}
 				</button>
 			</li>
 			<li class="nav-item">
@@ -136,13 +133,13 @@
 		<!-- ── Tab-Inhalte ────────────────────────────────────────────────── -->
 		{#if activeTab === 'uebersicht'}
 			<!-- Aktuelle Saison / Wettkampftage -->
-			{#if liga.aktuelle_veranstaltung}
-				{@const va = liga.aktuelle_veranstaltung}
+			{#if liga.current_event}
+				{@const va = liga.current_event}
 				<div class="card shadow-sm border-0 mb-4">
 					<div class="card-header bg-transparent d-flex justify-content-between align-items-center">
 						<span class="fw-semibold">
 							<Icon name="calendar3" class="me-2" />{$_('liga_detail.saison')}
-							{va.sportjahr}/{va.sportjahr + 1}
+							{va.sport_year}/{va.sport_year + 1}
 						</span>
 						<span
 							class="badge"
@@ -153,14 +150,14 @@
 						</span>
 					</div>
 
-					{#if va.wettkampftage.length === 0}
+					{#if va.match_days.length === 0}
 						<div class="card-body text-muted text-center py-4">
 							{$_('liga_detail.keine_wettkampftage')}
 						</div>
 					{:else}
 						<div class="list-group list-group-flush">
-							{#each va.wettkampftage as wt (wt.id)}
-								{@const isPast = new Date(wt.datum) < new Date()}
+							{#each va.match_days as wt (wt.id)}
+								{@const isPast = new Date(wt.date) < new Date()}
 								<div class="list-group-item px-3 py-3">
 									<div class="d-flex align-items-start gap-3">
 										<!-- Tag-Badge -->
@@ -169,7 +166,7 @@
 											class:tag-badge--past={isPast}
 											class:tag-badge--future={!isPast}
 										>
-											<div class="tag-nr fw-bold">{wt.tag}</div>
+											<div class="tag-nr fw-bold">{wt.day_number}</div>
 											<div class="tag-label">{$_('liga_detail.tag')}</div>
 										</div>
 
@@ -177,36 +174,36 @@
 										<div class="flex-grow-1 min-w-0">
 											<div class="d-flex flex-wrap align-items-baseline gap-2 mb-1">
 												<span class="fw-semibold">
-													{new Date(wt.datum).toLocaleDateString('de-DE', {
+													{new Date(wt.date).toLocaleDateString('de-DE', {
 														weekday: 'short',
 														day: '2-digit',
 														month: '2-digit',
 														year: 'numeric'
 													})}
 												</span>
-												{#if wt.beginn}
+												{#if wt.start_time}
 													<span class="text-muted small">
-														<Icon name="clock" class="me-1" />{wt.beginn} Uhr
+														<Icon name="clock" class="me-1" />{wt.start_time} Uhr
 													</span>
 												{/if}
 											</div>
-											{#if wt.ortsname}
+											{#if wt.location_name}
 												<div class="text-muted small">
 													<Icon name="geo-alt" class="me-1" />
-													{wt.ortsname}
-													{#if wt.strasse}· {wt.strasse}{/if}
-													{#if wt.plz}· {wt.plz}{/if}
+													{wt.location_name}
+													{#if wt.street}· {wt.street}{/if}
+													{#if wt.postal_code}· {wt.postal_code}{/if}
 												</div>
 											{/if}
-											{#if wt.ortsinfo}
+											{#if wt.location_info}
 												<div class="text-muted small mt-1">
-													<Icon name="info-circle" class="me-1" />{wt.ortsinfo}
+													<Icon name="info-circle" class="me-1" />{wt.location_info}
 												</div>
 											{/if}
-											{#if wt.ausrichter_name}
+											{#if wt.host_name}
 												<div class="text-muted small">
 													<Icon name="house" class="me-1" />{$_('liga_detail.ausrichter')}:
-													{wt.ausrichter_name}
+													{wt.host_name}
 												</div>
 											{/if}
 										</div>
@@ -241,26 +238,26 @@
 			{/if}
 
 			<!-- Beschreibung -->
-			{#if liga.beschreibung}
+			{#if liga.description}
 				<div class="card shadow-sm border-0 mb-4">
 					<div class="card-body">
 						<h2 class="h6 fw-semibold mb-2">
 							<Icon name="info-circle" class="me-1" />{$_('liga_detail.beschreibung')}
 						</h2>
-						<div class="rich-content">{@html DOMPurify.sanitize(liga.beschreibung)}</div>
+						<div class="rich-content">{@html DOMPurify.sanitize(liga.description)}</div>
 					</div>
 				</div>
 			{/if}
 
 			<!-- Dateien -->
-			{#if liga.dateien && liga.dateien.length > 0}
+			{#if liga.files && liga.files.length > 0}
 				<div class="card shadow-sm border-0 mb-4">
 					<div class="card-body">
 						<h2 class="h6 fw-semibold mb-3">
 							<Icon name="paperclip" class="me-1" />{$_('liga_detail.dateien')}
 						</h2>
 						<div class="d-flex flex-wrap gap-2">
-							{#each liga.dateien as d (d.id)}
+							{#each liga.files as d (d.id)}
 								<a
 									href={`/api/ligen/${ligaId}/dateien/${d.id}/download`}
 									class="btn btn-outline-primary btn-sm"
@@ -273,20 +270,16 @@
 					</div>
 				</div>
 			{/if}
-
 		{:else if activeTab === 'tabelle'}
-			{#if liga.modus === KO_MODUS}
+			{#if liga.mode === KO_MODUS}
 				<PublicFinalBaum ligaId={liga.id} />
 			{:else}
 				<PublicTabelle ligaId={liga.id} />
 			{/if}
-
 		{:else if activeTab === 'ergebnisse'}
 			<PublicErgebnisse ligaId={liga.id} />
-
 		{:else if activeTab === 'statistiken'}
 			<PublicStatistiken ligaId={liga.id} />
-
 		{:else if activeTab === 'berichte'}
 			<LigaBerichteTab ligaId={liga.id} />
 		{/if}

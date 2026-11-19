@@ -107,9 +107,9 @@ class AusrichterBerechtigtFeldTests(AusrichterBerechtigtBase):
         self.veranstaltung.save()
         r = self.client.get(f'/api/public/ligen/{self.liga.id}')
         self.assertEqual(r.status_code, 200, r.content)
-        tage = r.json()['aktuelle_veranstaltung']['wettkampftage']
+        tage = r.json()['current_event']['match_days']
         self.assertTrue(tage)
-        self.assertTrue(all(t['ausrichter_name'] == 'Heim-Verein' for t in tage))
+        self.assertTrue(all(t['host_name'] == 'Heim-Verein' for t in tage))
 
 
 class AusrichterBerechtigtZugriffTests(AusrichterBerechtigtBase):

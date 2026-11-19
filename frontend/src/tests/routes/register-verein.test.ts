@@ -38,8 +38,22 @@ vi.mock('$lib/captcha', () => ({
 }));
 
 const REGIONEN = [
-	{ id: 2, name: 'Zollern', kuerzel: 'ZO', parent_id: 1, logo_url: null, kuerzel_volles: 'DWTZO' },
-	{ id: 7, name: 'Stuttgart', kuerzel: 'ST', parent_id: 1, logo_url: null, kuerzel_volles: 'DWTST' }
+	{
+		id: 2,
+		name: 'Zollern',
+		abbreviation: 'ZO',
+		parent_id: 1,
+		logo_url: null,
+		full_abbreviation: 'DWTZO'
+	},
+	{
+		id: 7,
+		name: 'Stuttgart',
+		abbreviation: 'ST',
+		parent_id: 1,
+		logo_url: null,
+		full_abbreviation: 'DWTST'
+	}
 ];
 
 // Übergeordnete Regionen — nur zum Auflösen der Klammer-Beschriftung bei gleichnamigen Regionen.
@@ -47,12 +61,19 @@ const ALLE_REGIONEN = [
 	{
 		id: 1,
 		name: 'Württemberg',
-		kuerzel: 'WT',
+		abbreviation: 'WT',
 		parent_id: null,
 		logo_url: null,
-		kuerzel_volles: 'DWT'
+		full_abbreviation: 'DWT'
 	},
-	{ id: 9, name: 'Baden', kuerzel: 'BA', parent_id: null, logo_url: null, kuerzel_volles: 'DBA' },
+	{
+		id: 9,
+		name: 'Baden',
+		abbreviation: 'BA',
+		parent_id: null,
+		logo_url: null,
+		full_abbreviation: 'DBA'
+	},
 	...REGIONEN
 ];
 
@@ -198,10 +219,10 @@ describe('Register Page — Als Verein registrieren (Issue #80)', () => {
 			{
 				id: 11,
 				name: 'Stuttgart',
-				kuerzel: 'ST',
+				abbreviation: 'ST',
 				parent_id: 9,
 				logo_url: null,
-				kuerzel_volles: 'DBAST'
+				full_abbreviation: 'DBAST'
 			}
 		];
 		mockPublicApi.getUntersteRegionen.mockResolvedValue(gleichnamig);
@@ -226,10 +247,10 @@ describe('Register Page — Als Verein registrieren (Issue #80)', () => {
 			{
 				id: 11,
 				name: 'Stuttgart',
-				kuerzel: 'ST',
+				abbreviation: 'ST',
 				parent_id: 9,
 				logo_url: null,
-				kuerzel_volles: 'DBAST'
+				full_abbreviation: 'DBAST'
 			}
 		];
 		mockPublicApi.getUntersteRegionen.mockResolvedValue(gleichnamig);

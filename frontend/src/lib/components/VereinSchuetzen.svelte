@@ -39,7 +39,7 @@
 
 {#if loading}
 	<div class="text-center py-5"><Spinner /></div>
-{:else if !data || data.schuetzen.length === 0}
+{:else if !data || data.shooters.length === 0}
 	<p class="text-muted text-center py-4">{$_('verein.keine_schuetzen')}</p>
 {:else}
 	<div class="card">
@@ -52,28 +52,25 @@
 					<thead>
 						<tr>
 							<th>{$_('verein.col_name')}</th>
-							{#each data.sportjahre as sj (sj)}
+							{#each data.sport_years as sj (sj)}
 								<th class="text-center">{sj}/{sj + 1}</th>
 							{/each}
 							<th class="text-center fw-bold">{$_('verein.col_gesamt')}</th>
 						</tr>
 					</thead>
 					<tbody>
-						{#each data.schuetzen as s (`${s.vereinsmitglied_id}-${s.disziplin_name}`)}
+						{#each data.shooters as s (`${s.member_id}-${s.discipline_name}`)}
 							<tr>
 								<td class="fw-semibold">
-									<a
-										href="/schuetzen/{s.vereinsmitglied_id}"
-										class="text-decoration-none text-body"
-									>
+									<a href="/schuetzen/{s.member_id}" class="text-decoration-none text-body">
 										{s.name}
 									</a>
-									<span class="badge bg-secondary ms-1">{s.disziplin_name}</span>
+									<span class="badge bg-secondary ms-1">{s.discipline_name}</span>
 								</td>
-								{#each data.sportjahre as sj (sj)}
-									<td class="text-center">{fmt(s.schnitte, sj)}</td>
+								{#each data.sport_years as sj (sj)}
+									<td class="text-center">{fmt(s.averages, sj)}</td>
 								{/each}
-								<td class="text-center fw-bold">{gesamt(s.schnitte)}</td>
+								<td class="text-center fw-bold">{gesamt(s.averages)}</td>
 							</tr>
 						{/each}
 					</tbody>

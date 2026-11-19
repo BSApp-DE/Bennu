@@ -128,17 +128,17 @@ def _tabelle_text(veranstaltung, before_tag: int | None = None) -> str:
 def _ergebnisse_text(wettkampftag) -> str:
     out, runde = [], None
     for e in build_ergebnisse(wettkampftag):
-        if e['nr'] != runde:
-            runde = e['nr']
+        if e['round'] != runde:
+            runde = e['round']
             out.append(f'Runde {runde}:')
-        heim = [e[f'satz{i}'] for i in range(1, 6) if e[f'satz{i}'] is not None]
-        gast = [e[f'gegner_satz{i}'] for i in range(1, 6) if e[f'gegner_satz{i}'] is not None]
+        heim = [e[f'set{i}'] for i in range(1, 6) if e[f'set{i}'] is not None]
+        gast = [e[f'opponent_set{i}'] for i in range(1, 6) if e[f'opponent_set{i}'] is not None]
         sets = ', '.join(f'{a}:{b}' for a, b in zip(heim, gast))
         out.append(
-            f"- {_sicher(mannschaft_name(e['mannschaft_name']) or '—')} – "
-            f"{_sicher(mannschaft_name(e['gegner_name']) or '—')} "
-            f"{e['satzpunkte_heim']}:{e['satzpunkte_gast']} Satzpunkte "
-            f"(Matchpunkte {e['matchpunkte_heim']}:{e['matchpunkte_gast']}; Sätze {sets})"
+            f"- {_sicher(mannschaft_name(e['team_name']) or '—')} – "
+            f"{_sicher(mannschaft_name(e['opponent_name']) or '—')} "
+            f"{e['set_points_home']}:{e['set_points_away']} Satzpunkte "
+            f"(Matchpunkte {e['match_points_home']}:{e['match_points_away']}; Sätze {sets})"
         )
     return '\n'.join(out)
 

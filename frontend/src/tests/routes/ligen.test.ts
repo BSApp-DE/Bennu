@@ -17,9 +17,30 @@ vi.mock('$lib/api/public', () => ({
 import { publicApi } from '$lib/api/public';
 
 const mockLigen: PublicLiga[] = [
-	{ id: 1, name: 'Bundesliga', disziplin_name: 'Recurve', region_name: 'Deutschland', uebergeordnete_liga_id: null, logo_url: null },
-	{ id: 2, name: 'Landesliga', disziplin_name: 'Recurve', region_name: 'Bayern', uebergeordnete_liga_id: 1, logo_url: null },
-	{ id: 3, name: 'Kreisliga', disziplin_name: 'Recurve', region_name: 'München', uebergeordnete_liga_id: 2, logo_url: null }
+	{
+		id: 1,
+		name: 'Bundesliga',
+		discipline_name: 'Recurve',
+		region_name: 'Deutschland',
+		parent_league_id: null,
+		logo_url: null
+	},
+	{
+		id: 2,
+		name: 'Landesliga',
+		discipline_name: 'Recurve',
+		region_name: 'Bayern',
+		parent_league_id: 1,
+		logo_url: null
+	},
+	{
+		id: 3,
+		name: 'Kreisliga',
+		discipline_name: 'Recurve',
+		region_name: 'München',
+		parent_league_id: 2,
+		logo_url: null
+	}
 ];
 
 describe('Ligen Page', () => {

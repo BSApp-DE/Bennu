@@ -55,41 +55,7 @@ zuletzt suche gleiches jahr tage abgeschlossen
 """.split())
 
 # Noch nicht umgestellte Klassen ("modul.Klasse"). Siehe Modul-Docstring.
-PENDING_CLASSES: set[str] = {
-    # #208 wettkampf öffentliche API
-    'wettkampf.public_api.BegegnungErgebnisSchema',
-    'wettkampf.public_api.BracketMatchSchema',
-    'wettkampf.public_api.BracketRundSchema',
-    'wettkampf.public_api.BracketTeamSchema',
-    'wettkampf.public_api.MatchSchuetzeSchema',
-    'wettkampf.public_api.MatchTeamSchema',
-    'wettkampf.public_api.PfeilwertSatzSchema',
-    'wettkampf.public_api.PublicBracketSchema',
-    'wettkampf.public_api.PublicLigaDetailSchema',
-    'wettkampf.public_api.PublicLigaSchema',
-    'wettkampf.public_api.PublicMannschaftDetailSchema',
-    'wettkampf.public_api.PublicMannschaftMitgliedSchema',
-    'wettkampf.public_api.PublicMannschaftVeranstaltungSchema',
-    'wettkampf.public_api.PublicMatchDetailSchema',
-    'wettkampf.public_api.PublicRegionSchema',
-    'wettkampf.public_api.PublicSchuetzeDetailSchema',
-    'wettkampf.public_api.PublicSchuetzeStatistikSchema',
-    'wettkampf.public_api.PublicVeranstaltungDetailSchema',
-    'wettkampf.public_api.PublicVeranstaltungSchema',
-    'wettkampf.public_api.PublicVereinDetailSchema',
-    'wettkampf.public_api.PublicVereinMannschaftSchema',
-    'wettkampf.public_api.PublicVereinMannschaftVaSchema',
-    'wettkampf.public_api.PublicWettkampftagDetailSchema',
-    'wettkampf.public_api.PublicWettkampftagSchema',
-    'wettkampf.public_api.SchuetzePfeilwerteMatchSchema',
-    'wettkampf.public_api.SchuetzeSchnittAlleSchema',
-    'wettkampf.public_api.SchuetzeSchnittSchema',
-    'wettkampf.public_api.VereinSchuetzeSchnittSchema',
-    'wettkampf.public_api.VereinSchuetzenSchnittResponseSchema',
-    'wettkampf.public_api.VereinTabellenverlaufLigaSchema',
-    'wettkampf.public_api.VereinTabellenverlaufPunktSchema',
-    'wettkampf.public_api.VereinTabellenverlaufSerieSchema',
-}
+PENDING_CLASSES: set[str] = set()
 
 
 def _iter_models():
@@ -165,19 +131,7 @@ class SchemaFieldNamesEnglishTests(SimpleTestCase):
 
 
 # Noch nicht umgestellte Query-Parameter ("METHOD /pfad param"). Extern-API ausgenommen.
-PENDING_QUERY_PARAMS: set[str] = {
-    'GET /api/public/ligen/{liga_id}/bracket veranstaltung_id',
-    'GET /api/public/mannschaften veranstaltung_id',
-    'GET /api/public/regionen nur_unterste',
-    'GET /api/public/statistik/pfeilwerte mannschaft_id',
-    'GET /api/public/statistik/pfeilwerte veranstaltung_id',
-    'GET /api/public/statistik/pfeilwerte wettkampftag_id',
-    'GET /api/public/statistik/schnitte mannschaft_id',
-    'GET /api/public/statistik/schnitte veranstaltung_id',
-    'GET /api/public/statistik/schnitte/alle veranstaltung_id',
-    'GET /api/public/veranstaltungen liga_id',
-    'GET /api/public/wettkampftage veranstaltung_id',
-}
+PENDING_QUERY_PARAMS: set[str] = set()
 
 
 def _german_query_params() -> set[str]:

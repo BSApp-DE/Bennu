@@ -75,12 +75,12 @@ describe('KiEntwurfModal (Issue #155)', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		listVa.mockResolvedValue([
-			{ id: 7, sportjahr: 2026, phase: 2 },
-			{ id: 5, sportjahr: 2025, phase: 3 }
+			{ id: 7, sport_year: 2026, phase: 2 },
+			{ id: 5, sport_year: 2025, phase: 3 }
 		]);
 		listTage.mockResolvedValue([
-			{ id: 11, tag: 1, datum: '2020-11-08' },
-			{ id: 12, tag: 2, datum: '2099-12-06' }
+			{ id: 11, day_number: 1, date: '2020-11-08' },
+			{ id: 12, day_number: 2, date: '2099-12-06' }
 		]);
 		erstelle.mockResolvedValue(ERGEBNIS);
 	});
@@ -172,8 +172,8 @@ describe('KiEntwurfModal (Issue #155)', () => {
 	it('lädt die Wettkampftage neu, wenn die Saison gewechselt wird', async () => {
 		listTage.mockImplementation(async (id: number) =>
 			id === 5
-				? [{ id: 21, tag: 1, datum: '2019-10-01' }]
-				: [{ id: 11, tag: 1, datum: '2020-11-08' }]
+				? [{ id: 21, day_number: 1, date: '2019-10-01' }]
+				: [{ id: 11, day_number: 1, date: '2020-11-08' }]
 		);
 		const { user } = await bereit();
 		await user.selectOptions(screen.getByLabelText('Saison'), '5');

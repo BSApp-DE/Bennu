@@ -48,9 +48,9 @@
 	const disziplinen = $derived.by(() => {
 		const byKey = new Map<string, string>();
 		for (const l of allLigen) {
-			if (l.uebergeordnete_liga_id !== null) continue;
-			const key = normalize(l.disziplin_name);
-			if (!byKey.has(key)) byKey.set(key, l.disziplin_name.trim());
+			if (l.parent_league_id !== null) continue;
+			const key = normalize(l.discipline_name);
+			if (!byKey.has(key)) byKey.set(key, l.discipline_name.trim());
 		}
 		return [...byKey.values()].sort(
 			(a, b) => disziplinRang(a) - disziplinRang(b) || a.localeCompare(b)
@@ -64,9 +64,7 @@
 			const match = disziplinen.find((d) => normalize(d) === normalize(param));
 			if (match) return match;
 		}
-		return (
-			disziplinen.find((d) => normalize(d) === DEFAULT_DISZIPLIN) ?? disziplinen[0] ?? null
-		);
+		return disziplinen.find((d) => normalize(d) === DEFAULT_DISZIPLIN) ?? disziplinen[0] ?? null;
 	});
 
 	let disziplinNav = $state<HTMLElement | null>(null);
@@ -88,14 +86,14 @@
 	}
 
 	function childrenOf(parentId: number | null): PublicLiga[] {
-		const children = allLigen.filter((l) => l.uebergeordnete_liga_id === parentId);
+		const children = allLigen.filter((l) => l.parent_league_id === parentId);
 		if (parentId !== null || selectedDisziplin === null) return children;
 		const key = normalize(selectedDisziplin);
-		return children.filter((l) => normalize(l.disziplin_name) === key);
+		return children.filter((l) => normalize(l.discipline_name) === key);
 	}
 
 	function hasChildren(ligaId: number): boolean {
-		return allLigen.some((l) => l.uebergeordnete_liga_id === ligaId);
+		return allLigen.some((l) => l.parent_league_id === ligaId);
 	}
 
 	// ── Navigation ───────────────────────────────────────────────────────────
@@ -146,14 +144,19 @@
 			return []; // Suche hat eigene Darstellung
 		}
 		// Aufbau: immer Ebene 0 bis min(max-depth-with-content, max(ligaPath.length, 2))
-		const result: { label: string; parent: PublicLiga | null; items: PublicLiga[]; selectedId: number | null }[] = [];
+		const result: {
+			label: string;
+			parent: PublicLiga | null;
+			items: PublicLiga[];
+			selectedId: number | null;
+		}[] = [];
 
 		// Ebene 0 immer
 		result.push({
 			label: $_('ligen_uebersicht.title'),
 			parent: null,
 			items: childrenOf(null),
-			selectedId: ligaPath.length > 0 ? ligaPath[0].id : null,
+			selectedId: ligaPath.length > 0 ? ligaPath[0].id : null
 		});
 
 		// Weitere Ebenen: so viele wie nötig um ligaPath abzubilden + 2 vorgezeigte Ebenen
@@ -167,7 +170,7 @@
 				label: parent.name,
 				parent,
 				items: children,
-				selectedId: ligaPath.length > i + 1 ? ligaPath[i + 1].id : null,
+				selectedId: ligaPath.length > i + 1 ? ligaPath[i + 1].id : null
 			});
 		}
 
@@ -197,7 +200,6 @@
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else}
-
 		<!-- ── Suche ─────────────────────────────────────────────────────── -->
 		<div class="mb-4" style="max-width: 420px;">
 			<div class="input-group">
@@ -247,7 +249,9 @@
 								title={$_('ligen_uebersicht.details_anzeigen')}
 								onclick={() => goto(`/ligen/${liga.id}`)}
 							>
-								<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
+								<div
+									class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2"
+								>
 									{#if liga.logo_url}
 										<img src={liga.logo_url} alt={liga.name} class="entity-logo logo-surface" />
 									{:else}
@@ -256,7 +260,9 @@
 										</div>
 									{/if}
 									<span class="fw-semibold small text-center lh-sm">{liga.name}</span>
-									<span class="badge bg-secondary-subtle text-secondary-emphasis small">{liga.region_name}</span>
+									<span class="badge bg-secondary-subtle text-secondary-emphasis small"
+										>{liga.region_name}</span
+									>
 								</div>
 							</button>
 						</div>
@@ -264,7 +270,6 @@
 				</div>
 			{/if}
 		{:else}
-
 			<!-- ── Breadcrumb ────────────────────────────────────────────── -->
 			{#if ligaPath.length > 0}
 				<div class="d-flex align-items-center gap-2 mb-4 flex-wrap">
@@ -277,9 +282,13 @@
 						<button
 							type="button"
 							class="breadcrumb-card btn p-0 border-0"
-							onclick={() => { ligaPath = []; }}
+							onclick={() => {
+								ligaPath = [];
+							}}
 						>
-							<span class="breadcrumb-chip bg-secondary-subtle text-secondary rounded-2 px-2 py-1 small d-flex align-items-center gap-1">
+							<span
+								class="breadcrumb-chip bg-secondary-subtle text-secondary rounded-2 px-2 py-1 small d-flex align-items-center gap-1"
+							>
 								<Icon name="house" />
 								{$_('ligen_uebersicht.alle_ligen')}
 							</span>
@@ -292,9 +301,15 @@
 									class="breadcrumb-card btn p-0 border-0"
 									onclick={() => goToBreadcrumb(i)}
 								>
-									<span class="breadcrumb-chip bg-secondary-subtle text-secondary rounded-2 px-2 py-1 small d-flex align-items-center gap-1">
+									<span
+										class="breadcrumb-chip bg-secondary-subtle text-secondary rounded-2 px-2 py-1 small d-flex align-items-center gap-1"
+									>
 										{#if crumb.logo_url}
-											<img src={crumb.logo_url} alt={crumb.name} class="breadcrumb-logo logo-surface logo-surface-xs" />
+											<img
+												src={crumb.logo_url}
+												alt={crumb.name}
+												class="breadcrumb-logo logo-surface logo-surface-xs"
+											/>
 										{:else}
 											<Icon name="trophy" style="font-size: 0.8rem;" />
 										{/if}
@@ -302,9 +317,15 @@
 									</span>
 								</button>
 							{:else}
-								<span class="breadcrumb-chip bg-primary-subtle text-primary-emphasis rounded-2 px-2 py-1 small d-flex align-items-center gap-1 fw-semibold">
+								<span
+									class="breadcrumb-chip bg-primary-subtle text-primary-emphasis rounded-2 px-2 py-1 small d-flex align-items-center gap-1 fw-semibold"
+								>
 									{#if crumb.logo_url}
-										<img src={crumb.logo_url} alt={crumb.name} class="breadcrumb-logo logo-surface logo-surface-xs" />
+										<img
+											src={crumb.logo_url}
+											alt={crumb.name}
+											class="breadcrumb-logo logo-surface logo-surface-xs"
+										/>
 									{:else}
 										<Icon name="trophy" style="font-size: 0.8rem;" />
 									{/if}
@@ -323,7 +344,11 @@
 					{#if sIdx > 0}
 						<div class="d-flex align-items-center gap-2 mb-3">
 							{#if section.parent?.logo_url}
-								<img src={section.parent.logo_url} alt={section.parent.name} class="section-logo logo-surface logo-surface-xs" />
+								<img
+									src={section.parent.logo_url}
+									alt={section.parent.name}
+									class="section-logo logo-surface logo-surface-xs"
+								/>
 							{:else}
 								<Icon name="chevron-right" class="text-muted" />
 							{/if}
@@ -349,10 +374,14 @@
 									type="button"
 									class="wizard-card card border-0 shadow-sm w-100 p-0"
 									class:selected={isSelected}
-									title={willOpenDetail ? $_('ligen_uebersicht.details_anzeigen') : $_('ligen_uebersicht.unterligen_anzeigen')}
+									title={willOpenDetail
+										? $_('ligen_uebersicht.details_anzeigen')
+										: $_('ligen_uebersicht.unterligen_anzeigen')}
 									onclick={() => selectLiga(liga, sIdx)}
 								>
-									<div class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2">
+									<div
+										class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2"
+									>
 										{#if liga.logo_url}
 											<img src={liga.logo_url} alt={liga.name} class="entity-logo logo-surface" />
 										{:else}
@@ -387,7 +416,6 @@
 			{#if sections().length === 0 && !loading}
 				<p class="text-muted text-center py-5">{$_('ligen_uebersicht.empty')}</p>
 			{/if}
-
 		{/if}
 	{/if}
 </Container>
@@ -408,7 +436,9 @@
 	}
 	.wizard-card {
 		cursor: pointer;
-		transition: box-shadow 0.15s, transform 0.1s;
+		transition:
+			box-shadow 0.15s,
+			transform 0.1s;
 		background: var(--bs-body-bg);
 		min-height: 120px;
 		text-align: center;

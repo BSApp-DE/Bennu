@@ -85,7 +85,7 @@
 			tage = liste;
 			// Vorbelegung: jüngster bereits stattgefundener Wettkampftag, sonst „Ganze Saison“
 			const heute = new Date().toLocaleDateString('sv-SE');
-			const vergangene = liste.filter((t) => t.datum <= heute);
+			const vergangene = liste.filter((t) => t.date <= heute);
 			tagId = vergangene.length ? String(vergangene[vergangene.length - 1].id) : '';
 		} catch (e) {
 			toastFromError(e);
@@ -211,7 +211,7 @@
 							>
 								{#each veranstaltungen as v (v.id)}
 									<option value={String(v.id)}
-										>{$_('ki.saison_option', { values: { jahr: v.sportjahr } })}</option
+										>{$_('ki.saison_option', { values: { jahr: v.sport_year } })}</option
 									>
 								{/each}
 							</select>
@@ -228,7 +228,7 @@
 								{#each tage as t (t.id)}
 									<option value={String(t.id)}
 										>{$_('ki.tag_option', {
-											values: { tag: t.tag, datum: datumKurz(t.datum) }
+											values: { tag: t.day_number, datum: datumKurz(t.date) }
 										})}</option
 									>
 								{/each}

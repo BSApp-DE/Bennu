@@ -17,43 +17,43 @@ from .schemas import TabellenEintragSchema
 class PublicLigaSchema(Schema):
     id: int
     name: str
-    disziplin_name: str
+    discipline_name: str
     region_name: str
-    uebergeordnete_liga_id: Optional[int]
+    parent_league_id: Optional[int]
     logo_url: Optional[str]
 
 
 class PublicVeranstaltungSchema(Schema):
     id: int
-    sportjahr: int
+    sport_year: int
     phase: int
 
 
 class PublicWettkampftagSchema(Schema):
     id: int
-    tag: int
-    datum: datetime.date
+    day_number: int
+    date: datetime.date
 
 
 # ── Detail-Schemas für die Liga-Detailseite ───────────────────────────────────
 
 class PublicWettkampftagDetailSchema(Schema):
     id: int
-    tag: int
-    datum: datetime.date
-    ortsname: str
-    strasse: str
-    plz: str
-    ortsinfo: str
-    beginn: str
-    ausrichter_name: Optional[str]
+    day_number: int
+    date: datetime.date
+    location_name: str
+    street: str
+    postal_code: str
+    location_info: str
+    start_time: str
+    host_name: Optional[str]
 
 
 class PublicVeranstaltungDetailSchema(Schema):
     id: int
-    sportjahr: int
+    sport_year: int
     phase: int
-    wettkampftage: list[PublicWettkampftagDetailSchema]
+    match_days: list[PublicWettkampftagDetailSchema]
 
 
 class PublicLigaDateiSchema(Schema):
@@ -65,15 +65,15 @@ class PublicLigaDateiSchema(Schema):
 class PublicLigaDetailSchema(Schema):
     id: int
     name: str
-    beschreibung: str
-    disziplin_name: str
+    description: str
+    discipline_name: str
     region_name: str
-    uebergeordnete_liga_id: Optional[int]
-    uebergeordnete_liga_name: Optional[str]
+    parent_league_id: Optional[int]
+    parent_league_name: Optional[str]
     logo_url: Optional[str]
-    dateien: list[PublicLigaDateiSchema]
-    aktuelle_veranstaltung: Optional[PublicVeranstaltungDetailSchema]
-    modus: int
+    files: list[PublicLigaDateiSchema]
+    current_event: Optional[PublicVeranstaltungDetailSchema]
+    mode: int
 
 
 class PublicMannschaftSchema(Schema):
@@ -82,33 +82,33 @@ class PublicMannschaftSchema(Schema):
 
 
 class SchuetzeSchnittSchema(Schema):
-    vereinsmitglied_id: int
+    member_id: int
     name: str
-    rueckennummer: Optional[int]
-    tag_schnitte: list[Optional[float]]
-    saison_schnitt: Optional[float]
+    back_number: Optional[int]
+    day_averages: list[Optional[float]]
+    season_average: Optional[float]
 
 
 class SchuetzeSchnittAlleSchema(Schema):
-    vereinsmitglied_id: int
+    member_id: int
     name: str
-    verein_name: str
-    tag_schnitte: list[Optional[float]]
-    saison_schnitt: Optional[float]
+    club_name: str
+    day_averages: list[Optional[float]]
+    season_average: Optional[float]
 
 
 class PfeilwertSatzSchema(Schema):
-    pfeil1: Optional[int]
-    pfeil2: Optional[int]
+    arrow1: Optional[int]
+    arrow2: Optional[int]
 
 
 class SchuetzePfeilwerteMatchSchema(Schema):
-    vereinsmitglied_id: int
+    member_id: int
     name: str
-    rueckennummer: Optional[int]
-    match_nr: int
-    saetze: list[PfeilwertSatzSchema]
-    schnitt: Optional[float]
+    back_number: Optional[int]
+    match_number: int
+    sets: list[PfeilwertSatzSchema]
+    average: Optional[float]
 
 
 # ── Verein-Statistik-Schemas ─────────────────────────────────────────────────
@@ -116,11 +116,11 @@ class SchuetzePfeilwerteMatchSchema(Schema):
 class PublicRegionSchema(Schema):
     id: int
     name: str
-    kuerzel: str
+    abbreviation: str
     parent_id: Optional[int]
     logo_url: Optional[str]
     # Issue #79 — voller hierarchischer Kürzel-Präfix (z. B. für die Identifier-Vorschau bei der Registrierung)
-    kuerzel_volles: str = ''
+    full_abbreviation: str = ''
 
 
 class PublicVereinListSchema(Schema):
@@ -133,14 +133,14 @@ class PublicVereinListSchema(Schema):
 
 class PublicVereinMannschaftVaSchema(Schema):
     id: int
-    liga_name: str
-    saison: str
+    league_name: str
+    season: str
 
 
 class PublicVereinMannschaftSchema(Schema):
     id: int
-    nummer: int
-    veranstaltung: PublicVereinMannschaftVaSchema
+    number: int
+    event: PublicVereinMannschaftVaSchema
 
 
 class PublicVereinDetailSchema(Schema):
@@ -152,15 +152,15 @@ class PublicVereinDetailSchema(Schema):
     website: str
     description: str
     email: str
-    gegruendet: Optional[int]
-    mannschaften: list[PublicVereinMannschaftSchema]
+    founded: Optional[int]
+    teams: list[PublicVereinMannschaftSchema]
 
 
 class PublicMannschaftMitgliedSchema(Schema):
     id: int  # Vereinsmitglied.id — für spätere Verlinkung zur Schützen-Profilseite
-    vorname: str
-    nachname: str
-    rueckennummer: Optional[int]
+    first_name: str
+    last_name: str
+    back_number: Optional[int]
 
 
 class PublicMannschaftVereinSchema(Schema):
@@ -170,19 +170,19 @@ class PublicMannschaftVereinSchema(Schema):
 
 class PublicMannschaftVeranstaltungSchema(Schema):
     id: int
-    liga_name: str
-    saison: str
+    league_name: str
+    season: str
 
 
 class PublicMannschaftDetailSchema(Schema):
     id: int
     name: str
-    nummer: int
-    beschreibung: str
-    foto_url: Optional[str]
-    verein: PublicMannschaftVereinSchema
-    veranstaltung: Optional[PublicMannschaftVeranstaltungSchema]
-    mitglieder: list[PublicMannschaftMitgliedSchema]
+    number: int
+    description: str
+    photo_url: Optional[str]
+    club: PublicMannschaftVereinSchema
+    event: Optional[PublicMannschaftVeranstaltungSchema]
+    members: list[PublicMannschaftMitgliedSchema]
 
 
 class PublicSchuetzeVereinSchema(Schema):
@@ -191,141 +191,167 @@ class PublicSchuetzeVereinSchema(Schema):
 
 
 class PublicSchuetzeStatistikSchema(Schema):
-    veranstaltung_id: int
-    liga_name: str
-    saison: str
-    schnitt: Optional[float]
+    event_id: int
+    league_name: str
+    season: str
+    average: Optional[float]
 
 
 class PublicSchuetzeDetailSchema(Schema):
     id: int
-    vorname: str
-    nachname: str
+    first_name: str
+    last_name: str
     bio: str
-    foto_url: Optional[str]
-    verein: PublicSchuetzeVereinSchema
-    statistiken: list[PublicSchuetzeStatistikSchema]
+    photo_url: Optional[str]
+    club: PublicSchuetzeVereinSchema
+    statistics: list[PublicSchuetzeStatistikSchema]
 
 
 class VereinSchuetzeSchnittSchema(Schema):
-    vereinsmitglied_id: int
+    member_id: int
     name: str
-    disziplin_name: str
-    schnitte: dict  # {sportjahr(int): schnitt(float)} – JSON keys become strings
+    discipline_name: str
+    averages: dict  # {sportjahr(int): schnitt(float)} – JSON keys become strings
 
 
 class VereinSchuetzenSchnittResponseSchema(Schema):
-    sportjahre: list[int]
-    schuetzen: list[VereinSchuetzeSchnittSchema]
+    sport_years: list[int]
+    shooters: list[VereinSchuetzeSchnittSchema]
 
 
 class VereinTabellenverlaufPunktSchema(Schema):
-    tag: int
-    platz: int
+    day_number: int
+    rank: int
 
 
 class VereinTabellenverlaufSerieSchema(Schema):
-    sportjahr: int
+    sport_year: int
     label: str
-    punkte: list[VereinTabellenverlaufPunktSchema]
+    points: list[VereinTabellenverlaufPunktSchema]
 
 
 class VereinTabellenverlaufLigaSchema(Schema):
-    liga_id: int
-    liga_name: str
-    serien: list[VereinTabellenverlaufSerieSchema]
+    league_id: int
+    league_name: str
+    series: list[VereinTabellenverlaufSerieSchema]
 
 
 class BegegnungErgebnisSchema(Schema):
     match_id: int
-    nr: int
-    begegnung: int
-    mannschaft_id: Optional[int]
-    mannschaft_name: Optional[str]
-    satz1: Optional[int]
-    satz2: Optional[int]
-    satz3: Optional[int]
-    satz4: Optional[int]
-    satz5: Optional[int]
-    gegner_id: Optional[int]
-    gegner_name: Optional[str]
-    gegner_satz1: Optional[int]
-    gegner_satz2: Optional[int]
-    gegner_satz3: Optional[int]
-    gegner_satz4: Optional[int]
-    gegner_satz5: Optional[int]
-    satzpunkte_heim: Optional[int]
-    satzpunkte_gast: Optional[int]
-    matchpunkte_heim: Optional[int]
-    matchpunkte_gast: Optional[int]
+    round: int
+    pairing: int
+    team_id: Optional[int]
+    team_name: Optional[str]
+    set1: Optional[int]
+    set2: Optional[int]
+    set3: Optional[int]
+    set4: Optional[int]
+    set5: Optional[int]
+    opponent_id: Optional[int]
+    opponent_name: Optional[str]
+    opponent_set1: Optional[int]
+    opponent_set2: Optional[int]
+    opponent_set3: Optional[int]
+    opponent_set4: Optional[int]
+    opponent_set5: Optional[int]
+    set_points_home: Optional[int]
+    set_points_away: Optional[int]
+    match_points_home: Optional[int]
+    match_points_away: Optional[int]
 
 
 class MatchSchuetzeSchema(Schema):
-    vereinsmitglied_id: int
+    member_id: int
     name: str
-    rueckennummer: Optional[int]
-    passen: list[PfeilwertSatzSchema]
-    schnitt: Optional[float]
+    back_number: Optional[int]
+    volleys: list[PfeilwertSatzSchema]
+    average: Optional[float]
 
 
 class MatchTeamSchema(Schema):
-    mannschaft_id: Optional[int]
-    mannschaft_name: Optional[str]
-    scheibennummer: int
-    satzpunkte: Optional[int]
-    matchpunkte: Optional[int]
-    saetze: list[Optional[int]]
-    strafpunkte: list[int]
-    schuetzen: list[MatchSchuetzeSchema]
+    team_id: Optional[int]
+    team_name: Optional[str]
+    target_number: int
+    set_points: Optional[int]
+    match_points: Optional[int]
+    sets: list[Optional[int]]
+    penalty_points: list[int]
+    shooters: list[MatchSchuetzeSchema]
 
 
 class PublicMatchDetailSchema(Schema):
     match_id: int
-    nr: int
-    begegnung: int
-    wettkampftag_id: int
-    wettkampftag_tag: int
-    datum: datetime.date
-    liga_id: int
-    liga_name: str
-    heim: MatchTeamSchema
-    gast: MatchTeamSchema
+    round: int
+    pairing: int
+    match_day_id: int
+    match_day_number: int
+    date: datetime.date
+    league_id: int
+    league_name: str
+    home: MatchTeamSchema
+    away: MatchTeamSchema
 
 
 # ── KO-Bracket-Schemas ───────────────────────────────────────────────────────
 
 class BracketTeamSchema(Schema):
-    mannschaft_id: Optional[int]
-    mannschaft_name: Optional[str]
+    team_id: Optional[int]
+    team_name: Optional[str]
     placeholder: Optional[str]
-    satzpunkte: Optional[int]
-    matchpunkte: Optional[int]
-    ist_sieger: bool
+    set_points: Optional[int]
+    match_points: Optional[int]
+    is_winner: bool
 
 
 class BracketMatchSchema(Schema):
     match_id: int
-    nr: int
-    begegnung: int
-    heim: BracketTeamSchema
-    gast: BracketTeamSchema
-    stechen_ausstehend: bool
+    round: int
+    pairing: int
+    home: BracketTeamSchema
+    away: BracketTeamSchema
+    shoot_off_pending: bool
     bracket_parent_home_id: Optional[int]
     bracket_parent_away_id: Optional[int]
 
 
 class BracketRundSchema(Schema):
-    nr: int
+    number: int
     label: str
-    ist_f3_runde: bool
+    is_third_place_round: bool
     matches: list[BracketMatchSchema]
 
 
 class PublicBracketSchema(Schema):
-    liga_id: int
-    veranstaltung_id: int
-    groesse: int
-    runden: list[BracketRundSchema]
+    league_id: int
+    event_id: int
+    size: int
+    rounds: list[BracketRundSchema]
+
+
+def _bracket_team_out(t: dict) -> dict:
+    return {
+        'team_id': t['mannschaft_id'],
+        'team_name': t['mannschaft_name'],
+        'placeholder': t['placeholder'],
+        'set_points': t['satzpunkte'],
+        'match_points': t['matchpunkte'],
+        'is_winner': t['ist_sieger'],
+    }
+
+
+def _bracket_match_out(m: dict) -> dict:
+    """Übersetzt die Bracket-Assembly (`assemble_bracket`, intern deutsche Keys — auch für Druckdaten
+    genutzt) in die englische öffentliche Wire-Kontur (Issue #208)."""
+    return {
+        'match_id': m['match_id'],
+        'round': m['nr'],
+        'pairing': m['begegnung'],
+        'home': _bracket_team_out(m['heim']),
+        'away': _bracket_team_out(m['gast']),
+        'shoot_off_pending': m['stechen_ausstehend'],
+        'bracket_parent_home_id': m['bracket_parent_home_id'],
+        'bracket_parent_away_id': m['bracket_parent_away_id'],
+    }
 
 
 def build_ergebnisse(wt) -> list[dict]:
@@ -365,26 +391,26 @@ def build_ergebnisse(wt) -> list[dict]:
 
         result.append({
             'match_id': heim.id,
-            'nr': nr,
-            'begegnung': beg,
-            'mannschaft_id': heim.mannschaft_id,
-            'mannschaft_name': _name(heim),
-            'satz1': _calc_satz_summe(heim, 1, passen_by_match),
-            'satz2': _calc_satz_summe(heim, 2, passen_by_match),
-            'satz3': _calc_satz_summe(heim, 3, passen_by_match),
-            'satz4': _calc_satz_summe(heim, 4, passen_by_match),
-            'satz5': _calc_satz_summe(heim, 5, passen_by_match),
-            'gegner_id': gast.mannschaft_id,
-            'gegner_name': _name(gast),
-            'gegner_satz1': _calc_satz_summe(gast, 1, passen_by_match),
-            'gegner_satz2': _calc_satz_summe(gast, 2, passen_by_match),
-            'gegner_satz3': _calc_satz_summe(gast, 3, passen_by_match),
-            'gegner_satz4': _calc_satz_summe(gast, 4, passen_by_match),
-            'gegner_satz5': _calc_satz_summe(gast, 5, passen_by_match),
-            'satzpunkte_heim': heim.satzpunkte,
-            'satzpunkte_gast': gast.satzpunkte,
-            'matchpunkte_heim': heim.matchpunkte,
-            'matchpunkte_gast': gast.matchpunkte,
+            'round': nr,
+            'pairing': beg,
+            'team_id': heim.mannschaft_id,
+            'team_name': _name(heim),
+            'set1': _calc_satz_summe(heim, 1, passen_by_match),
+            'set2': _calc_satz_summe(heim, 2, passen_by_match),
+            'set3': _calc_satz_summe(heim, 3, passen_by_match),
+            'set4': _calc_satz_summe(heim, 4, passen_by_match),
+            'set5': _calc_satz_summe(heim, 5, passen_by_match),
+            'opponent_id': gast.mannschaft_id,
+            'opponent_name': _name(gast),
+            'opponent_set1': _calc_satz_summe(gast, 1, passen_by_match),
+            'opponent_set2': _calc_satz_summe(gast, 2, passen_by_match),
+            'opponent_set3': _calc_satz_summe(gast, 3, passen_by_match),
+            'opponent_set4': _calc_satz_summe(gast, 4, passen_by_match),
+            'opponent_set5': _calc_satz_summe(gast, 5, passen_by_match),
+            'set_points_home': heim.satzpunkte,
+            'set_points_away': gast.satzpunkte,
+            'match_points_home': heim.matchpunkte,
+            'match_points_away': gast.matchpunkte,
         })
 
     return result
@@ -399,9 +425,9 @@ class PublicController:
             {
                 'id': l.id,
                 'name': l.name,
-                'disziplin_name': l.disziplin.name,
+                'discipline_name': l.disziplin.name,
                 'region_name': l.region.region_name,
-                'uebergeordnete_liga_id': l.uebergeordnete_liga_id,
+                'parent_league_id': l.uebergeordnete_liga_id,
                 'logo_url': l.logo.url if l.logo else None,
             }
             for l in Liga.objects.select_related('disziplin', 'region').order_by(
@@ -438,19 +464,19 @@ class PublicController:
             )
             aktuelle_veranstaltung = {
                 'id': va.id,
-                'sportjahr': va.sportjahr,
+                'sport_year': va.sportjahr,
                 'phase': va.phase,
-                'wettkampftage': [
+                'match_days': [
                     {
                         'id': w.id,
-                        'tag': w.tag,
-                        'datum': w.datum,
-                        'ortsname': w.ortsname,
-                        'strasse': w.strasse,
-                        'plz': w.plz,
-                        'ortsinfo': w.ortsinfo,
-                        'beginn': w.beginn,
-                        'ausrichter_name': w.ausrichter.name if w.ausrichter else None,
+                        'day_number': w.tag,
+                        'date': w.datum,
+                        'location_name': w.ortsname,
+                        'street': w.strasse,
+                        'postal_code': w.plz,
+                        'location_info': w.ortsinfo,
+                        'start_time': w.beginn,
+                        'host_name': w.ausrichter.name if w.ausrichter else None,
                     }
                     for w in wtage
                 ],
@@ -459,31 +485,31 @@ class PublicController:
         return {
             'id': l.id,
             'name': l.name,
-            'beschreibung': l.beschreibung,
-            'disziplin_name': l.disziplin.name,
+            'description': l.beschreibung,
+            'discipline_name': l.disziplin.name,
             'region_name': l.region.region_name,
-            'uebergeordnete_liga_id': l.uebergeordnete_liga_id,
-            'uebergeordnete_liga_name': l.uebergeordnete_liga.name if l.uebergeordnete_liga else None,
+            'parent_league_id': l.uebergeordnete_liga_id,
+            'parent_league_name': l.uebergeordnete_liga.name if l.uebergeordnete_liga else None,
             'logo_url': l.logo.url if l.logo else None,
             # Issue #25: nie die rohe /media/-URL exponieren, Downloads laufen über
             # /api/ligen/{id}/dateien/{id}/download (siehe wettkampf/api/liga.py).
-            'dateien': [
+            'files': [
                 {'id': d.id, 'name': d.name, 'is_pdf': d.datei.name.lower().endswith('.pdf')}
                 for d in l.dateien.all()
             ],
-            'aktuelle_veranstaltung': aktuelle_veranstaltung,
-            'modus': l.modus,
+            'current_event': aktuelle_veranstaltung,
+            'mode': l.modus,
         }
 
     @route.get('/ligen/{liga_id}/bracket', response=PublicBracketSchema)
-    def get_bracket(self, request, liga_id: int, veranstaltung_id: Optional[int] = None):
+    def get_bracket(self, request, liga_id: int, event_id: Optional[int] = None):
         from ninja.errors import HttpError
         l = get_object_or_404(Liga, id=liga_id)
         if l.modus != Liga.Modus.KOSYSTEM:
             raise HttpError(409, 'Bracket nur für KO-System-Ligen verfügbar')
 
-        if veranstaltung_id is not None:
-            va = get_object_or_404(Veranstaltung, id=veranstaltung_id, liga=l, phase__in=[2, 3])
+        if event_id is not None:
+            va = get_object_or_404(Veranstaltung, id=event_id, liga=l, phase__in=[2, 3])
         else:
             year_default = str(datetime.date.today().year)
             aktuelles_sportjahr = int(AppSetting.get('aktuelles_sportjahr', year_default))
@@ -496,23 +522,36 @@ class PublicController:
                 raise HttpError(404, 'Keine aktive Veranstaltung für diese Liga')
 
         result = assemble_bracket(va)
-        return {'liga_id': liga_id, 'veranstaltung_id': va.id, **result}
+        return {
+            'league_id': liga_id,
+            'event_id': va.id,
+            'size': result['groesse'],
+            'rounds': [
+                {
+                    'number': r['nr'],
+                    'label': r['label'],
+                    'is_third_place_round': r['ist_f3_runde'],
+                    'matches': [_bracket_match_out(m) for m in r['matches']],
+                }
+                for r in result['runden']
+            ],
+        }
 
     @route.get('/veranstaltungen', response=list[PublicVeranstaltungSchema])
-    def list_veranstaltungen(self, request, liga_id: int):
+    def list_veranstaltungen(self, request, league_id: int):
         return [
-            {'id': v.id, 'sportjahr': v.sportjahr, 'phase': v.phase}
+            {'id': v.id, 'sport_year': v.sportjahr, 'phase': v.phase}
             for v in Veranstaltung.objects.filter(
-                liga_id=liga_id, phase__in=[2, 3]
+                liga_id=league_id, phase__in=[2, 3]
             ).order_by('-sportjahr')
         ]
 
     @route.get('/wettkampftage', response=list[PublicWettkampftagSchema])
-    def list_wettkampftage(self, request, veranstaltung_id: int):
+    def list_wettkampftage(self, request, event_id: int):
         return [
-            {'id': w.id, 'tag': w.tag, 'datum': w.datum}
+            {'id': w.id, 'day_number': w.tag, 'date': w.datum}
             for w in Wettkampftag.objects.filter(
-                veranstaltung_id=veranstaltung_id
+                veranstaltung_id=event_id
             ).order_by('tag')
         ]
 
@@ -522,8 +561,8 @@ class PublicController:
         return tabelle_api_out(_get_tabelle(v, before_tag=before_tag))
 
     @route.get('/mannschaften', response=list[PublicMannschaftSchema])
-    def list_mannschaften(self, request, veranstaltung_id: int):
-        va = get_object_or_404(Veranstaltung, id=veranstaltung_id, phase__in=[2, 3])
+    def list_mannschaften(self, request, event_id: int):
+        va = get_object_or_404(Veranstaltung, id=event_id, phase__in=[2, 3])
         return [
             {'id': m.id, 'name': f'{m.verein.name} {m.nummer}'}
             for m in Mannschaft.objects
@@ -533,11 +572,11 @@ class PublicController:
         ]
 
     @route.get('/statistik/schnitte', response=list[SchuetzeSchnittSchema])
-    def get_statistik_schnitte(self, request, veranstaltung_id: int, mannschaft_id: int):
+    def get_statistik_schnitte(self, request, event_id: int, team_id: int):
         from django.db.models import Sum, Count, F
 
-        va = get_object_or_404(Veranstaltung, id=veranstaltung_id, phase__in=[2, 3])
-        mannschaft = get_object_or_404(Mannschaft, id=mannschaft_id, veranstaltung=va)
+        va = get_object_or_404(Veranstaltung, id=event_id, phase__in=[2, 3])
+        mannschaft = get_object_or_404(Mannschaft, id=team_id, veranstaltung=va)
 
         wettkampftage = list(
             Wettkampftag.objects.filter(veranstaltung=va).order_by('tag')
@@ -573,12 +612,12 @@ class PublicController:
             if vm_id not in shooters:
                 shooters[vm_id] = {
                     'name': f"{row['mannschaftsmitglied__vereinsmitglied__vorname']} {row['mannschaftsmitglied__vereinsmitglied__nachname']}",
-                    'rueckennummer': row['mannschaftsmitglied__rueckennummer'],
+                    'back_number': row['mannschaftsmitglied__rueckennummer'],
                 }
             data[(vm_id, tag)] = (row['total'], row['count'])
 
         result = []
-        for vm_id, info in sorted(shooters.items(), key=lambda x: (x[1]['rueckennummer'] or 999, x[0])):
+        for vm_id, info in sorted(shooters.items(), key=lambda x: (x[1]['back_number'] or 999, x[0])):
             tag_schnitte = []
             total_all, count_all = 0, 0
             for tag_nr in tag_numbers:
@@ -590,19 +629,19 @@ class PublicController:
                 else:
                     tag_schnitte.append(None)
             result.append({
-                'vereinsmitglied_id': vm_id,
+                'member_id': vm_id,
                 'name': info['name'],
-                'rueckennummer': info['rueckennummer'],
-                'tag_schnitte': tag_schnitte,
-                'saison_schnitt': round(total_all / (count_all * 2), 2) if count_all else None,
+                'back_number': info['back_number'],
+                'day_averages': tag_schnitte,
+                'season_average': round(total_all / (count_all * 2), 2) if count_all else None,
             })
         return result
 
     @route.get('/statistik/schnitte/alle', response=list[SchuetzeSchnittAlleSchema])
-    def get_statistik_schnitte_alle(self, request, veranstaltung_id: int):
+    def get_statistik_schnitte_alle(self, request, event_id: int):
         from django.db.models import Sum, Count, F
 
-        va = get_object_or_404(Veranstaltung, id=veranstaltung_id, phase__in=[2, 3])
+        va = get_object_or_404(Veranstaltung, id=event_id, phase__in=[2, 3])
 
         wettkampftage = list(Wettkampftag.objects.filter(veranstaltung=va).order_by('tag'))
         tag_numbers = [wt.tag for wt in wettkampftage]
@@ -638,7 +677,7 @@ class PublicController:
                         f"{row['mannschaftsmitglied__vereinsmitglied__vorname']} "
                         f"{row['mannschaftsmitglied__vereinsmitglied__nachname']}"
                     ),
-                    'verein_name': row['mannschaftsmitglied__mannschaft__verein__name'],
+                    'club_name': row['mannschaftsmitglied__mannschaft__verein__name'],
                 }
             data[(vm_id, tag)] = (row['total'], row['count'])
 
@@ -655,21 +694,21 @@ class PublicController:
                 else:
                     tag_schnitte.append(None)
             result.append({
-                'vereinsmitglied_id': vm_id,
+                'member_id': vm_id,
                 'name': info['name'],
-                'verein_name': info['verein_name'],
-                'tag_schnitte': tag_schnitte,
-                'saison_schnitt': round(total_all / (count_all * 2), 2) if count_all else None,
+                'club_name': info['club_name'],
+                'day_averages': tag_schnitte,
+                'season_average': round(total_all / (count_all * 2), 2) if count_all else None,
             })
 
-        result.sort(key=lambda x: (x['saison_schnitt'] is None, -(x['saison_schnitt'] or 0)))
+        result.sort(key=lambda x: (x['season_average'] is None, -(x['season_average'] or 0)))
         return result
 
     @route.get('/statistik/pfeilwerte', response=list[SchuetzePfeilwerteMatchSchema])
-    def get_statistik_pfeilwerte(self, request, veranstaltung_id: int, mannschaft_id: int, wettkampftag_id: int):
-        va = get_object_or_404(Veranstaltung, id=veranstaltung_id, phase__in=[2, 3])
-        mannschaft = get_object_or_404(Mannschaft, id=mannschaft_id, veranstaltung=va)
-        wt = get_object_or_404(Wettkampftag, id=wettkampftag_id, veranstaltung=va)
+    def get_statistik_pfeilwerte(self, request, event_id: int, team_id: int, match_day_id: int):
+        va = get_object_or_404(Veranstaltung, id=event_id, phase__in=[2, 3])
+        mannschaft = get_object_or_404(Mannschaft, id=team_id, veranstaltung=va)
+        wt = get_object_or_404(Wettkampftag, id=match_day_id, veranstaltung=va)
 
         passen = list(
             Passe.objects
@@ -694,34 +733,34 @@ class PublicController:
             if key not in key_data:
                 vm = p.mannschaftsmitglied.vereinsmitglied
                 key_data[key] = {
-                    'vereinsmitglied_id': vm_id,
+                    'member_id': vm_id,
                     'name': f'{vm.vorname} {vm.nachname}',
-                    'rueckennummer': p.mannschaftsmitglied.rueckennummer,
-                    'saetze': {},
+                    'back_number': p.mannschaftsmitglied.rueckennummer,
+                    'sets': {},
                 }
-            key_data[key]['saetze'][p.lfd_nr] = (p.ringzahl_pfeil1, p.ringzahl_pfeil2)
+            key_data[key]['sets'][p.lfd_nr] = (p.ringzahl_pfeil1, p.ringzahl_pfeil2)
 
         result = []
         for (vm_id, match_nr), data in sorted(
                 key_data.items(),
-                key=lambda x: (x[1]['rueckennummer'] or 999, x[0][0], x[0][1]),
+                key=lambda x: (x[1]['back_number'] or 999, x[0][0], x[0][1]),
         ):
-            saetze_dict = data['saetze']
+            saetze_dict = data['sets']
             saetze = []
             total, count = 0, 0
             for i in range(1, 6):
                 p1, p2 = saetze_dict.get(i, (None, None))
-                saetze.append({'pfeil1': p1, 'pfeil2': p2})
+                saetze.append({'arrow1': p1, 'arrow2': p2})
                 if p1 is not None and p2 is not None:
                     total += p1 + p2
                     count += 1
             result.append({
-                'vereinsmitglied_id': vm_id,
+                'member_id': vm_id,
                 'name': data['name'],
-                'rueckennummer': data['rueckennummer'],
-                'match_nr': match_nr,
-                'saetze': saetze,
-                'schnitt': round(total / (count * 2), 2) if count else None,
+                'back_number': data['back_number'],
+                'match_number': match_nr,
+                'sets': saetze,
+                'average': round(total / (count * 2), 2) if count else None,
             })
         return result
 
@@ -769,32 +808,32 @@ class PublicController:
                 if vm_id not in by_mm:
                     vm = mm.vereinsmitglied
                     by_mm[vm_id] = {
-                        'vereinsmitglied_id': vm_id,
+                        'member_id': vm_id,
                         'name': f'{vm.vorname} {vm.nachname}',
-                        'rueckennummer': mm.rueckennummer,
-                        'saetze': {},
+                        'back_number': mm.rueckennummer,
+                        'sets': {},
                     }
-                by_mm[vm_id]['saetze'][p.lfd_nr] = (p.ringzahl_pfeil1, p.ringzahl_pfeil2)
+                by_mm[vm_id]['sets'][p.lfd_nr] = (p.ringzahl_pfeil1, p.ringzahl_pfeil2)
 
             schuetzen = []
             for vm_id, data in sorted(
                     by_mm.items(),
-                    key=lambda x: (x[1]['rueckennummer'] or 999, x[0]),
+                    key=lambda x: (x[1]['back_number'] or 999, x[0]),
             ):
                 passen_list = []
                 total, count = 0, 0
                 for i in range(1, 6):
-                    p1, p2 = data['saetze'].get(i, (None, None))
-                    passen_list.append({'pfeil1': p1, 'pfeil2': p2})
+                    p1, p2 = data['sets'].get(i, (None, None))
+                    passen_list.append({'arrow1': p1, 'arrow2': p2})
                     if p1 is not None and p2 is not None:
                         total += p1 + p2
                         count += 1
                 schuetzen.append({
-                    'vereinsmitglied_id': vm_id,
+                    'member_id': vm_id,
                     'name': data['name'],
-                    'rueckennummer': data['rueckennummer'],
-                    'passen': passen_list,
-                    'schnitt': round(total / (count * 2), 2) if count else None,
+                    'back_number': data['back_number'],
+                    'volleys': passen_list,
+                    'average': round(total / (count * 2), 2) if count else None,
                 })
 
             mannschaft_name = None
@@ -804,33 +843,33 @@ class PublicController:
             saetze = [_calc_satz_summe(match, i, {match.id: passen}) for i in range(1, 6)]
 
             return {
-                'mannschaft_id': match.mannschaft_id,
-                'mannschaft_name': mannschaft_name,
-                'scheibennummer': match.scheibennummer,
-                'satzpunkte': match.satzpunkte,
-                'matchpunkte': match.matchpunkte,
-                'saetze': saetze,
-                'strafpunkte': [
+                'team_id': match.mannschaft_id,
+                'team_name': mannschaft_name,
+                'target_number': match.scheibennummer,
+                'set_points': match.satzpunkte,
+                'match_points': match.matchpunkte,
+                'sets': saetze,
+                'penalty_points': [
                     match.strafpunkte_satz1 or 0,
                     match.strafpunkte_satz2 or 0,
                     match.strafpunkte_satz3 or 0,
                     match.strafpunkte_satz4 or 0,
                     match.strafpunkte_satz5 or 0,
                 ],
-                'schuetzen': schuetzen,
+                'shooters': schuetzen,
             }
 
         return {
             'match_id': heim.id,
-            'nr': heim.nr,
-            'begegnung': heim.begegnung,
-            'wettkampftag_id': wt.id,
-            'wettkampftag_tag': wt.tag,
-            'datum': wt.datum,
-            'liga_id': liga.id,
-            'liga_name': liga.name,
-            'heim': _build_team(heim),
-            'gast': _build_team(gast),
+            'round': heim.nr,
+            'pairing': heim.begegnung,
+            'match_day_id': wt.id,
+            'match_day_number': wt.tag,
+            'date': wt.datum,
+            'league_id': liga.id,
+            'league_name': liga.name,
+            'home': _build_team(heim),
+            'away': _build_team(gast),
         }
 
     @route.get('/wettkampftage/{wettkampftag_id}/druckdaten/ergebnisliste', response=list[dict[str, Any]])
@@ -859,22 +898,22 @@ class PublicController:
     # ── Verein-Statistiken ────────────────────────────────────────────────────
 
     @route.get('/regionen', response=list[PublicRegionSchema])
-    def list_regionen_public(self, request, nur_unterste: bool = False):
+    def list_regionen_public(self, request, leaf_only: bool = False):
         from vereinsverwaltung.models import Region
         from vereinsverwaltung.utils import compute_volles_kuerzel_map
 
         regionen = list(Region.objects.all())
         kuerzel_map = compute_volles_kuerzel_map(regionen)
-        if nur_unterste:
+        if leaf_only:
             # Issue #79 — Vereine hängen immer an der untersten Region: Regionen mit
             # Unterregionen ausblenden (all_regions ist bereits geladen, kein Zusatz-Query).
             parent_ids = {r.region_uebergeordnet_id for r in regionen if r.region_uebergeordnet_id}
             regionen = [r for r in regionen if r.id not in parent_ids]
         return [
-            {'id': r.id, 'name': r.region_name, 'kuerzel': r.region_kuerzel,
+            {'id': r.id, 'name': r.region_name, 'abbreviation': r.region_kuerzel,
              'parent_id': r.region_uebergeordnet_id,
              'logo_url': r.logo.url if r.logo else None,
-             'kuerzel_volles': kuerzel_map.get(r.id, '')}
+             'full_abbreviation': kuerzel_map.get(r.id, '')}
             for r in regionen
         ]
 
@@ -899,11 +938,11 @@ class PublicController:
         mannschaften = [
             {
                 'id': m.id,
-                'nummer': m.nummer,
-                'veranstaltung': {
+                'number': m.nummer,
+                'event': {
                     'id': m.veranstaltung.id,
-                    'liga_name': m.veranstaltung.liga.name,
-                    'saison': f'{m.veranstaltung.sportjahr}/{m.veranstaltung.sportjahr + 1}',
+                    'league_name': m.veranstaltung.liga.name,
+                    'season': f'{m.veranstaltung.sportjahr}/{m.veranstaltung.sportjahr + 1}',
                 },
             }
             for m in v.mannschaften.all()
@@ -918,8 +957,8 @@ class PublicController:
             'website': v.website,
             'description': v.description,
             'email': v.email,
-            'gegruendet': v.gegruendet,
-            'mannschaften': mannschaften,
+            'founded': v.gegruendet,
+            'teams': mannschaften,
         }
 
     @route.get('/mannschaften/{mannschaft_id}', response=PublicMannschaftDetailSchema)
@@ -934,27 +973,27 @@ class PublicController:
         if m.veranstaltung:
             veranstaltung = {
                 'id': m.veranstaltung.id,
-                'liga_name': m.veranstaltung.liga.name,
-                'saison': f'{m.veranstaltung.sportjahr}/{m.veranstaltung.sportjahr + 1}',
+                'league_name': m.veranstaltung.liga.name,
+                'season': f'{m.veranstaltung.sportjahr}/{m.veranstaltung.sportjahr + 1}',
             }
         mitglieder = [
             {
                 'id': mm.vereinsmitglied.id,
-                'vorname': mm.vereinsmitglied.vorname,
-                'nachname': mm.vereinsmitglied.nachname,
-                'rueckennummer': mm.rueckennummer,
+                'first_name': mm.vereinsmitglied.vorname,
+                'last_name': mm.vereinsmitglied.nachname,
+                'back_number': mm.rueckennummer,
             }
             for mm in m.mitglieder.all()
         ]
         return {
             'id': m.id,
             'name': str(m),
-            'nummer': m.nummer,
-            'beschreibung': m.beschreibung,
-            'foto_url': m.foto.url if m.foto else None,
-            'verein': {'id': m.verein.id, 'name': m.verein.name},
-            'veranstaltung': veranstaltung,
-            'mitglieder': mitglieder,
+            'number': m.nummer,
+            'description': m.beschreibung,
+            'photo_url': m.foto.url if m.foto else None,
+            'club': {'id': m.verein.id, 'name': m.verein.name},
+            'event': veranstaltung,
+            'members': mitglieder,
         }
 
     @route.get('/vereine/{verein_id}/schuetzen-schnitt', response=VereinSchuetzenSchnittResponseSchema)
@@ -996,17 +1035,17 @@ class PublicController:
             key = (row['vm_id'], row['disziplin'])
             if key not in by_vm_disziplin:
                 by_vm_disziplin[key] = {
-                    'vereinsmitglied_id': row['vm_id'],
+                    'member_id': row['vm_id'],
                     'name': f"{row['vorname']} {row['nachname']}",
-                    'disziplin_name': row['disziplin'],
-                    'schnitte': {},
+                    'discipline_name': row['disziplin'],
+                    'averages': {},
                 }
-            by_vm_disziplin[key]['schnitte'][sj] = schnitt
+            by_vm_disziplin[key]['averages'][sj] = schnitt
 
         return {
-            'sportjahre': sorted(all_sportjahre),
-            'schuetzen': sorted(
-                by_vm_disziplin.values(), key=lambda s: (s['name'], s['disziplin_name'])
+            'sport_years': sorted(all_sportjahre),
+            'shooters': sorted(
+                by_vm_disziplin.values(), key=lambda s: (s['name'], s['discipline_name'])
             ),
         }
 
@@ -1055,7 +1094,7 @@ class PublicController:
             liga_id = liga.id
 
             if liga_id not in by_liga:
-                by_liga[liga_id] = {'liga_id': liga_id, 'liga_name': liga.name, 'serien': {}}
+                by_liga[liga_id] = {'league_id': liga_id, 'league_name': liga.name, 'series': {}}
 
             sj = va.sportjahr
             # Pro Veranstaltung werden Matches/Passen einmal geladen; der Stand nach jedem Tag wird aus
@@ -1069,25 +1108,25 @@ class PublicController:
                     for wt in wtage:
                         for entry in _berechne_tabelle(daten, before_tag=wt.tag + 1):
                             if entry['verein_id'] == verein_id:
-                                punkte_je_va[va.id].append({'tag': wt.tag, 'platz': entry['position']})
+                                punkte_je_va[va.id].append({'day_number': wt.tag, 'rank': entry['position']})
                                 break
             punkte = punkte_je_va[va.id]
 
             if punkte:
-                by_liga[liga_id]['serien'][sj] = {
-                    'sportjahr': sj,
+                by_liga[liga_id]['series'][sj] = {
+                    'sport_year': sj,
                     'label': f'{sj}/{sj + 1}',
-                    'punkte': punkte,
+                    'points': punkte,
                 }
 
         result = []
         for liga_data in by_liga.values():
-            serien = sorted(liga_data['serien'].values(), key=lambda s: s['sportjahr'])
-            if serien:
+            series = sorted(liga_data['series'].values(), key=lambda s: s['sport_year'])
+            if series:
                 result.append({
-                    'liga_id': liga_data['liga_id'],
-                    'liga_name': liga_data['liga_name'],
-                    'serien': serien,
+                    'league_id': liga_data['league_id'],
+                    'league_name': liga_data['league_name'],
+                    'series': series,
                 })
         return result
 
@@ -1131,18 +1170,18 @@ class PublicController:
             total = row['total']
             count = row['count']
             statistiken.append({
-                'veranstaltung_id': row['match__wettkampftag__veranstaltung__id'],
-                'liga_name': row['match__wettkampftag__veranstaltung__liga__name'],
-                'saison': f'{sportjahr}/{sportjahr + 1}',
-                'schnitt': round(total / (count * 2), 2) if count else None,
+                'event_id': row['match__wettkampftag__veranstaltung__id'],
+                'league_name': row['match__wettkampftag__veranstaltung__liga__name'],
+                'season': f'{sportjahr}/{sportjahr + 1}',
+                'average': round(total / (count * 2), 2) if count else None,
             })
 
         return {
             'id': mitglied.id,
-            'vorname': mitglied.vorname,
-            'nachname': mitglied.nachname,
+            'first_name': mitglied.vorname,
+            'last_name': mitglied.nachname,
             'bio': mitglied.bio,
-            'foto_url': request.build_absolute_uri(mitglied.foto.url) if mitglied.foto else None,
-            'verein': {'id': mitglied.verein.id, 'name': mitglied.verein.name},
-            'statistiken': statistiken,
+            'photo_url': request.build_absolute_uri(mitglied.foto.url) if mitglied.foto else None,
+            'club': {'id': mitglied.verein.id, 'name': mitglied.verein.name},
+            'statistics': statistiken,
         }

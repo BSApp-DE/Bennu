@@ -230,7 +230,7 @@ In der Durchführungs-Übersicht: „Durchführen"-Button nur im Zeitfenster sic
 - **Duplikat-Check:** 409, wenn in derselben Region bereits ein Verein mit gleichem Namen existiert (case-insensitive). Die Zuordnung zu einem **bestehenden** Verein läuft nicht über die Registrierung, sondern per Einladung durch dessen Sportleiter.
 - **Atomar:** Benutzer, Verein, `Verein.mitarbeiter`-Zuordnung und Gruppe `Sportleiter` entstehen in einer Transaktion (Fehler → nichts angelegt). Kein Freischalt-Workflow — der Verein ist sofort aktiv.
 - **Ligaleiter-Benachrichtigung** (`nachrichten/utils.py:benachrichtige_ligaleiter_neuer_verein`, best effort — ein Fehler lässt die Registrierung nicht scheitern): System-Nachricht (`sender=None`) an `Liga.verantwortlicher` + `co_verantwortliche` aller Ligen, deren Region die Region des Vereins **oder eine übergeordnete Region** ist; dedupliziert, ohne den Akteur. Inhalt: Vereinsname, Identifier, Region, Benutzername des Sportleiters (keine E-Mail). Gemeinsame `broadcast_gruppe` bei mehreren Empfängern; kein Empfänger → kein Fehler.
-- **Öffentliche Regionsliste:** `GET /api/public/regionen?nur_unterste=true` liefert nur Regionen ohne Unterregionen (ohne Parameter unverändert) und enthält zusätzlich `kuerzel_volles` (voller hierarchischer Kürzel-Präfix, z. B. für die Identifier-Vorschau im Registrierungsformular).
+- **Öffentliche Regionsliste:** `GET /api/public/regionen?leaf_only=true` liefert nur Regionen ohne Unterregionen (ohne Parameter unverändert) und enthält zusätzlich `full_abbreviation` (voller hierarchischer Kürzel-Präfix, z. B. für die Identifier-Vorschau im Registrierungsformular).
 - **Captcha ohne Dienstleister (Issue #85, Frontend: Issue #86):** Schutz vor automatisiertem Spam ohne Drittanbieter, Cookies oder neue Abhängigkeiten. Modul `accounts/captcha.py`.
   - `GET /api/auth/captcha` (öffentlich) liefert eine signierte, zustandslose Aufgabe `{enabled, salt, difficulty, issued_at, expires_at, signature}` (HMAC-SHA256 über alle Felder, Schlüssel aus `SECRET_KEY`); bei `REGISTER_CAPTCHA_ENABLED=False` nur `{enabled: false}`. 403 bei `ALLOW_REGISTRATION=False`, IP-Rate-Limit 30 Aufgaben / 10 Min (429).
   - `POST /api/auth/register` erwartet zusätzlich `captcha` (Aufgabe + `nonce`) und das Honeypot-Feld `website` (muss leer bleiben). Das Frontend sucht eine Nonce, sodass `SHA-256(salt + nonce)` mindestens `difficulty` führende Null-Bits hat.
@@ -328,7 +328,7 @@ Zentraler Anlaufpunkt für alle liga-spezifischen Informationen. Aufgebaut als *
 Zeigt vollständige Pfeilwerte beider Teams für eine Begegnung:
 - Ergebnis-Übersichtskarte: alle 5 Sätze, Satzpunkte, Matchpunkte (grün/rot/grau je Ergebnis)
 - Zwei Schützen-Tabellen (Heim / Gast): Rückennummer, Name, P1+P2 je Satz, Schnitt
-- Endpunkt: `GET /api/public/matches/{match_id}` — findet Heim-Match (ungerade Scheibennummer) und Gast-Match (gerade Scheibennummer) über `(nr, begegnung, wettkampftag)`
+- Endpunkt: `GET /api/public/matches/{match_id}` — findet Heim-Match (ungerade Scheibennummer) und Gast-Match (gerade Scheibennummer) über `(round, pairing, match_day)` (DB: `nr`, `begegnung`, `wettkampftag`)
 
 ### Ligaübersicht `/ligen`
 **Kaskadierender Card-Picker** (3 Ebenen immer sichtbar):
@@ -391,6 +391,8 @@ Die Schusszettel-Seite (`/durchfuehrung/[tag_id]/schusszettel/[match_id]`) läuf
 ## API-Konvention: englische Feldnamen
 
 Feldnamen in den API-Schemas (Pydantic) und TS-Interfaces sind Englisch (Regel seit 2026-11-19, Issue #202); Übersetzungen siehe [`docs/schema-glossar.md`](./docs/schema-glossar.md). Fachliche Begriffe in Texten, Datenwerten (Rollen, Phasen) und der UI bleiben Deutsch. Die Externe API (`/api/extern`) wird gesondert betrachtet und ist von der Umstellung ausgenommen. Die Umstellung der bestehenden Schemas läuft modulweise (#203–#208).
+
+**Öffentliche API (#208) — Breaking Change:** Auch die unauthentifizierte `/api/public/*`-API nutzt seitdem englische Feldnamen und Query-Parameter (`event_id`, `league_id`, `team_id`, `match_day_id`, `leaf_only`). Externe Konsumenten der öffentlichen Daten müssen ihre Zugriffe anpassen (Mapping: Glossar, Abschnitt „Öffentliche API“). Die Druckdaten-Merge-Keys der öffentlichen Ergebnisliste bleiben unverändert.
 
 ---
 

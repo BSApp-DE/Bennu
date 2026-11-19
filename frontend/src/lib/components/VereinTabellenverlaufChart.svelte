@@ -22,9 +22,9 @@
 		const textColor = css.getPropertyValue('--bs-body-color').trim() || '#212529';
 		const gridColor = css.getPropertyValue('--bs-border-color').trim() || 'rgba(0, 0, 0, 0.1)';
 		const palette = dark ? COLORS_DARK : COLORS;
-		const datasets = l.serien.map((serie, i) => ({
+		const datasets = l.series.map((serie, i) => ({
 			label: serie.label,
-			data: serie.punkte.map((p) => ({ x: p.tag, y: p.platz })),
+			data: serie.points.map((p) => ({ x: p.day_number, y: p.rank })),
 			borderColor: palette[i % palette.length],
 			backgroundColor: palette[i % palette.length] + '22',
 			borderWidth: 2,
@@ -33,10 +33,10 @@
 			tension: 0.1
 		}));
 
-		const allTags = [...new Set(l.serien.flatMap((s) => s.punkte.map((p) => p.tag)))].sort(
+		const allTags = [...new Set(l.series.flatMap((s) => s.points.map((p) => p.day_number)))].sort(
 			(a, b) => a - b
 		);
-		const allPlacings = l.serien.flatMap((s) => s.punkte.map((p) => p.platz));
+		const allPlacings = l.series.flatMap((s) => s.points.map((p) => p.rank));
 		const maxPlatz = allPlacings.length ? Math.max(...allPlacings) : 8;
 
 		return {
@@ -64,7 +64,7 @@
 					}
 				},
 				plugins: {
-					legend: { display: l.serien.length > 1, labels: { color: textColor } },
+					legend: { display: l.series.length > 1, labels: { color: textColor } },
 					tooltip: {
 						callbacks: {
 							label: (ctx) =>

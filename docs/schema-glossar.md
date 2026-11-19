@@ -223,3 +223,21 @@ Ein Begriff wird überall gleich übersetzt. Fehlt ein Begriff, wird er in **der
 | Query: Tabelle `wettkampftag_id` / Druckvorlagen `dokument_typ` | `match_day_id` / `document_type` |
 
 **Ausnahme — Druckdaten-Merge-Keys:** Die Schlüssel der Druckdaten (`GET /api/wettkampftage/{id}/druckdaten/{typ}`, z. B. `vorname`, `mannschaft_name`, `team1_name`) sind **Daten** und Platzhalter in gespeicherten PDFme-Vorlagen, keine API-Feldnamen — sie bleiben deutsch (Entscheidung 2026-11-19).
+
+### Öffentliche API (`/api/public/*`, #208)
+| Deutsch | Englisch |
+|---|---|
+| `uebergeordnete_liga_id` / `_name` | `parent_league_id` / `parent_league_name` |
+| `aktuelle_veranstaltung` / `wettkampftage` / `modus` | `current_event` / `match_days` / `mode` |
+| Wettkampftag: `tag` / `datum` / `beginn` / `ausrichter_name` | `day_number` / `date` / `start_time` / `host_name` |
+| `disziplin_name` / `liga_name` / `verein_name` / `saison` | `discipline_name` / `league_name` / `club_name` / `season` |
+| `tag_schnitte` / `saison_schnitt` / `schnitt` / `schnitte` | `day_averages` / `season_average` / `average` / `averages` |
+| `vereinsmitglied_id` / `match_nr` / `saetze` / `pfeil1` | `member_id` / `match_number` / `sets` / `arrow1` |
+| Ergebnis: `nr` (Runde) / `begegnung` / `gegner_*` | `round` / `pairing` / `opponent_*` |
+| `satzpunkte_heim|gast` / `matchpunkte_heim|gast` | `set_points_home|away` / `match_points_home|away` |
+| Bracket: `runden` / `groesse` / `ist_f3_runde` / `ist_sieger` | `rounds` / `size` / `is_third_place_round` / `is_winner` |
+| Bracket-Runde: `nr` | `number` |
+| Region: `kuerzel` / `kuerzel_volles` | `abbreviation` / `full_abbreviation` |
+| Verein: `gegruendet` / `mannschaften` / `mitglieder` | `founded` / `teams` / `members` |
+| Statistik: `sportjahre` / `schuetzen` / `serien` / `punkte` / `platz` | `sport_years` / `shooters` / `series` / `points` / `rank` |
+| Query: `veranstaltung_id` / `liga_id` / `mannschaft_id` / `wettkampftag_id` / `nur_unterste` | `event_id` / `league_id` / `team_id` / `match_day_id` / `leaf_only` |

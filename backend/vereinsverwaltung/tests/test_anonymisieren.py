@@ -159,9 +159,9 @@ class AnonymisierenTests(AnonymisierenBase):
         self.post_json(self._url(mitglied), {}, user=self.staff)
         r = self.client.get(f'/api/public/schuetzen/{mitglied.id}')
         self.assertEqual(r.status_code, 200)
-        self.assertEqual((r.json()['vorname'], r.json()['nachname']), ('Anonym', '[DSGVO-gelöscht]'))
+        self.assertEqual((r.json()['first_name'], r.json()['last_name']), ('Anonym', '[DSGVO-gelöscht]'))
         r = self.client.get(f'/api/public/mannschaften/{mannschaft.id}')
-        namen = [(m['vorname'], m['nachname']) for m in r.json()['mitglieder']]
+        namen = [(m['first_name'], m['last_name']) for m in r.json()['members']]
         self.assertIn(('Anonym', '[DSGVO-gelöscht]'), namen)
         self.assertNotIn(('Hans', 'Muster'), namen)
 

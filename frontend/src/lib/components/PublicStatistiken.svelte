@@ -34,7 +34,7 @@
 
 	const selectedVa = $derived(veranstaltungen.find((v) => v.id === selectedVaId) ?? null);
 	const sportjahre = $derived(
-		[...new Set(veranstaltungen.map((v) => v.sportjahr))].sort((a, b) => b - a)
+		[...new Set(veranstaltungen.map((v) => v.sport_year))].sort((a, b) => b - a)
 	);
 
 	onMount(async () => {
@@ -107,7 +107,7 @@
 
 	async function onSportjahrChange(e: Event) {
 		const sj = Number((e.target as HTMLSelectElement).value);
-		const va = veranstaltungen.find((v) => v.sportjahr === sj);
+		const va = veranstaltungen.find((v) => v.sport_year === sj);
 		if (!va || va.id === selectedVaId) return;
 		selectedVaId = va.id;
 		loadingVa = true;
@@ -168,7 +168,7 @@
 					id="stat-sj-select"
 					class="form-select form-select-sm"
 					style="width:auto"
-					value={selectedVa?.sportjahr ?? ''}
+					value={selectedVa?.sport_year ?? ''}
 					onchange={onSportjahrChange}
 				>
 					{#each sportjahre as sj (sj)}
@@ -177,7 +177,7 @@
 				</select>
 			</div>
 		{:else if selectedVa}
-			<span class="fw-semibold">{selectedVa.sportjahr}/{selectedVa.sportjahr + 1}</span>
+			<span class="fw-semibold">{selectedVa.sport_year}/{selectedVa.sport_year + 1}</span>
 		{/if}
 
 		{#if mannschaften.length > 0}
@@ -221,26 +221,27 @@
 									<th>{$_('statistiken.col_verein')}</th>
 									{#each wettkampftage as wt (wt.id)}
 										<th class="text-end schnitt-col">
-											{$_('statistiken.col_tag', { values: { n: wt.tag } })}
+											{$_('statistiken.col_tag', { values: { n: wt.day_number } })}
 										</th>
 									{/each}
-									<th class="text-end schnitt-col fw-bold">{$_('statistiken.col_saisonschnitt')}</th>
+									<th class="text-end schnitt-col fw-bold">{$_('statistiken.col_saisonschnitt')}</th
+									>
 								</tr>
 							</thead>
 							<tbody>
-								{#each alleSchnitte as row, i (row.vereinsmitglied_id + '-' + row.verein_name)}
+								{#each alleSchnitte as row, i (row.member_id + '-' + row.club_name)}
 									<tr>
 										<td class="text-center text-muted small">{i + 1}</td>
 										<td class="fw-semibold">
-											<a href="/schuetzen/{row.vereinsmitglied_id}" class="text-decoration-none text-body">
+											<a href="/schuetzen/{row.member_id}" class="text-decoration-none text-body">
 												{row.name}
 											</a>
 										</td>
-										<td class="text-muted">{row.verein_name}</td>
-										{#each row.tag_schnitte as s}
+										<td class="text-muted">{row.club_name}</td>
+										{#each row.day_averages as s}
 											<td class="text-end">{fmt(s)}</td>
 										{/each}
-										<td class="text-end fw-bold">{fmt(row.saison_schnitt)}</td>
+										<td class="text-end fw-bold">{fmt(row.season_average)}</td>
 									</tr>
 								{/each}
 							</tbody>
@@ -263,25 +264,25 @@
 								<th>{$_('statistiken.col_name')}</th>
 								{#each wettkampftage as wt (wt.id)}
 									<th class="text-end schnitt-col">
-										{$_('statistiken.col_tag', { values: { n: wt.tag } })}
+										{$_('statistiken.col_tag', { values: { n: wt.day_number } })}
 									</th>
 								{/each}
 								<th class="text-end schnitt-col fw-bold">{$_('statistiken.col_saisonschnitt')}</th>
 							</tr>
 						</thead>
 						<tbody>
-							{#each schnitte as row (row.vereinsmitglied_id)}
+							{#each schnitte as row (row.member_id)}
 								<tr>
-									<td class="text-center text-muted small">{row.rueckennummer ?? '–'}</td>
+									<td class="text-center text-muted small">{row.back_number ?? '–'}</td>
 									<td class="fw-semibold">
-										<a href="/schuetzen/{row.vereinsmitglied_id}" class="text-decoration-none text-body">
+										<a href="/schuetzen/{row.member_id}" class="text-decoration-none text-body">
 											{row.name}
 										</a>
 									</td>
-									{#each row.tag_schnitte as s}
+									{#each row.day_averages as s}
 										<td class="text-end">{fmt(s)}</td>
 									{/each}
-									<td class="text-end fw-bold">{fmt(row.saison_schnitt)}</td>
+									<td class="text-end fw-bold">{fmt(row.season_average)}</td>
 								</tr>
 							{/each}
 						</tbody>
@@ -294,79 +295,79 @@
 
 	<!-- ── Pfeilwerte pro Match ───────────────────────────────────────────── -->
 	{#if selectedMannschaftId === 0}<!-- Pfeilwerte nicht verfügbar im Gesamtvergleich -->{:else}
-	<h6 class="fw-semibold mb-2 mt-2">{$_('statistiken.section_pfeilwerte')}</h6>
+		<h6 class="fw-semibold mb-2 mt-2">{$_('statistiken.section_pfeilwerte')}</h6>
 
-	{#if wettkampftage.length > 0}
-		<ul class="nav nav-pills flex-wrap gap-1 mb-3">
-			{#each wettkampftage as wt (wt.id)}
-				<li class="nav-item">
-					<button
-						type="button"
-						class="nav-link"
-						class:active={selectedPfeilwerteTagId === wt.id}
-						onclick={() => selectPfeilwerteTag(wt.id)}
-					>
-						{$_('statistiken.col_tag', { values: { n: wt.tag } })}
-					</button>
-				</li>
-			{/each}
-		</ul>
-	{/if}
+		{#if wettkampftage.length > 0}
+			<ul class="nav nav-pills flex-wrap gap-1 mb-3">
+				{#each wettkampftage as wt (wt.id)}
+					<li class="nav-item">
+						<button
+							type="button"
+							class="nav-link"
+							class:active={selectedPfeilwerteTagId === wt.id}
+							onclick={() => selectPfeilwerteTag(wt.id)}
+						>
+							{$_('statistiken.col_tag', { values: { n: wt.day_number } })}
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 
-	{#if loadingPfeilwerte}
-		<div class="text-center py-4"><Spinner /></div>
-	{:else if pfeilwerte.length === 0}
-		<p class="text-muted text-center py-3">{$_('statistiken.keine_pfeilwerte')}</p>
-	{:else}
-		<div class="card shadow-sm border-0 mb-2">
-			<div class="card-body p-0">
-				<div class="table-responsive">
-					<table class="table table-striped table-hover align-middle mb-0 pfeilwerte-table">
-						<thead class="table-light">
-							<tr>
-								<th rowspan="2" style="width:44px">{$_('statistiken.col_rueckennummer')}</th>
-								<th rowspan="2">{$_('statistiken.col_name')}</th>
-								<th rowspan="2" class="text-center match-col">{$_('statistiken.col_match')}</th>
-								{#each [1, 2, 3, 4, 5] as n (n)}
-									<th colspan="2" class="text-center satz-header border-start">
-										{$_('statistiken.col_satz', { values: { n } })}
-									</th>
-								{/each}
-								<th rowspan="2" class="text-end schnitt-col fw-bold">
-									{$_('statistiken.col_schnitt_match')}
-								</th>
-							</tr>
-							<tr>
-								{#each [1, 2, 3, 4, 5] as satzIdx (satzIdx)}
-									<th class="text-end pfeil-col border-start">{$_('statistiken.col_pfeil1')}</th>
-									<th class="text-end pfeil-col">{$_('statistiken.col_pfeil2')}</th>
-								{/each}
-							</tr>
-						</thead>
-						<tbody>
-							{#each pfeilwerte as row (`${row.vereinsmitglied_id}-${row.match_nr}`)}
+		{#if loadingPfeilwerte}
+			<div class="text-center py-4"><Spinner /></div>
+		{:else if pfeilwerte.length === 0}
+			<p class="text-muted text-center py-3">{$_('statistiken.keine_pfeilwerte')}</p>
+		{:else}
+			<div class="card shadow-sm border-0 mb-2">
+				<div class="card-body p-0">
+					<div class="table-responsive">
+						<table class="table table-striped table-hover align-middle mb-0 pfeilwerte-table">
+							<thead class="table-light">
 								<tr>
-									<td class="text-center text-muted small">{row.rueckennummer ?? '–'}</td>
-									<td class="fw-semibold">{row.name}</td>
-									<td class="text-center">{row.match_nr}</td>
-									{#each row.saetze as satz}
-										<td class="text-end border-start" class:text-muted={satz.pfeil1 === null}>
-											{val(satz.pfeil1)}
-										</td>
-										<td class="text-end" class:text-muted={satz.pfeil2 === null}>
-											{val(satz.pfeil2)}
-										</td>
+									<th rowspan="2" style="width:44px">{$_('statistiken.col_rueckennummer')}</th>
+									<th rowspan="2">{$_('statistiken.col_name')}</th>
+									<th rowspan="2" class="text-center match-col">{$_('statistiken.col_match')}</th>
+									{#each [1, 2, 3, 4, 5] as n (n)}
+										<th colspan="2" class="text-center satz-header border-start">
+											{$_('statistiken.col_satz', { values: { n } })}
+										</th>
 									{/each}
-									<td class="text-end fw-bold">{fmt(row.schnitt)}</td>
+									<th rowspan="2" class="text-end schnitt-col fw-bold">
+										{$_('statistiken.col_schnitt_match')}
+									</th>
 								</tr>
-							{/each}
-						</tbody>
-					</table>
+								<tr>
+									{#each [1, 2, 3, 4, 5] as satzIdx (satzIdx)}
+										<th class="text-end pfeil-col border-start">{$_('statistiken.col_pfeil1')}</th>
+										<th class="text-end pfeil-col">{$_('statistiken.col_pfeil2')}</th>
+									{/each}
+								</tr>
+							</thead>
+							<tbody>
+								{#each pfeilwerte as row (`${row.member_id}-${row.match_number}`)}
+									<tr>
+										<td class="text-center text-muted small">{row.back_number ?? '–'}</td>
+										<td class="fw-semibold">{row.name}</td>
+										<td class="text-center">{row.match_number}</td>
+										{#each row.sets as satz}
+											<td class="text-end border-start" class:text-muted={satz.arrow1 === null}>
+												{val(satz.arrow1)}
+											</td>
+											<td class="text-end" class:text-muted={satz.arrow2 === null}>
+												{val(satz.arrow2)}
+											</td>
+										{/each}
+										<td class="text-end fw-bold">{fmt(row.average)}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 				</div>
 			</div>
-		</div>
-		<p class="text-muted small">{$_('statistiken.hinweis_pfeilwerte')}</p>
-	{/if}
+			<p class="text-muted small">{$_('statistiken.hinweis_pfeilwerte')}</p>
+		{/if}
 	{/if}
 {/if}
 

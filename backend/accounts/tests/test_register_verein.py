@@ -223,17 +223,17 @@ class PublicRegionenTests(RegisterVereinBase):
         self.assertEqual(r.status_code, 200)
         data = {x['id']: x for x in r.json()}
         self.assertEqual(set(data), {self.verband.id, self.land.id, self.bezirk.id})
-        self.assertEqual(data[self.verband.id]['kuerzel_volles'], 'D')
-        self.assertEqual(data[self.land.id]['kuerzel_volles'], 'DWT')
-        self.assertEqual(data[self.bezirk.id]['kuerzel_volles'], 'DWTST')
-        self.assertEqual(data[self.bezirk.id]['kuerzel'], 'ST')
+        self.assertEqual(data[self.verband.id]['full_abbreviation'], 'D')
+        self.assertEqual(data[self.land.id]['full_abbreviation'], 'DWT')
+        self.assertEqual(data[self.bezirk.id]['full_abbreviation'], 'DWTST')
+        self.assertEqual(data[self.bezirk.id]['abbreviation'], 'ST')
         self.assertEqual(data[self.bezirk.id]['parent_id'], self.land.id)
 
     def test_nur_unterste_filtert_regionen_mit_unterregionen(self):
-        r = self.client.get(PUBLIC_REGIONEN_URL, {'nur_unterste': 'true'})
+        r = self.client.get(PUBLIC_REGIONEN_URL, {'leaf_only': 'true'})
         self.assertEqual(r.status_code, 200)
         self.assertEqual([x['id'] for x in r.json()], [self.bezirk.id])
 
     def test_nur_unterste_false_unveraendert(self):
-        r = self.client.get(PUBLIC_REGIONEN_URL, {'nur_unterste': 'false'})
+        r = self.client.get(PUBLIC_REGIONEN_URL, {'leaf_only': 'false'})
         self.assertEqual(len(r.json()), 3)

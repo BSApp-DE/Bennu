@@ -21,7 +21,7 @@ class PublicLigaDetailModusTests(BaseAPITestCase):
         )
         r = self.get(f'{PUBLIC_LIGEN_URL}/{liga.id}')
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['modus'], 1)
+        self.assertEqual(r.json()['mode'], 1)
 
     def test_get_liga_includes_modus_kosystem(self):
         liga = self.make_liga(
@@ -29,7 +29,7 @@ class PublicLigaDetailModusTests(BaseAPITestCase):
         )
         r = self.get(f'{PUBLIC_LIGEN_URL}/{liga.id}')
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['modus'], 2)
+        self.assertEqual(r.json()['mode'], 2)
 
     def test_get_liga_zeigt_geplante_veranstaltung(self):
         # Issue #38: keine Phasen-Einschränkung auf öffentlichen Seiten
@@ -43,9 +43,9 @@ class PublicLigaDetailModusTests(BaseAPITestCase):
         r = self.get(f'{PUBLIC_LIGEN_URL}/{liga.id}')
         self.assertEqual(r.status_code, 200)
         data = r.json()
-        self.assertIsNotNone(data['aktuelle_veranstaltung'])
-        self.assertEqual(data['aktuelle_veranstaltung']['id'], veranstaltung.id)
-        self.assertEqual(data['aktuelle_veranstaltung']['phase'], Veranstaltung.Phase.GEPLANT)
+        self.assertIsNotNone(data['current_event'])
+        self.assertEqual(data['current_event']['id'], veranstaltung.id)
+        self.assertEqual(data['current_event']['phase'], Veranstaltung.Phase.GEPLANT)
 
 
 class PublicBracketTests(BaseAPITestCase):
@@ -81,39 +81,39 @@ class PublicBracketTests(BaseAPITestCase):
 
     def test_bracket_4er_structure(self):
         liga, veranstaltung = self._setup_ko_veranstaltung(groesse=4)
-        r = self.get(f'{PUBLIC_LIGEN_URL}/{liga.id}/bracket?veranstaltung_id={veranstaltung.id}')
+        r = self.get(f'{PUBLIC_LIGEN_URL}/{liga.id}/bracket?event_id={veranstaltung.id}')
         self.assertEqual(r.status_code, 200)
         data = r.json()
-        self.assertEqual(data['liga_id'], liga.id)
-        self.assertEqual(data['veranstaltung_id'], veranstaltung.id)
-        self.assertEqual(data['groesse'], 4)
+        self.assertEqual(data['league_id'], liga.id)
+        self.assertEqual(data['event_id'], veranstaltung.id)
+        self.assertEqual(data['size'], 4)
         # Halbfinale + Finale + Spiel um Platz 3
-        self.assertEqual(len(data['runden']), 3)
-        rund_labels = [r['label'] for r in data['runden']]
+        self.assertEqual(len(data['rounds']), 3)
+        rund_labels = [r['label'] for r in data['rounds']]
         self.assertEqual(rund_labels, ['Halbfinale', 'Finale', 'Spiel um Platz 3'])
 
-        hf = data['runden'][0]
+        hf = data['rounds'][0]
         self.assertEqual(len(hf['matches']), 2)
         for m in hf['matches']:
-            self.assertIsNotNone(m['heim']['mannschaft_name'])
-            self.assertIsNotNone(m['gast']['mannschaft_name'])
-            self.assertFalse(m['stechen_ausstehend'])
+            self.assertIsNotNone(m['home']['team_name'])
+            self.assertIsNotNone(m['away']['team_name'])
+            self.assertFalse(m['shoot_off_pending'])
 
-        finale = data['runden'][1]
+        finale = data['rounds'][1]
         self.assertEqual(len(finale['matches']), 1)
         # Noch keine Ergebnisse -> Plätze sind Platzhalter aus HF
-        self.assertIsNone(finale['matches'][0]['heim']['mannschaft_name'])
-        self.assertIsNotNone(finale['matches'][0]['heim']['placeholder'])
+        self.assertIsNone(finale['matches'][0]['home']['team_name'])
+        self.assertIsNotNone(finale['matches'][0]['home']['placeholder'])
 
     def test_bracket_8er_structure(self):
         liga, veranstaltung = self._setup_ko_veranstaltung(groesse=8)
-        r = self.get(f'{PUBLIC_LIGEN_URL}/{liga.id}/bracket?veranstaltung_id={veranstaltung.id}')
+        r = self.get(f'{PUBLIC_LIGEN_URL}/{liga.id}/bracket?event_id={veranstaltung.id}')
         self.assertEqual(r.status_code, 200)
         data = r.json()
-        self.assertEqual(data['groesse'], 8)
-        rund_labels = [r['label'] for r in data['runden']]
+        self.assertEqual(data['size'], 8)
+        rund_labels = [r['label'] for r in data['rounds']]
         self.assertEqual(rund_labels, ['Viertelfinale', 'Halbfinale', 'Finale', 'Spiel um Platz 3'])
-        self.assertEqual(len(data['runden'][0]['matches']), 4)
+        self.assertEqual(len(data['rounds'][0]['matches']), 4)
 
     def test_bracket_no_veranstaltung(self):
         liga = self.make_liga(

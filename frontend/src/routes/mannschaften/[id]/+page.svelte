@@ -42,7 +42,7 @@
 		<ol class="breadcrumb">
 			{#if mannschaft}
 				<li class="breadcrumb-item">
-					<a href="/vereine/{mannschaft.verein.id}">{mannschaft.verein.name}</a>
+					<a href="/vereine/{mannschaft.club.id}">{mannschaft.club.name}</a>
 				</li>
 			{/if}
 			<li class="breadcrumb-item active">{mannschaft?.name ?? '…'}</li>
@@ -61,24 +61,24 @@
 		<div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-4">
 			<div>
 				<h1 class="mb-1">
-					<Badge color="primary" class="me-2 fs-5">{mannschaft.nummer}</Badge>
-					{mannschaft.verein.name}
+					<Badge color="primary" class="me-2 fs-5">{mannschaft.number}</Badge>
+					{mannschaft.club.name}
 				</h1>
 				<p class="text-muted mb-0">
-					<a href="/vereine/{mannschaft.verein.id}" class="text-decoration-none text-muted">
-						<Icon name="geo-alt" class="me-1" />{mannschaft.verein.name}
+					<a href="/vereine/{mannschaft.club.id}" class="text-decoration-none text-muted">
+						<Icon name="geo-alt" class="me-1" />{mannschaft.club.name}
 					</a>
 				</p>
-				{#if mannschaft.veranstaltung}
+				{#if mannschaft.event}
 					<p class="text-muted mb-0 small mt-1">
-						<Icon name="trophy" class="me-1" />{mannschaft.veranstaltung.liga_name}
-						&nbsp;·&nbsp;{mannschaft.veranstaltung.saison}
+						<Icon name="trophy" class="me-1" />{mannschaft.event.league_name}
+						&nbsp;·&nbsp;{mannschaft.event.season}
 					</p>
 				{:else}
 					<p class="text-muted mb-0 small mt-1">{$_('mannschaft.kein_kontext')}</p>
 				{/if}
 			</div>
-			{#if mannschaft.foto_url}
+			{#if mannschaft.photo_url}
 				<button
 					type="button"
 					class="border-0 p-0 bg-transparent"
@@ -87,7 +87,7 @@
 					style="cursor:zoom-in"
 				>
 					<img
-						src={mannschaft.foto_url}
+						src={mannschaft.photo_url}
 						alt={mannschaft.name}
 						class="rounded"
 						style="max-height:200px;max-width:300px;object-fit:cover;"
@@ -97,10 +97,10 @@
 		</div>
 
 		<!-- Beschreibung -->
-		{#if mannschaft.beschreibung}
+		{#if mannschaft.description}
 			<div class="card mb-4">
 				<div class="card-body">
-					<div class="rich-content mb-0">{@html DOMPurify.sanitize(mannschaft.beschreibung)}</div>
+					<div class="rich-content mb-0">{@html DOMPurify.sanitize(mannschaft.description)}</div>
 				</div>
 			</div>
 		{/if}
@@ -109,10 +109,10 @@
 		<div class="card">
 			<div class="card-header fw-semibold">
 				<Icon name="person-lines-fill" class="me-1" />{$_('mannschaft.kader')}
-				<span class="text-muted fw-normal ms-2 small">({mannschaft.mitglieder.length})</span>
+				<span class="text-muted fw-normal ms-2 small">({mannschaft.members.length})</span>
 			</div>
 			<div class="card-body p-0">
-				{#if mannschaft.mitglieder.length === 0}
+				{#if mannschaft.members.length === 0}
 					<p class="text-muted m-3">{$_('mannschaft.kein_kader')}</p>
 				{:else}
 					<table class="table table-striped table-hover mb-0">
@@ -123,11 +123,11 @@
 							</tr>
 						</thead>
 						<tbody>
-							{#each mannschaft.mitglieder as m (m.id)}
+							{#each mannschaft.members as m (m.id)}
 								<tr>
-									<td class="fw-semibold">{m.rueckennummer ?? '—'}</td>
+									<td class="fw-semibold">{m.back_number ?? '—'}</td>
 									<td>
-										<a href="/schuetzen/{m.id}">{m.vorname} {m.nachname}</a>
+										<a href="/schuetzen/{m.id}">{m.first_name} {m.last_name}</a>
 									</td>
 								</tr>
 							{/each}
@@ -139,7 +139,7 @@
 	{/if}
 </Container>
 
-{#if mannschaft?.foto_url}
+{#if mannschaft?.photo_url}
 	<Modal isOpen={lightboxOpen} toggle={() => (lightboxOpen = false)} size="xl" centered>
 		<ModalBody class="p-0 text-center bg-dark rounded">
 			<button
@@ -149,7 +149,7 @@
 				style="cursor:zoom-out"
 			>
 				<img
-					src={mannschaft.foto_url}
+					src={mannschaft.photo_url}
 					alt={mannschaft.name}
 					class="img-fluid rounded"
 					style="max-height:90vh;"

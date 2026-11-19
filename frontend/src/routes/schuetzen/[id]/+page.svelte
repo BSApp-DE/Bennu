@@ -33,7 +33,7 @@
 
 <svelte:head>
 	<title>
-		{schuetze ? `${schuetze.vorname} ${schuetze.nachname}` : $_('schuetze.loading')} – BSApp - Bennu
+		{schuetze ? `${schuetze.first_name} ${schuetze.last_name}` : $_('schuetze.loading')} – BSApp - Bennu
 	</title>
 </svelte:head>
 
@@ -43,13 +43,13 @@
 		<ol class="breadcrumb">
 			<li class="breadcrumb-item">
 				{#if schuetze}
-					<a href="/vereine/{schuetze.verein.id}">{schuetze.verein.name}</a>
+					<a href="/vereine/{schuetze.club.id}">{schuetze.club.name}</a>
 				{:else}
 					<span>…</span>
 				{/if}
 			</li>
 			<li class="breadcrumb-item active">
-				{schuetze ? `${schuetze.vorname} ${schuetze.nachname}` : '…'}
+				{schuetze ? `${schuetze.first_name} ${schuetze.last_name}` : '…'}
 			</li>
 		</ol>
 	</nav>
@@ -61,7 +61,7 @@
 	{:else if schuetze}
 		<!-- Header -->
 		<div class="d-flex align-items-center gap-4 mb-4 flex-wrap">
-			{#if schuetze.foto_url}
+			{#if schuetze.photo_url}
 				<button
 					id="foto-lightbox-open"
 					type="button"
@@ -72,8 +72,8 @@
 					title={$_('schuetze.foto_vergroessern')}
 				>
 					<img
-						src={schuetze.foto_url}
-						alt="{schuetze.vorname} {schuetze.nachname}"
+						src={schuetze.photo_url}
+						alt="{schuetze.first_name} {schuetze.last_name}"
 						class="rounded-circle"
 						style="width:120px;height:120px;object-fit:cover;"
 					/>
@@ -82,11 +82,11 @@
 				<Icon name="person-circle" class="text-secondary flex-shrink-0" style="font-size:7rem;" />
 			{/if}
 			<div>
-				<h1 class="mb-1">{schuetze.vorname} {schuetze.nachname}</h1>
+				<h1 class="mb-1">{schuetze.first_name} {schuetze.last_name}</h1>
 				<p class="text-muted mb-0">
 					<Icon name="building" class="me-1" />
-					<a href="/vereine/{schuetze.verein.id}" class="text-decoration-none text-muted">
-						{schuetze.verein.name}
+					<a href="/vereine/{schuetze.club.id}" class="text-decoration-none text-muted">
+						{schuetze.club.name}
 					</a>
 				</p>
 			</div>
@@ -105,7 +105,7 @@
 				<Icon name="bar-chart-line" class="me-1" />{$_('schuetze.statistiken')}
 			</div>
 			<div class="card-body p-0">
-				{#if schuetze.statistiken.length === 0}
+				{#if schuetze.statistics.length === 0}
 					<p class="text-muted m-3">{$_('schuetze.keine_statistiken')}</p>
 				{:else}
 					<table class="table table-striped table-hover mb-0">
@@ -117,12 +117,12 @@
 							</tr>
 						</thead>
 						<tbody>
-							{#each schuetze.statistiken as s (s.veranstaltung_id)}
+							{#each schuetze.statistics as s (s.event_id)}
 								<tr>
-									<td>{s.saison}</td>
-									<td>{s.liga_name}</td>
+									<td>{s.season}</td>
+									<td>{s.league_name}</td>
 									<td class="text-end fw-semibold"
-										>{s.schnitt !== null ? s.schnitt.toFixed(2) : '–'}</td
+										>{s.average !== null ? s.average.toFixed(2) : '–'}</td
 									>
 								</tr>
 							{/each}
@@ -134,7 +134,7 @@
 	{/if}
 </Container>
 
-{#if schuetze?.foto_url}
+{#if schuetze?.photo_url}
 	<Modal isOpen={lightboxOpen} toggle={() => (lightboxOpen = false)} size="lg" centered>
 		<ModalBody class="p-0 text-center bg-dark rounded">
 			<button
@@ -147,8 +147,8 @@
 				title={$_('common.close')}
 			>
 				<img
-					src={schuetze.foto_url}
-					alt="{schuetze.vorname} {schuetze.nachname}"
+					src={schuetze.photo_url}
+					alt="{schuetze.first_name} {schuetze.last_name}"
 					class="img-fluid rounded"
 					style="max-height:90vh;"
 				/>

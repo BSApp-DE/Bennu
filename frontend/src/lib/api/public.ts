@@ -7,29 +7,29 @@ export type { TabellenEintrag };
 export interface PublicLiga {
 	id: number;
 	name: string;
-	disziplin_name: string;
+	discipline_name: string;
 	region_name: string;
-	uebergeordnete_liga_id: number | null;
+	parent_league_id: number | null;
 	logo_url: string | null;
 }
 
 export interface PublicWettkampftagDetail {
 	id: number;
-	tag: number;
-	datum: string;
-	ortsname: string;
-	strasse: string;
-	plz: string;
-	ortsinfo: string;
-	beginn: string;
-	ausrichter_name: string | null;
+	day_number: number;
+	date: string;
+	location_name: string;
+	street: string;
+	postal_code: string;
+	location_info: string;
+	start_time: string;
+	host_name: string | null;
 }
 
 export interface PublicVeranstaltungDetail {
 	id: number;
-	sportjahr: number;
+	sport_year: number;
 	phase: number;
-	wettkampftage: PublicWettkampftagDetail[];
+	match_days: PublicWettkampftagDetail[];
 }
 
 export interface PublicLigaDatei {
@@ -41,61 +41,61 @@ export interface PublicLigaDatei {
 export interface PublicLigaDetail {
 	id: number;
 	name: string;
-	beschreibung: string;
-	disziplin_name: string;
+	description: string;
+	discipline_name: string;
 	region_name: string;
-	uebergeordnete_liga_id: number | null;
-	uebergeordnete_liga_name: string | null;
+	parent_league_id: number | null;
+	parent_league_name: string | null;
 	logo_url: string | null;
-	dateien: PublicLigaDatei[];
-	aktuelle_veranstaltung: PublicVeranstaltungDetail | null;
-	modus: number;
+	files: PublicLigaDatei[];
+	current_event: PublicVeranstaltungDetail | null;
+	mode: number;
 }
 
 export interface BracketTeam {
-	mannschaft_id: number | null;
-	mannschaft_name: string | null;
+	team_id: number | null;
+	team_name: string | null;
 	placeholder: string | null;
-	satzpunkte: number | null;
-	matchpunkte: number | null;
-	ist_sieger: boolean;
+	set_points: number | null;
+	match_points: number | null;
+	is_winner: boolean;
 }
 
 export interface BracketMatch {
 	match_id: number;
-	nr: number;
-	begegnung: number;
-	heim: BracketTeam;
-	gast: BracketTeam;
-	stechen_ausstehend: boolean;
+	round: number;
+	pairing: number;
+	home: BracketTeam;
+	away: BracketTeam;
+	shoot_off_pending: boolean;
 	bracket_parent_home_id: number | null;
 	bracket_parent_away_id: number | null;
 }
 
 export interface BracketRund {
-	nr: number;
+	number: number;
 	label: string;
-	ist_f3_runde: boolean;
+	is_third_place_round: boolean;
 	matches: BracketMatch[];
 }
 
 export interface PublicBracket {
-	liga_id: number;
-	veranstaltung_id: number;
-	groesse: number;
-	runden: BracketRund[];
+	league_id: number;
+	event_id: number;
+	size: number;
+	rounds: BracketRund[];
 }
 
 export interface PublicVeranstaltung {
 	id: number;
-	sportjahr: number;
+	sport_year: number;
 	phase: number;
 }
 
 export interface PublicWettkampftag {
 	id: number;
-	tag: number;
-	datum: string;
+	day_number: number;
+	date: string;
 }
 
 export interface PublicMannschaft {
@@ -104,91 +104,91 @@ export interface PublicMannschaft {
 }
 
 export interface SchuetzeSchnitt {
-	vereinsmitglied_id: number;
+	member_id: number;
 	name: string;
-	rueckennummer: number | null;
-	tag_schnitte: (number | null)[];
-	saison_schnitt: number | null;
+	back_number: number | null;
+	day_averages: (number | null)[];
+	season_average: number | null;
 }
 
 export interface SchuetzeSchnittAlle {
-	vereinsmitglied_id: number;
+	member_id: number;
 	name: string;
-	verein_name: string;
-	tag_schnitte: (number | null)[];
-	saison_schnitt: number | null;
+	club_name: string;
+	day_averages: (number | null)[];
+	season_average: number | null;
 }
 
 export interface PfeilwertSatz {
-	pfeil1: number | null;
-	pfeil2: number | null;
+	arrow1: number | null;
+	arrow2: number | null;
 }
 
 export interface SchuetzePfeilwerteMatch {
-	vereinsmitglied_id: number;
+	member_id: number;
 	name: string;
-	rueckennummer: number | null;
-	match_nr: number;
-	saetze: PfeilwertSatz[];
-	schnitt: number | null;
+	back_number: number | null;
+	match_number: number;
+	sets: PfeilwertSatz[];
+	average: number | null;
 }
 
 export interface BegegnungErgebnis {
 	match_id: number;
-	nr: number;
-	begegnung: number;
-	mannschaft_id: number | null;
-	mannschaft_name: string | null;
-	satz1: number | null;
-	satz2: number | null;
-	satz3: number | null;
-	satz4: number | null;
-	satz5: number | null;
-	gegner_id: number | null;
-	gegner_name: string | null;
-	gegner_satz1: number | null;
-	gegner_satz2: number | null;
-	gegner_satz3: number | null;
-	gegner_satz4: number | null;
-	gegner_satz5: number | null;
-	satzpunkte_heim: number | null;
-	satzpunkte_gast: number | null;
-	matchpunkte_heim: number | null;
-	matchpunkte_gast: number | null;
+	round: number;
+	pairing: number;
+	team_id: number | null;
+	team_name: string | null;
+	set1: number | null;
+	set2: number | null;
+	set3: number | null;
+	set4: number | null;
+	set5: number | null;
+	opponent_id: number | null;
+	opponent_name: string | null;
+	opponent_set1: number | null;
+	opponent_set2: number | null;
+	opponent_set3: number | null;
+	opponent_set4: number | null;
+	opponent_set5: number | null;
+	set_points_home: number | null;
+	set_points_away: number | null;
+	match_points_home: number | null;
+	match_points_away: number | null;
 }
 
 // ── Match-Detail-Types ────────────────────────────────────────────────────────
 
 export interface MatchSchuetze {
-	vereinsmitglied_id: number;
+	member_id: number;
 	name: string;
-	rueckennummer: number | null;
-	passen: PfeilwertSatz[];
-	schnitt: number | null;
+	back_number: number | null;
+	volleys: PfeilwertSatz[];
+	average: number | null;
 }
 
 export interface MatchTeam {
-	mannschaft_id: number | null;
-	mannschaft_name: string | null;
-	scheibennummer: number;
-	satzpunkte: number | null;
-	matchpunkte: number | null;
-	saetze: (number | null)[];
-	strafpunkte: number[];
-	schuetzen: MatchSchuetze[];
+	team_id: number | null;
+	team_name: string | null;
+	target_number: number;
+	set_points: number | null;
+	match_points: number | null;
+	sets: (number | null)[];
+	penalty_points: number[];
+	shooters: MatchSchuetze[];
 }
 
 export interface PublicMatchDetail {
 	match_id: number;
-	nr: number;
-	begegnung: number;
-	wettkampftag_id: number;
-	wettkampftag_tag: number;
-	datum: string;
-	liga_id: number;
-	liga_name: string;
-	heim: MatchTeam;
-	gast: MatchTeam;
+	round: number;
+	pairing: number;
+	match_day_id: number;
+	match_day_number: number;
+	date: string;
+	league_id: number;
+	league_name: string;
+	home: MatchTeam;
+	away: MatchTeam;
 }
 
 // ── Verein-Statistik-Types ────────────────────────────────────────────────────
@@ -196,23 +196,23 @@ export interface PublicMatchDetail {
 export interface PublicRegion {
 	id: number;
 	name: string;
-	kuerzel: string;
+	abbreviation: string;
 	parent_id: number | null;
 	logo_url: string | null;
 	/** Voller hierarchischer Kürzel-Präfix (z. B. für die Identifier-Vorschau bei der Registrierung). */
-	kuerzel_volles: string;
+	full_abbreviation: string;
 }
 
 export interface PublicVereinMannschaftVa {
 	id: number;
-	liga_name: string;
-	saison: string;
+	league_name: string;
+	season: string;
 }
 
 export interface PublicVereinMannschaft {
 	id: number;
-	nummer: number;
-	veranstaltung: PublicVereinMannschaftVa;
+	number: number;
+	event: PublicVereinMannschaftVa;
 }
 
 export interface PublicVerein {
@@ -224,15 +224,15 @@ export interface PublicVerein {
 	website: string;
 	description: string;
 	email: string;
-	gegruendet: number | null;
-	mannschaften: PublicVereinMannschaft[];
+	founded: number | null;
+	teams: PublicVereinMannschaft[];
 }
 
 export interface PublicMannschaftMitglied {
 	id: number; // Vereinsmitglied.id
-	vorname: string;
-	nachname: string;
-	rueckennummer: number | null;
+	first_name: string;
+	last_name: string;
+	back_number: number | null;
 }
 
 export interface PublicMannschaftVerein {
@@ -242,19 +242,19 @@ export interface PublicMannschaftVerein {
 
 export interface PublicMannschaftVeranstaltung {
 	id: number;
-	liga_name: string;
-	saison: string;
+	league_name: string;
+	season: string;
 }
 
 export interface PublicMannschaftDetail {
 	id: number;
 	name: string;
-	nummer: number;
-	beschreibung: string;
-	foto_url: string | null;
-	verein: PublicMannschaftVerein;
-	veranstaltung: PublicMannschaftVeranstaltung | null;
-	mitglieder: PublicMannschaftMitglied[];
+	number: number;
+	description: string;
+	photo_url: string | null;
+	club: PublicMannschaftVerein;
+	event: PublicMannschaftVeranstaltung | null;
+	members: PublicMannschaftMitglied[];
 }
 
 export interface PublicSchuetzeVerein {
@@ -263,49 +263,49 @@ export interface PublicSchuetzeVerein {
 }
 
 export interface PublicSchuetzeStatistik {
-	veranstaltung_id: number;
-	liga_name: string;
-	saison: string;
-	schnitt: number | null;
+	event_id: number;
+	league_name: string;
+	season: string;
+	average: number | null;
 }
 
 export interface PublicSchuetzeDetail {
 	id: number;
-	vorname: string;
-	nachname: string;
+	first_name: string;
+	last_name: string;
 	bio: string;
-	foto_url: string | null;
-	verein: PublicSchuetzeVerein;
-	statistiken: PublicSchuetzeStatistik[];
+	photo_url: string | null;
+	club: PublicSchuetzeVerein;
+	statistics: PublicSchuetzeStatistik[];
 }
 
 export interface VereinSchuetzeSchnitt {
-	vereinsmitglied_id: number;
+	member_id: number;
 	name: string;
-	disziplin_name: string;
-	schnitte: Record<string, number>; // keys: sportjahr as string, e.g. "2025"
+	discipline_name: string;
+	averages: Record<string, number>; // keys: sportjahr as string, e.g. "2025"
 }
 
 export interface VereinSchuetzenSchnittResponse {
-	sportjahre: number[];
-	schuetzen: VereinSchuetzeSchnitt[];
+	sport_years: number[];
+	shooters: VereinSchuetzeSchnitt[];
 }
 
 export interface VereinTabellenverlaufPunkt {
-	tag: number;
-	platz: number;
+	day_number: number;
+	rank: number;
 }
 
 export interface VereinTabellenverlaufSerie {
-	sportjahr: number;
+	sport_year: number;
 	label: string;
-	punkte: VereinTabellenverlaufPunkt[];
+	points: VereinTabellenverlaufPunkt[];
 }
 
 export interface VereinTabellenverlaufLiga {
-	liga_id: number;
-	liga_name: string;
-	serien: VereinTabellenverlaufSerie[];
+	league_id: number;
+	league_name: string;
+	series: VereinTabellenverlaufSerie[];
 }
 
 export interface PublicVersion {
@@ -343,16 +343,14 @@ export const publicApi = {
 
 	getBracket: (ligaId: number, veranstaltungId?: number) =>
 		apiClient.get<PublicBracket>(
-			`/public/ligen/${ligaId}/bracket${veranstaltungId !== undefined ? `?veranstaltung_id=${veranstaltungId}` : ''}`
+			`/public/ligen/${ligaId}/bracket${veranstaltungId !== undefined ? `?event_id=${veranstaltungId}` : ''}`
 		),
 
 	listVeranstaltungen: (ligaId: number) =>
-		apiClient.get<PublicVeranstaltung[]>(`/public/veranstaltungen?liga_id=${ligaId}`),
+		apiClient.get<PublicVeranstaltung[]>(`/public/veranstaltungen?league_id=${ligaId}`),
 
 	listWettkampftage: (veranstaltungId: number) =>
-		apiClient.get<PublicWettkampftag[]>(
-			`/public/wettkampftage?veranstaltung_id=${veranstaltungId}`
-		),
+		apiClient.get<PublicWettkampftag[]>(`/public/wettkampftage?event_id=${veranstaltungId}`),
 
 	getTabelle: (veranstaltungId: number, beforeTag?: number) =>
 		apiClient.get<TabellenEintrag[]>(
@@ -363,24 +361,24 @@ export const publicApi = {
 		apiClient.get<BegegnungErgebnis[]>(`/public/ergebnisse/${wettkampftagId}`),
 
 	listMannschaften: (veranstaltungId: number) =>
-		apiClient.get<PublicMannschaft[]>(`/public/mannschaften?veranstaltung_id=${veranstaltungId}`),
+		apiClient.get<PublicMannschaft[]>(`/public/mannschaften?event_id=${veranstaltungId}`),
 
 	getMannschaftDetail: (mannschaftId: number) =>
 		apiClient.get<PublicMannschaftDetail>(`/public/mannschaften/${mannschaftId}`),
 
 	getStatistikSchnitte: (veranstaltungId: number, mannschaftId: number) =>
 		apiClient.get<SchuetzeSchnitt[]>(
-			`/public/statistik/schnitte?veranstaltung_id=${veranstaltungId}&mannschaft_id=${mannschaftId}`
+			`/public/statistik/schnitte?event_id=${veranstaltungId}&team_id=${mannschaftId}`
 		),
 
 	getStatistikSchnitteAlle: (veranstaltungId: number) =>
 		apiClient.get<SchuetzeSchnittAlle[]>(
-			`/public/statistik/schnitte/alle?veranstaltung_id=${veranstaltungId}`
+			`/public/statistik/schnitte/alle?event_id=${veranstaltungId}`
 		),
 
 	getStatistikPfeilwerte: (veranstaltungId: number, mannschaftId: number, wettkampftagId: number) =>
 		apiClient.get<SchuetzePfeilwerteMatch[]>(
-			`/public/statistik/pfeilwerte?veranstaltung_id=${veranstaltungId}&mannschaft_id=${mannschaftId}&wettkampftag_id=${wettkampftagId}`
+			`/public/statistik/pfeilwerte?event_id=${veranstaltungId}&team_id=${mannschaftId}&match_day_id=${wettkampftagId}`
 		),
 
 	// Ergebnisliste läuft über die neue PDFme-Engine (Issue #80, WP7) — kein Auth-Token nötig,
@@ -396,7 +394,7 @@ export const publicApi = {
 	listRegionen: () => apiClient.get<PublicRegion[]>('/public/regionen'),
 
 	/** Nur Regionen ohne Unterregionen — Vereine hängen immer an der untersten Region. */
-	getUntersteRegionen: () => apiClient.get<PublicRegion[]>('/public/regionen?nur_unterste=true'),
+	getUntersteRegionen: () => apiClient.get<PublicRegion[]>('/public/regionen?leaf_only=true'),
 
 	listVereine: () => apiClient.get<PublicVerein[]>('/public/vereine'),
 

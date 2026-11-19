@@ -61,25 +61,25 @@ class StatistikAlleTests(StatistikAlleSetup):
         Passe.objects.create(match=self.match2, mannschaftsmitglied=self.mm2,
                              ringzahl_pfeil1=8, ringzahl_pfeil2=8, lfd_nr=1)
 
-        r = self.get(f'{URL}?veranstaltung_id={self.va.id}')
+        r = self.get(f'{URL}?event_id={self.va.id}')
         self.assertEqual(r.status_code, 200)
         data = r.json()
         self.assertEqual(len(data), 2)
         # Absteigend nach Schnitt: vm1 (9.0) vor vm2 (8.0)
-        self.assertEqual(data[0]['saison_schnitt'], 9.0)
-        self.assertEqual(data[0]['verein_name'], 'Verein A')
-        self.assertEqual(data[1]['saison_schnitt'], 8.0)
-        self.assertEqual(data[1]['verein_name'], 'Verein B')
+        self.assertEqual(data[0]['season_average'], 9.0)
+        self.assertEqual(data[0]['club_name'], 'Verein A')
+        self.assertEqual(data[1]['season_average'], 8.0)
+        self.assertEqual(data[1]['club_name'], 'Verein B')
 
     def test_verein_name_im_response(self):
         Passe.objects.create(match=self.match1, mannschaftsmitglied=self.mm1,
                              ringzahl_pfeil1=10, ringzahl_pfeil2=10, lfd_nr=1)
-        r = self.get(f'{URL}?veranstaltung_id={self.va.id}')
+        r = self.get(f'{URL}?event_id={self.va.id}')
         self.assertEqual(r.status_code, 200)
         row = r.json()[0]
-        self.assertIn('verein_name', row)
+        self.assertIn('club_name', row)
         self.assertIn('name', row)
-        self.assertIn('saison_schnitt', row)
+        self.assertIn('season_average', row)
 
     def test_absteigende_sortierung_nach_saison_schnitt(self):
         # vm2 bekommt höheren Schnitt
@@ -88,23 +88,23 @@ class StatistikAlleTests(StatistikAlleSetup):
         Passe.objects.create(match=self.match2, mannschaftsmitglied=self.mm2,
                              ringzahl_pfeil1=10, ringzahl_pfeil2=10, lfd_nr=1)
 
-        r = self.get(f'{URL}?veranstaltung_id={self.va.id}')
+        r = self.get(f'{URL}?event_id={self.va.id}')
         data = r.json()
-        self.assertGreater(data[0]['saison_schnitt'], data[1]['saison_schnitt'])
+        self.assertGreater(data[0]['season_average'], data[1]['season_average'])
 
     def test_leere_liste_ohne_passen(self):
-        r = self.get(f'{URL}?veranstaltung_id={self.va.id}')
+        r = self.get(f'{URL}?event_id={self.va.id}')
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json(), [])
 
     def test_404_bei_unbekannter_veranstaltung(self):
-        r = self.get(f'{URL}?veranstaltung_id=99999')
+        r = self.get(f'{URL}?event_id=99999')
         self.assertEqual(r.status_code, 404)
 
     def test_404_bei_geplanter_veranstaltung(self):
         self.va.phase = Veranstaltung.Phase.GEPLANT
         self.va.save()
-        r = self.get(f'{URL}?veranstaltung_id={self.va.id}')
+        r = self.get(f'{URL}?event_id={self.va.id}')
         self.assertEqual(r.status_code, 404)
 
     def test_404_bei_abgeschlossener_veranstaltung_nicht(self):
@@ -113,5 +113,5 @@ class StatistikAlleTests(StatistikAlleSetup):
         self.va.save()
         Passe.objects.create(match=self.match1, mannschaftsmitglied=self.mm1,
                              ringzahl_pfeil1=9, ringzahl_pfeil2=9, lfd_nr=1)
-        r = self.get(f'{URL}?veranstaltung_id={self.va.id}')
+        r = self.get(f'{URL}?event_id={self.va.id}')
         self.assertEqual(r.status_code, 200)

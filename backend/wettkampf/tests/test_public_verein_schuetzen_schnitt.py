@@ -73,16 +73,16 @@ class VereinSchuetzenSchnittTests(VereinSchuetzenSchnittSetup):
         self.assertEqual(r.status_code, 200)
         data = r.json()
 
-        self.assertEqual(len(data['schuetzen']), 2)
-        disziplinen = {s['disziplin_name'] for s in data['schuetzen']}
+        self.assertEqual(len(data['shooters']), 2)
+        disziplinen = {s['discipline_name'] for s in data['shooters']}
         self.assertEqual(disziplinen, {'Recurve', 'Compound'})
-        for s in data['schuetzen']:
-            self.assertEqual(s['vereinsmitglied_id'], self.vm.id)
+        for s in data['shooters']:
+            self.assertEqual(s['member_id'], self.vm.id)
             self.assertEqual(s['name'], 'Anna Alpha')
 
-        by_disziplin = {s['disziplin_name']: s for s in data['schuetzen']}
-        self.assertEqual(by_disziplin['Recurve']['schnitte']['2025'], 9.0)
-        self.assertEqual(by_disziplin['Compound']['schnitte']['2025'], 7.0)
+        by_disziplin = {s['discipline_name']: s for s in data['shooters']}
+        self.assertEqual(by_disziplin['Recurve']['averages']['2025'], 9.0)
+        self.assertEqual(by_disziplin['Compound']['averages']['2025'], 7.0)
 
     def test_schuetze_mit_nur_einer_bogenart_hat_trotzdem_disziplin_name(self):
         Passe.objects.create(match=self.match_recurve, mannschaftsmitglied=self.mm_recurve,
@@ -92,8 +92,8 @@ class VereinSchuetzenSchnittTests(VereinSchuetzenSchnittSetup):
         self.assertEqual(r.status_code, 200)
         data = r.json()
 
-        self.assertEqual(len(data['schuetzen']), 1)
-        self.assertEqual(data['schuetzen'][0]['disziplin_name'], 'Recurve')
+        self.assertEqual(len(data['shooters']), 1)
+        self.assertEqual(data['shooters'][0]['discipline_name'], 'Recurve')
 
     def test_404_bei_unbekanntem_verein(self):
         r = self.get('/api/public/vereine/99999/schuetzen-schnitt')
@@ -102,4 +102,4 @@ class VereinSchuetzenSchnittTests(VereinSchuetzenSchnittSetup):
     def test_leere_liste_ohne_passen(self):
         r = self.get(f'/api/public/vereine/{self.verein.id}/schuetzen-schnitt')
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['schuetzen'], [])
+        self.assertEqual(r.json()['shooters'], [])

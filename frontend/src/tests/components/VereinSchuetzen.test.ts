@@ -14,19 +14,19 @@ import { publicApi } from '$lib/api/public';
 describe('VereinSchuetzen — Bogenart-Badges (Issue #142)', () => {
 	it('listet einen Schützen mit zwei Bogenarten als zwei Zeilen mit je einem Badge', async () => {
 		vi.mocked(publicApi.getVereinSchuetzenSchnitt).mockResolvedValue({
-			sportjahre: [2025],
-			schuetzen: [
+			sport_years: [2025],
+			shooters: [
 				{
-					vereinsmitglied_id: 1,
+					member_id: 1,
 					name: 'Anna Alpha',
-					disziplin_name: 'Recurve',
-					schnitte: { '2025': 9.0 }
+					discipline_name: 'Recurve',
+					averages: { '2025': 9.0 }
 				},
 				{
-					vereinsmitglied_id: 1,
+					member_id: 1,
 					name: 'Anna Alpha',
-					disziplin_name: 'Compound',
-					schnitte: { '2025': 7.0 }
+					discipline_name: 'Compound',
+					averages: { '2025': 7.0 }
 				}
 			]
 		} as never);
@@ -40,13 +40,13 @@ describe('VereinSchuetzen — Bogenart-Badges (Issue #142)', () => {
 
 	it('zeigt das Bogenart-Badge auch bei nur einer Bogenart', async () => {
 		vi.mocked(publicApi.getVereinSchuetzenSchnitt).mockResolvedValue({
-			sportjahre: [2025],
-			schuetzen: [
+			sport_years: [2025],
+			shooters: [
 				{
-					vereinsmitglied_id: 2,
+					member_id: 2,
 					name: 'Bernd Beta',
-					disziplin_name: 'Recurve',
-					schnitte: { '2025': 8.0 }
+					discipline_name: 'Recurve',
+					averages: { '2025': 8.0 }
 				}
 			]
 		} as never);

@@ -29,7 +29,7 @@
 
 	const selectedVa = $derived(veranstaltungen.find((v) => v.id === selectedVaId) ?? null);
 	const sportjahre = $derived(
-		[...new Set(veranstaltungen.map((v) => v.sportjahr))].sort((a, b) => b - a)
+		[...new Set(veranstaltungen.map((v) => v.sport_year))].sort((a, b) => b - a)
 	);
 	const angezeigteTabelle = $derived.by(() => {
 		if (!avgSortDir) return tabelle;
@@ -57,7 +57,7 @@
 			if (!va.length) return;
 
 			const storedSj = localStorage.getItem(LS_SPORTJAHR);
-			const storedVa = storedSj ? va.find((v) => v.sportjahr === Number(storedSj)) : undefined;
+			const storedVa = storedSj ? va.find((v) => v.sport_year === Number(storedSj)) : undefined;
 			const laufend = va.find((v) => v.phase === 2);
 			selectedVaId = (storedVa ?? laufend ?? va[0]).id;
 		} catch (e) {
@@ -98,7 +98,7 @@
 	function onSportjahrChange(e: Event) {
 		const sj = Number((e.target as HTMLSelectElement).value);
 		localStorage.setItem(LS_SPORTJAHR, String(sj));
-		const va = veranstaltungen.find((v) => v.sportjahr === sj);
+		const va = veranstaltungen.find((v) => v.sport_year === sj);
 		if (va) selectedVaId = va.id;
 	}
 
@@ -136,7 +136,7 @@
 					id="sj-select"
 					class="form-select form-select-sm"
 					style="width:auto"
-					value={selectedVa?.sportjahr ?? ''}
+					value={selectedVa?.sport_year ?? ''}
 					onchange={onSportjahrChange}
 				>
 					{#each sportjahre as sj (sj)}
@@ -145,7 +145,7 @@
 				</select>
 			</div>
 		{:else if selectedVa}
-			<span class="fw-semibold">{selectedVa.sportjahr}/{selectedVa.sportjahr + 1}</span>
+			<span class="fw-semibold">{selectedVa.sport_year}/{selectedVa.sport_year + 1}</span>
 		{/if}
 
 		{#if selectedVa}
@@ -172,8 +172,8 @@
 				>
 					<option value="">{$_('tabelle.gesamtwertung')}</option>
 					{#each wettkampftage as wt (wt.id)}
-						<option value={wt.tag + 1}>
-							{$_('tabelle.stand_nach_tag', { values: { n: wt.tag } })}
+						<option value={wt.day_number + 1}>
+							{$_('tabelle.stand_nach_tag', { values: { n: wt.day_number } })}
 						</option>
 					{/each}
 				</select>

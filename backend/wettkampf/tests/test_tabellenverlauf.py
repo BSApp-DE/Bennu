@@ -49,22 +49,22 @@ def referenz_tabellenverlauf(verein_id: int) -> list[dict]:
         va = m.veranstaltung
         liga = va.liga
         if liga.id not in by_liga:
-            by_liga[liga.id] = {'liga_id': liga.id, 'liga_name': liga.name, 'serien': {}}
+            by_liga[liga.id] = {'league_id': liga.id, 'league_name': liga.name, 'series': {}}
         sj = va.sportjahr
         wtage = list(Wettkampftag.objects.filter(veranstaltung=va, id__in=wtage_with_results).order_by('tag'))
         punkte = []
         for wt in wtage:
             for entry in _get_tabelle(va, before_tag=wt.tag + 1):
                 if entry['verein_id'] == verein_id:
-                    punkte.append({'tag': wt.tag, 'platz': entry['position']})
+                    punkte.append({'day_number': wt.tag, 'rank': entry['position']})
                     break
         if punkte:
-            by_liga[liga.id]['serien'][sj] = {'sportjahr': sj, 'label': f'{sj}/{sj + 1}', 'punkte': punkte}
+            by_liga[liga.id]['series'][sj] = {'sport_year': sj, 'label': f'{sj}/{sj + 1}', 'points': punkte}
     result = []
     for liga_data in by_liga.values():
-        serien = sorted(liga_data['serien'].values(), key=lambda s: s['sportjahr'])
+        serien = sorted(liga_data['series'].values(), key=lambda s: s['sport_year'])
         if serien:
-            result.append({'liga_id': liga_data['liga_id'], 'liga_name': liga_data['liga_name'], 'serien': serien})
+            result.append({'league_id': liga_data['league_id'], 'league_name': liga_data['league_name'], 'series': serien})
     return result
 
 
@@ -182,7 +182,7 @@ class TabellenverlaufAequivalenzTests(TabellenverlaufBase):
         liga = self.make_liga(name='Liga Teils', region=self.region)
         self.mache_veranstaltung(liga, 2025, 4, self.vereine, gespielte_tage=2, tage=5, seed=6)
         body = self.client.get(self._url(self.vereine[0])).json()
-        self.assertEqual([p['tag'] for p in body[0]['serien'][0]['punkte']], [1, 2])
+        self.assertEqual([p['day_number'] for p in body[0]['series'][0]['points']], [1, 2])
         self._pruefe_alle_vereine()
 
 
@@ -280,10 +280,10 @@ class TabellenverlaufRandfaelleTests(TabellenverlaufBase):
         liga = self.make_liga(name='Liga Format', region=self.region)
         self.mache_veranstaltung(liga, 2025, 4, self.vereine, gespielte_tage=2, seed=9)
         body = self.client.get(self._url(self.vereine[0])).json()
-        self.assertEqual(body[0]['liga_name'], 'Liga Format')
-        serie = body[0]['serien'][0]
-        self.assertEqual((serie['sportjahr'], serie['label']), (2025, '2025/2026'))
-        self.assertTrue(all(1 <= p['platz'] <= 4 for p in serie['punkte']))
+        self.assertEqual(body[0]['league_name'], 'Liga Format')
+        serie = body[0]['series'][0]
+        self.assertEqual((serie['sport_year'], serie['label']), (2025, '2025/2026'))
+        self.assertTrue(all(1 <= p['rank'] <= 4 for p in serie['points']))
 
 
 class TabellenverlaufQueryTests(TabellenverlaufBase):

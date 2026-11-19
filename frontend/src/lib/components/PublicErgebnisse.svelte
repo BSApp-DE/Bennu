@@ -28,7 +28,7 @@
 
 	const selectedVa = $derived(veranstaltungen.find((v) => v.id === selectedVaId) ?? null);
 	const sportjahre = $derived(
-		[...new Set(veranstaltungen.map((v) => v.sportjahr))].sort((a, b) => b - a)
+		[...new Set(veranstaltungen.map((v) => v.sport_year))].sort((a, b) => b - a)
 	);
 
 	onMount(async () => {
@@ -73,7 +73,7 @@
 
 	async function onSportjahrChange(e: Event) {
 		const sj = Number((e.target as HTMLSelectElement).value);
-		const va = veranstaltungen.find((v) => v.sportjahr === sj);
+		const va = veranstaltungen.find((v) => v.sport_year === sj);
 		if (!va || va.id === selectedVaId) return;
 		selectedVaId = va.id;
 		loadingVa = true;
@@ -102,7 +102,7 @@
 		if (!selectedTagId || !selectedTag) return;
 		downloadingPdf = true;
 		try {
-			await downloadErgebnislistePdf(selectedTagId, selectedTag.tag);
+			await downloadErgebnislistePdf(selectedTagId, selectedTag.day_number);
 		} catch (e) {
 			toastFromError(e);
 		} finally {
@@ -127,7 +127,7 @@
 					id="erg-sj-select"
 					class="form-select form-select-sm"
 					style="width:auto"
-					value={selectedVa?.sportjahr ?? ''}
+					value={selectedVa?.sport_year ?? ''}
 					onchange={onSportjahrChange}
 				>
 					{#each sportjahre as sj (sj)}
@@ -136,7 +136,7 @@
 				</select>
 			</div>
 		{:else if selectedVa}
-			<span class="fw-semibold">{selectedVa.sportjahr}/{selectedVa.sportjahr + 1}</span>
+			<span class="fw-semibold">{selectedVa.sport_year}/{selectedVa.sport_year + 1}</span>
 		{/if}
 	</div>
 
@@ -152,7 +152,7 @@
 							class:active={selectedTagId === wt.id}
 							onclick={() => selectTag(wt.id)}
 						>
-							{$_('ergebnisse.tab_tag', { values: { n: wt.tag } })}
+							{$_('ergebnisse.tab_tag', { values: { n: wt.day_number } })}
 						</button>
 					</li>
 				{/each}
@@ -206,32 +206,36 @@
 							</tr>
 						</thead>
 						<tbody>
-							{#each ergebnisse as row (`${row.nr}-${row.begegnung}`)}
+							{#each ergebnisse as row (`${row.round}-${row.pairing}`)}
 								<tr
 									class="match-row"
 									onclick={() => goto(`/ligen/${ligaId}/match/${row.match_id}`)}
 								>
 									<td class="text-center fw-bold">
-										{row.nr}
-										<Icon name="chevron-right" class="match-chevron text-muted ms-1" style="font-size: 0.7rem;" />
+										{row.round}
+										<Icon
+											name="chevron-right"
+											class="match-chevron text-muted ms-1"
+											style="font-size: 0.7rem;"
+										/>
 									</td>
-									<td class="fw-semibold">{row.mannschaft_name ?? '–'}</td>
-									<td class="text-end">{val(row.satz1)}</td>
-									<td class="text-end">{val(row.satz2)}</td>
-									<td class="text-end">{val(row.satz3)}</td>
-									<td class="text-end text-muted">{val(row.satz4)}</td>
-									<td class="text-end text-muted">{val(row.satz5)}</td>
-									<td class="fw-semibold">{row.gegner_name ?? '–'}</td>
-									<td class="text-end">{val(row.gegner_satz1)}</td>
-									<td class="text-end">{val(row.gegner_satz2)}</td>
-									<td class="text-end">{val(row.gegner_satz3)}</td>
-									<td class="text-end text-muted">{val(row.gegner_satz4)}</td>
-									<td class="text-end text-muted">{val(row.gegner_satz5)}</td>
+									<td class="fw-semibold">{row.team_name ?? '–'}</td>
+									<td class="text-end">{val(row.set1)}</td>
+									<td class="text-end">{val(row.set2)}</td>
+									<td class="text-end">{val(row.set3)}</td>
+									<td class="text-end text-muted">{val(row.set4)}</td>
+									<td class="text-end text-muted">{val(row.set5)}</td>
+									<td class="fw-semibold">{row.opponent_name ?? '–'}</td>
+									<td class="text-end">{val(row.opponent_set1)}</td>
+									<td class="text-end">{val(row.opponent_set2)}</td>
+									<td class="text-end">{val(row.opponent_set3)}</td>
+									<td class="text-end text-muted">{val(row.opponent_set4)}</td>
+									<td class="text-end text-muted">{val(row.opponent_set5)}</td>
 									<td class="text-center fw-semibold">
-										{val(row.satzpunkte_heim)}:{val(row.satzpunkte_gast)}
+										{val(row.set_points_home)}:{val(row.set_points_away)}
 									</td>
 									<td class="text-center fw-bold">
-										{val(row.matchpunkte_heim)}:{val(row.matchpunkte_gast)}
+										{val(row.match_points_home)}:{val(row.match_points_away)}
 									</td>
 								</tr>
 							{/each}

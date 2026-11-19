@@ -17,34 +17,34 @@ vi.mock('$lib/api/public', () => ({
 
 import { publicApi } from '$lib/api/public';
 
-const mockVeranstaltungen = [{ id: 10, sportjahr: 2025, phase: 2 }];
+const mockVeranstaltungen = [{ id: 10, sport_year: 2025, phase: 2 }];
 
 const emptyTeam = (placeholder: string) => ({
-	mannschaft_id: null,
-	mannschaft_name: null,
+	team_id: null,
+	team_name: null,
 	placeholder,
-	satzpunkte: null,
-	matchpunkte: null,
-	ist_sieger: false
+	set_points: null,
+	match_points: null,
+	is_winner: false
 });
 
 const team = (id: number, name: string) => ({
-	mannschaft_id: id,
-	mannschaft_name: name,
+	team_id: id,
+	team_name: name,
 	placeholder: null,
-	satzpunkte: null,
-	matchpunkte: null,
-	ist_sieger: false
+	set_points: null,
+	match_points: null,
+	is_winner: false
 });
 
 function qfMatch(matchId: number, beg: number) {
 	return {
 		match_id: matchId,
-		nr: 1,
-		begegnung: beg,
-		heim: team(matchId, `Team ${matchId}`),
-		gast: team(matchId + 100, `Team ${matchId + 100}`),
-		stechen_ausstehend: false,
+		round: 1,
+		pairing: beg,
+		home: team(matchId, `Team ${matchId}`),
+		away: team(matchId + 100, `Team ${matchId + 100}`),
+		shoot_off_pending: false,
 		bracket_parent_home_id: null,
 		bracket_parent_away_id: null
 	};
@@ -53,38 +53,38 @@ function qfMatch(matchId: number, beg: number) {
 // Standard-Turnierbaum (8er): QF-Begegnung 1+2 → HF-Begegnung 1, QF-Begegnung 3+4 → HF-Begegnung 2
 // — genau die positionelle Annahme, die die Verbinderlinien zeichnen.
 const mockBracketStandard8 = {
-	liga_id: 1,
-	veranstaltung_id: 10,
-	groesse: 8,
-	runden: [
+	league_id: 1,
+	event_id: 10,
+	size: 8,
+	rounds: [
 		{
-			nr: 1,
+			number: 1,
 			label: 'Viertelfinale',
-			ist_f3_runde: false,
+			is_third_place_round: false,
 			matches: [qfMatch(201, 1), qfMatch(202, 2), qfMatch(203, 3), qfMatch(204, 4)]
 		},
 		{
-			nr: 2,
+			number: 2,
 			label: 'Halbfinale',
-			ist_f3_runde: false,
+			is_third_place_round: false,
 			matches: [
 				{
 					match_id: 301,
-					nr: 2,
-					begegnung: 1,
-					heim: emptyTeam('Sieger aus Viertelfinale 1'),
-					gast: emptyTeam('Sieger aus Viertelfinale 2'),
-					stechen_ausstehend: false,
+					round: 2,
+					pairing: 1,
+					home: emptyTeam('Sieger aus Viertelfinale 1'),
+					away: emptyTeam('Sieger aus Viertelfinale 2'),
+					shoot_off_pending: false,
 					bracket_parent_home_id: 201,
 					bracket_parent_away_id: 202
 				},
 				{
 					match_id: 302,
-					nr: 2,
-					begegnung: 2,
-					heim: emptyTeam('Sieger aus Viertelfinale 3'),
-					gast: emptyTeam('Sieger aus Viertelfinale 4'),
-					stechen_ausstehend: false,
+					round: 2,
+					pairing: 2,
+					home: emptyTeam('Sieger aus Viertelfinale 3'),
+					away: emptyTeam('Sieger aus Viertelfinale 4'),
+					shoot_off_pending: false,
 					bracket_parent_home_id: 203,
 					bracket_parent_away_id: 204
 				}
@@ -97,13 +97,13 @@ const mockBracketStandard8 = {
 // statt der positionell erwarteten QF-Begegnung 1+2.
 const mockBracketCustom8 = {
 	...mockBracketStandard8,
-	runden: [
-		mockBracketStandard8.runden[0],
+	rounds: [
+		mockBracketStandard8.rounds[0],
 		{
-			...mockBracketStandard8.runden[1],
+			...mockBracketStandard8.rounds[1],
 			matches: [
-				{ ...mockBracketStandard8.runden[1].matches[0], bracket_parent_away_id: 203 },
-				{ ...mockBracketStandard8.runden[1].matches[1], bracket_parent_away_id: 202 }
+				{ ...mockBracketStandard8.rounds[1].matches[0], bracket_parent_away_id: 203 },
+				{ ...mockBracketStandard8.rounds[1].matches[1], bracket_parent_away_id: 202 }
 			]
 		}
 	]
