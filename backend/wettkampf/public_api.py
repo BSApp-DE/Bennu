@@ -14,6 +14,8 @@ from .api.scoring import tabelle_api_out, _satzpunkte_je_satz
 from .models import Liga, Veranstaltung, Wettkampftag, Match, Passe, Mannschaft
 from .schemas import TabellenEintragSchema
 
+BEST_MATCH_FINISHED_SET_POINTS = 6  # a match ends once one side has >= 6 set points (or 5:5)
+
 PROFILE_MIN_SETS = 10
 PROFILE_VERY_CONSISTENT_BELOW = 6.0  # variation coefficient in %
 PROFILE_CONSISTENT_BELOW = 10.0
@@ -325,6 +327,33 @@ class PublicTeamResultProfileSchema(Schema):
     rating: Optional[str]  # very_consistent | consistent | fluctuating | None
     best: Optional[ProfileSetResultSchema]
     worst: Optional[ProfileSetResultSchema]
+
+
+class PersonalBestContextSchema(Schema):
+    match_day_id: int
+    match_day_number: int
+    date: Optional[datetime.date]
+    season: str
+    opponent_name: Optional[str]
+    match_id: int  # home match id (same id as /ligen/{league_id}/match/{match_id})
+
+
+class PersonalBestSetSchema(PersonalBestContextSchema):
+    rings: int  # 0-20
+    set_number: int  # 1-5
+
+
+class PersonalBestMatchSchema(PersonalBestContextSchema):
+    average: float  # per arrow, 2 decimals
+    rings: int
+    arrow_count: int
+    pass_count: int
+
+
+class PublicShooterPersonalBestsSchema(Schema):
+    event_id: Optional[int]  # None = all seasons
+    best_set: Optional[PersonalBestSetSchema]
+    best_match: Optional[PersonalBestMatchSchema]
 
 
 class VereinSchuetzeSchnittSchema(Schema):
@@ -1749,4 +1778,128 @@ class PublicController:
                     result['rating'] = 'consistent'
                 else:
                     result['rating'] = 'fluctuating'
+        return result
+
+    @route.get(
+        '/shooters/{member_id}/personal-bests',
+        response=PublicShooterPersonalBestsSchema,
+        auth=None,
+    )
+    def get_shooter_personal_bests(self, request, member_id: int, event_id: Optional[int] = None):
+        from vereinsverwaltung.models import Vereinsmitglied
+
+        mitglied = get_object_or_404(Vereinsmitglied, id=member_id)
+
+        passen_qs = Passe.objects.filter(
+            mannschaftsmitglied__vereinsmitglied=mitglied,
+            ringzahl_pfeil1__isnull=False,
+            ringzahl_pfeil2__isnull=False,
+        )
+        if event_id is not None:
+            event = get_object_or_404(
+                Veranstaltung,
+                id=event_id,
+                phase__in=[Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN],
+            )
+            passen_qs = passen_qs.filter(match__wettkampftag__veranstaltung=event)
+            if not passen_qs.exists():
+                raise Http404('Shooter has no scores in this event.')
+        else:
+            passen_qs = passen_qs.filter(
+                match__wettkampftag__veranstaltung__phase__in=[
+                    Veranstaltung.Phase.LAUFEND,
+                    Veranstaltung.Phase.ABGESCHLOSSEN,
+                ]
+            )
+
+        passen = list(
+            passen_qs.select_related(
+                'match__wettkampftag__veranstaltung', 'match__mannschaft__verein'
+            )
+        )
+        result = {'event_id': event_id, 'best_set': None, 'best_match': None}
+        if not passen:
+            return result
+
+        # Partner row of every involved Begegnung, loaded in bulk (no N+1).
+        day_ids = {p.match.wettkampftag_id for p in passen}
+        by_key: dict = defaultdict(list)
+        for m in Match.objects.filter(wettkampftag_id__in=day_ids).select_related('mannschaft__verein'):
+            by_key[(m.wettkampftag_id, m.nr, m.begegnung)].append(m)
+
+        def partner_of(match):
+            rows = by_key.get((match.wettkampftag_id, match.nr, match.begegnung), [])
+            if len(rows) != 2:
+                return None
+            return next((m for m in rows if m.id != match.id), None)
+
+        def context(match):
+            partner = partner_of(match)
+            home = match
+            opponent = None
+            if partner is not None:
+                home = match if match.scheibennummer % 2 == 1 else partner
+                t = partner.mannschaft
+                if t is not None:
+                    opponent = t.verein.name if t.nummer == 1 else f'{t.verein.name} {t.nummer}'
+            day = match.wettkampftag
+            return {
+                'match_day_id': day.id,
+                'match_day_number': day.tag,
+                'date': day.datum,
+                'season': f'{day.veranstaltung.sportjahr}/{day.veranstaltung.sportjahr + 1}',
+                'opponent_name': opponent,
+                'match_id': home.id,
+            }
+
+        # Best set: highest ring sum; ties → earliest date, then lower set number.
+        best = min(
+            passen,
+            key=lambda p: (
+                -(p.ringzahl_pfeil1 + p.ringzahl_pfeil2),
+                p.match.wettkampftag.datum,
+                p.match.wettkampftag.tag,
+                p.lfd_nr,
+            ),
+        )
+        result['best_set'] = {
+            'rings': best.ringzahl_pfeil1 + best.ringzahl_pfeil2,
+            'set_number': best.lfd_nr,
+            **context(best.match),
+        }
+
+        # Best match: average per arrow (matches have 3-5 sets), finished encounters only.
+        per_match: dict = {}
+        for p in passen:
+            entry = per_match.setdefault(p.match_id, {'match': p.match, 'rings': 0, 'passes': 0})
+            entry['rings'] += p.ringzahl_pfeil1 + p.ringzahl_pfeil2
+            entry['passes'] += 1
+
+        def finished(match):
+            partner = partner_of(match)
+            if partner is None or match.satzpunkte is None or partner.satzpunkte is None:
+                return False
+            return (
+                max(match.satzpunkte, partner.satzpunkte) >= BEST_MATCH_FINISHED_SET_POINTS
+                or match.satzpunkte == partner.satzpunkte == 5
+            )
+
+        candidates = [e for e in per_match.values() if finished(e['match'])]
+        if candidates:
+            top = min(
+                candidates,
+                key=lambda e: (
+                    -(e['rings'] / (2 * e['passes'])),
+                    -e['passes'],  # tie: more arrows
+                    e['match'].wettkampftag.datum,
+                    e['match'].wettkampftag.tag,
+                ),
+            )
+            result['best_match'] = {
+                'average': round(top['rings'] / (2 * top['passes']), 2),
+                'rings': top['rings'],
+                'arrow_count': top['passes'] * 2,
+                'pass_count': top['passes'],
+                **context(top['match']),
+            }
         return result
