@@ -46,3 +46,12 @@ Einstufung: unter 6 % „Sehr konstant“ (grün), unter 10 % „Konstant“ (bl
 (gelb). Dazu kommen zwei Karten mit dem **besten** und dem **schlechtesten Satzergebnis** samt Tag,
 Datum und Gegner; „Zur Begegnung“ öffnet die Detailseite. Liegen weniger als 10 Sätze vor, erscheint
 der Hinweis „Zu wenig Daten“ statt der Einstufung.
+
+Der Reiter **Tabellenverlauf** zeigt, wie sich die Mannschaft in der Tabelle der Saison entwickelt
+hat. Das Liniendiagramm trägt für jeden gewerteten Wettkampftag den **Tabellenplatz** (links, Platz 1
+oben) und die **Matchpunkte** insgesamt (rechts) ein; beide Werte gelten jeweils nach dem
+Wettkampftag. Die Tabelle darunter nennt zu jedem Tag Platz, Matchpunkte, Satzpunkte (netto) und das
+Tagesergebnis mit Gegner und Ausgang (S = Sieg, U = Unentschieden, N = Niederlage); „Details“ öffnet
+die Begegnung. Ein Stern neben dem Platz zeigt, dass die Mannschaft an diesem Tag den Vorteil bei
+Gleichstand hatte. War die Mannschaft an einem Tag nicht im Einsatz, steht dort „kein Spiel“. Den
+Verlauf aller Mannschaften eines Vereins findest Du in den [Vereinsdetails](/hilfe/vereinsdetails).

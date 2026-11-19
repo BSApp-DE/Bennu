@@ -16,7 +16,8 @@ vi.mock('$lib/api/public', () => ({
 		getTeamRecord: vi.fn(),
 		listMannschaften: vi.fn(),
 		getTeamComparison: vi.fn(),
-		getTeamResultProfile: vi.fn()
+		getTeamResultProfile: vi.fn(),
+		getTeamStandingsHistory: vi.fn()
 	}
 }));
 
@@ -97,6 +98,22 @@ describe('Mannschaftsseite — Statistik-Bereich', () => {
 		await userEvent.click(await screen.findByRole('button', { name: 'Ergebnisprofil' }));
 		await waitFor(() => expect(publicApi.getTeamResultProfile).toHaveBeenCalledWith(3));
 		expect(screen.getByRole('button', { name: 'Ergebnisprofil' })).toHaveClass('active');
+	});
+
+	it('switches to the Tabellenverlauf tab', async () => {
+		(publicApi.getMannschaftDetail as ReturnType<typeof vi.fn>).mockResolvedValue(
+			detail({ id: 5, league_id: 2, league_name: 'Liga A', season: '2025/2026' })
+		);
+		(publicApi.getTeamStandingsHistory as ReturnType<typeof vi.fn>).mockResolvedValue({
+			team_id: 3,
+			season: '2025/2026',
+			team_count: 4,
+			days: []
+		});
+		render(Page);
+		await userEvent.click(await screen.findByRole('button', { name: 'Tabellenverlauf' }));
+		await waitFor(() => expect(publicApi.getTeamStandingsHistory).toHaveBeenCalledWith(3));
+		expect(screen.getByRole('button', { name: 'Tabellenverlauf' })).toHaveClass('active');
 	});
 
 	it('hides the statistics card without an event', async () => {

@@ -313,6 +313,34 @@ export interface PublicTeamResultProfile {
 	worst: TeamProfileSetResult | null;
 }
 
+export interface StandingsDayResult {
+	opponent_name: string | null;
+	match_id: number; // home match id, as used by /ligen/[league_id]/match/[match_id]
+	set_points_for: number | null;
+	set_points_against: number | null;
+	match_points_for: number | null;
+	match_points_against: number | null;
+	outcome: 'W' | 'D' | 'L' | null; // win / draw / loss
+}
+
+export interface StandingsDay {
+	match_day_id: number;
+	day_number: number;
+	date: string | null; // ISO date
+	rank: number; // standing AFTER this day
+	match_points: number; // cumulative
+	set_points_net: number;
+	has_advantage: boolean;
+	result: StandingsDayResult | null; // null = no encounter of the team on this day
+}
+
+export interface PublicTeamStandingsHistory {
+	team_id: number;
+	season: string; // "2026/2027"
+	team_count: number;
+	days: StandingsDay[]; // one entry per scored match day, ascending
+}
+
 export interface PublicMannschaftDetail {
 	id: number;
 	name: string;
@@ -520,6 +548,9 @@ export const publicApi = {
 
 	getMannschaftDetail: (mannschaftId: number) =>
 		apiClient.get<PublicMannschaftDetail>(`/public/mannschaften/${mannschaftId}`),
+
+	getTeamStandingsHistory: (teamId: number) =>
+		apiClient.get<PublicTeamStandingsHistory>(`/public/teams/${teamId}/standings-history`),
 
 	getTeamResultProfile: (teamId: number) =>
 		apiClient.get<PublicTeamResultProfile>(`/public/teams/${teamId}/result-profile`),

@@ -19,6 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Auf der Mannschaftsseite zeigt der neue Reiter „Tabellenverlauf“ den Tabellenplatz und die Matchpunkte der Mannschaft nach jedem Wettkampftag als Liniendiagramm, dazu eine Tabelle mit Satzpunkten und dem Tagesergebnis samt Gegner und Link zur Begegnung.
 - Im Bereich „Auswertungen“ der Schützenseite zeigt der neue Reiter „Leistung nach Satz“ den Schnitt je Pfeil für Satz 1 bis 5 als Liniendiagramm mit Gesamtschnitt-Linie und Tabelle samt Zahl der Passen je Satz.
 - Im Bereich „Auswertungen“ der Schützenseite zeigt der neue Reiter „Bestleistungen“ die beste Passe (höchster Satz, bis 20 Ringe) und das beste Match nach Schnitt je Pfeil – jeweils mit Datum, Gegner und Link zur Begegnung.
 - Auf der Mannschaftsseite zeigt der neue Reiter „Ergebnisprofil“, wie gleichmäßig die Mannschaft schießt: Schnitt und Streuung der Satzergebnisse, die Einstufung „sehr konstant“, „konstant“ oder „schwankend“ (ab 10 Sätzen) sowie das beste und schlechteste Satzergebnis mit Link zur Begegnung.
