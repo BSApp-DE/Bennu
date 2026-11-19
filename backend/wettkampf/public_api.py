@@ -14,6 +14,10 @@ from .api.scoring import tabelle_api_out, _satzpunkte_je_satz
 from .models import Liga, Veranstaltung, Wettkampftag, Match, Passe, Mannschaft
 from .schemas import TabellenEintragSchema
 
+PROFILE_MIN_SETS = 10
+PROFILE_VERY_CONSISTENT_BELOW = 6.0  # variation coefficient in %
+PROFILE_CONSISTENT_BELOW = 10.0
+
 CONSISTENCY_MIN_PASSES = 10
 CONSISTENCY_VERY_CONSISTENT_BELOW = 20.0  # variation coefficient in %
 CONSISTENCY_CONSISTENT_BELOW = 30.0
@@ -299,6 +303,28 @@ class PublicTeamComparisonSchema(Schema):
     set_points_for: int
     set_points_against: int
     encounters: list[ComparisonEncounterSchema]  # ascending by match day
+
+
+class ProfileSetResultSchema(Schema):
+    rings: int  # team sum of one set (0-60), after penalty points
+    set_number: int  # 1-5
+    match_day_id: int
+    match_day_number: int
+    date: Optional[datetime.date]
+    opponent_name: Optional[str]
+    match_id: int  # home match id (same id as /ligen/{league_id}/match/{match_id})
+
+
+class PublicTeamResultProfileSchema(Schema):
+    team_id: int
+    set_count: int
+    enough_data: bool  # set_count >= PROFILE_MIN_SETS
+    average: Optional[float]
+    std_dev: Optional[float]
+    variation_coefficient: Optional[float]  # percent, 1 decimal
+    rating: Optional[str]  # very_consistent | consistent | fluctuating | None
+    best: Optional[ProfileSetResultSchema]
+    worst: Optional[ProfileSetResultSchema]
 
 
 class VereinSchuetzeSchnittSchema(Schema):
@@ -1621,3 +1647,106 @@ class PublicController:
             'set_points_against': points_against,
             'encounters': encounters,
         }
+
+    @route.get('/teams/{team_id}/result-profile', response=PublicTeamResultProfileSchema, auth=None)
+    def get_team_result_profile(self, request, team_id: int):
+        import statistics
+
+        team = get_object_or_404(
+            Mannschaft,
+            id=team_id,
+            veranstaltung__phase__in=[Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN],
+        )
+
+        own_keys = set(
+            Match.objects.filter(mannschaft=team).values_list('wettkampftag_id', 'nr', 'begegnung')
+        )
+        grouped: dict = defaultdict(list)
+        if own_keys:
+            for m in Match.objects.filter(
+                wettkampftag__veranstaltung_id=team.veranstaltung_id,
+                wettkampftag_id__in={k[0] for k in own_keys},
+            ).select_related('wettkampftag', 'mannschaft__verein'):
+                key = (m.wettkampftag_id, m.nr, m.begegnung)
+                if key in own_keys:
+                    grouped[key].append(m)
+
+        pairs = []
+        for rows in grouped.values():
+            if len(rows) != 2:
+                continue
+            own = next((m for m in rows if m.mannschaft_id == team.id), None)
+            other = next((m for m in rows if m is not own), None)
+            if own is None or other is None or own.satzpunkte is None or other.satzpunkte is None:
+                continue
+            pairs.append((own, other))
+        # chronological order → ties for best/worst resolve to the earliest match day
+        pairs.sort(key=lambda p: (p[0].wettkampftag.tag, p[0].nr, p[0].begegnung))
+
+        passen_by_match: dict = defaultdict(list)
+        for p in Passe.objects.filter(match__in=[own for own, _ in pairs]).only(
+            'match_id', 'lfd_nr', 'ringzahl_pfeil1', 'ringzahl_pfeil2'
+        ):
+            passen_by_match[p.match_id].append(p)
+
+        def opponent_name(m):
+            t = m.mannschaft
+            if t is None:
+                return None
+            return t.verein.name if t.nummer == 1 else f'{t.verein.name} {t.nummer}'
+
+        results = []  # (rings, set_number, own, other)
+        for own, other in pairs:
+            for satz in range(1, 6):
+                rings = _calc_satz_summe(own, satz, passen_by_match)
+                if rings is not None:
+                    results.append((rings, satz, own, other))
+
+        def out(entry):
+            rings, satz, own, other = entry
+            home = own if own.scheibennummer % 2 == 1 else other
+            return {
+                'rings': rings,
+                'set_number': satz,
+                'match_day_id': own.wettkampftag_id,
+                'match_day_number': own.wettkampftag.tag,
+                'date': own.wettkampftag.datum,
+                'opponent_name': opponent_name(other),
+                'match_id': home.id,
+            }
+
+        count = len(results)
+        result = {
+            'team_id': team.id,
+            'set_count': count,
+            'enough_data': count >= PROFILE_MIN_SETS,
+            'average': None,
+            'std_dev': None,
+            'variation_coefficient': None,
+            'rating': None,
+            'best': None,
+            'worst': None,
+        }
+        if not results:
+            return result
+
+        values = [r[0] for r in results]
+        mean = statistics.fmean(values)
+        # Population standard deviation: all played sets of the season are the population.
+        std = statistics.pstdev(values)
+        result['average'] = round(mean, 2)
+        result['std_dev'] = round(std, 2)
+        # max()/min() return the first extreme in iteration order = earliest match day.
+        result['best'] = out(max(results, key=lambda r: r[0]))
+        result['worst'] = out(min(results, key=lambda r: r[0]))
+        if mean > 0:
+            cv = std / mean * 100
+            result['variation_coefficient'] = round(cv, 1)
+            if result['enough_data']:
+                if cv < PROFILE_VERY_CONSISTENT_BELOW:
+                    result['rating'] = 'very_consistent'
+                elif cv < PROFILE_CONSISTENT_BELOW:
+                    result['rating'] = 'consistent'
+                else:
+                    result['rating'] = 'fluctuating'
+        return result
