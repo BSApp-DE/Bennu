@@ -75,28 +75,33 @@ function baseMatch(overrides: Partial<WettkampfMatch> = {}): WettkampfMatch {
 
 const wettkampftag: Wettkampftag = {
 	id: 1,
-	veranstaltung_id: 1,
-	veranstaltung_name: 'Testliga',
-	veranstaltung_phase: 2,
-	tag: 1,
-	datum: '2026-06-15',
-	strasse: '',
-	plz: '',
-	ortsname: '',
-	ortsinfo: '',
-	beginn: '10:00',
-	ausrichter_id: null,
-	ausrichter_name: null,
+	event_id: 1,
+	event_name: 'Testliga',
+	event_phase: 2,
+	day_number: 1,
+	date: '2026-06-15',
+	street: '',
+	postal_code: '',
+	location_name: '',
+	location_info: '',
+	start_time: '10:00',
+	host_id: null,
+	host_name: null,
 	total_matches: 1,
 	scored_matches: 0,
-	liga_modus: 1
+	league_mode: 1
 };
 
 const beg: Begegnung = {
 	nr: 1,
 	begegnung: 1,
 	match_home: baseMatch({ id: 1, scheibennummer: 1 }),
-	match_away: baseMatch({ id: 2, scheibennummer: 2, mannschaft_id: 6, mannschaft_name: 'Gast-Team' })
+	match_away: baseMatch({
+		id: 2,
+		scheibennummer: 2,
+		mannschaft_id: 6,
+		mannschaft_name: 'Gast-Team'
+	})
 };
 
 describe('Schusszettel Page — Token-Refresh während der Eingabe (Issue #134)', () => {

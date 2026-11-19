@@ -34,17 +34,17 @@
 
 	const columns = $derived.by(() => {
 		const cols: Column[] = [
-			{ key: 'nummer', label: $_('mannschaften.nummer'), class: 'fw-semibold' }
+			{ key: 'number', label: $_('mannschaften.nummer'), class: 'fw-semibold' }
 		];
-		if (showVerein) cols.push({ key: 'verein_name', label: $_('vereine.title') });
-		cols.push({ key: 'disziplin_name', label: $_('mannschaften.wettkampfklasse') });
+		if (showVerein) cols.push({ key: 'club_name', label: $_('vereine.title') });
+		cols.push({ key: 'discipline_name', label: $_('mannschaften.wettkampfklasse') });
 		cols.push({
 			key: 'veranstaltung',
 			label: $_('mannschaften.veranstaltung'),
 			render: (_value: unknown, row: unknown) =>
-				(row as Mannschaft).veranstaltung_name ?? $_('mannschaften.pool')
+				(row as Mannschaft).event_name ?? $_('mannschaften.pool')
 		});
-		cols.push({ key: 'mitglieder_count', label: $_('mannschaften.mitglieder') });
+		cols.push({ key: 'members_count', label: $_('mannschaften.mitglieder') });
 		return cols;
 	});
 </script>
@@ -57,12 +57,12 @@
 	<DataTable data={mannschaften} {columns} {pageSize}>
 		{#snippet cell(row, key)}
 			{@const m = row as Mannschaft}
-			{#if key === 'disziplin_name'}
-				{m.disziplin_name ?? '—'}
+			{#if key === 'discipline_name'}
+				{m.discipline_name ?? '—'}
 			{:else if key === 'veranstaltung'}
-				{#if m.veranstaltung_name}
-					<span class="badge bg-primary-subtle text-primary-emphasis">{m.liga_name}</span>
-					<span class="ms-1 small text-muted">{m.veranstaltung_name}</span>
+				{#if m.event_name}
+					<span class="badge bg-primary-subtle text-primary-emphasis">{m.league_name}</span>
+					<span class="ms-1 small text-muted">{m.event_name}</span>
 				{:else}
 					<span class="badge bg-secondary-subtle text-secondary-emphasis"
 						>{$_('mannschaften.pool')}</span
@@ -85,7 +85,7 @@
 			>
 				<Icon name="people" />
 			</Button>
-			{#if canDownloadPdf && m.veranstaltung_id}
+			{#if canDownloadPdf && m.event_id}
 				<Button
 					id="dl-lizenzen-{m.id}"
 					color="outline-secondary"

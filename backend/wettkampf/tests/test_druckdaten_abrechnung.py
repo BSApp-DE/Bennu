@@ -137,18 +137,18 @@ class VeranstaltungStartgeldTests(BaseAPITestCase):
         v = self.make_veranstaltung(liga=self.liga, sportjahr=2025)
         r = self.get(f'{VERANSTALTUNGEN_URL}/{v.id}', user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['startgeld'], '0.00')
+        self.assertEqual(r.json()['entry_fee'], '0.00')
 
     def test_create_mit_startgeld(self):
         r = self.post_json(VERANSTALTUNGEN_URL, {
-            'name': 'Neue Veranstaltung', 'sportjahr': 2026, 'liga_id': self.liga.id,
-            'meldedeadline': '2026-06-01', 'groesse': 4, 'startgeld': '75.50',
+            'name': 'Neue Veranstaltung', 'sport_year': 2026, 'league_id': self.liga.id,
+            'registration_deadline': '2026-06-01', 'size': 4, 'entry_fee': '75.50',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['startgeld'], '75.50')
+        self.assertEqual(r.json()['entry_fee'], '75.50')
 
     def test_patch_startgeld(self):
         v = self.make_veranstaltung(liga=self.liga, sportjahr=2025)
-        r = self.patch_json(f'{VERANSTALTUNGEN_URL}/{v.id}', {'startgeld': '30.00'}, user=self.ligaleiter)
+        r = self.patch_json(f'{VERANSTALTUNGEN_URL}/{v.id}', {'entry_fee': '30.00'}, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['startgeld'], '30.00')
+        self.assertEqual(r.json()['entry_fee'], '30.00')

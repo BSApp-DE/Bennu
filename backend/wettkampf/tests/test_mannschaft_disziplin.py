@@ -16,7 +16,7 @@ class MannschaftDisziplinTests(BaseAPITestCase):
     def test_create_ohne_disziplin_id_ist_pflichtfeld(self):
         r = self.post_json(
             MANNSCHAFTEN_URL,
-            {'verein_id': self.verein.id, 'sportjahr': 2025},
+            {'club_id': self.verein.id, 'sport_year': 2025},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 422)
@@ -24,7 +24,7 @@ class MannschaftDisziplinTests(BaseAPITestCase):
     def test_create_mit_unbekannter_disziplin_id_404(self):
         r = self.post_json(
             MANNSCHAFTEN_URL,
-            {'verein_id': self.verein.id, 'sportjahr': 2025, 'disziplin_id': 999999},
+            {'club_id': self.verein.id, 'sport_year': 2025, 'discipline_id': 999999},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 404)
@@ -32,13 +32,13 @@ class MannschaftDisziplinTests(BaseAPITestCase):
     def test_create_setzt_disziplin(self):
         r = self.post_json(
             MANNSCHAFTEN_URL,
-            {'verein_id': self.verein.id, 'sportjahr': 2025, 'disziplin_id': self.disziplin_recurve.id},
+            {'club_id': self.verein.id, 'sport_year': 2025, 'discipline_id': self.disziplin_recurve.id},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
         data = r.json()
-        self.assertEqual(data['disziplin_id'], self.disziplin_recurve.id)
-        self.assertEqual(data['disziplin_name'], 'Recurve')
+        self.assertEqual(data['discipline_id'], self.disziplin_recurve.id)
+        self.assertEqual(data['discipline_name'], 'Recurve')
 
     def test_assign_mit_passender_disziplin_ok(self):
         liga = self.make_liga(disziplin=self.disziplin_recurve)
@@ -46,7 +46,7 @@ class MannschaftDisziplinTests(BaseAPITestCase):
         m = self.make_mannschaft(verein=self.verein, sportjahr=2025, disziplin=self.disziplin_recurve)
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{m.id}/assign',
-            {'veranstaltung_id': veranstaltung.id},
+            {'event_id': veranstaltung.id},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
@@ -59,7 +59,7 @@ class MannschaftDisziplinTests(BaseAPITestCase):
         m = self.make_mannschaft(verein=self.verein, sportjahr=2025, disziplin=self.disziplin_recurve)
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{m.id}/assign',
-            {'veranstaltung_id': veranstaltung.id},
+            {'event_id': veranstaltung.id},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 409)
@@ -73,7 +73,7 @@ class MannschaftDisziplinTests(BaseAPITestCase):
         m = self.make_mannschaft(verein=self.verein, sportjahr=2025)
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{m.id}/assign',
-            {'veranstaltung_id': veranstaltung.id},
+            {'event_id': veranstaltung.id},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
@@ -83,25 +83,25 @@ class MannschaftDisziplinTests(BaseAPITestCase):
         # angelegte Compound-Mannschaft bildet ihre eigene, unabhängige Gruppe (Nummer 1).
         r1 = self.post_json(
             MANNSCHAFTEN_URL,
-            {'verein_id': self.verein.id, 'sportjahr': 2025, 'disziplin_id': self.disziplin_recurve.id},
+            {'club_id': self.verein.id, 'sport_year': 2025, 'discipline_id': self.disziplin_recurve.id},
             user=self.staff,
         )
         r_compound = self.post_json(
             MANNSCHAFTEN_URL,
-            {'verein_id': self.verein.id, 'sportjahr': 2025, 'disziplin_id': self.disziplin_compound.id},
+            {'club_id': self.verein.id, 'sport_year': 2025, 'discipline_id': self.disziplin_compound.id},
             user=self.staff,
         )
         r2 = self.post_json(
             MANNSCHAFTEN_URL,
-            {'verein_id': self.verein.id, 'sportjahr': 2025, 'disziplin_id': self.disziplin_recurve.id},
+            {'club_id': self.verein.id, 'sport_year': 2025, 'discipline_id': self.disziplin_recurve.id},
             user=self.staff,
         )
-        self.assertEqual(r1.json()['nummer'], 1)
-        self.assertEqual(r_compound.json()['nummer'], 1)
+        self.assertEqual(r1.json()['number'], 1)
+        self.assertEqual(r_compound.json()['number'], 1)
         # Nummern werden nach jeder Erstellung neu vergeben — r1 erneut abrufen
         r1_reload = self.get(f"{MANNSCHAFTEN_URL}/{r1.json()['id']}", user=self.staff)
-        self.assertEqual(r1_reload.json()['nummer'], 1)
-        self.assertEqual(r2.json()['nummer'], 2)
+        self.assertEqual(r1_reload.json()['number'], 1)
+        self.assertEqual(r2.json()['number'], 2)
 
     def test_pool_liste_bei_veranstaltung_filtert_nach_disziplin(self):
         """GET /api/mannschaften?pool=true&veranstaltung_id=... zeigt nur zur Liga-Disziplin
@@ -114,7 +114,7 @@ class MannschaftDisziplinTests(BaseAPITestCase):
         m_historisch = self.make_mannschaft(verein=self.verein, sportjahr=2025)
 
         r = self.get(
-            MANNSCHAFTEN_URL, user=self.staff, pool='true', veranstaltung_id=veranstaltung.id, sportjahr=2025
+            MANNSCHAFTEN_URL, user=self.staff, pool='true', event_id=veranstaltung.id, sport_year=2025
         )
         self.assertEqual(r.status_code, 200)
         ids = {m['id'] for m in r.json()}

@@ -41,16 +41,16 @@ describe('Durchführung Page', () => {
 		(wettkampfApi.listAlleWettkampftage as ReturnType<typeof vi.fn>).mockResolvedValue([
 			{
 				id: 1,
-				tag: 1,
-				datum: '2026-03-15',
-				liga_name: 'Bundesliga',
-				liga_id: 1,
-				ortsname: 'Sporthalle',
-				beginn: '10:00',
-				ausrichter_name: 'BSC',
-				veranstaltung_id: 1,
-				veranstaltung_name: 'Saison 2026',
-				veranstaltung_phase: 2,
+				day_number: 1,
+				date: '2026-03-15',
+				league_name: 'Bundesliga',
+				league_id: 1,
+				location_name: 'Sporthalle',
+				start_time: '10:00',
+				host_name: 'BSC',
+				event_id: 1,
+				event_name: 'Saison 2026',
+				event_phase: 2,
 				total_matches: 4,
 				scored_matches: 2
 			}

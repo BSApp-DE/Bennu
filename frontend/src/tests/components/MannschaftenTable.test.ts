@@ -7,23 +7,23 @@ import type { Mannschaft } from '$lib/api/wettkampf';
 function mannschaft(overrides: Partial<Mannschaft> = {}): Mannschaft {
 	return {
 		id: 1,
-		verein_id: 1,
-		verein_name: 'TV Test',
-		sportjahr: 2025,
-		nummer: 1,
-		veranstaltung_id: 1,
-		veranstaltung_name: 'Testveranstaltung',
-		veranstaltung_phase: 2,
-		liga_id: 1,
-		liga_name: 'Testliga',
-		disziplin_id: 1,
-		disziplin_name: 'Recurve',
-		mitglieder_count: 3,
-		nummer_fixiert: false,
-		nummer_doppelt: false,
-		startposition: null,
-		beschreibung: '',
-		foto_url: null,
+		club_id: 1,
+		club_name: 'TV Test',
+		sport_year: 2025,
+		number: 1,
+		event_id: 1,
+		event_name: 'Testveranstaltung',
+		event_phase: 2,
+		league_id: 1,
+		league_name: 'Testliga',
+		discipline_id: 1,
+		discipline_name: 'Recurve',
+		members_count: 3,
+		number_pinned: false,
+		number_duplicate: false,
+		start_position: null,
+		description: '',
+		photo_url: null,
 		...overrides
 	};
 }
@@ -72,7 +72,7 @@ describe('MannschaftenTable', () => {
 
 	it('zeigt Pool-Badge wenn keiner Veranstaltung zugeordnet', () => {
 		render(MannschaftenTable, {
-			mannschaften: [mannschaft({ veranstaltung_id: null, veranstaltung_name: null })],
+			mannschaften: [mannschaft({ event_id: null, event_name: null })],
 			loading: false,
 			canManage: false,
 			canDownloadPdf: false,
@@ -151,7 +151,7 @@ describe('MannschaftenTable', () => {
 	});
 
 	it('paginiert bei mehr als 10 Einträgen (DataTable-Default)', () => {
-		const viele = Array.from({ length: 15 }, (_, i) => mannschaft({ id: i + 1, nummer: i + 1 }));
+		const viele = Array.from({ length: 15 }, (_, i) => mannschaft({ id: i + 1, number: i + 1 }));
 		render(MannschaftenTable, {
 			mannschaften: viele,
 			loading: false,

@@ -79,9 +79,8 @@
 					{#if selIdx >= 0}
 						<button class="btn btn-{color} btn-sm" onclick={() => ontoggle(mm)}>
 							<span class="badge bg-white text-{color} me-1">{selIdx + 1}</span>
-							{#if mm.rueckennummer !== null}<span class="me-1 fw-bold">#{mm.rueckennummer}</span
-								>{/if}
-							{mm.vereinsmitglied_name}
+							{#if mm.back_number !== null}<span class="me-1 fw-bold">#{mm.back_number}</span>{/if}
+							{mm.member_name}
 						</button>
 					{:else}
 						<button
@@ -89,8 +88,8 @@
 							onclick={() => ontoggle(mm)}
 							disabled={selected.length >= 3}
 						>
-							{#if mm.rueckennummer !== null}<span class="me-1">#{mm.rueckennummer}</span>{/if}
-							{mm.vereinsmitglied_name}
+							{#if mm.back_number !== null}<span class="me-1">#{mm.back_number}</span>{/if}
+							{mm.member_name}
 						</button>
 					{/if}
 				{/each}
@@ -102,9 +101,8 @@
 						<div class="d-flex align-items-center gap-2 mb-1">
 							<span class="badge bg-{color}" style="min-width:1.4rem">{i + 1}</span>
 							<span class="small"
-								>{#if mm.rueckennummer !== null}<span class="text-muted me-1"
-										>#{mm.rueckennummer}</span
-									>{/if}{mm.vereinsmitglied_name}</span
+								>{#if mm.back_number !== null}<span class="text-muted me-1">#{mm.back_number}</span
+									>{/if}{mm.member_name}</span
 							>
 							<div class="ms-auto d-flex gap-1">
 								{#if i > 0}

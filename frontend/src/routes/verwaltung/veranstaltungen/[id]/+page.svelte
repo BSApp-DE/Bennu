@@ -95,7 +95,7 @@
 
 	// ── reference data ────────────────────────────────────────────────────────
 
-	let ligen = $state<{ id: number; name: string; disziplin_id: number }[]>([]);
+	let ligen = $state<{ id: number; name: string; discipline_id: number }[]>([]);
 
 	// ── wettkampftage ─────────────────────────────────────────────────────────
 
@@ -104,16 +104,16 @@
 	let showAddTag = $state(false);
 	// veranstaltung_id wird beim Anlegen mitgeschickt (URL-Konflikt-Fix)
 	const emptyTag = (): CreateWettkampftagData => ({
-		veranstaltung_id: veranstaltungId ?? 0,
-		tag: 1,
-		datum: '',
-		strasse: '',
-		plz: '',
-		ortsname: '',
-		ortsinfo: '',
-		beginn: '',
-		ausrichter_id: null,
-		ausrichter_berechtigt: true
+		event_id: veranstaltungId ?? 0,
+		day_number: 1,
+		date: '',
+		street: '',
+		postal_code: '',
+		location_name: '',
+		location_info: '',
+		start_time: '',
+		host_id: null,
+		host_authorized: true
 	});
 	let newTag = $state<CreateWettkampftagData>(emptyTag());
 	let editingTagId = $state<number | null>(null);
@@ -167,7 +167,7 @@
 		standardVorlageSelection = Object.fromEntries(
 			STANDARD_VORLAGE_TYPEN.map((typ) => [
 				typ,
-				(va.standard_vorlagen ?? []).find((sv) => sv.dokument_typ === typ)?.vorlage_id ?? null
+				(va.default_templates ?? []).find((sv) => sv.document_type === typ)?.template_id ?? null
 			])
 		);
 	}
@@ -177,7 +177,7 @@
 		savingStandardVorlagen = true;
 		try {
 			const updated = await wettkampfApi.updateVeranstaltung(auth.accessToken!, veranstaltungId, {
-				standard_vorlagen: standardVorlageSelection
+				default_templates: standardVorlageSelection
 			});
 			veranstaltung = updated;
 			toasts.success($_('veranstaltungen.standardvorlagen_saved'));
@@ -201,7 +201,7 @@
 	// Liga.Modus.KOSYSTEM = 2 (Backend: wettkampf/models.py) — gleiche Konvention wie in
 	// durchfuehrung/[tag_id]/+page.svelte (wettkampftag.liga_modus === 2), kein eigenes
 	// TS-Enum im Frontend vorhanden.
-	const isKoVeranstaltung = $derived(veranstaltung?.liga_modus === 2);
+	const isKoVeranstaltung = $derived(veranstaltung?.league_mode === 2);
 
 	function resetTemplateState() {
 		templateRows = [];
@@ -252,18 +252,18 @@
 				]);
 				veranstaltung = va;
 				name = va.name;
-				sportjahr = va.sportjahr;
-				ligaId = va.liga_id;
-				meldedeadline = va.meldedeadline;
-				groesse = va.groesse as 4 | 6 | 8;
+				sportjahr = va.sport_year;
+				ligaId = va.league_id;
+				meldedeadline = va.registration_deadline;
+				groesse = va.size as 4 | 6 | 8;
 				phase = va.phase;
-				startgeld = Number(va.startgeld ?? 0);
+				startgeld = Number(va.entry_fee ?? 0);
 				wettkampftage = tage;
-				newTag.tag = tage.length + 1;
+				newTag.day_number = tage.length + 1;
 				// Spielplan-Template, Mannschaften und Standardvorlagen parallel laden
 				const [tmpl] = await Promise.all([
 					wettkampfApi.getSpielplanTemplate(auth.accessToken!, veranstaltungId).catch(() => null),
-					loadMannschaften(va.sportjahr),
+					loadMannschaften(va.sport_year),
 					loadStandardVorlagen(va)
 				]);
 				if (tmpl) {
@@ -285,11 +285,11 @@
 		try {
 			const payload = {
 				name,
-				sportjahr,
-				liga_id: ligaId!,
-				meldedeadline,
-				groesse: groesse as 4 | 6 | 8,
-				startgeld
+				sport_year: sportjahr,
+				league_id: ligaId!,
+				registration_deadline: meldedeadline,
+				size: groesse as 4 | 6 | 8,
+				entry_fee: startgeld
 			};
 			if (isNew) {
 				await wettkampfApi.createVeranstaltung(auth.accessToken!, payload);
@@ -362,17 +362,17 @@
 
 	async function addTag(e: Event) {
 		e.preventDefault();
-		if (!veranstaltungId || !newTag.datum) return;
+		if (!veranstaltungId || !newTag.date) return;
 		savingTag = true;
 		try {
 			const created = await wettkampfApi.createWettkampftag(auth.accessToken!, {
 				...newTag,
 				// Ohne Ausrichter ist das Flag bedeutungslos — dann bleibt es beim Standard „berechtigt".
-				ausrichter_berechtigt: newTag.ausrichter_id ? newTag.ausrichter_berechtigt !== false : true
+				host_authorized: newTag.host_id ? newTag.host_authorized !== false : true
 			});
-			wettkampftage = [...wettkampftage, created].sort((a, b) => a.tag - b.tag);
+			wettkampftage = [...wettkampftage, created].sort((a, b) => a.day_number - b.day_number);
 			showAddTag = false;
-			newTag = { ...emptyTag(), tag: wettkampftage.length + 1 };
+			newTag = { ...emptyTag(), day_number: wettkampftage.length + 1 };
 		} catch (e) {
 			toastFromError(e);
 		} finally {
@@ -390,17 +390,15 @@
 		savingTag = true;
 		try {
 			const updated = await wettkampfApi.updateWettkampftag(auth.accessToken!, editingTagId, {
-				tag: editTagData.tag,
-				datum: editTagData.datum,
-				strasse: editTagData.strasse,
-				plz: editTagData.plz,
-				ortsname: editTagData.ortsname,
-				ortsinfo: editTagData.ortsinfo,
-				beginn: editTagData.beginn,
-				ausrichter_id: editTagData.ausrichter_id,
-				ausrichter_berechtigt: editTagData.ausrichter_id
-					? editTagData.ausrichter_berechtigt !== false
-					: true
+				day_number: editTagData.day_number,
+				date: editTagData.date,
+				street: editTagData.street,
+				postal_code: editTagData.postal_code,
+				location_name: editTagData.location_name,
+				location_info: editTagData.location_info,
+				start_time: editTagData.start_time,
+				host_id: editTagData.host_id,
+				host_authorized: editTagData.host_id ? editTagData.host_authorized !== false : true
 			});
 			wettkampftage = wettkampftage.map((w) => (w.id === updated.id ? updated : w));
 			editingTagId = null;
@@ -417,11 +415,11 @@
 		if (!veranstaltungId) return;
 		try {
 			const [assigned, pool] = await Promise.all([
-				wettkampfApi.listMannschaften(auth.accessToken!, { veranstaltung_id: veranstaltungId }),
+				wettkampfApi.listMannschaften(auth.accessToken!, { event_id: veranstaltungId }),
 				wettkampfApi.listMannschaften(auth.accessToken!, {
-					sportjahr: sj,
+					sport_year: sj,
 					pool: true,
-					veranstaltung_id: veranstaltungId ?? undefined
+					event_id: veranstaltungId ?? undefined
 				})
 			]);
 			mannschaften = assigned;
@@ -436,10 +434,10 @@
 
 		const candidate = poolMannschaften.find((x) => x.id === selectedPoolId);
 		if (candidate) {
-			const bereitsGemeldet = mannschaften.some((m) => m.verein_name === candidate.verein_name);
+			const bereitsGemeldet = mannschaften.some((m) => m.club_name === candidate.club_name);
 			if (bereitsGemeldet) {
 				toasts.warning(
-					`Hinweis: „${candidate.verein_name}" ist bereits mit einer Mannschaft gemeldet. Die zweite Mannschaft wird trotzdem angemeldet.`
+					`Hinweis: „${candidate.club_name}" ist bereits mit einer Mannschaft gemeldet. Die zweite Mannschaft wird trotzdem angemeldet.`
 				);
 			}
 		}
@@ -447,7 +445,7 @@
 		assigningId = selectedPoolId;
 		try {
 			const m = await wettkampfApi.assignMannschaft(auth.accessToken!, selectedPoolId, {
-				veranstaltung_id: veranstaltungId
+				event_id: veranstaltungId
 			});
 			poolMannschaften = poolMannschaften.filter((x) => x.id !== m.id);
 			mannschaften = [...mannschaften, m];
@@ -488,7 +486,7 @@
 
 	function startEditNummer(m: Mannschaft) {
 		editingNummerId = m.id;
-		editNummerValue = m.nummer;
+		editNummerValue = m.number;
 	}
 
 	async function saveNummer() {
@@ -496,11 +494,11 @@
 		savingNummer = true;
 		try {
 			const updated = await wettkampfApi.updateMannschaft(auth.accessToken!, editingNummerId, {
-				nummer: editNummerValue
+				number: editNummerValue
 			});
 			mannschaften = mannschaften.map((m) => (m.id === updated.id ? updated : m));
 			editingNummerId = null;
-			if (updated.nummer_doppelt) {
+			if (updated.number_duplicate) {
 				toasts.info($_('mannschaften.nummer_doppelt_hinweis'));
 			}
 		} catch (e) {
@@ -514,7 +512,7 @@
 		savingNummer = true;
 		try {
 			const updated = await wettkampfApi.updateMannschaft(auth.accessToken!, m.id, {
-				nummer_fixiert: false
+				number_pinned: false
 			});
 			mannschaften = mannschaften.map((x) => (x.id === updated.id ? updated : x));
 		} catch (e) {
@@ -572,36 +570,32 @@
 		uebernehmend = true;
 		try {
 			for (const prevId of mannschaftIds) {
-				const vorjahr = vorjahresDaten!.eigene_liga.mannschaften
-					.concat(vorjahresDaten!.liga_darueber.mannschaften)
-					.concat(vorjahresDaten!.ligen_darunter.flatMap((l) => l.mannschaften))
-					.find((m) => m.mannschaft_id === prevId);
+				const vorjahr = vorjahresDaten!.own_league.teams
+					.concat(vorjahresDaten!.league_above.teams)
+					.concat(vorjahresDaten!.leagues_below.flatMap((l) => l.teams))
+					.find((m) => m.team_id === prevId);
 				if (!vorjahr) continue;
 
 				// Vorhandene Pool-Mannschaft desselben Vereins für das aktuelle Sportjahr suchen
-				const existing = poolMannschaften.find((p) => p.verein_id === vorjahr.verein_id);
+				const existing = poolMannschaften.find((p) => p.club_id === vorjahr.club_id);
 				let mannschaftId: number;
 				if (existing) {
 					mannschaftId = existing.id;
 				} else {
-					const disziplinId = ligen.find((l) => l.id === veranstaltung?.liga_id)?.disziplin_id;
+					const disziplinId = ligen.find((l) => l.id === veranstaltung?.league_id)?.discipline_id;
 					if (!disziplinId) continue;
 					const created = await wettkampfApi.createMannschaft(auth.accessToken!, {
-						verein_id: vorjahr.verein_id,
-						sportjahr,
-						disziplin_id: disziplinId
+						club_id: vorjahr.club_id,
+						sport_year: sportjahr,
+						discipline_id: disziplinId
 					});
 					mannschaftId = created.id;
 				}
 				await wettkampfApi.assignMannschaft(auth.accessToken!, mannschaftId, {
-					veranstaltung_id: veranstaltungId
+					event_id: veranstaltungId
 				});
 				if (mitSchuetzen) {
-					await wettkampfApi.uebernehmeSchuetzen(
-						auth.accessToken!,
-						mannschaftId,
-						vorjahr.mannschaft_id
-					);
+					await wettkampfApi.uebernehmeSchuetzen(auth.accessToken!, mannschaftId, vorjahr.team_id);
 				}
 			}
 			toasts.success($_('mannschaften.vorjahr_success'));
@@ -715,7 +709,7 @@
 			);
 			templateRows = t.rows;
 			isCustomTemplate = t.is_custom;
-			if (veranstaltung) veranstaltung = { ...veranstaltung, has_custom_spielplan: t.is_custom };
+			if (veranstaltung) veranstaltung = { ...veranstaltung, has_custom_schedule: t.is_custom };
 			toasts.success($_('spielplan_template.save_success'));
 		} catch (e) {
 			toastFromError(e);
@@ -732,7 +726,7 @@
 			const t = await wettkampfApi.getSpielplanTemplate(auth.accessToken!, veranstaltungId);
 			templateRows = t.rows;
 			isCustomTemplate = t.is_custom;
-			if (veranstaltung) veranstaltung = { ...veranstaltung, has_custom_spielplan: false };
+			if (veranstaltung) veranstaltung = { ...veranstaltung, has_custom_schedule: false };
 			resetTemplateConfirmOpen = false;
 			toasts.success($_('spielplan_template.reset_success'));
 		} catch (e) {
@@ -882,8 +876,8 @@
 						<FormGroup class="mb-4">
 							<Label>{$_('veranstaltungen.ligaleiter')}</Label>
 							<div>
-								{#if veranstaltung?.ligaleiter?.length}
-									{#each veranstaltung.ligaleiter as l (l.id)}
+								{#if veranstaltung?.league_managers?.length}
+									{#each veranstaltung.league_managers as l (l.id)}
 										<Badge color="secondary" class="me-1">{l.email}</Badge>
 									{/each}
 								{:else}
@@ -1024,19 +1018,19 @@
 								<div class="row g-2 align-items-end">
 									<div class="col-6 col-sm-2">
 										<Label class="small">{$_('veranstaltungen.wettkampftag_tag')}</Label>
-										<Input type="number" bind:value={newTag.tag} min={1} required />
+										<Input type="number" bind:value={newTag.day_number} min={1} required />
 									</div>
 									<div class="col-6 col-sm-3">
 										<Label class="small">{$_('veranstaltungen.wettkampftag_datum')}</Label>
-										<Input type="date" bind:value={newTag.datum} required />
+										<Input type="date" bind:value={newTag.date} required />
 									</div>
 									<div class="col-sm-3">
 										<Label class="small">{$_('veranstaltungen.wettkampftag_ortsname')}</Label>
-										<Input bind:value={newTag.ortsname} placeholder="Ort" />
+										<Input bind:value={newTag.location_name} placeholder="Ort" />
 									</div>
 									<div class="col-6 col-sm-2">
 										<Label class="small">{$_('veranstaltungen.wettkampftag_beginn')}</Label>
-										<Input bind:value={newTag.beginn} placeholder="10:00" />
+										<Input bind:value={newTag.start_time} placeholder="10:00" />
 									</div>
 									<div class="col-6 col-sm-2 d-flex gap-1">
 										<Button
@@ -1064,19 +1058,19 @@
 								<div class="row g-2 mt-1">
 									<div class="col-sm-4">
 										<Label class="small">{$_('veranstaltungen.wettkampftag_strasse')}</Label>
-										<Input bind:value={newTag.strasse} placeholder="Straße" />
+										<Input bind:value={newTag.street} placeholder="Straße" />
 									</div>
 									<div class="col-3 col-sm-2">
 										<Label class="small">{$_('veranstaltungen.wettkampftag_plz')}</Label>
-										<Input bind:value={newTag.plz} placeholder="PLZ" />
+										<Input bind:value={newTag.postal_code} placeholder="PLZ" />
 									</div>
 									<div class="col-sm-3">
 										<Label class="small">{$_('veranstaltungen.wettkampftag_ortsinfo')}</Label>
-										<Input bind:value={newTag.ortsinfo} placeholder="Ortsinfo" />
+										<Input bind:value={newTag.location_info} placeholder="Ortsinfo" />
 									</div>
 									<div class="col-sm-3">
 										<Label class="small">{$_('veranstaltungen.wettkampftag_ausrichter')}</Label>
-										<select class="form-select form-select-sm" bind:value={newTag.ausrichter_id}>
+										<select class="form-select form-select-sm" bind:value={newTag.host_id}>
 											<option value={null}>{$_('veranstaltungen.wettkampftag_none')}</option>
 											{#each vereine as v (v.id)}
 												<option value={v.id}>{v.name}</option>
@@ -1087,11 +1081,9 @@
 												class="form-check-input"
 												type="checkbox"
 												id="new-tag-ausrichter-berechtigt"
-												checked={newTag.ausrichter_id
-													? newTag.ausrichter_berechtigt !== false
-													: true}
-												disabled={!newTag.ausrichter_id}
-												onchange={(e) => (newTag.ausrichter_berechtigt = e.currentTarget.checked)}
+												checked={newTag.host_id ? newTag.host_authorized !== false : true}
+												disabled={!newTag.host_id}
+												onchange={(e) => (newTag.host_authorized = e.currentTarget.checked)}
 											/>
 											<label class="form-check-label small" for="new-tag-ausrichter-berechtigt">
 												{$_('veranstaltungen.wettkampftag_ausrichter_berechtigt')}
@@ -1130,7 +1122,7 @@
 												<td
 													><Input
 														type="number"
-														bind:value={editTagData.tag}
+														bind:value={editTagData.day_number}
 														min={1}
 														style="width:70px"
 													/></td
@@ -1138,14 +1130,14 @@
 												<td
 													><Input
 														type="date"
-														bind:value={editTagData.datum}
+														bind:value={editTagData.date}
 														style="width:150px"
 													/></td
 												>
-												<td><Input bind:value={editTagData.ortsname} placeholder="Ort" /></td>
+												<td><Input bind:value={editTagData.location_name} placeholder="Ort" /></td>
 												<td
 													><Input
-														bind:value={editTagData.beginn}
+														bind:value={editTagData.start_time}
 														placeholder="10:00"
 														style="width:90px"
 													/></td
@@ -1153,7 +1145,7 @@
 												<td>
 													<select
 														class="form-select form-select-sm"
-														bind:value={editTagData.ausrichter_id}
+														bind:value={editTagData.host_id}
 													>
 														<option value={null}>{$_('veranstaltungen.wettkampftag_none')}</option>
 														{#each vereine as v (v.id)}
@@ -1168,12 +1160,12 @@
 															class="form-check-input"
 															type="checkbox"
 															id="edit-tag-ausrichter-berechtigt-{w.id}"
-															checked={editTagData.ausrichter_id
-																? editTagData.ausrichter_berechtigt !== false
+															checked={editTagData.host_id
+																? editTagData.host_authorized !== false
 																: true}
-															disabled={!editTagData.ausrichter_id}
+															disabled={!editTagData.host_id}
 															onchange={(e) =>
-																(editTagData.ausrichter_berechtigt = e.currentTarget.checked)}
+																(editTagData.host_authorized = e.currentTarget.checked)}
 														/>
 														<label
 															class="form-check-label small"
@@ -1215,21 +1207,25 @@
 																>{$_('veranstaltungen.wettkampftag_strasse')}</Label
 															>
 															<Input
-																bind:value={editTagData.strasse}
+																bind:value={editTagData.street}
 																placeholder="Straße"
 																bsSize="sm"
 															/>
 														</div>
 														<div class="col-3 col-sm-2">
 															<Label class="small">{$_('veranstaltungen.wettkampftag_plz')}</Label>
-															<Input bind:value={editTagData.plz} placeholder="PLZ" bsSize="sm" />
+															<Input
+																bind:value={editTagData.postal_code}
+																placeholder="PLZ"
+																bsSize="sm"
+															/>
 														</div>
 														<div class="col-sm-6">
 															<Label class="small"
 																>{$_('veranstaltungen.wettkampftag_ortsinfo')}</Label
 															>
 															<Input
-																bind:value={editTagData.ortsinfo}
+																bind:value={editTagData.location_info}
 																placeholder="Ortsinfo"
 																bsSize="sm"
 															/>
@@ -1239,13 +1235,13 @@
 											</tr>
 										{:else}
 											<tr>
-												<td class="fw-semibold">Tag {w.tag}</td>
-												<td>{w.datum}</td>
-												<td>{w.ortsname || '—'}</td>
-												<td>{w.beginn || '—'}</td>
+												<td class="fw-semibold">Tag {w.day_number}</td>
+												<td>{w.date}</td>
+												<td>{w.location_name || '—'}</td>
+												<td>{w.start_time || '—'}</td>
 												<td class="text-muted small">
-													{w.ausrichter_name || '—'}
-													{#if w.ausrichter_id && w.ausrichter_berechtigt === false}
+													{w.host_name || '—'}
+													{#if w.host_id && w.host_authorized === false}
 														<span class="badge bg-warning-subtle text-warning-emphasis ms-1">
 															{$_('veranstaltungen.wettkampftag_durchfuehrung_ligaleiter')}
 														</span>
@@ -1372,7 +1368,7 @@
 								>
 									<option value={null} disabled>— {$_('mannschaften.select_pool_team')} —</option>
 									{#each poolMannschaften as pm (pm.id)}
-										<option value={pm.id}>{pm.verein_name} {pm.nummer}</option>
+										<option value={pm.id}>{pm.club_name} {pm.number}</option>
 									{/each}
 								</select>
 								{#if poolMannschaften.length === 0}
@@ -1419,7 +1415,7 @@
 											<!-- Vereinsname + Nummer in einer Zelle: Nummer ist liga-hierarchie-basiert vergeben oder manuell fixiert und gehört inhaltlich zum Verein -->
 											<td>
 												<div class="d-flex align-items-center gap-2">
-													<span>{m.verein_name}</span>
+													<span>{m.club_name}</span>
 													{#if editingNummerId === m.id}
 														<Input
 															type="number"
@@ -1450,15 +1446,15 @@
 															<Icon name="x" />
 														</Button>
 													{:else}
-														<span class="fw-semibold">{m.nummer}</span>
-														{#if m.nummer_fixiert}
+														<span class="fw-semibold">{m.number}</span>
+														{#if m.number_pinned}
 															<Icon
 																name="lock-fill"
 																class="text-muted"
 																title={$_('mannschaften.nummer_fixiert_hint')}
 															/>
 														{/if}
-														{#if m.nummer_doppelt}
+														{#if m.number_duplicate}
 															<Icon
 																name="info-circle-fill"
 																class="text-warning"
@@ -1468,7 +1464,7 @@
 													{/if}
 												</div>
 											</td>
-											<td>{m.mitglieder_count}</td>
+											<td>{m.members_count}</td>
 											{#if !isLocked}
 												<td class="text-end">
 													{#if phase === 1 && editingNummerId !== m.id}
@@ -1482,7 +1478,7 @@
 														>
 															<Icon name="pencil" />
 														</Button>
-														{#if m.nummer_fixiert}
+														{#if m.number_pinned}
 															<Button
 																id="nummer-freigeben-{m.id}"
 																color="outline-secondary"
@@ -1541,10 +1537,10 @@
 						<Icon name="diagram-3" class="me-1" />{$_('spielplan_template.title')}
 						{#if veranstaltung}
 							<Badge
-								color={veranstaltung.has_custom_spielplan ? 'warning' : 'secondary'}
+								color={veranstaltung.has_custom_schedule ? 'warning' : 'secondary'}
 								class="ms-2"
 							>
-								{veranstaltung.has_custom_spielplan
+								{veranstaltung.has_custom_schedule
 									? $_('spielplan_template.custom')
 									: $_('spielplan_template.standard')}
 							</Badge>
@@ -1785,7 +1781,7 @@
 	open={showEinsatzModal}
 	data={einsatzDaten}
 	loading={loadingEinsatz}
-	mannschaftsOptionen={mannschaften.map((m) => `${m.verein_name} ${m.nummer}`)}
+	mannschaftsOptionen={mannschaften.map((m) => `${m.club_name} ${m.number}`)}
 	onCancel={() => (showEinsatzModal = false)}
 />
 
@@ -1830,7 +1826,7 @@
 	open={deleteTagTarget !== null}
 	title={$_('veranstaltungen.confirm_delete_tag_title')}
 	message={$_('veranstaltungen.confirm_delete_tag', {
-		values: { tag: deleteTagTarget?.tag ?? '' }
+		values: { tag: deleteTagTarget?.day_number ?? '' }
 	})}
 	loading={deletingTag}
 	onConfirm={confirmDeleteTag}

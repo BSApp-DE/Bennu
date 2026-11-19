@@ -57,7 +57,7 @@
 	);
 
 	const filteredVm = $derived(() => {
-		const assignedIds = new Set(existingMitglieder.map((m) => m.vereinsmitglied_id));
+		const assignedIds = new Set(existingMitglieder.map((m) => m.member_id));
 		const available = vereinsmitglieder.filter((vm) => !assignedIds.has(vm.id));
 		return vmSearch.trim().length < 1
 			? available
@@ -68,7 +68,7 @@
 
 	const nextRnr = $derived(() => {
 		if (existingMitglieder.length === 0) return 1;
-		const max = Math.max(...existingMitglieder.map((m) => m.rueckennummer ?? 0));
+		const max = Math.max(...existingMitglieder.map((m) => m.back_number ?? 0));
 		return max + 1;
 	});
 
@@ -84,7 +84,7 @@
 		loadingMannschaften = true;
 		try {
 			mannschaften = await wettkampfApi.listMannschaften(auth.accessToken!, {
-				veranstaltung_id: veranstaltungId
+				event_id: veranstaltungId
 			});
 		} catch (e) {
 			toastFromError(e);
@@ -105,9 +105,9 @@
 		loadingVm = true;
 		try {
 			const [vm, existing, verein] = await Promise.all([
-				vereineApi.listMitglieder(auth.accessToken!, selectedMannschaft.verein_id),
+				vereineApi.listMitglieder(auth.accessToken!, selectedMannschaft.club_id),
 				wettkampfApi.listMitglieder(auth.accessToken!, selectedMannschaft.id),
-				vereineApi.getVerein(auth.accessToken!, selectedMannschaft.verein_id)
+				vereineApi.getVerein(auth.accessToken!, selectedMannschaft.club_id)
 			]);
 			vereinsmitglieder = vm;
 			existingMitglieder = existing;
@@ -145,7 +145,7 @@
 					birth_year: newGeburtsjahr,
 					nationality: newNationalitaet,
 					member_number: newMitgliedsnummerPrefix + newMitgliedsnummerSuffix,
-					club_id: selectedMannschaft.verein_id,
+					club_id: selectedMannschaft.club_id,
 					joined_on: newBeitrittsdatum
 				});
 				vmId = created.id;
@@ -159,8 +159,8 @@
 			}
 
 			await wettkampfApi.addMitglied(auth.accessToken!, selectedMannschaft.id, {
-				vereinsmitglied_id: vmId,
-				rueckennummer: rueckennummer ?? undefined
+				member_id: vmId,
+				back_number: rueckennummer ?? undefined
 			});
 
 			toasts.success('Schütze erfolgreich nachgemeldet.');
@@ -225,7 +225,7 @@
 					>
 						<option value="">— Mannschaft wählen —</option>
 						{#each mannschaften as m (m.id)}
-							<option value={m.id}>{m.verein_name} {m.nummer}</option>
+							<option value={m.id}>{m.club_name} {m.number}</option>
 						{/each}
 					</select>
 				{/if}
@@ -293,7 +293,7 @@
 							mitgliedsnummerPrefix={newMitgliedsnummerPrefix}
 						/>
 						<div class="text-muted small">
-							Verein: <strong>{selectedMannschaft.verein_name}</strong>
+							Verein: <strong>{selectedMannschaft.club_name}</strong>
 						</div>
 					{/if}
 				</div>

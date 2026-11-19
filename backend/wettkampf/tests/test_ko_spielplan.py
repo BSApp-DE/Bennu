@@ -341,14 +341,14 @@ class KOSpielplanAPITests(BaseAPITestCase):
         r = self.post_json(
             '/api/wettkampftage',
             {
-                'veranstaltung_id': self.veranstaltung.id,
-                'tag': 2,
-                'datum': '2025-06-01',
-                'strasse': 'Teststr. 1',
-                'plz': '12345',
-                'ortsname': 'Testort',
-                'beginn': '10:00',
-                'ausrichter_id': None,
+                'event_id': self.veranstaltung.id,
+                'day_number': 2,
+                'date': '2025-06-01',
+                'street': 'Teststr. 1',
+                'postal_code': '12345',
+                'location_name': 'Testort',
+                'start_time': '10:00',
+                'host_id': None,
             },
             user=self.staff,
         )

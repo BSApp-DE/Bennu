@@ -61,18 +61,18 @@ def _liga_out(l: Liga) -> dict:
         'name': l.name,
         'region_id': l.region_id,
         'region_name': l.region.region_name,
-        'disziplin_id': l.disziplin_id,
-        'disziplin_name': l.disziplin.name,
-        'uebergeordnete_liga_id': l.uebergeordnete_liga_id,
-        'uebergeordnete_liga_name': l.uebergeordnete_liga.name if l.uebergeordnete_liga else None,
-        'verantwortlicher_id': l.verantwortlicher_id,
-        'verantwortlicher_email': l.verantwortlicher.email if l.verantwortlicher else None,
-        'co_verantwortliche': [{'id': u.id, 'email': u.email} for u in l.co_verantwortliche.all()],
-        'beschreibung': l.beschreibung,
+        'discipline_id': l.disziplin_id,
+        'discipline_name': l.disziplin.name,
+        'parent_league_id': l.uebergeordnete_liga_id,
+        'parent_league_name': l.uebergeordnete_liga.name if l.uebergeordnete_liga else None,
+        'manager_id': l.verantwortlicher_id,
+        'manager_email': l.verantwortlicher.email if l.verantwortlicher else None,
+        'co_managers': [{'id': u.id, 'email': u.email} for u in l.co_verantwortliche.all()],
+        'description': l.beschreibung,
         'logo_url': l.logo.url if l.logo else None,
-        'dateien': dateien,
-        'modus': l.modus,
-        'hat_veranstaltungen': Veranstaltung.objects.filter(liga=l).exists(),
+        'files': dateien,
+        'mode': l.modus,
+        'has_events': Veranstaltung.objects.filter(liga=l).exists(),
     }
 
 
@@ -119,20 +119,20 @@ class LigaController:
             raise HttpError(403, 'Forbidden')
         if is_ligaleiter(request.user) and data.region_id not in ligaleiter_region_ids(request.user):
             raise HttpError(403, 'Region nicht erlaubt')
-        if is_ligaleiter(request.user) and data.verantwortlicher_id not in (None, request.user.id):
+        if is_ligaleiter(request.user) and data.manager_id not in (None, request.user.id):
             raise HttpError(403, 'Als Ligaleiter darfst du nur dich selbst als Verantwortlichen eintragen')
         _pruefe_uebergeordnete_fuer_ligaleiter(
-            request.user, None, data.uebergeordnete_liga_id, geaendert=True
+            request.user, None, data.parent_league_id, geaendert=True
         )
         region = get_object_or_404(Region, id=data.region_id)
-        disziplin = get_object_or_404(Disziplin, id=data.disziplin_id)
+        disziplin = get_object_or_404(Disziplin, id=data.discipline_id)
         uebergeordnete = (
-            get_object_or_404(Liga, id=data.uebergeordnete_liga_id)
-            if data.uebergeordnete_liga_id else None
+            get_object_or_404(Liga, id=data.parent_league_id)
+            if data.parent_league_id else None
         )
         verantwortlicher = (
-            get_object_or_404(User, id=data.verantwortlicher_id)
-            if data.verantwortlicher_id else None
+            get_object_or_404(User, id=data.manager_id)
+            if data.manager_id else None
         )
         l = Liga.objects.create(
             name=data.name,
@@ -140,8 +140,8 @@ class LigaController:
             disziplin=disziplin,
             uebergeordnete_liga=uebergeordnete,
             verantwortlicher=verantwortlicher,
-            beschreibung=_sanitize_html(data.beschreibung),
-            modus=data.modus,
+            beschreibung=_sanitize_html(data.description),
+            modus=data.mode,
         )
         l.refresh_from_db()
         return _liga_out(Liga.objects.select_related(
@@ -170,43 +170,43 @@ class LigaController:
             if is_ligaleiter(request.user) and data.region_id not in ligaleiter_region_ids(request.user):
                 raise HttpError(403, 'Region nicht erlaubt')
             l.region = get_object_or_404(Region, id=data.region_id)
-        if data.disziplin_id is not None:
-            l.disziplin = get_object_or_404(Disziplin, id=data.disziplin_id)
+        if data.discipline_id is not None:
+            l.disziplin = get_object_or_404(Disziplin, id=data.discipline_id)
         neue_uebergeordnete_id = (
-            data.uebergeordnete_liga_id
-            if 'uebergeordnete_liga_id' in data.model_fields_set
+            data.parent_league_id
+            if 'parent_league_id' in data.model_fields_set
             else l.uebergeordnete_liga_id
         )
         _pruefe_uebergeordnete_fuer_ligaleiter(
             request.user, l.id, neue_uebergeordnete_id,
             geaendert=neue_uebergeordnete_id != l.uebergeordnete_liga_id,
         )
-        if 'uebergeordnete_liga_id' in data.model_fields_set:
+        if 'parent_league_id' in data.model_fields_set:
             l.uebergeordnete_liga = (
-                get_object_or_404(Liga, id=data.uebergeordnete_liga_id)
-                if data.uebergeordnete_liga_id else None
+                get_object_or_404(Liga, id=data.parent_league_id)
+                if data.parent_league_id else None
             )
-        if 'verantwortlicher_id' in data.model_fields_set and data.verantwortlicher_id != l.verantwortlicher_id:
-            if is_ligaleiter(request.user) and data.verantwortlicher_id not in (None, request.user.id):
+        if 'manager_id' in data.model_fields_set and data.manager_id != l.verantwortlicher_id:
+            if is_ligaleiter(request.user) and data.manager_id not in (None, request.user.id):
                 raise HttpError(403, 'Als Ligaleiter darfst du nur dich selbst als Verantwortlichen eintragen')
             # Hauptverantwortlichen ändern/entfernen darf nur Staff oder der Hauptverantwortliche selbst;
             # ein Co-Verantwortlicher kann ihn nicht verdrängen.
             if not request.user.is_staff and request.user.id != l.verantwortlicher_id:
                 raise HttpError(403, 'Nur der Hauptverantwortliche oder ein Admin darf den Verantwortlichen ändern')
             l.verantwortlicher = (
-                get_object_or_404(User, id=data.verantwortlicher_id)
-                if data.verantwortlicher_id else None
+                get_object_or_404(User, id=data.manager_id)
+                if data.manager_id else None
             )
-        if data.beschreibung is not None:
-            l.beschreibung = _sanitize_html(data.beschreibung)
-        if data.modus is not None and data.modus != l.modus:
+        if data.description is not None:
+            l.beschreibung = _sanitize_html(data.description)
+        if data.mode is not None and data.mode != l.modus:
             if Veranstaltung.objects.filter(liga=l).exists():
                 raise HttpError(
                     409, 'Modus kann nicht mehr geändert werden, da bereits Veranstaltungen existieren'
                 )
-            l.modus = data.modus
+            l.modus = data.mode
         l.save()
-        if data.co_verantwortliche_ids is not None:
+        if data.co_manager_ids is not None:
             bereits_zustaendig = (
                 request.user.is_staff
                 or request.user.id == l.verantwortlicher_id
@@ -214,7 +214,7 @@ class LigaController:
             )
             if not bereits_zustaendig:
                 raise HttpError(403, 'Forbidden')
-            ziel_nutzer = list(User.objects.filter(id__in=data.co_verantwortliche_ids))
+            ziel_nutzer = list(User.objects.filter(id__in=data.co_manager_ids))
             if not request.user.is_staff:
                 for u in ziel_nutzer:
                     if not u.has_perm('wettkampf.change_liga'):

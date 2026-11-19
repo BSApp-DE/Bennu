@@ -22,10 +22,10 @@
 	const gefiltert = $derived.by(() => {
 		if (!data) return [];
 		const liste = mannschaftFilter
-			? data.filter((m) => m.mannschaften_aktuell.includes(mannschaftFilter))
+			? data.filter((m) => m.current_teams.includes(mannschaftFilter))
 			: data;
 		return [...liste].sort(
-			(a, b) => a.nachname.localeCompare(b.nachname) || a.vorname.localeCompare(b.vorname)
+			(a, b) => a.last_name.localeCompare(b.last_name) || a.first_name.localeCompare(b.first_name)
 		);
 	});
 </script>
@@ -80,12 +80,12 @@
 						{#if gefiltert.length === 0}
 							<p class="text-muted text-center py-4 mb-0">{$_('datatable.empty')}</p>
 						{:else}
-							{#each gefiltert as mitglied (mitglied.vereinsmitglied_id)}
+							{#each gefiltert as mitglied (mitglied.member_id)}
 								<div class="mb-4">
 									<h6 class="fw-semibold mb-2">
-										{mitglied.nachname}, {mitglied.vorname}
+										{mitglied.last_name}, {mitglied.first_name}
 										<span class="text-muted small ms-2">
-											({mitglied.mannschaften_aktuell.join(', ') || '—'})
+											({mitglied.current_teams.join(', ') || '—'})
 										</span>
 									</h6>
 									<div class="table-responsive">
@@ -99,17 +99,17 @@
 												</tr>
 											</thead>
 											<tbody>
-												{#each mitglied.veranstaltungen as va (va.veranstaltung_id)}
-													<tr class={va.gleiche_disziplin ? '' : 'text-muted'}>
-														<td>{va.bezeichnung}</td>
+												{#each mitglied.events as va (va.event_id)}
+													<tr class={va.same_discipline ? '' : 'text-muted'}>
+														<td>{va.label}</td>
 														<td>
-															{va.disziplin}
-															{#if !va.gleiche_disziplin}
+															{va.discipline}
+															{#if !va.same_discipline}
 																<Icon name="exclamation-triangle" class="ms-1" />
 															{/if}
 														</td>
-														<td>{va.mannschaft}</td>
-														<td>{va.einsaetze.length > 0 ? va.einsaetze.join(', ') : '—'}</td>
+														<td>{va.team}</td>
+														<td>{va.appearances.length > 0 ? va.appearances.join(', ') : '—'}</td>
 													</tr>
 												{/each}
 											</tbody>

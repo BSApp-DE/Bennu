@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readable } from 'svelte/store';
 import VeranstaltungFormPage from '../../routes/verwaltung/veranstaltungen/[id]/+page.svelte';
 
-// Tests für Issue #10: Veranstaltung.ligaleiter-Feld entfernt — read-only Anzeige
+// Tests für Issue #10: Veranstaltung.league_managers-Feld entfernt — read-only Anzeige
 // der aus der Liga abgeleiteten Ligaleiter-Liste statt Auswahlfeld.
 
 const mockAuth = vi.hoisted(() => ({
@@ -68,18 +68,18 @@ function makeVeranstaltung(overrides: Partial<Record<string, unknown>> = {}) {
 	return {
 		id: 10,
 		name: 'Testveranstaltung',
-		sportjahr: 2026,
-		liga_id: 1,
-		liga_name: 'Testliga',
-		ligaleiter: [
+		sport_year: 2026,
+		league_id: 1,
+		league_name: 'Testliga',
+		league_managers: [
 			{ id: 1, email: 'primaer@test.de' },
 			{ id: 2, email: 'co@test.de' }
 		],
-		meldedeadline: '2026-06-01',
-		groesse: 4,
+		registration_deadline: '2026-06-01',
+		size: 4,
 		phase: 1,
-		has_custom_spielplan: false,
-		standard_vorlagen: [],
+		has_custom_schedule: false,
+		default_templates: [],
 		...overrides
 	};
 }
@@ -112,7 +112,7 @@ describe('Veranstaltungs-Formular — Ligaleiter read-only (Issue #10)', () => {
 
 	it('zeigt einen Hinweis, wenn die Liga keinen Ligaleiter hat', async () => {
 		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(
-			makeVeranstaltung({ ligaleiter: [] })
+			makeVeranstaltung({ league_managers: [] })
 		);
 
 		render(VeranstaltungFormPage);

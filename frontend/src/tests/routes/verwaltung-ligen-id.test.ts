@@ -70,20 +70,20 @@ function makeLiga(overrides: Partial<Record<string, unknown>> = {}) {
 		name: 'Testliga',
 		region_id: 1,
 		region_name: 'Testregion',
-		disziplin_id: 1,
-		disziplin_name: 'Recurve',
-		uebergeordnete_liga_id: null,
-		uebergeordnete_liga_name: null,
-		verantwortlicher_id: 1,
-		verantwortlicher_email: 'primaer@test.de',
-		co_verantwortliche: [{ id: 2, email: 'co@test.de' }],
-		beschreibung: '',
+		discipline_id: 1,
+		discipline_name: 'Recurve',
+		parent_league_id: null,
+		parent_league_name: null,
+		manager_id: 1,
+		manager_email: 'primaer@test.de',
+		co_managers: [{ id: 2, email: 'co@test.de' }],
+		description: '',
 		logo_url: null,
-		dateien: [],
+		files: [],
 		total_matches: 0,
 		scored_matches: 0,
-		modus: 1,
-		hat_veranstaltungen: false,
+		mode: 1,
+		has_events: false,
 		...overrides
 	};
 }
@@ -135,7 +135,7 @@ describe('Liga-Formular — Co-Ligaleiter (Issue #9)', () => {
 
 		await waitFor(() => expect(wettkampfApi.updateLiga).toHaveBeenCalled());
 		const [, , payload] = (wettkampfApi.updateLiga as ReturnType<typeof vi.fn>).mock.calls[0];
-		expect(payload.co_verantwortliche_ids).toEqual(expect.arrayContaining([2, 3]));
+		expect(payload.co_manager_ids).toEqual(expect.arrayContaining([2, 3]));
 	});
 
 	it('Nicht-Staff ohne Zuständigkeit: Feld wird read-only mit Hinweistext angezeigt', async () => {

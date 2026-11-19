@@ -72,21 +72,21 @@ const VEREIN_B = {
 function mannschaft(overrides = {}) {
 	return {
 		id: 1,
-		verein_id: 1,
-		verein_name: 'TV Alpha',
-		sportjahr: 2025,
-		nummer: 1,
-		veranstaltung_id: null,
-		veranstaltung_name: null,
-		veranstaltung_phase: null,
-		liga_id: null,
-		liga_name: null,
-		mitglieder_count: 0,
-		nummer_fixiert: false,
-		nummer_doppelt: false,
-		startposition: null,
-		beschreibung: '',
-		foto_url: null,
+		club_id: 1,
+		club_name: 'TV Alpha',
+		sport_year: 2025,
+		number: 1,
+		event_id: null,
+		event_name: null,
+		event_phase: null,
+		league_id: null,
+		league_name: null,
+		members_count: 0,
+		number_pinned: false,
+		number_duplicate: false,
+		start_position: null,
+		description: '',
+		photo_url: null,
 		...overrides
 	};
 }
@@ -167,7 +167,7 @@ describe('Mannschaften-Übersicht (/verwaltung/mannschaften)', () => {
 		await waitFor(() => {
 			expect(wettkampfApi.listMannschaften).toHaveBeenCalledWith(
 				'tok',
-				expect.objectContaining({ verein_id: 1, sportjahr: 2025 })
+				expect.objectContaining({ club_id: 1, sport_year: 2025 })
 			);
 		});
 	});
@@ -188,9 +188,9 @@ describe('Mannschaften-Übersicht (/verwaltung/mannschaften)', () => {
 				-1
 			);
 			expect(lastCall?.[1]).toEqual(
-				expect.objectContaining({ verein_id: 1, sportjahr: 2025, pool: true })
+				expect.objectContaining({ club_id: 1, sport_year: 2025, pool: true })
 			);
-			expect(lastCall?.[1]).not.toHaveProperty('veranstaltung_id');
+			expect(lastCall?.[1]).not.toHaveProperty('event_id');
 		});
 	});
 
@@ -217,7 +217,7 @@ describe('Mannschaften-Übersicht (/verwaltung/mannschaften)', () => {
 				-1
 			);
 			expect(lastCall?.[1]).toEqual(
-				expect.objectContaining({ verein_id: 1, sportjahr: 2025, veranstaltung_id: undefined })
+				expect.objectContaining({ club_id: 1, sport_year: 2025, event_id: undefined })
 			);
 			expect(lastCall?.[1]).not.toHaveProperty('pool');
 		});

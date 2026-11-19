@@ -150,8 +150,8 @@
 	// Nachmeldung: Ligaleiter/Staff immer; Ausrichter nur ±1 Tag um den Wettkampftag
 	const canNachmelden = $derived(() => {
 		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag')) return true;
-		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.datum) {
-			const tagDate = new Date(wettkampftag.datum);
+		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.date) {
+			const tagDate = new Date(wettkampftag.date);
 			const today = new Date();
 			tagDate.setHours(0, 0, 0, 0);
 			today.setHours(0, 0, 0, 0);
@@ -164,8 +164,8 @@
 	// Bracket fortschalten: Ligaleiter/Staff immer; Ausrichter nur ±1 Tag um den Wettkampftag
 	const canAdvanceBracket = $derived(() => {
 		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_match')) return true;
-		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.datum) {
-			const tagDate = new Date(wettkampftag.datum);
+		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.date) {
+			const tagDate = new Date(wettkampftag.date);
 			const today = new Date();
 			tagDate.setHours(0, 0, 0, 0);
 			today.setHours(0, 0, 0, 0);
@@ -178,8 +178,8 @@
 	// Tabellen-Vorteil setzen/entfernen (Issue #71): Ligaleiter/Staff immer; Ausrichter nur ±1 Tag
 	const canManageVorteil = $derived(() => {
 		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag')) return true;
-		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.datum) {
-			const tagDate = new Date(wettkampftag.datum);
+		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.date) {
+			const tagDate = new Date(wettkampftag.date);
 			const today = new Date();
 			tagDate.setHours(0, 0, 0, 0);
 			today.setHours(0, 0, 0, 0);
@@ -207,7 +207,7 @@
 	// KO-Rundenbezeichnungen (Viertelfinale/Halbfinale/Goldfinale/Bronzefinale) statt "Runde X" —
 	// erleichtert das Auffinden der richtigen Begegnung. Im Satzsystem bleibt "Runde X".
 	function roundLabel(nr: number): string {
-		if (wettkampftag?.liga_modus !== 2) {
+		if (wettkampftag?.league_mode !== 2) {
 			return `${$_('durchfuehrung.runde')} ${nr}`;
 		}
 		const maxRound = Math.max(...rounds().map((r) => r.nr));
@@ -221,7 +221,7 @@
 	// Nächste freischaltbare Runde im KO-Modus: höchste vollständig gescorte Runde,
 	// deren Folgerunde noch leere Slots hat.
 	const advanceBracketInfo = $derived(() => {
-		if (!wettkampftag || wettkampftag.liga_modus !== 2 || !spielplanExists) return null;
+		if (!wettkampftag || wettkampftag.league_mode !== 2 || !spielplanExists) return null;
 		const rs = rounds();
 		let highestScored: number | null = null;
 		for (const r of rs) {
@@ -267,8 +267,8 @@
 			begegnungen = beg;
 
 			const [va, tab] = await Promise.all([
-				wettkampfApi.getVeranstaltung(auth.accessToken!, wt.veranstaltung_id),
-				wettkampfApi.getTabelle(auth.accessToken!, wt.veranstaltung_id, wt.tag)
+				wettkampfApi.getVeranstaltung(auth.accessToken!, wt.event_id),
+				wettkampfApi.getTabelle(auth.accessToken!, wt.event_id, wt.day_number)
 			]);
 			veranstaltung = va;
 			tabelle = tab;
@@ -352,7 +352,7 @@
 			tabelle = await wettkampfApi.getTabelle(
 				auth.accessToken!,
 				veranstaltung.id,
-				wettkampftag?.tag
+				wettkampftag?.day_number
 			);
 		} catch (e) {
 			toastFromError(e);
@@ -384,7 +384,7 @@
 	<Breadcrumb
 		items={[
 			{ label: $_('durchfuehrung.nav'), href: '/durchfuehrung' },
-			{ label: wettkampftag ? `${wettkampftag.veranstaltung_name} — Tag ${wettkampftag.tag}` : '…' }
+			{ label: wettkampftag ? `${wettkampftag.event_name} — Tag ${wettkampftag.day_number}` : '…' }
 		]}
 	/>
 
@@ -392,14 +392,14 @@
 		<h1 class="h4 mb-0">
 			{$_('durchfuehrung.title')}
 			{#if wettkampftag}
-				— Tag {wettkampftag.tag}
-				{#if wettkampftag.datum}
-					<span class="text-muted fw-normal fs-6 ms-1">({wettkampftag.datum})</span>
+				— Tag {wettkampftag.day_number}
+				{#if wettkampftag.date}
+					<span class="text-muted fw-normal fs-6 ms-1">({wettkampftag.date})</span>
 				{/if}
 			{/if}
 		</h1>
 		{#if wettkampftag}
-			<span class="text-muted small">{wettkampftag.veranstaltung_name}</span>
+			<span class="text-muted small">{wettkampftag.event_name}</span>
 		{/if}
 		{#if veranstaltung}
 			{@const va = veranstaltung}
@@ -408,7 +408,7 @@
 				size="sm"
 				class="ms-auto"
 				onclick={() =>
-					window.open(`/beamer/${va.id}?liga=${encodeURIComponent(va.liga_name)}`, '_blank')}
+					window.open(`/beamer/${va.id}?liga=${encodeURIComponent(va.league_name)}`, '_blank')}
 			>
 				<Icon name="display" class="me-1" />{$_('durchfuehrung.beamer_btn')}
 			</Button>
@@ -515,7 +515,7 @@
 			>
 				<span class="fw-semibold">
 					{$_('durchfuehrung.spielplan')}
-					{#if veranstaltung?.has_custom_spielplan}
+					{#if veranstaltung?.has_custom_schedule}
 						<Badge color="warning" class="ms-2" title={$_('spielplan_template.custom_badge_hint')}>
 							{$_('spielplan_template.custom')}
 						</Badge>
@@ -726,7 +726,7 @@
 							{$_('durchfuehrung.dok_aushang')}
 						</Button>
 					{/if}
-					{#if veranstaltung?.liga_modus === 2}
+					{#if veranstaltung?.league_mode === 2}
 						<Button
 							color="outline-primary"
 							size="sm"
@@ -790,7 +790,9 @@
 								</div>
 							</div>
 							{#if appToken.app_link}
-								<div class="d-flex align-items-start gap-2 mb-3 p-2 bg-body-tertiary rounded border">
+								<div
+									class="d-flex align-items-start gap-2 mb-3 p-2 bg-body-tertiary rounded border"
+								>
 									<Icon name="qr-code" class="text-primary mt-1 flex-shrink-0" />
 									<div class="small text-break">
 										<div class="fw-semibold text-muted mb-1">

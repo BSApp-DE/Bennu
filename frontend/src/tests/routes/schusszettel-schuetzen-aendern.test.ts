@@ -59,54 +59,54 @@ import { wettkampfApi } from '$lib/api/wettkampf';
 const heimMitglieder: Mannschaftsmitglied[] = [
 	{
 		id: 1,
-		mannschaft_id: 5,
-		vereinsmitglied_id: 1,
-		vereinsmitglied_name: 'Uwe Koehler',
-		rueckennummer: 1
+		team_id: 5,
+		member_id: 1,
+		member_name: 'Uwe Koehler',
+		back_number: 1
 	},
 	{
 		id: 2,
-		mannschaft_id: 5,
-		vereinsmitglied_id: 2,
-		vereinsmitglied_name: 'Vera Mayer',
-		rueckennummer: 2
+		team_id: 5,
+		member_id: 2,
+		member_name: 'Vera Mayer',
+		back_number: 2
 	},
 	{
 		id: 3,
-		mannschaft_id: 5,
-		vereinsmitglied_id: 3,
-		vereinsmitglied_name: 'Walter Fuchs',
-		rueckennummer: 3
+		team_id: 5,
+		member_id: 3,
+		member_name: 'Walter Fuchs',
+		back_number: 3
 	},
 	{
 		id: 7,
-		mannschaft_id: 5,
-		vereinsmitglied_id: 7,
-		vereinsmitglied_name: 'Neuer Schuetze',
-		rueckennummer: 4
+		team_id: 5,
+		member_id: 7,
+		member_name: 'Neuer Schuetze',
+		back_number: 4
 	}
 ];
 const gastMitglieder: Mannschaftsmitglied[] = [
 	{
 		id: 4,
-		mannschaft_id: 6,
-		vereinsmitglied_id: 4,
-		vereinsmitglied_name: 'Erik Schneider',
-		rueckennummer: 1
+		team_id: 6,
+		member_id: 4,
+		member_name: 'Erik Schneider',
+		back_number: 1
 	},
 	{
 		id: 5,
-		mannschaft_id: 6,
-		vereinsmitglied_id: 5,
-		vereinsmitglied_name: 'Franziska Meyer',
-		rueckennummer: 2
+		team_id: 6,
+		member_id: 5,
+		member_name: 'Franziska Meyer',
+		back_number: 2
 	},
 	{
 		id: 6,
-		mannschaft_id: 6,
-		vereinsmitglied_id: 6,
-		vereinsmitglied_name: 'Georg Schulz',
-		rueckennummer: 3
+		team_id: 6,
+		member_id: 6,
+		member_name: 'Georg Schulz',
+		back_number: 3
 	}
 ];
 
@@ -118,8 +118,8 @@ function buildPassen(mitglieder: Mannschaftsmitglied[], firstArrows: [number, nu
 		id: mm.id,
 		match_id: 1,
 		mannschaftsmitglied_id: mm.id,
-		vereinsmitglied_name: mm.vereinsmitglied_name,
-		rueckennummer: mm.rueckennummer,
+		vereinsmitglied_name: mm.member_name,
+		rueckennummer: mm.back_number,
 		lfd_nr: 1,
 		ringzahl_pfeil1: firstArrows[i][0],
 		ringzahl_pfeil2: firstArrows[i][1]
@@ -153,21 +153,21 @@ function baseMatch(overrides: Partial<WettkampfMatch> = {}): WettkampfMatch {
 
 const wettkampftag: Wettkampftag = {
 	id: 1,
-	veranstaltung_id: 1,
-	veranstaltung_name: 'Testliga',
-	veranstaltung_phase: 2,
-	tag: 1,
-	datum: '2026-06-15',
-	strasse: '',
-	plz: '',
-	ortsname: '',
-	ortsinfo: '',
-	beginn: '10:00',
-	ausrichter_id: null,
-	ausrichter_name: null,
+	event_id: 1,
+	event_name: 'Testliga',
+	event_phase: 2,
+	day_number: 1,
+	date: '2026-06-15',
+	street: '',
+	postal_code: '',
+	location_name: '',
+	location_info: '',
+	start_time: '10:00',
+	host_id: null,
+	host_name: null,
 	total_matches: 1,
 	scored_matches: 0,
-	liga_modus: 1
+	league_mode: 1
 };
 
 const beg: Begegnung = {

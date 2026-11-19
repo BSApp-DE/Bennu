@@ -343,7 +343,7 @@
 							>
 								<option value="" disabled>{$_('nachrichten.veranstaltung_waehlen')}</option>
 								{#each veranstaltungen as v (v.id)}
-									<option value={v.id}>{v.name} ({v.liga_name})</option>
+									<option value={v.id}>{v.name} ({v.league_name})</option>
 								{/each}
 							</select>
 						</FormGroup>

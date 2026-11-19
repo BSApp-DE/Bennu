@@ -30,9 +30,9 @@
 
 	const columns: Column[] = $derived([
 		{ key: 'name', label: $_('ligen.name') },
-		{ key: 'disziplin_name', label: $_('ligen.disziplin') },
+		{ key: 'discipline_name', label: $_('ligen.disziplin') },
 		{ key: 'region_name', label: $_('ligen.region') },
-		{ key: 'uebergeordnete_liga_name', label: $_('ligen.uebergeordnete_liga') }
+		{ key: 'parent_league_name', label: $_('ligen.uebergeordnete_liga') }
 	]);
 
 	onMount(async () => {
@@ -91,9 +91,9 @@
 	{:else}
 		<DataTable data={ligen} {columns} persistKey="ligen">
 			{#snippet cell(row, key)}
-				{#if key === 'uebergeordnete_liga_name'}
-					{#if row.uebergeordnete_liga_name}
-						<span class="text-muted small">{row.uebergeordnete_liga_name}</span>
+				{#if key === 'parent_league_name'}
+					{#if row.parent_league_name}
+						<span class="text-muted small">{row.parent_league_name}</span>
 					{:else}
 						<span class="text-muted small">—</span>
 					{/if}

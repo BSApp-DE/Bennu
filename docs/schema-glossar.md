@@ -173,3 +173,26 @@ Ein Begriff wird überall gleich übersetzt. Fehlt ein Begriff, wird er in **der
 | gleiche | `same` |
 | doppelt | `duplicate` |
 | berechtigt | `authorized` |
+
+### Stammdaten Liga / Veranstaltung / Wettkampftag / Mannschaft (Issue #206)
+| Deutsch | Englisch |
+|---|---|
+| Disziplin (`disziplin_id`, `disziplin_name`) | `discipline` (`discipline_id`, `discipline_name`) |
+| Übergeordnete Liga | `parent_league` (`parent_league_id`, `parent_league_name`) |
+| Verantwortlicher (E-Mail) | `manager` (`manager_id`, `manager_email`) |
+| Co-Verantwortliche (IDs) | `co_managers` (`co_manager_ids`) |
+| Ligaleiter (Liste an der Veranstaltung) | `league_managers` |
+| Hat Veranstaltungen | `has_events` |
+| Liga-Modus (`liga_modus`) | `league_mode` |
+| Größe (Teamanzahl) | `size` |
+| Hat eigenen Spielplan | `has_custom_schedule` |
+| Standardvorlagen (Veranstaltung) | `default_templates` (`document_type`, `template_id`, `template_name`) |
+| Ausrichter berechtigt | `host_authorized` |
+| Nummer fixiert / doppelt (Mannschaft) | `number_pinned` / `number_duplicate` |
+| Mitgliederanzahl (Mannschaft) | `members_count` |
+| Quell-Mannschaft (Schützen übernehmen) | `source_team_id` |
+| Vorjahres-Sektion: Liga darüber / eigene Liga / Ligen darunter | `league_above` / `own_league` / `leagues_below` |
+| Vorjahres-Sektion: Veranstaltung vorhanden / Mannschaften | `event_exists` / `teams` |
+| Einsatzübersicht: Bezeichnung / gleiche Disziplin / aktuelle Mannschaften | `label` / `same_discipline` / `current_teams` |
+| Query: `sportjahr` / `include_abgeschlossen` / `gleiches_jahr` | `sport_year` / `include_completed` / `same_year` |
+| Query: `verein_id` / `veranstaltung_id` (Mannschaften, Wettkampftage) | `club_id` / `event_id` |

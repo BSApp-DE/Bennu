@@ -28,22 +28,22 @@ def _wettkampftag_out(w: Wettkampftag) -> dict:
         scored = w.matches.filter(matchpunkte__isnull=False).count()
     return {
         'id': w.id,
-        'veranstaltung_id': w.veranstaltung_id,
-        'veranstaltung_name': w.veranstaltung.name,
-        'veranstaltung_phase': w.veranstaltung.phase,
-        'tag': w.tag,
-        'datum': w.datum,
-        'strasse': w.strasse,
-        'plz': w.plz,
-        'ortsname': w.ortsname,
-        'ortsinfo': w.ortsinfo,
-        'beginn': w.beginn,
-        'ausrichter_id': w.ausrichter_id,
-        'ausrichter_name': w.ausrichter.name if w.ausrichter else None,
-        'ausrichter_berechtigt': w.ausrichter_berechtigt,
+        'event_id': w.veranstaltung_id,
+        'event_name': w.veranstaltung.name,
+        'event_phase': w.veranstaltung.phase,
+        'day_number': w.tag,
+        'date': w.datum,
+        'street': w.strasse,
+        'postal_code': w.plz,
+        'location_name': w.ortsname,
+        'location_info': w.ortsinfo,
+        'start_time': w.beginn,
+        'host_id': w.ausrichter_id,
+        'host_name': w.ausrichter.name if w.ausrichter else None,
+        'host_authorized': w.ausrichter_berechtigt,
         'total_matches': total,
         'scored_matches': scored,
-        'liga_modus': w.veranstaltung.liga.modus,
+        'league_mode': w.veranstaltung.liga.modus,
     }
 
 
@@ -58,7 +58,8 @@ def _pruefe_token_zugriff(user, liga_id: int) -> None:
 class WettkampftagController:
 
     @route.get('', response=list[WettkampftagSchema])
-    def list_wettkampftage(self, request, veranstaltung_id: int | None = None):
+    def list_wettkampftage(self, request, event_id: int | None = None):
+        veranstaltung_id = event_id
         if not _can(request.user, 'wettkampf.view_wettkampftag'):
             raise HttpError(403, 'Forbidden')
         qs = Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter')
@@ -90,7 +91,7 @@ class WettkampftagController:
 
     @route.post('', response=WettkampftagSchema)
     def create_wettkampftag(self, request, data: CreateWettkampftagSchema):
-        v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=data.veranstaltung_id)
+        v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=data.event_id)
         if not darf_liga_schreiben(request.user, v.liga_id, 'wettkampf.add_wettkampftag'):
             raise HttpError(403, 'Forbidden')
         if v.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
@@ -99,20 +100,20 @@ class WettkampftagController:
             existing_count = Wettkampftag.objects.filter(veranstaltung=v).count()
             if existing_count >= 1:
                 raise HttpError(409, 'KO-Modus erlaubt nur 1 Wettkampftag pro Veranstaltung')
-        if Wettkampftag.objects.filter(veranstaltung=v, tag=data.tag).exists():
-            raise HttpError(409, f'Tag {data.tag} existiert bereits')
-        ausrichter = get_object_or_404(Verein, id=data.ausrichter_id) if data.ausrichter_id else None
+        if Wettkampftag.objects.filter(veranstaltung=v, tag=data.day_number).exists():
+            raise HttpError(409, f'Tag {data.day_number} existiert bereits')
+        ausrichter = get_object_or_404(Verein, id=data.host_id) if data.host_id else None
         w = Wettkampftag.objects.create(
             veranstaltung=v,
-            tag=data.tag,
-            datum=data.datum,
-            strasse=data.strasse,
-            plz=data.plz,
-            ortsname=data.ortsname,
-            ortsinfo=data.ortsinfo,
-            beginn=data.beginn,
+            tag=data.day_number,
+            datum=data.date,
+            strasse=data.street,
+            plz=data.postal_code,
+            ortsname=data.location_name,
+            ortsinfo=data.location_info,
+            beginn=data.start_time,
             ausrichter=ausrichter,
-            ausrichter_berechtigt=data.ausrichter_berechtigt,
+            ausrichter_berechtigt=data.host_authorized,
         )
         return _wettkampftag_out(
             Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter').get(id=w.id)
@@ -128,24 +129,24 @@ class WettkampftagController:
             raise HttpError(403, 'Forbidden')
         if w.veranstaltung.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
             raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht mehr bearbeitet werden')
-        if data.tag is not None:
-            w.tag = data.tag
-        if data.datum is not None:
-            w.datum = data.datum
-        if data.strasse is not None:
-            w.strasse = data.strasse
-        if data.plz is not None:
-            w.plz = data.plz
-        if data.ortsname is not None:
-            w.ortsname = data.ortsname
-        if data.ortsinfo is not None:
-            w.ortsinfo = data.ortsinfo
-        if data.beginn is not None:
-            w.beginn = data.beginn
-        if 'ausrichter_id' in data.model_fields_set:
-            w.ausrichter = get_object_or_404(Verein, id=data.ausrichter_id) if data.ausrichter_id else None
-        if data.ausrichter_berechtigt is not None:
-            w.ausrichter_berechtigt = data.ausrichter_berechtigt
+        if data.day_number is not None:
+            w.tag = data.day_number
+        if data.date is not None:
+            w.datum = data.date
+        if data.street is not None:
+            w.strasse = data.street
+        if data.postal_code is not None:
+            w.plz = data.postal_code
+        if data.location_name is not None:
+            w.ortsname = data.location_name
+        if data.location_info is not None:
+            w.ortsinfo = data.location_info
+        if data.start_time is not None:
+            w.beginn = data.start_time
+        if 'host_id' in data.model_fields_set:
+            w.ausrichter = get_object_or_404(Verein, id=data.host_id) if data.host_id else None
+        if data.host_authorized is not None:
+            w.ausrichter_berechtigt = data.host_authorized
         w.save()
         return _wettkampftag_out(
             Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter').get(id=w.id)

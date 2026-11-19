@@ -53,7 +53,7 @@ class MannschaftsmitgliedScopingTests(BaseAPITestCase):
         sportleiter = self._make_sportleiter()
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{self.mannschaft_fremd.id}/mitglieder',
-            {'vereinsmitglied_id': self.vm_fremd.id, 'rueckennummer': 5},
+            {'member_id': self.vm_fremd.id, 'back_number': 5},
             user=sportleiter,
         )
         self.assertEqual(r.status_code, 403)
@@ -62,7 +62,7 @@ class MannschaftsmitgliedScopingTests(BaseAPITestCase):
         ligaleiter = self._make_ligaleiter()
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{self.mannschaft_fremd.id}/mitglieder',
-            {'vereinsmitglied_id': self.vm_fremd.id, 'rueckennummer': 5},
+            {'member_id': self.vm_fremd.id, 'back_number': 5},
             user=ligaleiter,
         )
         self.assertEqual(r.status_code, 403)
@@ -75,7 +75,7 @@ class MannschaftsmitgliedScopingTests(BaseAPITestCase):
         )
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{self.mannschaft_fremd.id}/mitglieder',
-            {'vereinsmitglied_id': vm2.id, 'rueckennummer': 9},
+            {'member_id': vm2.id, 'back_number': 9},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
@@ -86,7 +86,7 @@ class MannschaftsmitgliedScopingTests(BaseAPITestCase):
         sportleiter = self._make_sportleiter()
         r = self.patch_json(
             f'{MITGLIEDER_URL}/{self.mm_fremd.id}',
-            {'rueckennummer': 42},
+            {'back_number': 42},
             user=sportleiter,
         )
         self.assertEqual(r.status_code, 403)
@@ -97,7 +97,7 @@ class MannschaftsmitgliedScopingTests(BaseAPITestCase):
         ligaleiter = self._make_ligaleiter()
         r = self.patch_json(
             f'{MITGLIEDER_URL}/{self.mm_fremd.id}',
-            {'rueckennummer': 42},
+            {'back_number': 42},
             user=ligaleiter,
         )
         self.assertEqual(r.status_code, 403)
@@ -105,7 +105,7 @@ class MannschaftsmitgliedScopingTests(BaseAPITestCase):
     def test_update_mitglied_staff_erlaubt(self):
         r = self.patch_json(
             f'{MITGLIEDER_URL}/{self.mm_fremd.id}',
-            {'rueckennummer': 42},
+            {'back_number': 42},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
@@ -140,7 +140,7 @@ class MannschaftsmitgliedScopingTests(BaseAPITestCase):
         mannschaft_eigen = self.make_mannschaft(verein=self.verein_eigen, sportjahr=2025)
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{mannschaft_eigen.id}/mitglieder',
-            {'vereinsmitglied_id': vm_eigen.id, 'rueckennummer': 3},
+            {'member_id': vm_eigen.id, 'back_number': 3},
             user=sportleiter,
         )
         self.assertEqual(r.status_code, 200)

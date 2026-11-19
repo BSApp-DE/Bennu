@@ -119,14 +119,14 @@ class LigaleiterMannschaftScopeTests(LigaleiterScopeBase):
 
     def test_create_mannschaft_in_region_ok(self):
         r = self.post_json('/api/mannschaften', {
-            'verein_id': self.verein.id, 'sportjahr': 2025, 'disziplin_id': self.make_disziplin().id
+            'club_id': self.verein.id, 'sport_year': 2025, 'discipline_id': self.make_disziplin().id
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
         self.assertTrue(Mannschaft.objects.filter(verein=self.verein, sportjahr=2025).exists())
 
     def test_create_mannschaft_outside_region_forbidden(self):
         r = self.post_json('/api/mannschaften', {
-            'verein_id': self.fremder_verein.id, 'sportjahr': 2025, 'disziplin_id': self.make_disziplin().id
+            'club_id': self.fremder_verein.id, 'sport_year': 2025, 'discipline_id': self.make_disziplin().id
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 403)
 

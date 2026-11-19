@@ -216,16 +216,16 @@ function makeVeranstaltung(overrides: Partial<Record<string, unknown>> = {}) {
 	return {
 		id: 10,
 		name: 'Testveranstaltung',
-		sportjahr: 2026,
-		liga_id: 1,
-		liga_name: 'Test-KO-Liga',
-		liga_modus: 2, // Liga.Modus.KOSYSTEM
-		ligaleiter: [],
-		meldedeadline: '2026-06-01',
-		groesse: 4,
+		sport_year: 2026,
+		league_id: 1,
+		league_name: 'Test-KO-Liga',
+		league_mode: 2, // Liga.Modus.KOSYSTEM
+		league_managers: [],
+		registration_deadline: '2026-06-01',
+		size: 4,
 		phase: 1,
-		has_custom_spielplan: false,
-		standard_vorlagen: [],
+		has_custom_schedule: false,
+		default_templates: [],
 		...overrides
 	};
 }
@@ -323,8 +323,8 @@ describe('Veranstaltungs-Formular — KO-Spielplan-Editor (Issue #67)', () => {
 	it('Satzsystem-Ligen zeigen weiterhin die unveränderte 4-Spalten-Tabelle (Regression)', async () => {
 		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(
 			makeVeranstaltung({
-				liga_modus: 1,
-				groesse: 4
+				league_mode: 1,
+				size: 4
 			})
 		);
 		(wettkampfApi.getSpielplanTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -343,7 +343,7 @@ describe('Veranstaltungs-Formular — KO-Spielplan-Editor (Issue #67)', () => {
 
 	it('Halbfinale bietet alle 4 Viertelfinal-Begegnungen als echte Paarungs-Auswahl an', async () => {
 		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(
-			makeVeranstaltung({ groesse: 8 })
+			makeVeranstaltung({ size: 8 })
 		);
 		(wettkampfApi.getSpielplanTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
 			rows: KO_TEMPLATE_ROWS_8,
@@ -363,7 +363,7 @@ describe('Veranstaltungs-Formular — KO-Spielplan-Editor (Issue #67)', () => {
 
 	it('Bronze- und Gold-Finale zeigen die Begegnung als Text statt als Dropdown (keine echte Wahl)', async () => {
 		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(
-			makeVeranstaltung({ groesse: 8 })
+			makeVeranstaltung({ size: 8 })
 		);
 		(wettkampfApi.getSpielplanTemplate as ReturnType<typeof vi.fn>).mockResolvedValue({
 			rows: KO_TEMPLATE_ROWS_8,

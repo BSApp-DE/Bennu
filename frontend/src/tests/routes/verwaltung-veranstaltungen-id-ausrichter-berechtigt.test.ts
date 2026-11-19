@@ -75,18 +75,18 @@ function makeVeranstaltung(overrides: Partial<Record<string, unknown>> = {}) {
 	return {
 		id: 10,
 		name: 'Testveranstaltung',
-		sportjahr: 2026,
-		liga_id: 1,
-		liga_name: 'Testliga',
-		ligaleiter: [
+		sport_year: 2026,
+		league_id: 1,
+		league_name: 'Testliga',
+		league_managers: [
 			{ id: 1, email: 'primaer@test.de' },
 			{ id: 2, email: 'co@test.de' }
 		],
-		meldedeadline: '2026-06-01',
-		groesse: 4,
+		registration_deadline: '2026-06-01',
+		size: 4,
 		phase: 1,
-		has_custom_spielplan: false,
-		standard_vorlagen: [],
+		has_custom_schedule: false,
+		default_templates: [],
 		...overrides
 	};
 }
@@ -96,22 +96,22 @@ const HEIM = { id: 5, name: 'TV Heim' };
 function makeTag(overrides: Partial<Record<string, unknown>> = {}) {
 	return {
 		id: 31,
-		veranstaltung_id: 10,
-		veranstaltung_name: 'Testveranstaltung',
-		veranstaltung_phase: 1,
-		tag: 1,
-		datum: '2026-09-01',
-		strasse: '',
-		plz: '',
-		ortsname: 'Halle',
-		ortsinfo: '',
-		beginn: '10:00',
-		ausrichter_id: 5,
-		ausrichter_name: 'TV Heim',
-		ausrichter_berechtigt: true,
+		event_id: 10,
+		event_name: 'Testveranstaltung',
+		event_phase: 1,
+		day_number: 1,
+		date: '2026-09-01',
+		street: '',
+		postal_code: '',
+		location_name: 'Halle',
+		location_info: '',
+		start_time: '10:00',
+		host_id: 5,
+		host_name: 'TV Heim',
+		host_authorized: true,
 		total_matches: 0,
 		scored_matches: 0,
-		liga_modus: 1,
+		league_mode: 1,
 		...overrides
 	};
 }
@@ -159,7 +159,7 @@ describe('Veranstaltungs-Formular — Ausrichter berechtigt (Issue #84)', () => 
 
 	it('Anlegen ohne Ausrichter sendet ausrichter_berechtigt true', async () => {
 		(wettkampfApi.createWettkampftag as ReturnType<typeof vi.fn>).mockResolvedValue(
-			makeTag({ ausrichter_id: null, ausrichter_name: null })
+			makeTag({ host_id: null, host_name: null })
 		);
 		await openCreateForm();
 		await fireEvent.input(addTagForm().querySelector('input[type="date"]') as HTMLInputElement, {
@@ -168,15 +168,15 @@ describe('Veranstaltungs-Formular — Ausrichter berechtigt (Issue #84)', () => 
 		await fireEvent.submit(addTagForm());
 		await waitFor(() => expect(wettkampfApi.createWettkampftag).toHaveBeenCalled());
 		const payload = (wettkampfApi.createWettkampftag as ReturnType<typeof vi.fn>).mock.calls[0][1];
-		expect(payload.ausrichter_berechtigt).toBe(true);
+		expect(payload.host_authorized).toBe(true);
 	});
 
 	it('Bearbeiten lädt den gespeicherten Wert und sendet Änderungen', async () => {
 		(wettkampfApi.updateWettkampftag as ReturnType<typeof vi.fn>).mockResolvedValue(
-			makeTag({ ausrichter_berechtigt: true })
+			makeTag({ host_authorized: true })
 		);
 		const user = userEvent.setup();
-		await renderMitTagen([makeTag({ ausrichter_berechtigt: false })]);
+		await renderMitTagen([makeTag({ host_authorized: false })]);
 		await fireEvent.click(await screen.findByTitle(/bearbeiten/i));
 		const box = (await screen.findByLabelText(
 			/für die durchführung berechtigt/i
@@ -188,17 +188,15 @@ describe('Veranstaltungs-Formular — Ausrichter berechtigt (Issue #84)', () => 
 		await fireEvent.click(document.getElementById('edit-tag-save-31')!);
 		await waitFor(() => expect(wettkampfApi.updateWettkampftag).toHaveBeenCalled());
 		const payload = (wettkampfApi.updateWettkampftag as ReturnType<typeof vi.fn>).mock.calls[0][2];
-		expect(payload.ausrichter_id).toBe(5);
-		expect(payload.ausrichter_berechtigt).toBe(true);
+		expect(payload.host_id).toBe(5);
+		expect(payload.host_authorized).toBe(true);
 	});
 
 	it('Bearbeiten ohne Ausrichter: Checkbox deaktiviert und angehakt, sendet true', async () => {
 		(wettkampfApi.updateWettkampftag as ReturnType<typeof vi.fn>).mockResolvedValue(
-			makeTag({ ausrichter_id: null, ausrichter_name: null })
+			makeTag({ host_id: null, host_name: null })
 		);
-		await renderMitTagen([
-			makeTag({ ausrichter_id: null, ausrichter_name: null, ausrichter_berechtigt: false })
-		]);
+		await renderMitTagen([makeTag({ host_id: null, host_name: null, host_authorized: false })]);
 		await fireEvent.click(await screen.findByTitle(/bearbeiten/i));
 		const box = (await screen.findByLabelText(
 			/für die durchführung berechtigt/i
@@ -208,34 +206,33 @@ describe('Veranstaltungs-Formular — Ausrichter berechtigt (Issue #84)', () => 
 		await fireEvent.click(document.getElementById('edit-tag-save-31')!);
 		await waitFor(() => expect(wettkampfApi.updateWettkampftag).toHaveBeenCalled());
 		expect(
-			(wettkampfApi.updateWettkampftag as ReturnType<typeof vi.fn>).mock.calls[0][2]
-				.ausrichter_berechtigt
+			(wettkampfApi.updateWettkampftag as ReturnType<typeof vi.fn>).mock.calls[0][2].host_authorized
 		).toBe(true);
 	});
 
 	it('Badge „Durchführung durch Ligaleiter" nur bei Ausrichter ohne Berechtigung', async () => {
 		await renderMitTagen([
-			makeTag({ id: 31, ausrichter_berechtigt: false }),
+			makeTag({ id: 31, host_authorized: false }),
 			makeTag({
 				id: 32,
-				tag: 2,
-				ausrichter_name: 'SV Zwei',
-				ausrichter_id: 6,
-				ausrichter_berechtigt: true
+				day_number: 2,
+				host_name: 'SV Zwei',
+				host_id: 6,
+				host_authorized: true
 			}),
 			makeTag({
 				id: 33,
-				tag: 3,
-				ausrichter_name: 'SV Drei',
-				ausrichter_id: 7,
-				ausrichter_berechtigt: undefined
+				day_number: 3,
+				host_name: 'SV Drei',
+				host_id: 7,
+				host_authorized: undefined
 			}),
 			makeTag({
 				id: 34,
-				tag: 4,
-				ausrichter_id: null,
-				ausrichter_name: null,
-				ausrichter_berechtigt: false
+				day_number: 4,
+				host_id: null,
+				host_name: null,
+				host_authorized: false
 			})
 		]);
 		await screen.findByText('TV Heim');

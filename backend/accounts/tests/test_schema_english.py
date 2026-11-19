@@ -89,42 +89,19 @@ PENDING_CLASSES: set[str] = {
     'wettkampf.public_api.VereinTabellenverlaufLigaSchema',
     'wettkampf.public_api.VereinTabellenverlaufPunktSchema',
     'wettkampf.public_api.VereinTabellenverlaufSerieSchema',
-    # #206/#207 wettkampf Stammdaten / Durchführung
-    'wettkampf.schemas.AssignMannschaftSchema',
+    # #207 wettkampf Durchführung
     'wettkampf.schemas.BegegnungSchema',
     'wettkampf.schemas.CreateDruckVorlageSchema',
-    'wettkampf.schemas.CreateLigaSchema',
-    'wettkampf.schemas.CreateMannschaftSchema',
-    'wettkampf.schemas.CreateMannschaftsmitgliedSchema',
-    'wettkampf.schemas.CreateVeranstaltungSchema',
-    'wettkampf.schemas.CreateWettkampftagSchema',
     'wettkampf.schemas.DruckVorlageSchema',
-    'wettkampf.schemas.EinsatzMitgliedSchema',
-    'wettkampf.schemas.EinsatzVeranstaltungSchema',
-    'wettkampf.schemas.LigaSchema',
-    'wettkampf.schemas.MannschaftSchema',
-    'wettkampf.schemas.MannschaftsmitgliedSchema',
     'wettkampf.schemas.MatchInputSchema',
     'wettkampf.schemas.MatchSchema',
     'wettkampf.schemas.PasseInputSchema',
     'wettkampf.schemas.PasseSchema',
     'wettkampf.schemas.SpielplanTemplateRow',
-    'wettkampf.schemas.StandardVorlageSchema',
     'wettkampf.schemas.StartaufstellungSchema',
     'wettkampf.schemas.TabellenEintragSchema',
-    'wettkampf.schemas.UebernehmeSchuetzenSchema',
     'wettkampf.schemas.UpdateDruckVorlageSchema',
-    'wettkampf.schemas.UpdateLigaSchema',
-    'wettkampf.schemas.UpdateMannschaftSchema',
-    'wettkampf.schemas.UpdateMannschaftsmitgliedSchema',
-    'wettkampf.schemas.UpdateVeranstaltungSchema',
-    'wettkampf.schemas.UpdateWettkampftagSchema',
-    'wettkampf.schemas.VeranstaltungSchema',
-    'wettkampf.schemas.VorjahresLigaSection',
-    'wettkampf.schemas.VorjahresMannschaftInfo',
-    'wettkampf.schemas.VorjahresMannschaftenResponse',
     'wettkampf.schemas.VorteilCreateSchema',
-    'wettkampf.schemas.WettkampftagSchema',
 }
 
 
@@ -203,9 +180,6 @@ class SchemaFieldNamesEnglishTests(SimpleTestCase):
 # Noch nicht umgestellte Query-Parameter ("METHOD /pfad param"). Extern-API ausgenommen.
 PENDING_QUERY_PARAMS: set[str] = {
     'GET /api/druckvorlagen dokument_typ',
-    'GET /api/mannschaften sportjahr',
-    'GET /api/mannschaften veranstaltung_id',
-    'GET /api/mannschaften verein_id',
     'GET /api/public/ligen/{liga_id}/bracket veranstaltung_id',
     'GET /api/public/mannschaften veranstaltung_id',
     'GET /api/public/regionen nur_unterste',
@@ -217,12 +191,7 @@ PENDING_QUERY_PARAMS: set[str] = {
     'GET /api/public/statistik/schnitte/alle veranstaltung_id',
     'GET /api/public/veranstaltungen liga_id',
     'GET /api/public/wettkampftage veranstaltung_id',
-    'GET /api/veranstaltungen include_abgeschlossen',
-    'GET /api/veranstaltungen sportjahr',
-    'GET /api/veranstaltungen/sportjahre include_abgeschlossen',
     'GET /api/veranstaltungen/{veranstaltung_id}/tabelle wettkampftag_id',
-    'GET /api/veranstaltungen/{veranstaltung_id}/vorjahres-mannschaften gleiches_jahr',
-    'GET /api/wettkampftage veranstaltung_id',
 }
 
 

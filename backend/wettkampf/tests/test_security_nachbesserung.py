@@ -27,21 +27,21 @@ class AssignQuelleFremdTests(BaseAPITestCase):
         self.m.save()
 
     def test_ligaleiter_zieht_mannschaft_nicht_aus_fremder_veranstaltung(self):
-        r = self.post_json(f'/api/mannschaften/{self.m.id}/assign', {'veranstaltung_id': self.v_a.id},
+        r = self.post_json(f'/api/mannschaften/{self.m.id}/assign', {'event_id': self.v_a.id},
                            user=self.leiter_a)
         self.assertEqual(r.status_code, 403)
         self.m.refresh_from_db()
         self.assertEqual(self.m.veranstaltung_id, self.v_b.id)
 
     def test_staff_darf_verschieben(self):
-        r = self.post_json(f'/api/mannschaften/{self.m.id}/assign', {'veranstaltung_id': self.v_a.id},
+        r = self.post_json(f'/api/mannschaften/{self.m.id}/assign', {'event_id': self.v_a.id},
                            user=self.make_staff())
         self.assertEqual(r.status_code, 200)
 
     def test_ligaleiter_meldet_pool_mannschaft_in_eigene_veranstaltung(self):
         self.m.veranstaltung = None
         self.m.save()
-        r = self.post_json(f'/api/mannschaften/{self.m.id}/assign', {'veranstaltung_id': self.v_a.id},
+        r = self.post_json(f'/api/mannschaften/{self.m.id}/assign', {'event_id': self.v_a.id},
                            user=self.leiter_a)
         self.assertEqual(r.status_code, 200)
 
@@ -62,17 +62,17 @@ class HauptverantwortlicherTests(BaseAPITestCase):
 
     def test_co_kann_hauptverantwortlichen_nicht_verdraengen_oder_entfernen(self):
         for wert in (self.co.id, None):
-            r = self.patch_json(self.url, {'verantwortlicher_id': wert}, user=self.co)
+            r = self.patch_json(self.url, {'manager_id': wert}, user=self.co)
             self.assertEqual(r.status_code, 403)
         self.liga.refresh_from_db()
         self.assertEqual(self.liga.verantwortlicher_id, self.primaer.id)
 
     def test_co_kann_andere_felder_weiter_aendern(self):
-        r = self.patch_json(self.url, {'name': 'Neu', 'verantwortlicher_id': self.primaer.id}, user=self.co)
+        r = self.patch_json(self.url, {'name': 'Neu', 'manager_id': self.primaer.id}, user=self.co)
         self.assertEqual(r.status_code, 200)
 
     def test_hauptverantwortlicher_und_staff_duerfen(self):
         self.assertEqual(
-            self.patch_json(self.url, {'verantwortlicher_id': self.primaer.id}, user=self.primaer).status_code, 200)
+            self.patch_json(self.url, {'manager_id': self.primaer.id}, user=self.primaer).status_code, 200)
         self.assertEqual(
-            self.patch_json(self.url, {'verantwortlicher_id': self.co.id}, user=self.make_staff()).status_code, 200)
+            self.patch_json(self.url, {'manager_id': self.co.id}, user=self.make_staff()).status_code, 200)

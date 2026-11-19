@@ -75,16 +75,16 @@ function makeVeranstaltung(overrides: Partial<Record<string, unknown>> = {}) {
 	return {
 		id: 10,
 		name: 'Testveranstaltung',
-		sportjahr: 2026,
-		liga_id: 1,
-		liga_name: 'Testliga',
-		ligaleiter: [{ id: 1, email: 'primaer@test.de' }],
-		meldedeadline: '2026-06-01',
-		groesse: 4,
+		sport_year: 2026,
+		league_id: 1,
+		league_name: 'Testliga',
+		league_managers: [{ id: 1, email: 'primaer@test.de' }],
+		registration_deadline: '2026-06-01',
+		size: 4,
 		phase: 1,
-		has_custom_spielplan: false,
-		startgeld: '50.00',
-		standard_vorlagen: [],
+		has_custom_schedule: false,
+		entry_fee: '50.00',
+		default_templates: [],
 		...overrides
 	};
 }
@@ -101,7 +101,7 @@ describe('Veranstaltungs-Formular — Startgeld + Abrechnung (Issue #14)', () =>
 		(wettkampfApi.listMannschaften as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 		(druckvorlagenApi.list as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 		(fetchDruckdaten as ReturnType<typeof vi.fn>).mockResolvedValue([
-			{ veranstaltung_name: 'Testveranstaltung', tabelle: '[]', gesamtsumme: '0.00 €' }
+			{ event_name: 'Testveranstaltung', tabelle: '[]', gesamtsumme: '0.00 €' }
 		]);
 		global.URL.createObjectURL = vi.fn(() => '');
 		global.URL.revokeObjectURL = vi.fn();
@@ -138,7 +138,7 @@ describe('Veranstaltungs-Formular — Startgeld + Abrechnung (Issue #14)', () =>
 		await waitFor(() => expect(wettkampfApi.updateVeranstaltung).toHaveBeenCalled());
 		const [, , payload] = (wettkampfApi.updateVeranstaltung as ReturnType<typeof vi.fn>).mock
 			.calls[0];
-		expect(payload).toMatchObject({ startgeld: 75 });
+		expect(payload).toMatchObject({ entry_fee: 75 });
 	});
 
 	it('öffnet die PDF-Vorschau der Abrechnung für Ligaleiter/Admin', async () => {
@@ -176,8 +176,6 @@ describe('Veranstaltungs-Formular — Startgeld + Abrechnung (Issue #14)', () =>
 		render(VeranstaltungFormPage);
 
 		await waitFor(() => expect(wettkampfApi.getVeranstaltung).toHaveBeenCalled());
-		expect(
-			screen.queryByRole('button', { name: /Abrechnung drucken/ })
-		).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: /Abrechnung drucken/ })).not.toBeInTheDocument();
 	});
 });

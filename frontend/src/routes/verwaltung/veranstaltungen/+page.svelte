@@ -37,10 +37,10 @@
 
 	const columns: Column[] = $derived([
 		{ key: 'name', label: $_('veranstaltungen.name') },
-		{ key: 'liga_name', label: $_('veranstaltungen.liga') },
-		{ key: 'sportjahr', label: $_('veranstaltungen.sportjahr') },
-		{ key: 'meldedeadline', label: $_('veranstaltungen.meldedeadline') },
-		{ key: 'groesse', label: $_('veranstaltungen.groesse') },
+		{ key: 'league_name', label: $_('veranstaltungen.liga') },
+		{ key: 'sport_year', label: $_('veranstaltungen.sportjahr') },
+		{ key: 'registration_deadline', label: $_('veranstaltungen.meldedeadline') },
+		{ key: 'size', label: $_('veranstaltungen.groesse') },
 		{ key: 'phase', label: $_('veranstaltungen.phase') }
 	]);
 
@@ -155,8 +155,8 @@
 			{#snippet cell(row, key)}
 				{#if key === 'phase'}
 					<Badge color={PHASE_COLORS[row.phase] ?? 'secondary'}>{phaseLabel(row.phase)}</Badge>
-				{:else if key === 'groesse'}
-					{row.groesse} Teams
+				{:else if key === 'size'}
+					{row.size} Teams
 				{:else}
 					{(row as unknown as Record<string, unknown>)[key] ?? ''}
 				{/if}

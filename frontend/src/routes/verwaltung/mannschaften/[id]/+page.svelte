@@ -53,8 +53,8 @@
 	// Bestehende Aufstellung (Entfernen) ist ab Laufend (2) gesperrt, Nachmeldung neuer
 	// Mitglieder bleibt bis Abgeschlossen (3) möglich — analog zum Backend (add_mitglied
 	// blockt erst bei Abgeschlossen, siehe FACHLICHKEIT.md „Veranstaltungs-Phase").
-	const rosterLocked = $derived((mannschaft?.veranstaltung_phase ?? 0) >= 2);
-	const nachmeldungBlocked = $derived((mannschaft?.veranstaltung_phase ?? 0) >= 3);
+	const rosterLocked = $derived((mannschaft?.event_phase ?? 0) >= 2);
+	const nachmeldungBlocked = $derived((mannschaft?.event_phase ?? 0) >= 3);
 	let mitglieder = $state<Mannschaftsmitglied[]>([]);
 	/** Alle Vereinsmitglieder des Vereins – für die Auswahl beim Hinzufügen */
 	let vereinsmitglieder = $state<Vereinsmitglied[]>([]);
@@ -80,7 +80,7 @@
 
 	/** Nur Vereinsmitglieder anzeigen die noch nicht in der Mannschaft sind */
 	const verfuegbareMitglieder = $derived(
-		vereinsmitglieder.filter((vm) => !mitglieder.some((mm) => mm.vereinsmitglied_id === vm.id))
+		vereinsmitglieder.filter((vm) => !mitglieder.some((mm) => mm.member_id === vm.id))
 	);
 
 	/**
@@ -88,7 +88,7 @@
 	 * Beispiel: belegt [1,3] → schlägt 2 vor; belegt [1,2,3] → schlägt 4 vor.
 	 */
 	const nextRueckennummer = $derived.by(() => {
-		const taken = new Set(mitglieder.map((mm) => mm.rueckennummer).filter((n) => n !== null));
+		const taken = new Set(mitglieder.map((mm) => mm.back_number).filter((n) => n !== null));
 		let n = 1;
 		while (taken.has(n)) n++;
 		return n;
@@ -118,12 +118,12 @@
 				wettkampfApi.listMitglieder(auth.accessToken!, mannschaftId)
 			]);
 			mannschaft = m;
-			beschreibung = m.beschreibung;
-			fotoUrl = m.foto_url;
+			beschreibung = m.description;
+			fotoUrl = m.photo_url;
 			mitglieder = mm;
 
 			// Vereinsmitglieder des Vereins laden für die Hinzufügen-Auswahl
-			vereinsmitglieder = await vereineApi.listMitglieder(auth.accessToken!, m.verein_id);
+			vereinsmitglieder = await vereineApi.listMitglieder(auth.accessToken!, m.club_id);
 		} catch (e) {
 			toastFromError(e);
 		} finally {
@@ -137,8 +137,8 @@
 		addingMitglied = true;
 		try {
 			const data: CreateMannschaftsmitgliedData = {
-				vereinsmitglied_id: selectedMitgliedId,
-				rueckennummer: newRueckennummer ?? undefined
+				member_id: selectedMitgliedId,
+				back_number: newRueckennummer ?? undefined
 			};
 			const mm = await wettkampfApi.addMitglied(auth.accessToken!, mannschaftId, data);
 			mitglieder = [...mitglieder, mm];
@@ -169,7 +169,7 @@
 		savingBeschreibung = true;
 		try {
 			const updated = await wettkampfApi.updateMannschaft(auth.accessToken!, mannschaftId, {
-				beschreibung
+				description: beschreibung
 			});
 			mannschaft = updated;
 			toasts.success($_('mannschaften.beschreibung_saved'));
@@ -191,7 +191,7 @@
 		uploadingFoto = true;
 		try {
 			const updated = await wettkampfApi.uploadFoto(auth.accessToken!, mannschaftId, file);
-			fotoUrl = updated.foto_url;
+			fotoUrl = updated.photo_url;
 			mannschaft = updated;
 		} catch (e) {
 			toastFromError(e);
@@ -206,7 +206,7 @@
 		try {
 			await wettkampfApi.deleteFoto(auth.accessToken!, mannschaftId);
 			fotoUrl = null;
-			if (mannschaft) mannschaft = { ...mannschaft, foto_url: null };
+			if (mannschaft) mannschaft = { ...mannschaft, photo_url: null };
 		} catch (e) {
 			toastFromError(e);
 		} finally {
@@ -221,9 +221,9 @@
 			{ label: $_('verwaltung.title'), href: '/verwaltung' },
 			{ label: $_('vereine.title'), href: '/verwaltung/vereine' },
 			...(mannschaft
-				? [{ label: mannschaft.verein_name, href: `/verwaltung/vereine/${mannschaft.verein_id}` }]
+				? [{ label: mannschaft.club_name, href: `/verwaltung/vereine/${mannschaft.club_id}` }]
 				: []),
-			{ label: mannschaft ? `${$_('mannschaften.titel_kurz')} ${mannschaft.nummer}` : '…' }
+			{ label: mannschaft ? `${$_('mannschaften.titel_kurz')} ${mannschaft.number}` : '…' }
 		]}
 	/>
 
@@ -242,22 +242,22 @@
 				<div class="row g-3">
 					<div class="col-sm-6">
 						<div class="text-muted small">{$_('vereine.name')}</div>
-						<div class="fw-semibold">{mannschaft.verein_name}</div>
+						<div class="fw-semibold">{mannschaft.club_name}</div>
 					</div>
 					<div class="col-sm-3">
 						<!-- Nummer = Position in der Liga-Hierarchie des Vereins -->
 						<div class="text-muted small">{$_('mannschaften.nummer')}</div>
-						<div class="fw-semibold">{mannschaft.nummer}</div>
+						<div class="fw-semibold">{mannschaft.number}</div>
 					</div>
 					<div class="col-sm-3">
 						<div class="text-muted small">{$_('mannschaften.sportjahr')}</div>
-						<div class="fw-semibold">{mannschaft.sportjahr}</div>
+						<div class="fw-semibold">{mannschaft.sport_year}</div>
 					</div>
 					<div class="col-12">
 						<div class="text-muted small">{$_('mannschaften.veranstaltung')}</div>
-						{#if mannschaft.veranstaltung_name}
-							<Badge color="primary">{mannschaft.liga_name}</Badge>
-							<span class="ms-1">{mannschaft.veranstaltung_name}</span>
+						{#if mannschaft.event_name}
+							<Badge color="primary">{mannschaft.league_name}</Badge>
+							<span class="ms-1">{mannschaft.event_name}</span>
 						{:else}
 							<Badge color="secondary">{$_('mannschaften.pool')}</Badge>
 						{/if}
@@ -341,8 +341,8 @@
 							<tbody>
 								{#each mitglieder as mm (mm.id)}
 									<tr>
-										<td class="fw-semibold">{mm.rueckennummer ?? '—'}</td>
-										<td>{mm.vereinsmitglied_name}</td>
+										<td class="fw-semibold">{mm.back_number ?? '—'}</td>
+										<td>{mm.member_name}</td>
 										{#if canEdit && !rosterLocked}
 											<td class="text-end">
 												<Button
@@ -448,7 +448,7 @@
 	open={removeMitgliedTarget !== null}
 	title={$_('mannschaften.remove_mitglied_title')}
 	message={$_('mannschaften.remove_mitglied_confirm', {
-		values: { name: removeMitgliedTarget?.vereinsmitglied_name ?? '' }
+		values: { name: removeMitgliedTarget?.member_name ?? '' }
 	})}
 	confirmLabel={$_('mannschaften.remove_mitglied')}
 	loading={removingMitglied}

@@ -63,34 +63,34 @@ import { fetchDruckdaten, generatePdfBytes } from '$lib/pdf/print';
 
 const wettkampftag: Wettkampftag = {
 	id: 1,
-	veranstaltung_id: 1,
-	veranstaltung_name: 'Testliga',
-	veranstaltung_phase: 2,
-	tag: 1,
-	datum: '2026-06-15',
-	strasse: '',
-	plz: '',
-	ortsname: '',
-	ortsinfo: '',
-	beginn: '10:00',
-	ausrichter_id: null,
-	ausrichter_name: null,
+	event_id: 1,
+	event_name: 'Testliga',
+	event_phase: 2,
+	day_number: 1,
+	date: '2026-06-15',
+	street: '',
+	postal_code: '',
+	location_name: '',
+	location_info: '',
+	start_time: '10:00',
+	host_id: null,
+	host_name: null,
 	total_matches: 0,
 	scored_matches: 0,
-	liga_modus: 1
+	league_mode: 1
 };
 
 const veranstaltung: Veranstaltung = {
 	id: 1,
 	name: 'Testliga',
-	sportjahr: 2026,
-	liga_id: 1,
-	liga_name: 'Testliga',
-	ligaleiter: [{ id: 1, email: 'liga@example.com' }],
-	meldedeadline: '2026-01-01',
-	groesse: 4,
+	sport_year: 2026,
+	league_id: 1,
+	league_name: 'Testliga',
+	league_managers: [{ id: 1, email: 'liga@example.com' }],
+	registration_deadline: '2026-01-01',
+	size: 4,
 	phase: 2,
-	has_custom_spielplan: false
+	has_custom_schedule: false
 };
 
 const standardVorlage: DruckVorlage = {

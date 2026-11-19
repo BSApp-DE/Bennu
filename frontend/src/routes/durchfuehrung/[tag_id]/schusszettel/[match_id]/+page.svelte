@@ -127,7 +127,7 @@
 		spGast >= 6 ? 2 : spHeim >= 6 ? 0 : spHeim === 5 && spGast === 5 ? 1 : null
 	);
 	const canWeiter = $derived(heimSel.length === 3 && gastSel.length === 3);
-	const isKoModus = $derived(wettkampftag?.liga_modus === 2);
+	const isKoModus = $derived(wettkampftag?.league_mode === 2);
 	const needsVorteil = $derived(isKoModus && spHeim === 5 && spGast === 5);
 
 	// ── Spielplan-Navigation ──────────────────────────────────────────────────
@@ -171,8 +171,8 @@
 	const isAusrichterZeitfensterAktiv = $derived(() => {
 		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag')) return true;
 		if (!auth.hasPermission('wettkampf.run_wettkampftag')) return true;
-		if (!wettkampftag?.datum) return false;
-		const tagDate = new Date(wettkampftag.datum);
+		if (!wettkampftag?.date) return false;
+		const tagDate = new Date(wettkampftag.date);
 		const today = new Date();
 		tagDate.setHours(0, 0, 0, 0);
 		today.setHours(0, 0, 0, 0);
@@ -349,7 +349,7 @@
 		const nr = parseInt(input, 10);
 		if (isNaN(nr)) return;
 		const mitglieder = side === 'heim' ? heimMitglieder : gastMitglieder;
-		const mm = mitglieder.find((m) => m.rueckennummer === nr);
+		const mm = mitglieder.find((m) => m.back_number === nr);
 		if (!mm) return;
 		if (side === 'heim') {
 			toggleHeim(mm);
@@ -722,15 +722,14 @@
 								? $_('schusszettel.scheibe', { values: { nr: heimScheibennummer } })
 								: $_('schusszettel.scheibe', { values: { nr: gastScheibennummer } })}
 						</span>
-						{#if (cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]?.rueckennummer != null}
+						{#if (cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]?.back_number != null}
 							<span class="fw-bold me-1 text-muted"
 								>#{(cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]
-									.rueckennummer}</span
+									.back_number}</span
 							>
 						{/if}
 						<span class="fw-semibold">
-							{(cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]
-								?.vereinsmitglied_name ?? '—'}
+							{(cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]?.member_name ?? '—'}
 						</span>
 					</div>
 					<div class="text-muted">
@@ -781,10 +780,10 @@
 							{#each SCHUETZEN as si}
 								<tr>
 									<td class="ps-3 text-nowrap small">
-										{#if heimSel[si]?.rueckennummer !== null && heimSel[si]?.rueckennummer !== undefined}
-											<span class="badge bg-secondary me-1">{heimSel[si].rueckennummer}</span>
+										{#if heimSel[si]?.back_number !== null && heimSel[si]?.back_number !== undefined}
+											<span class="badge bg-secondary me-1">{heimSel[si].back_number}</span>
 										{/if}
-										{heimSel[si]?.vereinsmitglied_name ?? '—'}
+										{heimSel[si]?.member_name ?? '—'}
 									</td>
 									{#each SAETZE as satzIdx}
 										<td
@@ -868,10 +867,10 @@
 							{#each SCHUETZEN as si}
 								<tr>
 									<td class="ps-3 text-nowrap small">
-										{#if gastSel[si]?.rueckennummer !== null && gastSel[si]?.rueckennummer !== undefined}
-											<span class="badge bg-secondary me-1">{gastSel[si].rueckennummer}</span>
+										{#if gastSel[si]?.back_number !== null && gastSel[si]?.back_number !== undefined}
+											<span class="badge bg-secondary me-1">{gastSel[si].back_number}</span>
 										{/if}
-										{gastSel[si]?.vereinsmitglied_name ?? '—'}
+										{gastSel[si]?.member_name ?? '—'}
 									</td>
 									{#each SAETZE as satzIdx}
 										<td

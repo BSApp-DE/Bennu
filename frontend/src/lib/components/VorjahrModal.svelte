@@ -53,11 +53,11 @@
 
 	function toggle(mannschaft: VorjahresMannschaftInfo) {
 		const next = new Set(selectedIds);
-		if (next.has(mannschaft.mannschaft_id)) {
-			next.delete(mannschaft.mannschaft_id);
+		if (next.has(mannschaft.team_id)) {
+			next.delete(mannschaft.team_id);
 		} else {
 			if (next.size >= freePlaces) return;
-			next.add(mannschaft.mannschaft_id);
+			next.add(mannschaft.team_id);
 		}
 		selectedIds = next;
 	}
@@ -153,23 +153,23 @@
 							<div class="mb-4">
 								<h6 class="fw-semibold text-muted mb-2">
 									<Icon name="arrow-up" class="me-1" />
-									{data.liga_darueber.liga_name
-										? `${$_('mannschaften.vorjahr_section_darueber')} (${data.liga_darueber.liga_name})`
+									{data.league_above.league_name
+										? `${$_('mannschaften.vorjahr_section_darueber')} (${data.league_above.league_name})`
 										: $_('mannschaften.vorjahr_no_section')}
 								</h6>
-								{#if !data.liga_darueber.liga_id}
+								{#if !data.league_above.league_id}
 									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_section')}</p>
-								{:else if !data.liga_darueber.veranstaltung_exists}
+								{:else if !data.league_above.event_exists}
 									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
-								{:else if data.liga_darueber.mannschaften.length === 0}
+								{:else if data.league_above.teams.length === 0}
 									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
 								{:else}
 									{@const list = showAllDarueber
-										? data.liga_darueber.mannschaften
-										: data.liga_darueber.mannschaften.slice(-PREVIEW_COUNT)}
+										? data.league_above.teams
+										: data.league_above.teams.slice(-PREVIEW_COUNT)}
 									<div class="list-group list-group-flush mb-2">
-										{#each list as m (m.mannschaft_id)}
-											{@const checked = selectedIds.has(m.mannschaft_id)}
+										{#each list as m (m.team_id)}
+											{@const checked = selectedIds.has(m.team_id)}
 											<label
 												class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2"
 												class:disabled={!checked && maxReached}
@@ -182,11 +182,11 @@
 													onchange={() => toggle(m)}
 												/>
 												<span class="badge bg-secondary me-1">{m.position}</span>
-												<span>{m.verein_name}</span>
+												<span>{m.club_name}</span>
 											</label>
 										{/each}
 									</div>
-									{#if data.liga_darueber.mannschaften.length > PREVIEW_COUNT}
+									{#if data.league_above.teams.length > PREVIEW_COUNT}
 										<Button
 											color="link"
 											size="sm"
@@ -207,18 +207,18 @@
 							<div class="mb-4">
 								<h6 class="fw-semibold text-muted mb-2">
 									<Icon name="house" class="me-1" />
-									{data.eigene_liga.liga_name
-										? `${$_('mannschaften.vorjahr_section_eigen')} (${data.eigene_liga.liga_name})`
+									{data.own_league.league_name
+										? `${$_('mannschaften.vorjahr_section_eigen')} (${data.own_league.league_name})`
 										: $_('mannschaften.vorjahr_section_eigen')}
 								</h6>
-								{#if !data.eigene_liga.veranstaltung_exists}
+								{#if !data.own_league.event_exists}
 									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
-								{:else if data.eigene_liga.mannschaften.length === 0}
+								{:else if data.own_league.teams.length === 0}
 									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
 								{:else}
 									<div class="list-group list-group-flush mb-2">
-										{#each data.eigene_liga.mannschaften as m (m.mannschaft_id)}
-											{@const checked = selectedIds.has(m.mannschaft_id)}
+										{#each data.own_league.teams as m (m.team_id)}
+											{@const checked = selectedIds.has(m.team_id)}
 											<label
 												class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2"
 												class:disabled={!checked && maxReached}
@@ -231,7 +231,7 @@
 													onchange={() => toggle(m)}
 												/>
 												<span class="badge bg-secondary me-1">{m.position}</span>
-												<span>{m.verein_name}</span>
+												<span>{m.club_name}</span>
 											</label>
 										{/each}
 									</div>
@@ -248,19 +248,19 @@
 								{$_('mannschaften.vorjahr_section_darunter')}
 							</h6>
 
-							{#if data.ligen_darunter.length === 0}
+							{#if data.leagues_below.length === 0}
 								<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_section')}</p>
-							{:else if data.ligen_darunter.length === 1}
-								{@const sub = data.ligen_darunter[0]}
-								{#if !sub.veranstaltung_exists}
+							{:else if data.leagues_below.length === 1}
+								{@const sub = data.leagues_below[0]}
+								{#if !sub.event_exists}
 									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
-								{:else if sub.mannschaften.length === 0}
+								{:else if sub.teams.length === 0}
 									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
 								{:else}
-									{@const list = sectionList(sub.mannschaften, showAllPerTab.has(0))}
+									{@const list = sectionList(sub.teams, showAllPerTab.has(0))}
 									<div class="list-group list-group-flush mb-2">
-										{#each list as m (m.mannschaft_id)}
-											{@const checked = selectedIds.has(m.mannschaft_id)}
+										{#each list as m (m.team_id)}
+											{@const checked = selectedIds.has(m.team_id)}
 											<label
 												class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2"
 												class:disabled={!checked && maxReached}
@@ -273,11 +273,11 @@
 													onchange={() => toggle(m)}
 												/>
 												<span class="badge bg-secondary me-1">{m.position}</span>
-												<span>{m.verein_name}</span>
+												<span>{m.club_name}</span>
 											</label>
 										{/each}
 									</div>
-									{#if sub.mannschaften.length > PREVIEW_COUNT}
+									{#if sub.teams.length > PREVIEW_COUNT}
 										<Button
 											color="link"
 											size="sm"
@@ -293,32 +293,29 @@
 							{:else}
 								<!-- Mehrere Unterligen: Bootstrap Tabs -->
 								<ul class="nav nav-tabs mb-3">
-									{#each data.ligen_darunter as sub, i}
+									{#each data.leagues_below as sub, i}
 										<li class="nav-item">
 											<button
 												class="nav-link"
 												class:active={activeSubLigaIdx === i}
 												onclick={() => (activeSubLigaIdx = i)}
 											>
-												{sub.liga_name}
+												{sub.league_name}
 											</button>
 										</li>
 									{/each}
 								</ul>
 
-								{@const activeSub = data.ligen_darunter[activeSubLigaIdx]}
-								{#if !activeSub.veranstaltung_exists}
+								{@const activeSub = data.leagues_below[activeSubLigaIdx]}
+								{#if !activeSub.event_exists}
 									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
-								{:else if activeSub.mannschaften.length === 0}
+								{:else if activeSub.teams.length === 0}
 									<p class="text-muted small ms-2">{$_('mannschaften.vorjahr_no_veranstaltung')}</p>
 								{:else}
-									{@const list = sectionList(
-										activeSub.mannschaften,
-										showAllPerTab.has(activeSubLigaIdx)
-									)}
+									{@const list = sectionList(activeSub.teams, showAllPerTab.has(activeSubLigaIdx))}
 									<div class="list-group list-group-flush mb-2">
-										{#each list as m (m.mannschaft_id)}
-											{@const checked = selectedIds.has(m.mannschaft_id)}
+										{#each list as m (m.team_id)}
+											{@const checked = selectedIds.has(m.team_id)}
 											<label
 												class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2"
 												class:disabled={!checked && maxReached}
@@ -331,11 +328,11 @@
 													onchange={() => toggle(m)}
 												/>
 												<span class="badge bg-secondary me-1">{m.position}</span>
-												<span>{m.verein_name}</span>
+												<span>{m.club_name}</span>
 											</label>
 										{/each}
 									</div>
-									{#if activeSub.mannschaften.length > PREVIEW_COUNT}
+									{#if activeSub.teams.length > PREVIEW_COUNT}
 										<Button
 											color="link"
 											size="sm"

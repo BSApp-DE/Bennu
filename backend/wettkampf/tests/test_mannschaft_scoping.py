@@ -34,20 +34,20 @@ class MannschaftScopingBase(BaseAPITestCase):
 class SportleiterMannschaftScopingTests(MannschaftScopingBase):
     def test_fremde_mannschaft_anlegen_verboten(self):
         disziplin = self.make_disziplin()
-        r = self.post_json(URL, {'verein_id': self.verein_b.id, 'sportjahr': 2025, 'disziplin_id': disziplin.id},
+        r = self.post_json(URL, {'club_id': self.verein_b.id, 'sport_year': 2025, 'discipline_id': disziplin.id},
                            user=self.sportleiter)
         self.assertEqual(r.status_code, 403)
         self.assertFalse(Mannschaft.objects.filter(verein=self.verein_b).exists())
 
     def test_eigene_mannschaft_anlegen_erlaubt(self):
         disziplin = self.make_disziplin()
-        r = self.post_json(URL, {'verein_id': self.verein_a.id, 'sportjahr': 2025, 'disziplin_id': disziplin.id},
+        r = self.post_json(URL, {'club_id': self.verein_a.id, 'sport_year': 2025, 'discipline_id': disziplin.id},
                            user=self.sportleiter)
         self.assertEqual(r.status_code, 200)
 
     def test_fremde_mannschaft_zuordnen_und_abmelden_verboten(self):
         fremd = self.make_mannschaft(verein=self.verein_b, sportjahr=2025)
-        r = self.post_json(f'{URL}/{fremd.id}/assign', {'veranstaltung_id': self.v_geplant.id}, user=self.sportleiter)
+        r = self.post_json(f'{URL}/{fremd.id}/assign', {'event_id': self.v_geplant.id}, user=self.sportleiter)
         self.assertEqual(r.status_code, 403)
         fremd.veranstaltung = self.v_geplant
         fremd.save()
@@ -63,10 +63,10 @@ class SportleiterMannschaftScopingTests(MannschaftScopingBase):
 
     def test_eigene_mannschaft_zuordnen_erlaubt_wechsel_aus_laufender_gesperrt(self):
         eigen = self.make_mannschaft(verein=self.verein_a, sportjahr=2025)
-        r = self.post_json(f'{URL}/{eigen.id}/assign', {'veranstaltung_id': self.v_geplant.id}, user=self.sportleiter)
+        r = self.post_json(f'{URL}/{eigen.id}/assign', {'event_id': self.v_geplant.id}, user=self.sportleiter)
         self.assertEqual(r.status_code, 200)
         laufend = self.make_mannschaft(verein=self.verein_a, sportjahr=2025, nummer=2, veranstaltung=self.v_laufend)
-        r = self.post_json(f'{URL}/{laufend.id}/assign', {'veranstaltung_id': self.v_geplant.id},
+        r = self.post_json(f'{URL}/{laufend.id}/assign', {'event_id': self.v_geplant.id},
                            user=self.sportleiter)
         self.assertEqual(r.status_code, 409)
         laufend.refresh_from_db()
@@ -89,7 +89,7 @@ class AusrichterKaderTests(MannschaftScopingBase):
 
     def _uebernehmen(self, user):
         return self.post_json(
-            f'{URL}/{self.ziel.id}/uebernehme-schuetzen', {'quelle_mannschaft_id': self.quelle.id}, user=user,
+            f'{URL}/{self.ziel.id}/uebernehme-schuetzen', {'source_team_id': self.quelle.id}, user=user,
         )
 
     def test_reiner_ausrichter_darf_kader_nicht_ersetzen(self):
@@ -121,7 +121,7 @@ class AusrichterKaderTests(MannschaftScopingBase):
             veranstaltung=self.v_geplant, tag=1, datum=datetime.date.today(), ausrichter=self.verein_a,
         )
         vm2 = self.make_mitglied(self.verein_b, 'Carl', 'Pfeil', nr='X99')
-        r = self.post_json(f'{URL}/{pool.id}/mitglieder', {'vereinsmitglied_id': vm2.id, 'rueckennummer': 2},
+        r = self.post_json(f'{URL}/{pool.id}/mitglieder', {'member_id': vm2.id, 'back_number': 2},
                            user=self.ausrichter)
         self.assertEqual(r.status_code, 403)
         self.assertFalse(Mannschaftsmitglied.objects.filter(mannschaft=pool).exists())
@@ -131,6 +131,6 @@ class AusrichterKaderTests(MannschaftScopingBase):
         doppel.zugeordnete_vereine.add(self.verein_b)
         pool = self.make_mannschaft(verein=self.verein_b, sportjahr=2025, nummer=3)
         vm2 = self.make_mitglied(self.verein_b, 'Dora', 'Pfeil', nr='X98')
-        r = self.post_json(f'{URL}/{pool.id}/mitglieder', {'vereinsmitglied_id': vm2.id, 'rueckennummer': 2},
+        r = self.post_json(f'{URL}/{pool.id}/mitglieder', {'member_id': vm2.id, 'back_number': 2},
                            user=doppel)
         self.assertEqual(r.status_code, 200)

@@ -41,37 +41,37 @@ class MannschaftNummerTests(BaseAPITestCase):
         m1 = self.make_mannschaft(verein=self.verein, veranstaltung=v1, sportjahr=2025)
         m2 = self.make_mannschaft(verein=self.verein, veranstaltung=v2, sportjahr=2025)
 
-        r = self.patch_json(f'{MANNSCHAFTEN_URL}/{m1.id}', {'nummer': 7}, user=self.staff)
+        r = self.patch_json(f'{MANNSCHAFTEN_URL}/{m1.id}', {'number': 7}, user=self.staff)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['nummer'], 7)
-        self.assertTrue(r.json()['nummer_fixiert'])
+        self.assertEqual(r.json()['number'], 7)
+        self.assertTrue(r.json()['number_pinned'])
 
-        r2 = self.patch_json(f'{MANNSCHAFTEN_URL}/{m2.id}', {'nummer': 7}, user=self.staff)
+        r2 = self.patch_json(f'{MANNSCHAFTEN_URL}/{m2.id}', {'number': 7}, user=self.staff)
         self.assertEqual(r2.status_code, 200)
-        self.assertEqual(r2.json()['nummer'], 7)
-        self.assertTrue(r2.json()['nummer_doppelt'])
+        self.assertEqual(r2.json()['number'], 7)
+        self.assertTrue(r2.json()['number_duplicate'])
 
         r3 = self.get(f'{MANNSCHAFTEN_URL}/{m1.id}', user=self.staff)
-        self.assertTrue(r3.json()['nummer_doppelt'])
+        self.assertTrue(r3.json()['number_duplicate'])
 
     def test_fixierte_nummer_bleibt_bei_renumber_stabil(self):
         liga = self.make_liga()
         v = self.make_veranstaltung(liga=liga, ligaleiter=self.staff, sportjahr=2025)
         m_fix = self.make_mannschaft(verein=self.verein, veranstaltung=v, sportjahr=2025)
-        r = self.patch_json(f'{MANNSCHAFTEN_URL}/{m_fix.id}', {'nummer': 5}, user=self.staff)
+        r = self.patch_json(f'{MANNSCHAFTEN_URL}/{m_fix.id}', {'number': 5}, user=self.staff)
         self.assertEqual(r.status_code, 200)
 
         # weitere Mannschaft desselben Vereins anlegen und zuordnen löst _renumber() aus
         r_create = self.post_json(
             MANNSCHAFTEN_URL,
-            {'verein_id': self.verein.id, 'sportjahr': 2025, 'disziplin_id': liga.disziplin_id},
+            {'club_id': self.verein.id, 'sport_year': 2025, 'discipline_id': liga.disziplin_id},
             user=self.staff,
         )
         neue_id = r_create.json()['id']
         liga2 = self.make_liga(name='Liga2', disziplin=liga.disziplin)
         v2 = self.make_veranstaltung(name='V2', liga=liga2, ligaleiter=self.staff, sportjahr=2025)
         r_assign = self.post_json(
-            f'{MANNSCHAFTEN_URL}/{neue_id}/assign', {'veranstaltung_id': v2.id}, user=self.staff
+            f'{MANNSCHAFTEN_URL}/{neue_id}/assign', {'event_id': v2.id}, user=self.staff
         )
         self.assertEqual(r_assign.status_code, 200)
 
@@ -83,17 +83,17 @@ class MannschaftNummerTests(BaseAPITestCase):
         liga = self.make_liga()
         v = self.make_veranstaltung(liga=liga, ligaleiter=self.staff, sportjahr=2025, phase=Veranstaltung.Phase.LAUFEND)
         m = self.make_mannschaft(verein=self.verein, veranstaltung=v, sportjahr=2025)
-        r = self.patch_json(f'{MANNSCHAFTEN_URL}/{m.id}', {'nummer': 9}, user=self.staff)
+        r = self.patch_json(f'{MANNSCHAFTEN_URL}/{m.id}', {'number': 9}, user=self.staff)
         self.assertEqual(r.status_code, 409)
 
     def test_nummer_fixiert_kann_wieder_freigegeben_werden(self):
         liga = self.make_liga()
         v = self.make_veranstaltung(liga=liga, ligaleiter=self.staff, sportjahr=2025)
         m = self.make_mannschaft(verein=self.verein, veranstaltung=v, sportjahr=2025)
-        self.patch_json(f'{MANNSCHAFTEN_URL}/{m.id}', {'nummer': 5}, user=self.staff)
-        r = self.patch_json(f'{MANNSCHAFTEN_URL}/{m.id}', {'nummer_fixiert': False}, user=self.staff)
+        self.patch_json(f'{MANNSCHAFTEN_URL}/{m.id}', {'number': 5}, user=self.staff)
+        r = self.patch_json(f'{MANNSCHAFTEN_URL}/{m.id}', {'number_pinned': False}, user=self.staff)
         self.assertEqual(r.status_code, 200)
-        self.assertFalse(r.json()['nummer_fixiert'])
+        self.assertFalse(r.json()['number_pinned'])
         m.refresh_from_db()
         self.assertFalse(m.nummer_fixiert)
 
@@ -108,7 +108,7 @@ class MannschaftNummerTests(BaseAPITestCase):
         fremde_mannschaft = self.make_mannschaft(verein=self.verein, veranstaltung=v, sportjahr=2025)
 
         r = self.patch_json(
-            f'{MANNSCHAFTEN_URL}/{fremde_mannschaft.id}', {'nummer': 9}, user=sportleiter
+            f'{MANNSCHAFTEN_URL}/{fremde_mannschaft.id}', {'number': 9}, user=sportleiter
         )
         self.assertEqual(r.status_code, 403)
 
@@ -116,5 +116,5 @@ class MannschaftNummerTests(BaseAPITestCase):
         liga = self.make_liga()
         v = self.make_veranstaltung(liga=liga, ligaleiter=self.staff, sportjahr=2025)
         m = self.make_mannschaft(verein=self.verein, veranstaltung=v, sportjahr=2025)
-        r = self.patch_json(f'{MANNSCHAFTEN_URL}/{m.id}', {'nummer': 0}, user=self.staff)
+        r = self.patch_json(f'{MANNSCHAFTEN_URL}/{m.id}', {'number': 0}, user=self.staff)
         self.assertEqual(r.status_code, 422)

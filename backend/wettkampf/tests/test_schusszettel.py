@@ -65,7 +65,7 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
     def test_list_mitglieder(self):
         r = self.get(f'{MANNSCHAFTEN_URL}/{self.m_home.id}/mitglieder', user=self.staff)
         self.assertEqual(r.status_code, 200)
-        names = [m['vereinsmitglied_name'] for m in r.json()]
+        names = [m['member_name'] for m in r.json()]
         self.assertIn('Hans Heim', names)
 
     def test_list_mitglieder_not_found(self):
@@ -80,7 +80,7 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
         )
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{self.m_home.id}/mitglieder',
-            {'vereinsmitglied_id': vm2.id, 'rueckennummer': 2},
+            {'member_id': vm2.id, 'back_number': 2},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
@@ -89,7 +89,7 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
     def test_add_mitglied_duplicate_rejected(self):
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{self.m_home.id}/mitglieder',
-            {'vereinsmitglied_id': self.vm_home.id, 'rueckennummer': 99},
+            {'member_id': self.vm_home.id, 'back_number': 99},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 409)
@@ -104,7 +104,7 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
         )
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{self.m_home.id}/mitglieder',
-            {'vereinsmitglied_id': vm_new.id, 'rueckennummer': 5},
+            {'member_id': vm_new.id, 'back_number': 5},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 409)
@@ -122,7 +122,7 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
         )
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{self.m_home.id}/mitglieder',
-            {'vereinsmitglied_id': vm_new.id, 'rueckennummer': 9},
+            {'member_id': vm_new.id, 'back_number': 9},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
@@ -143,7 +143,7 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
         )
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{self.m_home.id}/mitglieder',
-            {'vereinsmitglied_id': vm_new.id, 'rueckennummer': 9},
+            {'member_id': vm_new.id, 'back_number': 9},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
@@ -166,7 +166,7 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
         ):
             r = self.post_json(
                 f'{MANNSCHAFTEN_URL}/{self.m_home.id}/mitglieder',
-                {'vereinsmitglied_id': vm_new.id, 'rueckennummer': 9},
+                {'member_id': vm_new.id, 'back_number': 9},
                 user=self.staff,
             )
         self.assertEqual(r.status_code, 200)
@@ -176,7 +176,7 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
         # Veranstaltung ist in Phase LAUFEND → Rückennummern gesperrt
         r = self.patch_json(
             f'{MITGLIEDER_URL}/{self.mm_home.id}',
-            {'rueckennummer': 99},
+            {'back_number': 99},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 409)
@@ -186,7 +186,7 @@ class MannschaftsmitgliedAPITests(FullMatchSetup):
         self.veranstaltung.save()
         r = self.patch_json(
             f'{MITGLIEDER_URL}/{self.mm_home.id}',
-            {'rueckennummer': 7},
+            {'back_number': 7},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)

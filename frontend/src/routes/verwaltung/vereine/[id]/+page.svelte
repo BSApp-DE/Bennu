@@ -200,8 +200,8 @@
 		mannschaftenLoading = true;
 		try {
 			mannschaften = await wettkampfApi.listMannschaften(auth.accessToken!, {
-				verein_id: vereinId,
-				sportjahr: mannschaftJahr
+				club_id: vereinId,
+				sport_year: mannschaftJahr
 			});
 		} catch (e) {
 			toastFromError(e);
@@ -215,10 +215,10 @@
 		creatingMannschaft = true;
 		try {
 			const m = await wettkampfApi.createMannschaft(auth.accessToken!, {
-				verein_id: vereinId,
+				club_id: vereinId,
 				// Immer das zentral gesetzte Sportjahr verwenden — nicht das Ansicht-Jahr
-				sportjahr: einstellungen.aktuellesSportjahr,
-				disziplin_id: neueMannschaftDisziplinId
+				sport_year: einstellungen.aktuellesSportjahr,
+				discipline_id: neueMannschaftDisziplinId
 			});
 			// Neue Mannschaft direkt anhängen, Liste neu laden für korrekte Nummerierung
 			mannschaften = [...mannschaften, m];
@@ -790,7 +790,7 @@
 	open={deleteMannschaftTarget !== null}
 	title={$_('mannschaften.confirm_delete_title')}
 	message={$_('mannschaften.confirm_delete', {
-		values: { nummer: deleteMannschaftTarget?.nummer ?? '' }
+		values: { nummer: deleteMannschaftTarget?.number ?? '' }
 	})}
 	loading={deletingMannschaft}
 	onConfirm={confirmDeleteMannschaft}

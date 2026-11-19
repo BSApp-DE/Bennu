@@ -63,19 +63,19 @@ class UpdateLigaCoVerantwortlicheTests(BaseAPITestCase):
     def test_primaerer_ligaleiter_darf_co_verantwortliche_setzen(self):
         r = self.patch_json(
             f'{LIGEN_URL}/{self.liga.id}',
-            {'co_verantwortliche_ids': [self.kandidat.id]},
+            {'co_manager_ids': [self.kandidat.id]},
             user=self.primaer,
         )
         self.assertEqual(r.status_code, 200)
         self.liga.refresh_from_db()
         self.assertEqual(set(self.liga.co_verantwortliche.values_list('id', flat=True)), {self.kandidat.id})
         body = r.json()
-        self.assertEqual([c['id'] for c in body['co_verantwortliche']], [self.kandidat.id])
+        self.assertEqual([c['id'] for c in body['co_managers']], [self.kandidat.id])
 
     def test_bestehender_co_ligaleiter_darf_co_verantwortliche_setzen(self):
         r = self.patch_json(
             f'{LIGEN_URL}/{self.liga.id}',
-            {'co_verantwortliche_ids': [self.co.id, self.kandidat.id]},
+            {'co_manager_ids': [self.co.id, self.kandidat.id]},
             user=self.co,
         )
         self.assertEqual(r.status_code, 200)
@@ -87,7 +87,7 @@ class UpdateLigaCoVerantwortlicheTests(BaseAPITestCase):
     def test_fremder_ligaleiter_ohne_zustaendigkeit_verboten(self):
         r = self.patch_json(
             f'{LIGEN_URL}/{self.liga.id}',
-            {'co_verantwortliche_ids': [self.kandidat.id]},
+            {'co_manager_ids': [self.kandidat.id]},
             user=self.fremder_ligaleiter,
         )
         self.assertEqual(r.status_code, 403)
@@ -96,7 +96,7 @@ class UpdateLigaCoVerantwortlicheTests(BaseAPITestCase):
         staff = self.make_staff()
         r = self.patch_json(
             f'{LIGEN_URL}/{self.liga.id}',
-            {'co_verantwortliche_ids': [self.kandidat.id]},
+            {'co_manager_ids': [self.kandidat.id]},
             user=staff,
         )
         self.assertEqual(r.status_code, 200)
@@ -104,7 +104,7 @@ class UpdateLigaCoVerantwortlicheTests(BaseAPITestCase):
     def test_ziel_ohne_change_liga_permission_abgelehnt(self):
         r = self.patch_json(
             f'{LIGEN_URL}/{self.liga.id}',
-            {'co_verantwortliche_ids': [self.nicht_ligaleiter.id]},
+            {'co_manager_ids': [self.nicht_ligaleiter.id]},
             user=self.primaer,
         )
         self.assertEqual(r.status_code, 400)
@@ -112,7 +112,7 @@ class UpdateLigaCoVerantwortlicheTests(BaseAPITestCase):
     def test_co_verantwortliche_entfernen_erlaubt(self):
         r = self.patch_json(
             f'{LIGEN_URL}/{self.liga.id}',
-            {'co_verantwortliche_ids': []},
+            {'co_manager_ids': []},
             user=self.primaer,
         )
         self.assertEqual(r.status_code, 200)
@@ -123,7 +123,7 @@ class UpdateLigaCoVerantwortlicheTests(BaseAPITestCase):
         r = self.get(f'{LIGEN_URL}/{self.liga.id}', user=self.primaer)
         self.assertEqual(r.status_code, 200)
         body = r.json()
-        self.assertEqual([c['id'] for c in body['co_verantwortliche']], [self.co.id])
+        self.assertEqual([c['id'] for c in body['co_managers']], [self.co.id])
 
 
 class VeranstaltungScopingDurchCoLigaleiterTests(BaseAPITestCase):

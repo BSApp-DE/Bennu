@@ -22,74 +22,74 @@ export interface Liga {
 	name: string;
 	region_id: number;
 	region_name: string;
-	disziplin_id: number;
-	disziplin_name: string;
-	uebergeordnete_liga_id: number | null;
-	uebergeordnete_liga_name: string | null;
-	verantwortlicher_id: number | null;
-	verantwortlicher_email: string | null;
-	co_verantwortliche: UserMini[];
-	beschreibung: string;
+	discipline_id: number;
+	discipline_name: string;
+	parent_league_id: number | null;
+	parent_league_name: string | null;
+	manager_id: number | null;
+	manager_email: string | null;
+	co_managers: UserMini[];
+	description: string;
 	logo_url: string | null;
-	dateien: LigaDatei[];
+	files: LigaDatei[];
 	total_matches: number;
 	scored_matches: number;
-	modus: number;
-	hat_veranstaltungen: boolean;
+	mode: number;
+	has_events: boolean;
 }
 
 export interface CreateLigaData {
 	name: string;
 	region_id: number;
-	disziplin_id: number;
-	uebergeordnete_liga_id?: number | null;
-	verantwortlicher_id?: number | null;
-	beschreibung?: string;
-	modus?: number;
+	discipline_id: number;
+	parent_league_id?: number | null;
+	manager_id?: number | null;
+	description?: string;
+	mode?: number;
 }
 
 export interface UpdateLigaData {
 	name?: string;
 	region_id?: number;
-	disziplin_id?: number;
-	uebergeordnete_liga_id?: number | null;
-	verantwortlicher_id?: number | null;
-	co_verantwortliche_ids?: number[];
-	beschreibung?: string;
-	modus?: number;
+	discipline_id?: number;
+	parent_league_id?: number | null;
+	manager_id?: number | null;
+	co_manager_ids?: number[];
+	description?: string;
+	mode?: number;
 }
 
 export interface StandardVorlage {
-	dokument_typ: string;
-	vorlage_id: number;
-	vorlage_name: string;
+	document_type: string;
+	template_id: number;
+	template_name: string;
 }
 
 export interface Veranstaltung {
 	id: number;
 	name: string;
-	sportjahr: number;
-	liga_id: number;
-	liga_name: string;
+	sport_year: number;
+	league_id: number;
+	league_name: string;
 	// Liga.Modus (1 = Satzsystem, 2 = KO-System) — bestimmt, welche Spielplan-Template-Editor-
 	// Ansicht auf der Veranstaltungs-Detailseite angezeigt wird (Issue #67).
 	// Optional, da bestehende Test-Fixtures (schreibgeschützt) dieses Feld nicht kennen —
 	// Backend liefert es real immer.
-	liga_modus?: number;
+	league_mode?: number;
 	// Abgeleitet aus Liga.verantwortlicher + Liga.co_verantwortliche (Issue #7/#8) —
 	// kein eigenes Veranstaltungsfeld mehr, kann mehrere Personen enthalten.
-	ligaleiter: UserMini[];
-	meldedeadline: string;
-	groesse: number;
+	league_managers: UserMini[];
+	registration_deadline: string;
+	size: number;
 	phase: 1 | 2 | 3;
-	has_custom_spielplan: boolean;
+	has_custom_schedule: boolean;
 	// Optional, da bestehende Test-Fixtures (schreibgeschützt) dieses Feld nicht kennen —
 	// Backend liefert es real immer (Default 0.00). Als JSON-String (Pydantic-Default-
 	// Serialisierung für Decimal-Felder), siehe Issue #14.
-	startgeld?: string;
+	entry_fee?: string;
 	// Optional, da bestehende Test-Fixtures (schreibgeschützt) dieses Feld nicht kennen —
 	// Backend liefert es real immer (Default []).
-	standard_vorlagen?: StandardVorlage[];
+	default_templates?: StandardVorlage[];
 }
 
 export interface SpielplanTemplateRow {
@@ -112,44 +112,44 @@ export interface SpielplanTemplate {
 
 export interface CreateVeranstaltungData {
 	name: string;
-	sportjahr: number;
-	liga_id: number;
-	meldedeadline: string;
-	groesse: 4 | 6 | 8;
-	startgeld?: number;
+	sport_year: number;
+	league_id: number;
+	registration_deadline: string;
+	size: 4 | 6 | 8;
+	entry_fee?: number;
 }
 
 export interface UpdateVeranstaltungData {
 	name?: string;
-	sportjahr?: number;
-	liga_id?: number;
-	meldedeadline?: string;
-	groesse?: 4 | 6 | 8;
+	sport_year?: number;
+	league_id?: number;
+	registration_deadline?: string;
+	size?: 4 | 6 | 8;
 	phase?: 1 | 2 | 3;
-	startgeld?: number;
+	entry_fee?: number;
 	// dokument_typ -> vorlage_id (null entfernt einen bestehenden Override wieder)
-	standard_vorlagen?: Record<string, number | null>;
+	default_templates?: Record<string, number | null>;
 }
 
 export interface Wettkampftag {
 	id: number;
-	veranstaltung_id: number;
-	veranstaltung_name: string;
-	veranstaltung_phase: number;
-	tag: number;
-	datum: string;
-	strasse: string;
-	plz: string;
-	ortsname: string;
-	ortsinfo: string;
-	beginn: string;
-	ausrichter_id: number | null;
-	ausrichter_name: string | null;
+	event_id: number;
+	event_name: string;
+	event_phase: number;
+	day_number: number;
+	date: string;
+	street: string;
+	postal_code: string;
+	location_name: string;
+	location_info: string;
+	start_time: string;
+	host_id: number | null;
+	host_name: string | null;
 	/** `undefined` (ältere Antworten/Fixtures) gilt als `true` = berechtigt. */
-	ausrichter_berechtigt?: boolean;
+	host_authorized?: boolean;
 	total_matches: number;
 	scored_matches: number;
-	liga_modus: number;
+	league_mode: number;
 }
 
 export interface WettkampftagToken {
@@ -160,119 +160,119 @@ export interface WettkampftagToken {
 }
 
 export interface CreateWettkampftagData {
-	veranstaltung_id: number;
-	tag: number;
-	datum: string;
-	strasse?: string;
-	plz?: string;
-	ortsname?: string;
-	ortsinfo?: string;
-	beginn?: string;
-	ausrichter_id?: number | null;
-	ausrichter_berechtigt?: boolean;
+	event_id: number;
+	day_number: number;
+	date: string;
+	street?: string;
+	postal_code?: string;
+	location_name?: string;
+	location_info?: string;
+	start_time?: string;
+	host_id?: number | null;
+	host_authorized?: boolean;
 }
 
 export interface UpdateWettkampftagData {
-	tag?: number;
-	datum?: string;
-	strasse?: string;
-	plz?: string;
-	ortsname?: string;
-	ortsinfo?: string;
-	beginn?: string;
-	ausrichter_id?: number | null;
-	ausrichter_berechtigt?: boolean;
+	day_number?: number;
+	date?: string;
+	street?: string;
+	postal_code?: string;
+	location_name?: string;
+	location_info?: string;
+	start_time?: string;
+	host_id?: number | null;
+	host_authorized?: boolean;
 }
 
 export interface Mannschaft {
 	id: number;
-	verein_id: number;
-	verein_name: string;
-	sportjahr: number;
+	club_id: number;
+	club_name: string;
+	sport_year: number;
 	/** Automatisch aus Liga-Hierarchie berechnet: höchste Liga = 1 */
-	nummer: number;
-	veranstaltung_id: number | null;
-	veranstaltung_name: string | null;
+	number: number;
+	event_id: number | null;
+	event_name: string | null;
 	/** 1=Geplant, 2=Laufend, 3=Abgeschlossen — null wenn noch im Pool */
-	veranstaltung_phase: number | null;
-	liga_id: number | null;
-	liga_name: string | null;
-	disziplin_id: number | null;
-	disziplin_name: string | null;
-	mitglieder_count: number;
+	event_phase: number | null;
+	league_id: number | null;
+	league_name: string | null;
+	discipline_id: number | null;
+	discipline_name: string | null;
+	members_count: number;
 	/** Wurde die Nummer manuell festgelegt (überschreibt automatische Liga-Hierarchie-Vergabe)? */
-	nummer_fixiert: boolean;
+	number_pinned: boolean;
 	/** True, wenn eine andere Mannschaft desselben Vereins/Sportjahres/Disziplin dieselbe Nummer trägt */
-	nummer_doppelt: boolean;
-	startposition: number | null;
-	beschreibung: string;
-	foto_url: string | null;
+	number_duplicate: boolean;
+	start_position: number | null;
+	description: string;
+	photo_url: string | null;
 }
 
 export interface CreateMannschaftData {
-	verein_id: number;
-	sportjahr: number;
-	disziplin_id: number;
+	club_id: number;
+	sport_year: number;
+	discipline_id: number;
 }
 
 export interface UpdateMannschaftData {
-	nummer?: number;
-	nummer_fixiert?: boolean;
-	beschreibung?: string;
+	number?: number;
+	number_pinned?: boolean;
+	description?: string;
 }
 
 export interface VorjahresMannschaftInfo {
-	mannschaft_id: number;
-	verein_id: number;
-	verein_name: string;
+	team_id: number;
+	club_id: number;
+	club_name: string;
 	position: number;
 }
 
 export interface VorjahresLigaSection {
-	liga_id: number | null;
-	liga_name: string | null;
-	veranstaltung_exists: boolean;
-	mannschaften: VorjahresMannschaftInfo[];
+	league_id: number | null;
+	league_name: string | null;
+	event_exists: boolean;
+	teams: VorjahresMannschaftInfo[];
 }
 
 export interface VorjahresMannschaftenResponse {
-	liga_darueber: VorjahresLigaSection;
-	eigene_liga: VorjahresLigaSection;
-	ligen_darunter: VorjahresLigaSection[];
+	league_above: VorjahresLigaSection;
+	own_league: VorjahresLigaSection;
+	leagues_below: VorjahresLigaSection[];
 }
 
 export interface AssignMannschaftData {
-	veranstaltung_id: number;
+	event_id: number;
 }
 
 export interface EinsatzVeranstaltung {
-	veranstaltung_id: number;
-	bezeichnung: string;
-	disziplin: string;
-	gleiche_disziplin: boolean;
-	mannschaft: string;
-	einsaetze: number[];
+	event_id: number;
+	label: string;
+	discipline: string;
+	same_discipline: boolean;
+	team: string;
+	appearances: number[];
 }
 
 export interface EinsatzMitglied {
-	vereinsmitglied_id: number;
-	vorname: string;
-	nachname: string;
-	mannschaften_aktuell: string[];
-	veranstaltungen: EinsatzVeranstaltung[];
+	member_id: number;
+	first_name: string;
+	last_name: string;
+	current_teams: string[];
+	events: EinsatzVeranstaltung[];
 }
 
 export interface Mannschaftsmitglied {
 	id: number;
-	mannschaft_id: number;
-	vereinsmitglied_id: number;
-	vereinsmitglied_name: string;
-	rueckennummer: number | null;
+	team_id: number;
+	member_id: number;
+	member_name: string;
+	back_number: number | null;
 }
 
 export interface CreateMannschaftsmitgliedData {
-	vereinsmitglied_id: number;
-	rueckennummer?: number | null;
+	member_id: number;
+	back_number?: number | null;
 }
 
 // ── Durchführung ─────────────────────────────────────────────────────────────
@@ -391,8 +391,8 @@ export const wettkampfApi = {
 	// Veranstaltungen
 	listVeranstaltungen: (token: string, sportjahr?: number, includeAbgeschlossen = false) => {
 		const params = new URLSearchParams();
-		if (sportjahr) params.set('sportjahr', String(sportjahr));
-		if (includeAbgeschlossen) params.set('include_abgeschlossen', 'true');
+		if (sportjahr) params.set('sport_year', String(sportjahr));
+		if (includeAbgeschlossen) params.set('include_completed', 'true');
 		const query = params.toString();
 		return client.get<Veranstaltung[]>(
 			query ? `/veranstaltungen?${query}` : '/veranstaltungen',
@@ -402,7 +402,7 @@ export const wettkampfApi = {
 	listSportjahre: (token: string, includeAbgeschlossen = false) =>
 		client.get<number[]>(
 			includeAbgeschlossen
-				? '/veranstaltungen/sportjahre?include_abgeschlossen=true'
+				? '/veranstaltungen/sportjahre?include_completed=true'
 				: '/veranstaltungen/sportjahre',
 			token
 		),
@@ -423,11 +423,11 @@ export const wettkampfApi = {
 
 	// Wettkampftage
 	listWettkampftage: (token: string, veranstaltungId: number) =>
-		client.get<Wettkampftag[]>(`/wettkampftage?veranstaltung_id=${veranstaltungId}`, token),
+		client.get<Wettkampftag[]>(`/wettkampftage?event_id=${veranstaltungId}`, token),
 	listAlleWettkampftage: (token: string) => client.get<Wettkampftag[]>('/wettkampftage', token),
 	getWettkampftag: (token: string, id: number) =>
 		client.get<Wettkampftag>(`/wettkampftage/${id}`, token),
-	// veranstaltung_id wird im Body mitgeschickt (nicht in der URL), um den Routing-Konflikt
+	// event_id wird im Body mitgeschickt (nicht in der URL), um den Routing-Konflikt
 	// mit PATCH /wettkampftage/{id} zu vermeiden (gleiche URL-Pattern → Django gibt 405)
 	createWettkampftag: (token: string, data: CreateWettkampftagData) =>
 		client.post<Wettkampftag>('/wettkampftage', data, token),
@@ -445,16 +445,16 @@ export const wettkampfApi = {
 	listMannschaften: (
 		token: string,
 		params: {
-			verein_id?: number;
-			sportjahr?: number;
-			veranstaltung_id?: number;
+			club_id?: number;
+			sport_year?: number;
+			event_id?: number;
 			pool?: boolean;
 		} = {}
 	) => {
 		const q = new URLSearchParams();
-		if (params.verein_id) q.set('verein_id', String(params.verein_id));
-		if (params.sportjahr) q.set('sportjahr', String(params.sportjahr));
-		if (params.veranstaltung_id) q.set('veranstaltung_id', String(params.veranstaltung_id));
+		if (params.club_id) q.set('club_id', String(params.club_id));
+		if (params.sport_year) q.set('sport_year', String(params.sport_year));
+		if (params.event_id) q.set('event_id', String(params.event_id));
 		if (params.pool) q.set('pool', 'true');
 		const qs = q.toString();
 		return client.get<Mannschaft[]>(`/mannschaften${qs ? `?${qs}` : ''}`, token);
@@ -471,7 +471,7 @@ export const wettkampfApi = {
 	uebernehmeSchuetzen: (token: string, zielMannschaftId: number, quelleMannschaftId: number) =>
 		client.post<Mannschaft>(
 			`/mannschaften/${zielMannschaftId}/uebernehme-schuetzen`,
-			{ quelle_mannschaft_id: quelleMannschaftId },
+			{ source_team_id: quelleMannschaftId },
 			token
 		),
 	unassignMannschaft: (token: string, id: number) =>
@@ -487,7 +487,7 @@ export const wettkampfApi = {
 		client.post<Mannschaft>(`/veranstaltungen/${veranstaltungId}/platzhalter`, {}, token),
 	getVorjahresMannschaften: (token: string, veranstaltungId: number, gleichesJahr?: boolean) =>
 		client.get<VorjahresMannschaftenResponse>(
-			`/veranstaltungen/${veranstaltungId}/vorjahres-mannschaften${gleichesJahr ? '?gleiches_jahr=true' : ''}`,
+			`/veranstaltungen/${veranstaltungId}/vorjahres-mannschaften${gleichesJahr ? '?same_year=true' : ''}`,
 			token
 		),
 	getEinsatzuebersicht: (token: string, veranstaltungId: number) =>
@@ -498,7 +498,7 @@ export const wettkampfApi = {
 		client.get<Mannschaftsmitglied[]>(`/mannschaften/${mannschaftId}/mitglieder`, token),
 	addMitglied: (token: string, mannschaftId: number, data: CreateMannschaftsmitgliedData) =>
 		client.post<Mannschaftsmitglied>(`/mannschaften/${mannschaftId}/mitglieder`, data, token),
-	updateMitglied: (token: string, id: number, data: { rueckennummer?: number | null }) =>
+	updateMitglied: (token: string, id: number, data: { back_number?: number | null }) =>
 		client.patch<Mannschaftsmitglied>(`/mannschaftsmitglieder/${id}`, data, token),
 	removeMitglied: (token: string, id: number) =>
 		client.delete(`/mannschaftsmitglieder/${id}`, token),

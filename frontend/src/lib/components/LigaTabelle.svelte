@@ -122,7 +122,7 @@
 			<select class="form-select form-select-sm w-auto" onchange={onTagFilterChange}>
 				<option value="">Gesamtwertung</option>
 				{#each wettkampftage as wt (wt.id)}
-					<option value={wt.tag + 1}>Stand nach Tag {wt.tag} ({wt.datum})</option>
+					<option value={wt.day_number + 1}>Stand nach Tag {wt.day_number} ({wt.date})</option>
 				{/each}
 			</select>
 		{/if}

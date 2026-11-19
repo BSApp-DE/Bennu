@@ -101,22 +101,22 @@ class EinsatzuebersichtDataTests(EinsatzuebersichtSetup):
         data = r.json()
         self.assertEqual(len(data), 1)
         mitglied = data[0]
-        self.assertEqual(mitglied['nachname'], 'Mustermann')
-        self.assertEqual(mitglied['mannschaften_aktuell'], ['Verein A 1'])
+        self.assertEqual(mitglied['last_name'], 'Mustermann')
+        self.assertEqual(mitglied['current_teams'], ['Verein A 1'])
 
-        veranstaltungen = {v['veranstaltung_id']: v for v in mitglied['veranstaltungen']}
-        self.assertEqual(veranstaltungen[self.va.id]['einsaetze'], [1])
-        self.assertTrue(veranstaltungen[self.va.id]['gleiche_disziplin'])
+        veranstaltungen = {v['event_id']: v for v in mitglied['events']}
+        self.assertEqual(veranstaltungen[self.va.id]['appearances'], [1])
+        self.assertTrue(veranstaltungen[self.va.id]['same_discipline'])
 
-        self.assertEqual(veranstaltungen[self.va_zweite.id]['einsaetze'], [])
-        self.assertFalse(veranstaltungen[self.va_zweite.id]['gleiche_disziplin'])
-        self.assertEqual(veranstaltungen[self.va_zweite.id]['disziplin'], 'Compound')
+        self.assertEqual(veranstaltungen[self.va_zweite.id]['appearances'], [])
+        self.assertFalse(veranstaltungen[self.va_zweite.id]['same_discipline'])
+        self.assertEqual(veranstaltungen[self.va_zweite.id]['discipline'], 'Compound')
 
     def test_andere_veranstaltung_ohne_einsatz_zeigt_leere_liste(self):
         r = self.get(self._url(self.va.id), user=self.ligaleiter)
         data = r.json()
-        veranstaltungen = {v['veranstaltung_id']: v for v in data[0]['veranstaltungen']}
-        self.assertEqual(veranstaltungen[self.va_zweite.id]['einsaetze'], [])
+        veranstaltungen = {v['event_id']: v for v in data[0]['events']}
+        self.assertEqual(veranstaltungen[self.va_zweite.id]['appearances'], [])
 
     def test_anderes_sportjahr_wird_nicht_beruecksichtigt(self):
         liga_alt = self.make_liga(name='Liga Alt', region=self.region, disziplin=self.disziplin_recurve)
@@ -130,5 +130,5 @@ class EinsatzuebersichtDataTests(EinsatzuebersichtSetup):
 
         r = self.get(self._url(self.va.id), user=self.ligaleiter)
         data = r.json()
-        veranstaltungs_ids = {v['veranstaltung_id'] for v in data[0]['veranstaltungen']}
+        veranstaltungs_ids = {v['event_id'] for v in data[0]['events']}
         self.assertNotIn(va_alt.id, veranstaltungs_ids)
