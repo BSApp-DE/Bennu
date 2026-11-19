@@ -12,7 +12,7 @@ Du erreichst sie auf zwei Wegen: über den Reiter „Schützen" der
 
 ## Auswertungen und Trefferverteilung
 
-Die Tabelle „Saisonübersicht“ zeigt den Pfeilschnitt je Saison. Darunter findest Du den Bereich „Auswertungen“, der wie die Liga-Seite in Reiter aufgeteilt ist (Trefferverteilung, Konstanz, Formkurve, Bestleistungen). Mit der **Saison-Auswahl**
+Die Tabelle „Saisonübersicht“ zeigt den Pfeilschnitt je Saison. Darunter findest Du den Bereich „Auswertungen“, der wie die Liga-Seite in Reiter aufgeteilt ist (Trefferverteilung, Konstanz, Formkurve, Leistung nach Satz, Bestleistungen). Mit der **Saison-Auswahl**
 oben rechts legst Du fest, für welche Saison die Auswertungen gelten. Zur Wahl stehen alle
 Saisons, in denen der Schütze eingesetzt war, sowie „Alle Saisons“. Vorausgewählt ist die
 jüngste Saison. Gezählt werden nur laufende und abgeschlossene Veranstaltungen.
@@ -49,3 +49,10 @@ vergleichbar wären; es zählen nur beendete Matches. Über „Zur Begegnung“ 
 Detailseite der Begegnung. Bei „Alle Saisons“ sind es die Bestleistungen über alle Saisons, die
 Karten nennen dann zusätzlich die Saison. Sind noch keine Pfeilwerte vorhanden, steht dort „Noch
 keine Pfeilwerte“.
+
+Die **Leistung nach Satz** zeigt, wie sich der Schütze innerhalb eines Matches entwickelt: Das
+Liniendiagramm trägt für Satz 1 bis 5 den Schnitt je Pfeil ein, die gestrichelte Linie ist der
+Gesamtschnitt. Die Tabelle darunter nennt zu jedem Satz die Zahl der Passen (gespielte Sätze) und den
+Schnitt. Satz 4 und 5 werden nur in knappen Matches geschossen, weil ein Match endet, sobald eine
+Mannschaft sechs Satzpunkte hat; dort ist die Zahl der Passen kleiner und der Schnitt weniger
+aussagekräftig. Sind noch keine Pfeilwerte vorhanden, steht dort „Noch keine Pfeilwerte“.

@@ -19,7 +19,8 @@ vi.mock('$lib/api/public', () => ({
 		getShooterHitDistribution: vi.fn(),
 		getShooterConsistency: vi.fn(),
 		getShooterFormCurve: vi.fn(),
-		getShooterPersonalBests: vi.fn()
+		getShooterPersonalBests: vi.fn(),
+		getShooterSetProgression: vi.fn()
 	}
 }));
 
@@ -53,6 +54,11 @@ describe('Schützenseite — Statistik-Tabs', () => {
 			variation_coefficient: null,
 			rating: null
 		});
+		fn('getShooterSetProgression').mockResolvedValue({
+			event_id: 11,
+			overall_average: null,
+			sets: [1, 2, 3, 4, 5].map((n) => ({ set_number: n, pass_count: 0, average: null }))
+		});
 		fn('getShooterPersonalBests').mockResolvedValue({
 			event_id: 11,
 			best_set: null,
@@ -81,6 +87,9 @@ describe('Schützenseite — Statistik-Tabs', () => {
 
 		await userEvent.click(screen.getByRole('button', { name: 'Formkurve' }));
 		await waitFor(() => expect(fn('getShooterFormCurve')).toHaveBeenCalledWith(7, 11));
+
+		await userEvent.click(screen.getByRole('button', { name: 'Leistung nach Satz' }));
+		await waitFor(() => expect(fn('getShooterSetProgression')).toHaveBeenCalledWith(7, 11));
 
 		await userEvent.click(screen.getByRole('button', { name: 'Bestleistungen' }));
 		await waitFor(() => expect(fn('getShooterPersonalBests')).toHaveBeenCalledWith(7, 11));

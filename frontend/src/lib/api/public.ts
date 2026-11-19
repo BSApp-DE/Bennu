@@ -422,6 +422,18 @@ export interface PublicShooterPersonalBests {
 	best_match: PersonalBestMatch | null;
 }
 
+export interface SetProgressionEntry {
+	set_number: number; // 1-5
+	pass_count: number;
+	average: number | null; // per arrow, 2 decimals; null without passes
+}
+
+export interface PublicShooterSetProgression {
+	event_id: number | null; // null = all seasons
+	overall_average: number | null; // per arrow, 2 decimals
+	sets: SetProgressionEntry[]; // always 5 entries
+}
+
 export interface VereinSchuetzeSchnitt {
 	member_id: number;
 	name: string;
@@ -574,6 +586,11 @@ export const publicApi = {
 	getShooterFormCurve: (memberId: number, eventId: number) =>
 		apiClient.get<PublicShooterFormCurve>(
 			`/public/shooters/${memberId}/form-curve?event_id=${eventId}`
+		),
+
+	getShooterSetProgression: (memberId: number, eventId?: number | null) =>
+		apiClient.get<PublicShooterSetProgression>(
+			`/public/shooters/${memberId}/set-progression${eventId != null ? `?event_id=${eventId}` : ''}`
 		),
 
 	getShooterPersonalBests: (memberId: number, eventId?: number | null) =>
