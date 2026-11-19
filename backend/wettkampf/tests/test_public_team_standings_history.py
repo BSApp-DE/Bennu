@@ -66,15 +66,19 @@ class StandingsHistoryTests(BaseAPITestCase):
         self.assertEqual(d1['date'], '2025-09-01')
         self.assertEqual(d1['match_day_id'], self.days[1].id)
         self.assertFalse(d1['has_advantage'])
-        self.assertEqual(d1['result'], {
-            'opponent_name': 'Beta', 'match_id': h1.id, 'set_points_for': 8, 'set_points_against': 2,
-            'match_points_for': 2, 'match_points_against': 0, 'outcome': 'W',
-        })
+        self.assertEqual(d1['encounters'], [{
+            'round': 1, 'opponent_name': 'Beta', 'match_id': h1.id, 'set_points_for': 8,
+            'set_points_against': 2, 'match_points_for': 2, 'match_points_against': 0, 'outcome': 'W',
+        }])
+        self.assertEqual((d1['day_match_points'], d1['day_set_points_for'], d1['day_set_points_against']), (2, 8, 2))
+        self.assertEqual((d1['day_wins'], d1['day_draws'], d1['day_losses']), (1, 0, 0))
         # Tag 2: kumuliert 2 MP, Netto 6 - 4 = 2; Heim-Match-ID bleibt die des Gegners (Heim)
         self.assertEqual((d2['match_points'], d2['set_points_net']), (2, 2))
-        self.assertEqual(d2['result']['match_id'], h2.id)
-        self.assertEqual(d2['result']['outcome'], 'L')
-        self.assertEqual((d2['result']['set_points_for'], d2['result']['set_points_against']), (3, 7))
+        e2 = d2['encounters'][0]
+        self.assertEqual(e2['match_id'], h2.id)
+        self.assertEqual(e2['outcome'], 'L')
+        self.assertEqual((e2['set_points_for'], e2['set_points_against']), (3, 7))
+        self.assertEqual((d2['day_match_points'], d2['day_wins'], d2['day_losses']), (0, 0, 1))
         # T2 (4 MP) vorn; T1 und T3 je 2 MP, T1 hat die bessere Satzdifferenz (+2 gegen -2)
         self.assertEqual(d2['rank'], 2)
 
@@ -83,8 +87,8 @@ class StandingsHistoryTests(BaseAPITestCase):
         self.encounter(1, self.t2, self.t4, (2, 8), (0, 2), begegnung=2)
         d1 = self.client.get(self.url(self.t1)).json()['days'][0]
         d2 = self.client.get(self.url(self.t2)).json()['days'][0]
-        self.assertEqual((d1['match_points'], d1['result']['opponent_name']), (2, 'Beta'))
-        self.assertEqual((d2['match_points'], d2['result']['opponent_name']), (0, 'Gamma'))
+        self.assertEqual((d1['match_points'], d1['encounters'][0]['opponent_name']), (2, 'Beta'))
+        self.assertEqual((d2['match_points'], d2['encounters'][0]['opponent_name']), (0, 'Gamma'))
         self.assertEqual(d1['rank'], 1)
         # T2 und T3 punktgleich (0 MP, Netto -6) → Startposition entscheidet (T2 vor T3)
         self.assertEqual(d2['rank'], 3)
@@ -96,25 +100,44 @@ class StandingsHistoryTests(BaseAPITestCase):
         d = self.client.get(self.url(self.t4)).json()['days'][0]
         self.assertTrue(d['has_advantage'])
         self.assertEqual(d['rank'], 1)  # alles gleich → Stern entscheidet
-        self.assertEqual(d['result']['outcome'], 'D')
+        self.assertEqual(d['encounters'][0]['outcome'], 'D')
+        self.assertEqual((d['day_wins'], d['day_draws'], d['day_losses']), (0, 1, 0))
         d_other = self.client.get(self.url(self.t1)).json()['days'][0]
         self.assertFalse(d_other['has_advantage'])
         self.assertEqual(d_other['rank'], 2)
 
-    def test_team_without_encounter_on_scored_day_has_null_result(self):
+    def test_team_without_encounter_on_scored_day_has_no_encounters(self):
         self.encounter(1, self.t1, self.t2, (8, 2), (2, 0))
         d = self.client.get(self.url(self.t3)).json()
         self.assertEqual(len(d['days']), 1)
-        self.assertIsNone(d['days'][0]['result'])
-        self.assertEqual(d['days'][0]['match_points'], 0)
+        day = d['days'][0]
+        self.assertEqual(day['encounters'], [])
+        self.assertEqual((day['day_match_points'], day['day_set_points_for'], day['day_wins']), (0, 0, 0))
+        self.assertEqual(day['match_points'], 0)
 
-    def test_several_encounters_on_one_day_last_by_round_counts(self):
+    def test_all_encounters_of_a_day_are_listed_in_round_order(self):
+        # Ein Spieltag mit mehreren Runden: Sieg, Niederlage, Unentschieden
+        e3, _ = self.encounter(1, self.t1, self.t4, (5, 5), (1, 1), nr=3)
+        e1, _ = self.encounter(1, self.t1, self.t3, (8, 2), (2, 0), nr=1)
+        e2, _ = self.encounter(1, self.t2, self.t1, (7, 3), (2, 0), nr=2)  # T1 gewinnt nicht: Niederlage auswärts
+        day = self.client.get(self.url(self.t1)).json()['days'][0]
+        self.assertEqual([e['round'] for e in day['encounters']], [1, 2, 3])
+        self.assertEqual([e['opponent_name'] for e in day['encounters']], ['Beta', 'Alpha 2', 'Gamma'])
+        self.assertEqual([e['outcome'] for e in day['encounters']], ['W', 'L', 'D'])
+        self.assertEqual([e['match_id'] for e in day['encounters']], [e1.id, e2.id, e3.id])
+        self.assertEqual((day['day_wins'], day['day_draws'], day['day_losses']), (1, 1, 1))
+        self.assertEqual(day['day_match_points'], 2 + 0 + 1)
+        self.assertEqual((day['day_set_points_for'], day['day_set_points_against']), (8 + 3 + 5, 2 + 7 + 5))
+        # Tagessumme == Zuwachs der kumulierten Matchpunkte
+        self.assertEqual(day['match_points'], day['day_match_points'])
+
+    def test_day_match_points_sum_to_cumulative_total(self):
         self.encounter(1, self.t1, self.t3, (8, 2), (2, 0), nr=1)
-        last, _ = self.encounter(1, self.t1, self.t4, (1, 9), (0, 2), nr=2)
-        r = self.client.get(self.url(self.t1)).json()['days'][0]['result']
-        self.assertEqual(r['opponent_name'], 'Gamma')
-        self.assertEqual(r['match_id'], last.id)
-        self.assertEqual(r['outcome'], 'L')
+        self.encounter(1, self.t1, self.t4, (5, 5), (1, 1), nr=2)
+        self.encounter(2, self.t1, self.t2, (6, 4), (2, 0), nr=1)
+        d1, d2 = self.client.get(self.url(self.t1)).json()['days']
+        self.assertEqual((d1['day_match_points'], d1['match_points']), (3, 3))
+        self.assertEqual((d2['day_match_points'], d2['match_points']), (2, 5))
 
     def test_unscored_day_not_listed(self):
         self.encounter(1, self.t1, self.t2, (8, 2), (2, 0))

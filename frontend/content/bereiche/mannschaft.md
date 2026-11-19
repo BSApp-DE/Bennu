@@ -50,8 +50,11 @@ der Hinweis „Zu wenig Daten“ statt der Einstufung.
 Der Reiter **Tabellenverlauf** zeigt, wie sich die Mannschaft in der Tabelle der Saison entwickelt
 hat. Das Liniendiagramm trägt für jeden gewerteten Wettkampftag den **Tabellenplatz** (links, Platz 1
 oben) und die **Matchpunkte** insgesamt (rechts) ein; beide Werte gelten jeweils nach dem
-Wettkampftag. Die Tabelle darunter nennt zu jedem Tag Platz, Matchpunkte, Satzpunkte (netto) und das
-Tagesergebnis mit Gegner und Ausgang (S = Sieg, U = Unentschieden, N = Niederlage); „Details“ öffnet
-die Begegnung. Ein Stern neben dem Platz zeigt, dass die Mannschaft an diesem Tag den Vorteil bei
+Wettkampftag. Die Tabelle darunter hat pro Wettkampftag eine Zeile mit Platz, Matchpunkten und
+der Satzpunktdifferenz (Satzpunkte für minus gegen, über die ganze Saison) sowie der **Tagesbilanz**: Sie fasst alle Begegnungen der Mannschaft an diesem Tag
+zusammen (Siege, Unentschieden und Niederlagen, die an dem Tag geholten Matchpunkte und die
+Satzpunkte für:gegen). Ein Klick auf den Tag klappt die einzelnen Begegnungen auf, jeweils mit der Match-Nummer,
+Ausgang (S = Sieg, U = Unentschieden, N = Niederlage), Satzpunkten, Gegner und einem Link zur
+Begegnung. Ein Stern neben dem Platz zeigt, dass die Mannschaft an diesem Tag den Vorteil bei
 Gleichstand hatte. War die Mannschaft an einem Tag nicht im Einsatz, steht dort „kein Spiel“. Den
 Verlauf aller Mannschaften eines Vereins findest Du in den [Vereinsdetails](/hilfe/vereinsdetails).

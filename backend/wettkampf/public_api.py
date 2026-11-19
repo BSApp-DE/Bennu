@@ -369,7 +369,8 @@ class PublicShooterSetProgressionSchema(Schema):
     sets: list[SetProgressionEntrySchema]  # always 5 entries, set_number 1..5
 
 
-class StandingsDayResultSchema(Schema):
+class StandingsEncounterSchema(Schema):
+    round: int  # round number within the match day
     opponent_name: Optional[str]
     match_id: int  # home match id (same id as /ligen/{league_id}/match/{match_id})
     set_points_for: Optional[int]
@@ -385,9 +386,15 @@ class StandingsDaySchema(Schema):
     date: Optional[datetime.date]
     rank: int  # standing AFTER this day
     match_points: int  # cumulative
-    set_points_net: int
+    set_points_net: int  # cumulative
     has_advantage: bool
-    result: Optional[StandingsDayResultSchema]  # None = no encounter of the team on this day
+    day_match_points: int  # match points earned on this day
+    day_set_points_for: int
+    day_set_points_against: int
+    day_wins: int
+    day_draws: int
+    day_losses: int
+    encounters: list[StandingsEncounterSchema]  # all scored encounters of the team on this day, by round
 
 
 class PublicTeamStandingsHistorySchema(Schema):
@@ -2027,7 +2034,8 @@ class PublicController:
             days[m.wettkampftag_id] = m.wettkampftag
             pairs_by_day[m.wettkampftag_id][(m.nr, m.begegnung)].append(m)
 
-        def day_result(day_id):
+        def day_encounters(day_id):
+            """All scored encounters of the team on one match day (a team plays several per day)."""
             own_pairs = []
             for (nr, beg), rows in pairs_by_day[day_id].items():
                 if len(rows) != 2:
@@ -2036,25 +2044,25 @@ class PublicController:
                 other = next((r for r in rows if r is not own), None)
                 if own is not None and other is not None:
                     own_pairs.append((nr, beg, own, other))
-            if not own_pairs:
-                return None
-            # Several encounters on one day (e.g. knockout rounds): the last one by round number counts.
-            _, _, own, other = max(own_pairs, key=lambda p: (p[0], p[1]))
-            home = own if own.scheibennummer % 2 == 1 else other
-            outcome = None
-            if own.matchpunkte is not None and other.matchpunkte is not None:
-                outcome = 'W' if own.matchpunkte > other.matchpunkte else (
-                    'L' if own.matchpunkte < other.matchpunkte else 'D'
-                )
-            return {
-                'opponent_name': names.get(other.mannschaft_id),
-                'match_id': home.id,
-                'set_points_for': own.satzpunkte,
-                'set_points_against': other.satzpunkte,
-                'match_points_for': own.matchpunkte,
-                'match_points_against': other.matchpunkte,
-                'outcome': outcome,
-            }
+            items = []
+            for nr, _beg, own, other in sorted(own_pairs, key=lambda p: (p[0], p[1])):
+                home = own if own.scheibennummer % 2 == 1 else other
+                outcome = None
+                if own.matchpunkte is not None and other.matchpunkte is not None:
+                    outcome = 'W' if own.matchpunkte > other.matchpunkte else (
+                        'L' if own.matchpunkte < other.matchpunkte else 'D'
+                    )
+                items.append({
+                    'round': nr,
+                    'opponent_name': names.get(other.mannschaft_id),
+                    'match_id': home.id,
+                    'set_points_for': own.satzpunkte,
+                    'set_points_against': other.satzpunkte,
+                    'match_points_for': own.matchpunkte,
+                    'match_points_against': other.matchpunkte,
+                    'outcome': outcome,
+                })
+            return items
 
         result_days = []
         for day_id, day in sorted(days.items(), key=lambda kv: kv[1].tag):
@@ -2064,6 +2072,7 @@ class PublicController:
             )
             if entry is None:
                 continue
+            encounters = day_encounters(day_id)
             result_days.append({
                 'match_day_id': day_id,
                 'day_number': day.tag,
@@ -2072,7 +2081,13 @@ class PublicController:
                 'match_points': entry['matchpunkte'],
                 'set_points_net': entry['satzpunkte_netto'],
                 'has_advantage': entry['hat_vorteil'],
-                'result': day_result(day_id),
+                'day_match_points': sum(e['match_points_for'] or 0 for e in encounters),
+                'day_set_points_for': sum(e['set_points_for'] or 0 for e in encounters),
+                'day_set_points_against': sum(e['set_points_against'] or 0 for e in encounters),
+                'day_wins': sum(1 for e in encounters if e['outcome'] == 'W'),
+                'day_draws': sum(1 for e in encounters if e['outcome'] == 'D'),
+                'day_losses': sum(1 for e in encounters if e['outcome'] == 'L'),
+                'encounters': encounters,
             })
 
         return {

@@ -313,7 +313,8 @@ export interface PublicTeamResultProfile {
 	worst: TeamProfileSetResult | null;
 }
 
-export interface StandingsDayResult {
+export interface StandingsEncounter {
+	round: number; // round number within the match day
 	opponent_name: string | null;
 	match_id: number; // home match id, as used by /ligen/[league_id]/match/[match_id]
 	set_points_for: number | null;
@@ -329,9 +330,15 @@ export interface StandingsDay {
 	date: string | null; // ISO date
 	rank: number; // standing AFTER this day
 	match_points: number; // cumulative
-	set_points_net: number;
+	set_points_net: number; // cumulative
 	has_advantage: boolean;
-	result: StandingsDayResult | null; // null = no encounter of the team on this day
+	day_match_points: number; // match points earned on this day
+	day_set_points_for: number;
+	day_set_points_against: number;
+	day_wins: number;
+	day_draws: number;
+	day_losses: number;
+	encounters: StandingsEncounter[]; // all scored encounters of the team on this day, by round
 }
 
 export interface PublicTeamStandingsHistory {

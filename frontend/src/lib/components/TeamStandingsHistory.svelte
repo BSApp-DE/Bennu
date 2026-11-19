@@ -15,12 +15,18 @@
 	let data = $state<PublicTeamStandingsHistory | null>(null);
 	let loading = $state(true);
 	let canvas = $state<HTMLCanvasElement | null>(null);
+	let expanded = $state<number[]>([]);
+
+	function toggle(id: number) {
+		expanded = expanded.includes(id) ? expanded.filter((x) => x !== id) : [...expanded, id];
+	}
 
 	$effect(() => {
 		const id = teamId;
 		let cancelled = false;
 		loading = true;
 		data = null;
+		expanded = [];
 		publicApi
 			.getTeamStandingsHistory(id)
 			.then((d) => {
@@ -171,8 +177,25 @@
 			</thead>
 			<tbody>
 				{#each data.days as day (day.match_day_id)}
+					{@const open = expanded.includes(day.match_day_id)}
 					<tr>
-						<td>{day.day_number}</td>
+						<td>
+							<button
+								type="button"
+								class="btn btn-link btn-sm p-0 text-decoration-none"
+								aria-expanded={open}
+								aria-controls="encounters-{day.match_day_id}"
+								aria-label={$_(
+									open ? 'mannschaft.verlauf_zuklappen' : 'mannschaft.verlauf_aufklappen',
+									{
+										values: { n: day.day_number }
+									}
+								)}
+								onclick={() => toggle(day.match_day_id)}
+							>
+								<Icon name={open ? 'chevron-down' : 'chevron-right'} class="me-1" />{day.day_number}
+							</button>
+						</td>
 						<td>{fmtDate(day.date)}</td>
 						<td class="text-end">
 							{day.rank}{#if day.has_advantage}
@@ -186,28 +209,62 @@
 						<td class="text-end">{day.match_points}</td>
 						<td class="text-end">{signed(day.set_points_net)}</td>
 						<td>
-							{#if day.result}
-								{#if day.result.outcome}
-									<Badge
-										color={OUTCOME[day.result.outcome].color}
-										title={$_(OUTCOME[day.result.outcome].full)}
-										class="me-1">{$_(OUTCOME[day.result.outcome].short)}</Badge
-									>
-								{/if}
-								{pair(day.result.set_points_for, day.result.set_points_against)}
-								{#if day.result.opponent_name}
-									<span class="text-muted small">
-										{$_('mannschaft.verlauf_gegen', { values: { name: day.result.opponent_name } })}
-									</span>
-								{/if}
-								<a class="small ms-1" href="/ligen/{leagueId}/match/{day.result.match_id}"
-									>{$_('mannschaft.verlauf_details')}</a
-								>
-							{:else}
+							{#if day.encounters.length === 0}
 								<span class="text-muted small">{$_('mannschaft.verlauf_kein_spiel')}</span>
+							{:else}
+								<Badge color="success" title={$_('mannschaft.verlauf_sieg_voll')} class="me-1"
+									>{day.day_wins} {$_('mannschaft.verlauf_sieg')}</Badge
+								>
+								<Badge
+									color="secondary"
+									title={$_('mannschaft.verlauf_unentschieden_voll')}
+									class="me-1">{day.day_draws} {$_('mannschaft.verlauf_unentschieden')}</Badge
+								>
+								<Badge color="danger" title={$_('mannschaft.verlauf_niederlage_voll')} class="me-1"
+									>{day.day_losses} {$_('mannschaft.verlauf_niederlage')}</Badge
+								>
+								<span class="small"
+									>{$_('mannschaft.verlauf_tag_mp', { values: { n: day.day_match_points } })} ·
+									{day.day_set_points_for}:{day.day_set_points_against}</span
+								>
 							{/if}
 						</td>
 					</tr>
+					{#if open}
+						<tr id="encounters-{day.match_day_id}">
+							<td colspan="6" class="bg-body-tertiary">
+								{#if day.encounters.length === 0}
+									<span class="text-muted small">{$_('mannschaft.verlauf_kein_spiel')}</span>
+								{:else}
+									<ul class="list-unstyled mb-0 small">
+										{#each day.encounters as e (e.match_id)}
+											<li class="d-flex flex-wrap align-items-center gap-2 py-1">
+												<span class="text-muted">
+													{$_('mannschaft.verlauf_runde', { values: { n: e.round } })}
+												</span>
+												{#if e.outcome}
+													<Badge
+														color={OUTCOME[e.outcome].color}
+														title={$_(OUTCOME[e.outcome].full)}
+														>{$_(OUTCOME[e.outcome].short)}</Badge
+													>
+												{/if}
+												<span>{pair(e.set_points_for, e.set_points_against)}</span>
+												{#if e.opponent_name}
+													<span class="text-muted">
+														{$_('mannschaft.verlauf_gegen', { values: { name: e.opponent_name } })}
+													</span>
+												{/if}
+												<a href="/ligen/{leagueId}/match/{e.match_id}"
+													>{$_('mannschaft.verlauf_details')}</a
+												>
+											</li>
+										{/each}
+									</ul>
+								{/if}
+							</td>
+						</tr>
+					{/if}
 				{/each}
 			</tbody>
 		</table>
