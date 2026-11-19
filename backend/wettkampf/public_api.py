@@ -16,6 +16,13 @@ from .schemas import TabellenEintragSchema
 
 BEST_MATCH_FINISHED_SET_POINTS = 6  # a match ends once one side has >= 6 set points (or 5:5)
 
+CLOSE_SET_RINGS_OPTIONS = (1, 2, 3, 5)  # allowed ring differences for a "close" set
+CLOSE_SET_RINGS_DEFAULT = 2
+CLOSE_MATCH_SET_POINTS_OPTIONS = (2, 4)  # allowed set point gaps for a "close" match
+CLOSE_MATCH_SET_POINTS_DEFAULT = 2
+COMEBACK_DEFICIT_OPTIONS = (2, 4)  # allowed set point deficits / leads
+COMEBACK_DEFICIT_DEFAULT = 4
+
 PROFILE_MIN_SETS = 10
 PROFILE_VERY_CONSISTENT_BELOW = 6.0  # variation coefficient in %
 PROFILE_CONSISTENT_BELOW = 10.0
@@ -404,6 +411,55 @@ class PublicTeamStandingsHistorySchema(Schema):
     days: list[StandingsDaySchema]  # one entry per scored match day, ascending
 
 
+class CloseResultsCountSchema(Schema):
+    total: int
+    won: int
+    drawn: int
+    lost: int
+    win_rate: Optional[float]  # won / total in percent, 1 decimal; None when total is 0
+
+
+class PublicTeamCloseResultsSchema(Schema):
+    team_id: int
+    set_rings: int  # threshold used (ring difference of a close set)
+    match_set_points: int  # threshold used (set point gap of a close match)
+    sets: CloseResultsCountSchema
+    matches: CloseResultsCountSchema
+
+
+class ComebackDeficitsSchema(Schema):
+    total: int  # encounters in which the team trailed by >= deficit set points at some point
+    turned: int  # ... and won
+    drawn: int
+    lost: int
+    comeback_rate: Optional[float]  # turned / total in percent, 1 decimal
+
+
+class ComebackLeadSchema(Schema):
+    total: int  # encounters in which the team led by >= deficit set points at some point
+    surrendered: int  # ... and did not win (draw or loss)
+    rate: Optional[float]  # surrendered / total in percent, 1 decimal
+
+
+class ComebackEncounterSchema(Schema):
+    match_id: int  # home match id (same id as /ligen/{league_id}/match/{match_id})
+    match_day_id: int
+    match_day_number: int
+    date: Optional[datetime.date]
+    opponent_name: Optional[str]
+    type: str  # deficit | lead
+    progression: list[list[int]]  # running set points [team, opponent] after each completed set
+    outcome: str  # W | D | L
+
+
+class PublicTeamComebackSchema(Schema):
+    team_id: int
+    deficit: int  # threshold used
+    deficits: ComebackDeficitsSchema
+    lead_surrendered: ComebackLeadSchema
+    encounters: list[ComebackEncounterSchema]
+
+
 class VereinSchuetzeSchnittSchema(Schema):
     member_id: int
     name: str
@@ -611,6 +667,88 @@ def build_ergebnisse(wt) -> list[dict]:
         })
 
     return result
+
+
+def _team_display_name(team) -> Optional[str]:
+    """Team name convention: number 1 without number, from number 2 on with number."""
+    if team is None:
+        return None
+    return team.verein.name if team.nummer == 1 else f'{team.verein.name} {team.nummer}'
+
+
+def _team_encounters(team) -> list[dict]:
+    """All encounters of `team` in which both Match rows exist and have set points (bulk loaded).
+
+    Each entry: ``own`` / ``other`` Match rows, ``sums`` = [(own, other) | None] per set 1-5
+    (None while a set is not completely recorded) and ``points`` = ``_satzpunkte_je_satz`` result.
+    Sorted by match day, round and pairing.
+    """
+    own_keys = set(
+        Match.objects.filter(mannschaft=team).values_list('wettkampftag_id', 'nr', 'begegnung')
+    )
+    if not own_keys:
+        return []
+    grouped: dict = defaultdict(list)
+    for m in Match.objects.filter(
+        wettkampftag__veranstaltung_id=team.veranstaltung_id,
+        wettkampftag_id__in={k[0] for k in own_keys},
+    ).select_related('wettkampftag', 'mannschaft__verein'):
+        key = (m.wettkampftag_id, m.nr, m.begegnung)
+        if key in own_keys:
+            grouped[key].append(m)
+
+    pairs = []
+    for rows in grouped.values():
+        if len(rows) != 2:
+            continue
+        own = next((m for m in rows if m.mannschaft_id == team.id), None)
+        other = next((m for m in rows if m is not own), None)
+        if own is None or other is None or own.satzpunkte is None or other.satzpunkte is None:
+            continue
+        pairs.append((own, other))
+    pairs.sort(key=lambda p: (p[0].wettkampftag.tag, p[0].nr, p[0].begegnung))
+
+    passen_by_match: dict = defaultdict(list)
+    for p in Passe.objects.filter(match__in=[m for pair in pairs for m in pair]).only(
+        'match_id', 'lfd_nr', 'ringzahl_pfeil1', 'ringzahl_pfeil2'
+    ):
+        passen_by_match[p.match_id].append(p)
+
+    encounters = []
+    for own, other in pairs:
+        sums = []
+        for satz in range(1, 6):
+            a = _calc_satz_summe(own, satz, passen_by_match)
+            b = _calc_satz_summe(other, satz, passen_by_match)
+            sums.append((a, b) if a is not None and b is not None else None)
+        encounters.append({
+            'own': own,
+            'other': other,
+            'sums': sums,
+            'points': _satzpunkte_je_satz(own, other, passen_by_match),
+        })
+    return encounters
+
+
+def _encounter_finished(own, other) -> bool:
+    """A match ends once one side has >= 6 set points; 5:5 is finished as well."""
+    return (
+        max(own.satzpunkte, other.satzpunkte) >= BEST_MATCH_FINISHED_SET_POINTS
+        or own.satzpunkte == other.satzpunkte == 5
+    )
+
+
+def _match_outcome(own, other) -> Optional[str]:
+    """W / D / L from the match points; None while undecided (e.g. open knockout shoot-off)."""
+    if own.matchpunkte is None or other.matchpunkte is None:
+        return None
+    if own.matchpunkte > other.matchpunkte:
+        return 'W'
+    return 'L' if own.matchpunkte < other.matchpunkte else 'D'
+
+
+def _rate(part: int, total: int) -> Optional[float]:
+    return round(part / total * 100, 1) if total else None
 
 
 @api_controller('/public', auth=None, tags=['Public'])
@@ -2095,4 +2233,135 @@ class PublicController:
             'season': f'{va.sportjahr}/{va.sportjahr + 1}',
             'team_count': len(daten.mannschaften),
             'days': result_days,
+        }
+
+    @route.get('/teams/{team_id}/close-results', response=PublicTeamCloseResultsSchema, auth=None)
+    def get_team_close_results(
+        self,
+        request,
+        team_id: int,
+        set_rings: int = CLOSE_SET_RINGS_DEFAULT,
+        match_set_points: int = CLOSE_MATCH_SET_POINTS_DEFAULT,
+    ):
+        from ninja.errors import HttpError
+
+        if set_rings not in CLOSE_SET_RINGS_OPTIONS:
+            raise HttpError(422, f'set_rings must be one of {list(CLOSE_SET_RINGS_OPTIONS)}.')
+        if match_set_points not in CLOSE_MATCH_SET_POINTS_OPTIONS:
+            raise HttpError(
+                422, f'match_set_points must be one of {list(CLOSE_MATCH_SET_POINTS_OPTIONS)}.'
+            )
+        team = get_object_or_404(
+            Mannschaft,
+            id=team_id,
+            veranstaltung__phase__in=[Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN],
+        )
+
+        sets = {'won': 0, 'drawn': 0, 'lost': 0}
+        matches = {'won': 0, 'drawn': 0, 'lost': 0}
+        for enc in _team_encounters(team):
+            own, other = enc['own'], enc['other']
+            for sums, points in zip(enc['sums'], enc['points']):
+                if sums is None or points is None:
+                    continue
+                if abs(sums[0] - sums[1]) > set_rings:
+                    continue
+                # outcome rule of _satzpunkte_je_satz: 1:1 only if both > 0, (0, 0) is not counted
+                if points == (2, 0):
+                    sets['won'] += 1
+                elif points == (0, 2):
+                    sets['lost'] += 1
+                elif points == (1, 1):
+                    sets['drawn'] += 1
+            if _encounter_finished(own, other) and abs(own.satzpunkte - other.satzpunkte) <= match_set_points:
+                outcome = _match_outcome(own, other)
+                if outcome == 'W':
+                    matches['won'] += 1
+                elif outcome == 'L':
+                    matches['lost'] += 1
+                elif outcome == 'D':
+                    matches['drawn'] += 1
+
+        def out(c):
+            total = c['won'] + c['drawn'] + c['lost']
+            return {**c, 'total': total, 'win_rate': _rate(c['won'], total)}
+
+        return {
+            'team_id': team.id,
+            'set_rings': set_rings,
+            'match_set_points': match_set_points,
+            'sets': out(sets),
+            'matches': out(matches),
+        }
+
+    @route.get('/teams/{team_id}/comeback', response=PublicTeamComebackSchema, auth=None)
+    def get_team_comeback(self, request, team_id: int, deficit: int = COMEBACK_DEFICIT_DEFAULT):
+        from ninja.errors import HttpError
+
+        if deficit not in COMEBACK_DEFICIT_OPTIONS:
+            raise HttpError(422, f'deficit must be one of {list(COMEBACK_DEFICIT_OPTIONS)}.')
+        team = get_object_or_404(
+            Mannschaft,
+            id=team_id,
+            veranstaltung__phase__in=[Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN],
+        )
+
+        trailed = {'W': 0, 'D': 0, 'L': 0}
+        led_total = led_surrendered = 0
+        listed = []
+        for enc in _team_encounters(team):
+            own, other = enc['own'], enc['other']
+            outcome = _match_outcome(own, other)
+            if outcome is None or not _encounter_finished(own, other):
+                continue  # unfinished or undecided (open shoot-off) encounters are not counted
+
+            # running set points after each completed set (stop at the first incomplete set)
+            progression = []
+            a = b = 0
+            for points in enc['points']:
+                if points is None:
+                    break
+                a += points[0]
+                b += points[1]
+                progression.append([a, b])
+            did_trail = any(pb - pa >= deficit for pa, pb in progression)
+            did_lead = any(pa - pb >= deficit for pa, pb in progression)
+
+            home = own if own.scheibennummer % 2 == 1 else other
+            day = own.wettkampftag
+            base = {
+                'match_id': home.id,
+                'match_day_id': day.id,
+                'match_day_number': day.tag,
+                'date': day.datum,
+                'opponent_name': _team_display_name(other.mannschaft),
+                'progression': progression,
+                'outcome': outcome,
+            }
+            if did_trail:
+                trailed[outcome] += 1
+                listed.append({**base, 'type': 'deficit'})
+            if did_lead:
+                led_total += 1
+                if outcome != 'W':
+                    led_surrendered += 1
+                listed.append({**base, 'type': 'lead'})
+
+        trailed_total = sum(trailed.values())
+        return {
+            'team_id': team.id,
+            'deficit': deficit,
+            'deficits': {
+                'total': trailed_total,
+                'turned': trailed['W'],
+                'drawn': trailed['D'],
+                'lost': trailed['L'],
+                'comeback_rate': _rate(trailed['W'], trailed_total),
+            },
+            'lead_surrendered': {
+                'total': led_total,
+                'surrendered': led_surrendered,
+                'rate': _rate(led_surrendered, led_total),
+            },
+            'encounters': listed,
         }
