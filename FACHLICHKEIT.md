@@ -388,6 +388,12 @@ Die Schusszettel-Seite (`/durchfuehrung/[tag_id]/schusszettel/[match_id]`) läuf
 
 ---
 
+## API-Konvention: englische Feldnamen
+
+Feldnamen in den API-Schemas (Pydantic) und TS-Interfaces sind Englisch (Regel seit 2026-11-19, Issue #202); Übersetzungen siehe [`docs/schema-glossar.md`](./docs/schema-glossar.md). Fachliche Begriffe in Texten, Datenwerten (Rollen, Phasen) und der UI bleiben Deutsch. Die Externe API (`/api/extern`) wird gesondert betrachtet und ist von der Umstellung ausgenommen. Die Umstellung der bestehenden Schemas läuft modulweise (#203–#208).
+
+---
+
 ## Externe App-API (`/api/extern/...`)
 
 Die Externe App ist eine eigenständige Anwendung (z.B. Smartphone-App) zur digitalen Treffererfassung vor Ort.
