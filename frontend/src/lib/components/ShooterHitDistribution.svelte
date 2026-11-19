@@ -129,7 +129,7 @@
 			<canvas bind:this={canvas}></canvas>
 		</div>
 		<ul class="list-unstyled d-flex flex-wrap gap-1 mb-0" style="max-width: 260px;">
-			{#each data.distribution as b (b.ring)}
+			{#each [...data.distribution].reverse() as b (b.ring)}
 				<li
 					class="badge border d-inline-flex gap-1 fw-normal"
 					style="background-color: {RING_COLORS[b.ring].bg}; color: {RING_COLORS[b.ring].fg};"
