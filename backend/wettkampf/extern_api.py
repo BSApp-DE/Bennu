@@ -35,7 +35,7 @@ from django.utils import timezone
 from ninja import Schema
 from ninja.security import HttpBearer
 from ninja_extra import api_controller, route
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from backend.request_utils import get_client_ip as _get_client_ip
 
@@ -245,8 +245,29 @@ class ExternAppLinkSchema(Schema):
         https://myapp.example.com/match/{match_id}
 
     Mit ``null`` wird das Template entfernt und kein QR-Code gedruckt.
+
+    Erlaubt sind nur ``https://``-URLs (max. 500 Zeichen, ohne Leer-/Steuerzeichen),
+    die den Platzhalter ``{match_id}`` enthalten — der Link landet in gedruckten QR-Codes.
     """
     app_link: Optional[str] = None
+
+    @field_validator('app_link')
+    @classmethod
+    def _validate_app_link(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            return None
+        if len(value) > 500:
+            raise ValueError('app_link darf höchstens 500 Zeichen lang sein.')
+        if not value.lower().startswith('https://') or len(value) <= len('https://'):
+            raise ValueError('app_link muss eine https://-URL sein.')
+        if any(ch.isspace() or ord(ch) < 32 for ch in value):
+            raise ValueError('app_link darf keine Leer- oder Steuerzeichen enthalten.')
+        if '{match_id}' not in value:
+            raise ValueError('app_link muss den Platzhalter {match_id} enthalten.')
+        return value
 
 
 # ── Controller ────────────────────────────────────────────────────────────────

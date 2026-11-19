@@ -307,7 +307,7 @@ Gibt die aktuelle Gesamttabelle der Veranstaltung zurück (alle Wettkampftage).
 
 ### `PATCH /api/extern/app-link`
 
-Setzt das URL-Template für QR-Codes auf den Schusszettel-PDFs. `{match_id}` im Template wird pro Schusszettel durch die jeweilige Match-ID ersetzt.
+Setzt das URL-Template für QR-Codes auf den Schusszettel-PDFs. `{match_id}` im Template wird pro Schusszettel durch die jeweilige Match-ID ersetzt. Erlaubt sind nur `https://`-URLs (max. 500 Zeichen, ohne Leer-/Steuerzeichen), die `{match_id}` enthalten — sonst `422`. `null` oder ein leerer String entfernt das Template. Das Template gilt pro Wettkampftag, nicht pro App.
 
 **Request-Body:**
 ```json

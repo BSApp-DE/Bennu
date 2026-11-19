@@ -152,10 +152,25 @@ export interface Wettkampftag {
 	league_mode: number;
 }
 
-export interface WettkampftagToken {
+export interface WettkampftagPin {
 	code: string;
+	valid_until: string;
+	is_valid: boolean;
+}
+
+export interface WettkampftagVerbindung {
+	id: number;
+	device_name: string;
+	fingerprint: string;
+	connected_since: string;
+	last_active: string | null;
 	expires_at: string;
 	is_valid: boolean;
+}
+
+export interface WettkampftagVerbindungen {
+	pin: WettkampftagPin | null;
+	connections: WettkampftagVerbindung[];
 	app_link: string | null;
 }
 
@@ -434,12 +449,16 @@ export const wettkampfApi = {
 	updateWettkampftag: (token: string, id: number, data: UpdateWettkampftagData) =>
 		client.patch<Wettkampftag>(`/wettkampftage/${id}`, data, token),
 	deleteWettkampftag: (token: string, id: number) => client.delete(`/wettkampftage/${id}`, token),
-	getWettkampftagToken: (token: string, id: number) =>
-		client.get<WettkampftagToken>(`/wettkampftage/${id}/token`, token),
-	generateWettkampftagToken: (token: string, id: number) =>
-		client.post<WettkampftagToken>(`/wettkampftage/${id}/token`, {}, token),
-	deleteWettkampftagToken: (token: string, id: number) =>
+	getWettkampftagVerbindungen: (token: string, id: number) =>
+		client.get<WettkampftagVerbindungen>(`/wettkampftage/${id}/token`, token),
+	generateWettkampftagPin: (token: string, id: number) =>
+		client.post<WettkampftagPin>(`/wettkampftage/${id}/token`, {}, token),
+	deleteWettkampftagPin: (token: string, id: number) =>
 		client.delete(`/wettkampftage/${id}/token`, token),
+	trenneVerbindung: (token: string, id: number, verbindungId: number) =>
+		client.delete(`/wettkampftage/${id}/verbindungen/${verbindungId}`, token),
+	trenneAlleVerbindungen: (token: string, id: number) =>
+		client.delete(`/wettkampftage/${id}/verbindungen`, token),
 
 	// Mannschaften
 	listMannschaften: (

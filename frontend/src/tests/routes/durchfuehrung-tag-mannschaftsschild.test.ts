@@ -41,7 +41,7 @@ vi.mock('$lib/api/wettkampf', () => ({
 		getVeranstaltung: vi.fn(),
 		getTabelle: vi.fn(),
 		listWettkampftage: vi.fn(),
-		getWettkampftagToken: vi.fn(),
+		getWettkampftagVerbindungen: vi.fn(),
 		advanceBracket: vi.fn(),
 		createSpielplan: vi.fn(),
 		deleteSpielplan: vi.fn(),
@@ -114,7 +114,7 @@ describe('Durchführung Wettkampftag-Detail — Mannschaftsschilder-Button', () 
 		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(veranstaltung);
 		(wettkampfApi.getTabelle as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 		(wettkampfApi.getSpielplan as ReturnType<typeof vi.fn>).mockResolvedValue([]);
-		(wettkampfApi.getWettkampftagToken as ReturnType<typeof vi.fn>).mockRejectedValue(
+		(wettkampfApi.getWettkampftagVerbindungen as ReturnType<typeof vi.fn>).mockRejectedValue(
 			new Error('not found')
 		);
 		(druckvorlagenApi.list as ReturnType<typeof vi.fn>).mockResolvedValue([standardVorlage]);

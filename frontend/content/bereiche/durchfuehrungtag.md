@@ -9,7 +9,7 @@ rollen: ['ligaleiter', 'ausrichter']
 
 Diese Seite (erreichbar über [Durchführung](/hilfe/durchfuehrung)) ist die Zentrale für
 einen einzelnen Wettkampftag — hier läuft der komplette Wettkampfbetrieb: Startaufstellung,
-Spielplan, Ergebniseingabe, Druckdaten, Nachmeldungen und der App-Zugangscode.
+Spielplan, Ergebniseingabe, Druckdaten, Nachmeldungen und die App-Verbindungen.
 
 Über <Button color="outline-primary" size="sm"><Icon name="display" /> Beamer-Ansicht</Button>
 öffnest du eine reine Anzeige-Ansicht der Tabelle in einem neuen Tab — geeignet zum
@@ -94,11 +94,22 @@ Wettkampftag gemeldet werden, direkt einer Mannschaft hinzufügen — im Anschlu
 Lizenzen- und Rückennummern-PDFs neu heruntergeladen werden, damit sie den neuen Schützen
 enthalten.
 
-## App-Zugangscode
+## App-Verbindungen
 
-Nur für Ligaleiter/Admin. Über den grünen Button generierst du einen Zugangscode für die
-digitale Treffererfassungs-App (z. B. [scoring.bsapp.de](https://scoring.bsapp.de)) — der Code
-ist bis 23:59 Uhr des Folgetages gültig und lässt
-sich jederzeit neu generieren oder widerrufen. Ist ein QR-Code-Template hinterlegt, erscheint
-zusätzlich ein QR-Code auf den gedruckten Schusszetteln, über den die App direkt den
-passenden Zugangscode einliest.
+Nur für Ligaleiter/Admin. Hier verbindest du digitale Treffererfassungs-Apps
+(z. B. [scoring.bsapp.de](https://scoring.bsapp.de)) mit dem Wettkampftag.
+
+- **PIN erzeugen:** Über den grünen Button „Neuen PIN erzeugen" bekommst du einen 6-stelligen
+  PIN, den du in der App eingibst. Der PIN gilt nur 30 Minuten und lässt sich genau einmal
+  einlösen — sobald sich eine App verbunden hat, verschwindet er. Für eine weitere App erzeugst
+  du einfach einen neuen PIN; bereits verbundene Apps bleiben dabei bestehen. Über „PIN
+  widerrufen" machst du einen noch offenen PIN ungültig.
+- **Verbundene Apps:** Die Tabelle zeigt Gerätename (mit kurzer Kennung zur Unterscheidung
+  gleichnamiger Geräte), den Zeitpunkt der Verbindung und wann die App zuletzt aktiv war.
+  Mehrere Apps können gleichzeitig verbunden sein.
+- **Trennen:** Mit „Trennen" (nach Bestätigung) kappst du die Verbindung einer einzelnen App,
+  mit „Alle trennen" (ab zwei Apps) alle auf einmal. Getrennte Apps können sofort keine
+  Ergebnisse mehr übertragen und brauchen für eine neue Verbindung einen neuen PIN.
+- **QR-Code:** Ist ein QR-Code-Template hinterlegt, erscheint zusätzlich ein QR-Code auf den
+  gedruckten Schusszetteln, über den die App direkt die passende Begegnung öffnet. Der Link
+  bleibt auch beim Erzeugen neuer PINs und beim Trennen von Apps erhalten.

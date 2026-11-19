@@ -181,6 +181,37 @@ class VerbindungenTests(PinVerbindungBase):
         data = self.get(f'{self.base}/token', user=self.leiter).json()
         self.assertEqual(data['app_link'], 'https://x.example/{match_id}')
 
+    def test_app_link_validierung(self):
+        token = self.connect()
+        ungueltig = [
+            'http://x.example/{match_id}',
+            'javascript:alert(1)//{match_id}',
+            'https://x.example/match',
+            'https://x.example/a b/{match_id}',
+            'https://' + 'a' * 500 + '/{match_id}',
+            'https://',
+        ]
+        for wert in ungueltig:
+            r = self.client.patch(
+                '/api/extern/app-link', data=json.dumps({'app_link': wert}),
+                content_type='application/json', **self.bearer(token),
+            )
+            self.assertEqual(r.status_code, 422, wert[:40])
+        self.wtag.refresh_from_db()
+        self.assertIsNone(self.wtag.app_link)
+
+    def test_app_link_leer_und_null_entfernen(self):
+        token = self.connect()
+        for wert in ('', None):
+            self.wtag.app_link = 'https://x.example/{match_id}'
+            self.wtag.save()
+            r = self.client.patch(
+                '/api/extern/app-link', data=json.dumps({'app_link': wert}),
+                content_type='application/json', **self.bearer(token),
+            )
+            self.assertEqual(r.status_code, 200)
+            self.assertIsNone(r.json()['app_link'])
+
     def test_last_active_gedrosselt(self):
         token = self.connect()
         conn = WettkampftagToken.objects.get(token=token)
