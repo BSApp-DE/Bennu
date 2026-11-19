@@ -821,7 +821,18 @@
 		"col_liga": "Liga",
 		"col_schnitt": "Schnitt",
 		"keine_statistiken": "Noch keine Wettkampfdaten vorhanden.",
-		"foto_vergroessern": "Foto vergrößern"
+		"foto_vergroessern": "Foto vergrößern",
+		"statistiken_bereich": "Statistiken",
+		"saison_label": "Saison",
+		"saison_alle": "Alle Saisons",
+		"trefferverteilung": "Trefferverteilung",
+		"treffer_ring": "Ring",
+		"treffer_anzahl": "Anzahl",
+		"treffer_anteil": "Anteil",
+		"treffer_pfeile": "{n} Pfeile gewertet",
+		"treffer_keine": "Noch keine Pfeilwerte.",
+		"treffer_y_achse": "Anteil in %",
+		"treffer_chart_label": "Trefferverteilung nach Ringzahl"
 	},
 	"durchfuehrung": {
 		"nav": "Durchführung",

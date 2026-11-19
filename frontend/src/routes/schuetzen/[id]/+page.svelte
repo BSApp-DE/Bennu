@@ -7,6 +7,7 @@
 	import { Container, Spinner, Icon, Modal, ModalBody } from '@sveltestrap/sveltestrap';
 	import DOMPurify from 'dompurify';
 	import { toastFromError } from '$lib/stores/toast.svelte';
+	import ShooterHitDistribution from '$lib/components/ShooterHitDistribution.svelte';
 
 	const schuetzeId = $derived(Number($page.params.id));
 
@@ -14,11 +15,25 @@
 	let notFound = $state(false);
 	let loading = $state(true);
 	let lightboxOpen = $state(false);
+	// Gemeinsame Saison-Auswahl für alle Statistik-Komponenten ('all' = alle Saisons)
+	let selectedSeason = $state<string>('all');
+
+	const seasonOptions = $derived.by(() => {
+		const seen = new Set<number>();
+		return (schuetze?.statistics ?? []).filter((s) => {
+			if (seen.has(s.event_id)) return false;
+			seen.add(s.event_id);
+			return true;
+		});
+	});
+	const selectedEventId = $derived(selectedSeason === 'all' ? null : Number(selectedSeason));
 
 	onMount(async () => {
 		loading = true;
 		try {
 			schuetze = await publicApi.getSchuetze(schuetzeId);
+			// Default: jüngste Saison (Backend liefert absteigend nach Sportjahr)
+			if (schuetze.statistics.length > 0) selectedSeason = String(schuetze.statistics[0].event_id);
 		} catch (e) {
 			if (e instanceof APIError && e.status === 404) {
 				notFound = true;
@@ -129,6 +144,34 @@
 						</tbody>
 					</table>
 				{/if}
+			</div>
+		</div>
+
+		<!-- Statistiken mit Saison-Auswahl -->
+		<div class="card shadow-sm border-0 mt-4">
+			<div
+				class="card-header bg-transparent fw-semibold d-flex flex-wrap align-items-center justify-content-between gap-2"
+			>
+				<span><Icon name="graph-up" class="me-1" />{$_('schuetze.statistiken_bereich')}</span>
+				<div class="d-flex align-items-center gap-2">
+					<label for="season-select" class="form-label mb-0 fw-normal"
+						>{$_('schuetze.saison_label')}</label
+					>
+					<select
+						id="season-select"
+						class="form-select form-select-sm w-auto"
+						bind:value={selectedSeason}
+					>
+						<option value="all">{$_('schuetze.saison_alle')}</option>
+						{#each seasonOptions as s (s.event_id)}
+							<option value={String(s.event_id)}>{s.season} – {s.league_name}</option>
+						{/each}
+					</select>
+				</div>
+			</div>
+			<div class="card-body">
+				<h2 class="h6">{$_('schuetze.trefferverteilung')}</h2>
+				<ShooterHitDistribution memberId={schuetze.id} eventId={selectedEventId} />
 			</div>
 		</div>
 	{/if}

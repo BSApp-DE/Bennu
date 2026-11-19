@@ -279,6 +279,18 @@ export interface PublicSchuetzeDetail {
 	statistics: PublicSchuetzeStatistik[];
 }
 
+export interface HitDistributionBucket {
+	ring: number;
+	count: number;
+	share: number; // percent 0-100, 1 decimal
+}
+
+export interface PublicShooterHitDistribution {
+	event_id: number | null; // null = all seasons
+	arrow_count: number;
+	distribution: HitDistributionBucket[]; // always 11 entries, ring 0..10
+}
+
 export interface VereinSchuetzeSchnitt {
 	member_id: number;
 	name: string;
@@ -410,5 +422,10 @@ export const publicApi = {
 		apiClient.get<PublicMatchDetail>(`/public/matches/${matchId}`),
 
 	getSchuetze: (mitgliedId: number) =>
-		apiClient.get<PublicSchuetzeDetail>(`/public/schuetzen/${mitgliedId}`)
+		apiClient.get<PublicSchuetzeDetail>(`/public/schuetzen/${mitgliedId}`),
+
+	getShooterHitDistribution: (memberId: number, eventId?: number | null) =>
+		apiClient.get<PublicShooterHitDistribution>(
+			`/public/shooters/${memberId}/hit-distribution${eventId != null ? `?event_id=${eventId}` : ''}`
+		)
 };
