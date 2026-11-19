@@ -18,7 +18,8 @@ vi.mock('$lib/api/public', () => ({
 		getSchuetze: vi.fn(),
 		getShooterHitDistribution: vi.fn(),
 		getShooterConsistency: vi.fn(),
-		getShooterFormCurve: vi.fn()
+		getShooterFormCurve: vi.fn(),
+		getShooterPersonalBests: vi.fn()
 	}
 }));
 
@@ -52,6 +53,11 @@ describe('Schützenseite — Statistik-Tabs', () => {
 			variation_coefficient: null,
 			rating: null
 		});
+		fn('getShooterPersonalBests').mockResolvedValue({
+			event_id: 11,
+			best_set: null,
+			best_match: null
+		});
 		fn('getShooterFormCurve').mockResolvedValue({
 			event_id: 11,
 			season: '2025/2026',
@@ -75,6 +81,9 @@ describe('Schützenseite — Statistik-Tabs', () => {
 
 		await userEvent.click(screen.getByRole('button', { name: 'Formkurve' }));
 		await waitFor(() => expect(fn('getShooterFormCurve')).toHaveBeenCalledWith(7, 11));
+
+		await userEvent.click(screen.getByRole('button', { name: 'Bestleistungen' }));
+		await waitFor(() => expect(fn('getShooterPersonalBests')).toHaveBeenCalledWith(7, 11));
 	});
 
 	it('keeps the selected tab when the season changes', async () => {

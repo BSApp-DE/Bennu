@@ -12,7 +12,7 @@ Du erreichst sie auf zwei Wegen: über den Reiter „Schützen" der
 
 ## Auswertungen und Trefferverteilung
 
-Die Tabelle „Saisonübersicht“ zeigt den Pfeilschnitt je Saison. Darunter findest Du den Bereich „Auswertungen“, der wie die Liga-Seite in Reiter aufgeteilt ist (Trefferverteilung, Konstanz, Formkurve). Mit der **Saison-Auswahl**
+Die Tabelle „Saisonübersicht“ zeigt den Pfeilschnitt je Saison. Darunter findest Du den Bereich „Auswertungen“, der wie die Liga-Seite in Reiter aufgeteilt ist (Trefferverteilung, Konstanz, Formkurve, Bestleistungen). Mit der **Saison-Auswahl**
 oben rechts legst Du fest, für welche Saison die Auswertungen gelten. Zur Wahl stehen alle
 Saisons, in denen der Schütze eingesetzt war, sowie „Alle Saisons“. Vorausgewählt ist die
 jüngste Saison. Gezählt werden nur laufende und abgeschlossene Veranstaltungen.
@@ -40,3 +40,12 @@ Das Liniendiagramm trägt je Wettkampftag den **Tagesschnitt** (Schnitt je Pfeil
 **Saisonschnitt**. Der gleitende Schnitt glättet einzelne Ausreißer. Hat der Schütze an einem Tag
 mehrere Begegnungen geschossen, zählt der Tag als Ganzes; Tage, an denen er nicht geschossen hat,
 fehlen. Darunter listet eine Tabelle dieselben Werte mit Datum und Anzahl der Sätze.
+
+Die **Bestleistungen** zeigen zwei Karten. **Beste Passe** nennt den höchsten Satz des Schützen
+(höchstens 20 Ringe) mit Satznummer, Wettkampftag, Datum und Gegner. **Bestes Match** nennt das
+Match mit dem höchsten **Schnitt je Pfeil**, dazu Ringe, Pfeile und Sätze. Der Schnitt zählt statt
+der Ringsumme, weil ein Match nach drei bis fünf Sätzen endet und Ringsummen deshalb nicht
+vergleichbar wären; es zählen nur beendete Matches. Über „Zur Begegnung“ öffnest Du die
+Detailseite der Begegnung. Bei „Alle Saisons“ sind es die Bestleistungen über alle Saisons, die
+Karten nennen dann zusätzlich die Saison. Sind noch keine Pfeilwerte vorhanden, steht dort „Noch
+keine Pfeilwerte“.

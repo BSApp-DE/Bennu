@@ -330,6 +330,7 @@ class PublicTeamResultProfileSchema(Schema):
 
 
 class PersonalBestContextSchema(Schema):
+    league_id: int
     match_day_id: int
     match_day_number: int
     date: Optional[datetime.date]
@@ -1844,6 +1845,7 @@ class PublicController:
                     opponent = t.verein.name if t.nummer == 1 else f'{t.verein.name} {t.nummer}'
             day = match.wettkampftag
             return {
+                'league_id': day.veranstaltung.liga_id,
                 'match_day_id': day.id,
                 'match_day_number': day.tag,
                 'date': day.datum,

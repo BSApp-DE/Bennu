@@ -394,6 +394,34 @@ export interface PublicShooterFormCurve {
 	days: FormCurveDay[];
 }
 
+export interface PersonalBestContext {
+	league_id: number;
+	match_day_id: number;
+	match_day_number: number;
+	date: string | null; // ISO date
+	season: string; // "2025/2026"
+	opponent_name: string | null;
+	match_id: number; // home match id, as used by /ligen/[league_id]/match/[match_id]
+}
+
+export interface PersonalBestSet extends PersonalBestContext {
+	rings: number; // 0-20
+	set_number: number; // 1-5
+}
+
+export interface PersonalBestMatch extends PersonalBestContext {
+	average: number; // per arrow, 2 decimals
+	rings: number;
+	arrow_count: number;
+	pass_count: number;
+}
+
+export interface PublicShooterPersonalBests {
+	event_id: number | null; // null = all seasons
+	best_set: PersonalBestSet | null;
+	best_match: PersonalBestMatch | null;
+}
+
 export interface VereinSchuetzeSchnitt {
 	member_id: number;
 	name: string;
@@ -546,6 +574,11 @@ export const publicApi = {
 	getShooterFormCurve: (memberId: number, eventId: number) =>
 		apiClient.get<PublicShooterFormCurve>(
 			`/public/shooters/${memberId}/form-curve?event_id=${eventId}`
+		),
+
+	getShooterPersonalBests: (memberId: number, eventId?: number | null) =>
+		apiClient.get<PublicShooterPersonalBests>(
+			`/public/shooters/${memberId}/personal-bests${eventId != null ? `?event_id=${eventId}` : ''}`
 		),
 
 	getShooterConsistency: (memberId: number, eventId?: number | null) =>

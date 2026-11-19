@@ -79,6 +79,9 @@ class PersonalBestsTests(BaseAPITestCase):
         self.assertEqual((bm['rings'], bm['arrow_count'], bm['pass_count']), (54, 6, 3))
         self.assertEqual(bm['match_id'], m_mine.id)
         self.assertEqual(bm['opponent_name'], 'Gast 2')
+        ev, *_ = self.event()
+        self.assertEqual(bs['league_id'], ev.liga_id)
+        self.assertEqual(bm['league_id'], ev.liga_id)
 
     def test_match_id_is_home_match_when_member_is_away(self):
         m_mine, m_opp = self.match([(10, 10)] * 3, [0, 0, 0], member_home=False)

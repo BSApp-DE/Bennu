@@ -19,6 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Im Bereich „Auswertungen“ der Schützenseite zeigt der neue Reiter „Bestleistungen“ die beste Passe (höchster Satz, bis 20 Ringe) und das beste Match nach Schnitt je Pfeil – jeweils mit Datum, Gegner und Link zur Begegnung.
 - Auf der Mannschaftsseite zeigt der neue Reiter „Ergebnisprofil“, wie gleichmäßig die Mannschaft schießt: Schnitt und Streuung der Satzergebnisse, die Einstufung „sehr konstant“, „konstant“ oder „schwankend“ (ab 10 Sätzen) sowie das beste und schlechteste Satzergebnis mit Link zur Begegnung.
 - Auf der Mannschaftsseite gibt es im Bereich „Statistiken“ den neuen Reiter „Direkter Vergleich“: Du wählst einen Gegner derselben Saison und siehst alle Begegnungen der beiden Mannschaften mit Bilanz, Satzpunkten, Matchpunkten und Link zur Begegnung.
 - Auf der Mannschaftsseite gibt es jetzt den Bereich „Statistiken“ (in Reitern) mit der Sieg- und Satzbilanz der Saison: Siege, Unentschieden und Niederlagen, gewonnene/unentschiedene/verlorene Sätze mit Anteil sowie Satzpunkte für:gegen mit Quote.

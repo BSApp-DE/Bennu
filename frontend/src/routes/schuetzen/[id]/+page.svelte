@@ -10,6 +10,7 @@
 	import ShooterHitDistribution from '$lib/components/ShooterHitDistribution.svelte';
 	import ShooterConsistency from '$lib/components/ShooterConsistency.svelte';
 	import ShooterFormCurve from '$lib/components/ShooterFormCurve.svelte';
+	import ShooterPersonalBests from '$lib/components/ShooterPersonalBests.svelte';
 
 	const schuetzeId = $derived(Number($page.params.id));
 
@@ -20,12 +21,13 @@
 	// Gemeinsame Saison-Auswahl für alle Statistik-Komponenten ('all' = alle Saisons)
 	let selectedSeason = $state<string>('all');
 	// Aktiver Statistik-Tab (nur der aktive Tab rendert und lädt seine Daten)
-	type StatTab = 'treffer' | 'konstanz' | 'formkurve';
+	type StatTab = 'treffer' | 'konstanz' | 'formkurve' | 'best';
 	let activeTab = $state<StatTab>('treffer');
 	const STAT_TABS: { key: StatTab; icon: string; label: string }[] = [
 		{ key: 'treffer', icon: 'bullseye', label: 'schuetze.trefferverteilung' },
 		{ key: 'konstanz', icon: 'distribute-vertical', label: 'schuetze.konstanz' },
-		{ key: 'formkurve', icon: 'graph-up-arrow', label: 'schuetze.formkurve' }
+		{ key: 'formkurve', icon: 'graph-up-arrow', label: 'schuetze.formkurve' },
+		{ key: 'best', icon: 'trophy', label: 'schuetze.bestleistungen' }
 	];
 
 	const seasonOptions = $derived.by(() => {
@@ -198,8 +200,10 @@
 					<ShooterHitDistribution memberId={schuetze.id} eventId={selectedEventId} />
 				{:else if activeTab === 'konstanz'}
 					<ShooterConsistency memberId={schuetze.id} eventId={selectedEventId} />
-				{:else}
+				{:else if activeTab === 'formkurve'}
 					<ShooterFormCurve memberId={schuetze.id} eventId={selectedEventId} />
+				{:else}
+					<ShooterPersonalBests memberId={schuetze.id} eventId={selectedEventId} />
 				{/if}
 			</div>
 		</div>
