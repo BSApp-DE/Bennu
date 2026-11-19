@@ -1,7 +1,7 @@
 import { apiClient as client } from './client';
 
 export interface AppSettings {
-	aktuelles_sportjahr: number;
+	current_sport_year: number;
 }
 
 export interface AppSettingItem {

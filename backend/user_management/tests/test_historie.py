@@ -145,7 +145,7 @@ class UserManagementHistorieTests(HistorieBase):
         self.assertIsNone(e.benutzer)
         self.assertEqual(e.benutzer_name, 'ziel')
         data = self.get(HISTORIE_URL, self.staff, suche='ziel').json()
-        self.assertTrue(all(i['benutzer_geloescht'] for i in data['items']))
+        self.assertTrue(all(i['user_deleted'] for i in data['items']))
         self.assertEqual(data['total'], 1)
 
     def test_verein_geloescht_behaelt_namen(self):
@@ -190,11 +190,11 @@ class HistorieEndpointTests(HistorieBase):
         data = r.json()
         self.assertEqual(data['total'], 3)
         item = data['items'][0]
-        for key in ('id', 'zeitpunkt', 'benutzer_id', 'benutzer_name', 'benutzer_geloescht',
-                    'akteur_name', 'aktion', 'verein_id', 'verein_name', 'rolle', 'details'):
+        for key in ('id', 'timestamp', 'user_id', 'user_name', 'user_deleted',
+                    'actor_name', 'action', 'club_id', 'club_name', 'role', 'details'):
             self.assertIn(key, item)
         # neueste zuerst
-        self.assertEqual(item['aktion'], A.AKTIV_GEAENDERT)
+        self.assertEqual(item['action'], A.AKTIV_GEAENDERT)
 
     def test_filter_benutzer_id(self):
         data = self.get(HISTORIE_URL, self.staff, benutzer_id=self.andere.id).json()
@@ -203,7 +203,7 @@ class HistorieEndpointTests(HistorieBase):
     def test_filter_suche(self):
         data = self.get(HISTORIE_URL, self.staff, suche='AND').json()
         self.assertEqual(data['total'], 1)
-        self.assertEqual(data['items'][0]['benutzer_name'], 'andere')
+        self.assertEqual(data['items'][0]['user_name'], 'andere')
 
     def test_filter_aktion(self):
         data = self.get(HISTORIE_URL, self.staff, aktion=A.VEREIN_ZUGEORDNET).json()

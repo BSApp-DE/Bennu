@@ -9,7 +9,7 @@ const mockUser = vi.hoisted(() => ({
 	groups: [] as string[],
 	permissions: [] as string[],
 	is_staff: false,
-	benachrichtigungsintervall: 'SOFORT' as const
+	notification_interval: 'SOFORT' as const
 }));
 
 const mockAuth = vi.hoisted(() => ({
@@ -48,7 +48,7 @@ describe('Profile — Benachrichtigungseinstellung (Issue #104)', () => {
 		mockAuth.user = { ...mockUser };
 		(profileApi.update as ReturnType<typeof vi.fn>).mockResolvedValue({
 			...mockUser,
-			benachrichtigungsintervall: 'WOECHENTLICH'
+			notification_interval: 'WOECHENTLICH'
 		});
 	});
 
@@ -69,7 +69,7 @@ describe('Profile — Benachrichtigungseinstellung (Issue #104)', () => {
 
 		await waitFor(() =>
 			expect(profileApi.update).toHaveBeenCalledWith('token123', {
-				benachrichtigungsintervall: 'WOECHENTLICH'
+				notification_interval: 'WOECHENTLICH'
 			})
 		);
 	});

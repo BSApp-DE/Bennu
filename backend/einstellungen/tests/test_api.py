@@ -17,13 +17,13 @@ class EinstellungenReadTests(BaseAPITestCase):
     def test_get_default_sportjahr_ist_aktuelles_jahr(self):
         r = self.get(EINSTELLUNGEN_URL, user=self.user)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['aktuelles_sportjahr'], datetime.date.today().year)
+        self.assertEqual(r.json()['current_sport_year'], datetime.date.today().year)
 
     def test_get_liest_gesetzten_wert(self):
         AppSetting.objects.create(key='aktuelles_sportjahr', value='2030')
         r = self.get(EINSTELLUNGEN_URL, user=self.user)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['aktuelles_sportjahr'], 2030)
+        self.assertEqual(r.json()['current_sport_year'], 2030)
 
     def test_get_unauthenticated_401(self):
         r = self.client.get(EINSTELLUNGEN_URL)
@@ -37,20 +37,20 @@ class EinstellungenUpdateTests(BaseAPITestCase):
         self.staff = self.make_staff()
 
     def test_update_als_normaler_user_403(self):
-        r = self.patch_json(EINSTELLUNGEN_URL, {'aktuelles_sportjahr': 2030}, user=self.user)
+        r = self.patch_json(EINSTELLUNGEN_URL, {'current_sport_year': 2030}, user=self.user)
         self.assertEqual(r.status_code, 403)
 
     def test_update_als_staff_setzt_wert(self):
-        r = self.patch_json(EINSTELLUNGEN_URL, {'aktuelles_sportjahr': 2030}, user=self.staff)
+        r = self.patch_json(EINSTELLUNGEN_URL, {'current_sport_year': 2030}, user=self.staff)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['aktuelles_sportjahr'], 2030)
+        self.assertEqual(r.json()['current_sport_year'], 2030)
         self.assertEqual(AppSetting.get('aktuelles_sportjahr'), '2030')
 
     def test_update_ohne_wert_aendert_nichts(self):
         AppSetting.objects.create(key='aktuelles_sportjahr', value='2030')
         r = self.patch_json(EINSTELLUNGEN_URL, {}, user=self.staff)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['aktuelles_sportjahr'], 2030)
+        self.assertEqual(r.json()['current_sport_year'], 2030)
 
 
 class EinstellungenAlleTests(BaseAPITestCase):

@@ -38,8 +38,8 @@ const basis = {
 	groups: ['Sportleiter', 'Ausrichter'],
 	permissions: ['a.sport', 'a.ausricht'],
 	is_staff: false,
-	rollen: ['SPORTLEITER', 'AUSRICHTER'],
-	letzte_rolle: 'SPORTLEITER'
+	roles: ['SPORTLEITER', 'AUSRICHTER'],
+	last_role: 'SPORTLEITER'
 };
 const alsSportleiter = { ...basis, groups: ['Sportleiter'], permissions: ['a.sport'] };
 
@@ -88,7 +88,7 @@ describe('AuthStore — aktive Rolle', () => {
 	});
 
 	it('ohne letzte_rolle bleibt activeRole null und /auth/me wird nur einmal geladen', async () => {
-		me.mockResolvedValue({ ...basis, letzte_rolle: null, rollen: [] });
+		me.mockResolvedValue({ ...basis, last_role: null, roles: [] });
 		await auth.init();
 		expect(auth.activeRole).toBeNull();
 		expect(me).toHaveBeenCalledTimes(1);
@@ -162,7 +162,7 @@ describe('AuthStore — aktive Rolle', () => {
 
 	describe('ungültige Rolle (403)', () => {
 		beforeEach(async () => {
-			me.mockResolvedValueOnce({ ...basis, letzte_rolle: 'AUSRICHTER' }).mockResolvedValueOnce({
+			me.mockResolvedValueOnce({ ...basis, last_role: 'AUSRICHTER' }).mockResolvedValueOnce({
 				...basis,
 				groups: ['Ausrichter'],
 				permissions: ['a.ausricht']
@@ -175,8 +175,8 @@ describe('AuthStore — aktive Rolle', () => {
 		it('fällt auf die letzte_rolle des Servers zurück und wiederholt den Request', async () => {
 			mockFetch.mockResolvedValueOnce(res(403)).mockResolvedValueOnce(res(200, { ok: true }));
 			getRollen.mockResolvedValue({
-				rollen: [{ key: 'SPORTLEITER', label: 'Sportleiter' }],
-				letzte_rolle: 'SPORTLEITER'
+				roles: [{ key: 'SPORTLEITER', label: 'Sportleiter' }],
+				last_role: 'SPORTLEITER'
 			});
 			me.mockResolvedValue(alsSportleiter);
 
@@ -190,8 +190,8 @@ describe('AuthStore — aktive Rolle', () => {
 		it('endet ohne Schleife, wenn auch der Retry 403 liefert', async () => {
 			mockFetch.mockResolvedValue(res(403));
 			getRollen.mockResolvedValue({
-				rollen: [{ key: 'SPORTLEITER', label: 'x' }],
-				letzte_rolle: 'SPORTLEITER'
+				roles: [{ key: 'SPORTLEITER', label: 'x' }],
+				last_role: 'SPORTLEITER'
 			});
 			me.mockResolvedValue(alsSportleiter);
 			await expect(apiClient.get('/data', auth.accessToken)).rejects.toMatchObject({ status: 403 });
@@ -202,8 +202,8 @@ describe('AuthStore — aktive Rolle', () => {
 		it('behält die Rolle bei einem normalen 403 (Rolle ist weiterhin gültig)', async () => {
 			mockFetch.mockResolvedValue(res(403));
 			getRollen.mockResolvedValue({
-				rollen: [{ key: 'AUSRICHTER', label: 'Ausrichter' }],
-				letzte_rolle: 'AUSRICHTER'
+				roles: [{ key: 'AUSRICHTER', label: 'Ausrichter' }],
+				last_role: 'AUSRICHTER'
 			});
 			await expect(apiClient.get('/data', auth.accessToken)).rejects.toMatchObject({ status: 403 });
 			expect(auth.activeRole).toBe('AUSRICHTER');
@@ -214,10 +214,10 @@ describe('AuthStore — aktive Rolle', () => {
 	it('Rolle zwischen den beiden /auth/me-Aufrufen entzogen → Fallback auf Server-Rolle', async () => {
 		me.mockResolvedValueOnce(basis)
 			.mockRejectedValueOnce(new APIError(403, {}))
-			.mockResolvedValueOnce({ ...alsSportleiter, letzte_rolle: 'AUSRICHTER' });
+			.mockResolvedValueOnce({ ...alsSportleiter, last_role: 'AUSRICHTER' });
 		getRollen.mockResolvedValue({
-			rollen: [{ key: 'AUSRICHTER', label: 'Ausrichter' }],
-			letzte_rolle: 'AUSRICHTER'
+			roles: [{ key: 'AUSRICHTER', label: 'Ausrichter' }],
+			last_role: 'AUSRICHTER'
 		});
 		await auth.init();
 		expect(auth.activeRole).toBe('AUSRICHTER');

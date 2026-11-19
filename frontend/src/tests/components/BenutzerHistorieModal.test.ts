@@ -23,15 +23,15 @@ const getHistorie = adminApi.getBenutzerHistorie as ReturnType<typeof vi.fn>;
 function eintrag(overrides: Partial<BenutzerAenderung> = {}): BenutzerAenderung {
 	return {
 		id: 1,
-		zeitpunkt: '2026-10-02T10:30:00Z',
-		benutzer_id: 7,
-		benutzer_name: 'maxm',
-		benutzer_geloescht: false,
-		akteur_name: 'admin',
-		aktion: 'verein_zugeordnet',
-		verein_id: 5,
-		verein_name: 'TV Test',
-		rolle: 'Sportleiter',
+		timestamp: '2026-10-02T10:30:00Z',
+		user_id: 7,
+		user_name: 'maxm',
+		user_deleted: false,
+		actor_name: 'admin',
+		action: 'verein_zugeordnet',
+		club_id: 5,
+		club_name: 'TV Test',
+		role: 'Sportleiter',
 		details: {},
 		...overrides
 	};
@@ -89,9 +89,7 @@ describe('BenutzerHistorieModal (Issue #78)', () => {
 
 	it('kennzeichnet gelöschte Benutzer mit Badge', async () => {
 		getHistorie.mockResolvedValue({
-			items: [
-				eintrag({ benutzer_id: null, benutzer_geloescht: true, aktion: 'benutzer_geloescht' })
-			],
+			items: [eintrag({ user_id: null, user_deleted: true, action: 'benutzer_geloescht' })],
 			total: 1
 		});
 		render(BenutzerHistorieModal, { isOpen: true, toggle: vi.fn() });
@@ -100,7 +98,7 @@ describe('BenutzerHistorieModal (Issue #78)', () => {
 
 	it('zeigt alt → neu bei Staff-Änderung', async () => {
 		getHistorie.mockResolvedValue({
-			items: [eintrag({ aktion: 'staff_geaendert', details: { alt: false, neu: true } })],
+			items: [eintrag({ action: 'staff_geaendert', details: { alt: false, neu: true } })],
 			total: 1
 		});
 		render(BenutzerHistorieModal, { isOpen: true, toggle: vi.fn() });
@@ -138,7 +136,7 @@ describe('BenutzerHistorieModal (Issue #78)', () => {
 	it('„Mehr laden" hängt weitere Einträge an', async () => {
 		getHistorie.mockResolvedValueOnce({ items: [eintrag({ id: 1 })], total: 2 });
 		getHistorie.mockResolvedValueOnce({
-			items: [eintrag({ id: 2, verein_name: 'SV Zwei' })],
+			items: [eintrag({ id: 2, club_name: 'SV Zwei' })],
 			total: 2
 		});
 		render(BenutzerHistorieModal, { isOpen: true, toggle: vi.fn() });

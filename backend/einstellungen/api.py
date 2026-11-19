@@ -17,7 +17,7 @@ class EinstellungenController:
     def _read_typed(self) -> dict:
         year_default = str(datetime.date.today().year)
         return {
-            'aktuelles_sportjahr': int(AppSetting.get('aktuelles_sportjahr', year_default)),
+            'current_sport_year': int(AppSetting.get('aktuelles_sportjahr', year_default)),
         }
 
     def _list_all(self) -> list[AppSettingItemSchema]:
@@ -43,8 +43,8 @@ class EinstellungenController:
         """Aktualisiert Kern-Einstellungen — nur für Admins."""
         if not request.user.is_staff:
             raise HttpError(403, 'Forbidden')
-        if data.aktuelles_sportjahr is not None:
-            AppSetting.set('aktuelles_sportjahr', str(data.aktuelles_sportjahr))
+        if data.current_sport_year is not None:
+            AppSetting.set('aktuelles_sportjahr', str(data.current_sport_year))
         return self._read_typed()
 
     # ── Generischer Admin-Endpoint für die Einstellungsseite ─────────────────

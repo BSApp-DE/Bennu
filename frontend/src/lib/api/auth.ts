@@ -10,8 +10,8 @@ export interface Rolle {
 }
 
 export interface RollenResponse {
-	rollen: Rolle[];
-	letzte_rolle: RolleKey | null;
+	roles: Rolle[];
+	last_role: RolleKey | null;
 }
 
 export interface User {
@@ -23,12 +23,12 @@ export interface User {
 	permissions: string[];
 	// Optional, da bestehende Test-Fixtures (schreibgeschützt) dieses Feld nicht kennen —
 	// Backend liefert es real immer (Default 'SOFORT').
-	benachrichtigungsintervall?: BenachrichtigungsIntervall;
+	notification_interval?: BenachrichtigungsIntervall;
 	// Optional aus demselben Grund (Issue #37) — Backend liefert es real immer (Default false).
-	nur_neue_nachrichten?: boolean;
+	only_new_messages?: boolean;
 	// Issue #112 — optional wegen schreibgeschützter Test-Fixtures; Backend liefert beides real immer.
-	rollen?: RolleKey[];
-	letzte_rolle?: RolleKey | null;
+	roles?: RolleKey[];
+	last_role?: RolleKey | null;
 }
 
 export interface LoginResult {
@@ -85,8 +85,8 @@ export const authApi = {
 		email: string,
 		password: string,
 		password_confirm: string,
-		verein_name: string,
-		verein_nummer: string,
+		club_name: string,
+		club_number: string,
 		region_id: number,
 		captcha?: RegisterCaptcha | null,
 		website?: string
@@ -96,8 +96,8 @@ export const authApi = {
 			email,
 			password,
 			password_confirm,
-			verein_name,
-			verein_nummer,
+			club_name,
+			club_number,
 			region_id,
 			captcha: captcha ?? null,
 			website: website ?? ''
@@ -110,7 +110,7 @@ export const authApi = {
 	getRollen: (token: string) => apiClient.get<RollenResponse>('/auth/rollen', token),
 
 	setAktiveRolle: (token: string, rolle: RolleKey) =>
-		apiClient.put<RollenResponse>('/auth/aktive-rolle', { rolle }, token),
+		apiClient.put<RollenResponse>('/auth/aktive-rolle', { role: rolle }, token),
 
 	totpStatus: (token: string) => apiClient.get<TOTPStatus>('/auth/mfa/totp', token),
 	totpSetup: (token: string) => apiClient.post<TOTPSetup>('/auth/mfa/totp/setup', {}, token),

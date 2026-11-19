@@ -54,15 +54,6 @@ zuletzt
 
 # Noch nicht umgestellte Klassen ("modul.Klasse"). Siehe Modul-Docstring.
 PENDING_CLASSES: set[str] = {
-    # #203 accounts, user_management, einstellungen
-    'accounts.schemas.AktiveRolleSchema',
-    'accounts.schemas.RegisterSchema',
-    'accounts.schemas.RollenResponseSchema',
-    'accounts.schemas.UpdateProfileSchema',
-    'accounts.schemas.UserSchema',
-    'einstellungen.schemas.AppSettingsSchema',
-    'einstellungen.schemas.UpdateAppSettingsSchema',
-    'user_management.schemas.BenutzerAenderungSchema',
     # #204 vereinsverwaltung
     'vereinsverwaltung.schemas.CreateVereinSchema',
     'vereinsverwaltung.schemas.CreateVereinsmitgliedSchema',

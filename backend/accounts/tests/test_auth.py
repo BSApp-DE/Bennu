@@ -115,8 +115,8 @@ class RegisterTests(BaseAPITestCase):
         # Issue #79 — Registrierung legt den Verein des Sportleiters mit an.
         self.region = self.make_region()
         self.verein_felder = {
-            'verein_name': 'TV Neu',
-            'verein_nummer': '001',
+            'club_name': 'TV Neu',
+            'club_number': '001',
             'region_id': self.region.id,
         }
 

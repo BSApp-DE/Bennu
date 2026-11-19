@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 def _user_out(user, rolle: str | None = None) -> dict:
     """`rolle` (Issue #112): aktive Rolle aus `X-Active-Role` — dann spiegeln `is_staff`,
-    `permissions` und `groups` nur diese Rolle wider; `rollen`/`letzte_rolle` bleiben die des
+    `permissions` und `groups` nur diese Rolle wider; `roles`/`last_role` bleiben die des
     echten Users (sonst könnte der Rollenwechsel sich selbst aussperren)."""
     einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
     gruppen = list(user.groups.values_list('name', flat=True))
@@ -52,10 +52,10 @@ def _user_out(user, rolle: str | None = None) -> dict:
         'is_staff': sicht.is_staff,
         'groups': gruppen,
         'permissions': sorted(sicht.get_all_permissions()),
-        'benachrichtigungsintervall': einstellung.intervall,
-        'nur_neue_nachrichten': einstellung.nur_neue_nachrichten,
-        'rollen': verfuegbare_rollen(user),
-        'letzte_rolle': ermittle_letzte_rolle(user),
+        'notification_interval': einstellung.intervall,
+        'only_new_messages': einstellung.nur_neue_nachrichten,
+        'roles': verfuegbare_rollen(user),
+        'last_role': ermittle_letzte_rolle(user),
     }
 
 
@@ -598,14 +598,14 @@ class AuthController:
             raise HttpError(
                 400, 'Bitte wähle die unterste Region Deines Vereins (diese Region hat Unterregionen).'
             )
-        identifier = region.get_volles_kuerzel() + data.verein_nummer
+        identifier = region.get_volles_kuerzel() + data.club_number
         if len(identifier) > 20:
             raise HttpError(
                 400, f'Die Vereinsnummer ist zu lang (Kennung max. 20 Zeichen, hier {len(identifier)}).'
             )
         if Verein.objects.filter(identifier=identifier).exists():
             raise HttpError(409, f'Die Vereinskennung „{identifier}“ ist bereits vergeben.')
-        if Verein.objects.filter(region=region, name__iexact=data.verein_name).exists():
+        if Verein.objects.filter(region=region, name__iexact=data.club_name).exists():
             raise HttpError(
                 409,
                 'Ein Verein mit diesem Namen existiert in dieser Region bereits. Die Zuordnung zu '
@@ -618,7 +618,7 @@ class AuthController:
                 email=data.email,
                 password=data.password,
             )
-            verein = Verein.objects.create(name=data.verein_name, identifier=identifier, region=region)
+            verein = Verein.objects.create(name=data.club_name, identifier=identifier, region=region)
             verein.mitarbeiter.add(user)
             try:
                 user.groups.add(Group.objects.get(name='Sportleiter'))
@@ -784,19 +784,19 @@ class AuthController:
     def rollen(self, request):
         letzte = ermittle_letzte_rolle(request.user)
         return {
-            'rollen': [{'key': r, 'label': ROLLEN_LABELS[r]} for r in verfuegbare_rollen(request.user)],
-            'letzte_rolle': letzte,
+            'roles': [{'key': r, 'label': ROLLEN_LABELS[r]} for r in verfuegbare_rollen(request.user)],
+            'last_role': letzte,
         }
 
     @route.put('/aktive-rolle', response=RollenResponseSchema, auth=JWTAuth())
     def set_aktive_rolle(self, request, data: AktiveRolleSchema):
         verfuegbar = verfuegbare_rollen(request.user)
-        if data.rolle not in verfuegbar:
+        if data.role not in verfuegbar:
             raise HttpError(403, 'Du besitzt diese Rolle nicht.')
-        AktiveRolle.objects.update_or_create(user=request.user, defaults={'rolle': data.rolle})
+        AktiveRolle.objects.update_or_create(user=request.user, defaults={'rolle': data.role})
         return {
-            'rollen': [{'key': r, 'label': ROLLEN_LABELS[r]} for r in verfuegbar],
-            'letzte_rolle': data.rolle,
+            'roles': [{'key': r, 'label': ROLLEN_LABELS[r]} for r in verfuegbar],
+            'last_role': data.role,
         }
 
     @route.patch('/profile', response=UserSchema, auth=JWTAuth())
@@ -813,16 +813,16 @@ class AuthController:
                 raise HttpError(400, 'Email already in use')
             user.email = data.email
             user.save()
-        if data.benachrichtigungsintervall is not None:
+        if data.notification_interval is not None:
             valid_werte = {c[0] for c in Benachrichtigungseinstellung.Intervall.choices}
-            if data.benachrichtigungsintervall not in valid_werte:
+            if data.notification_interval not in valid_werte:
                 raise HttpError(400, f'Ungültiges Intervall. Gültig: {", ".join(sorted(valid_werte))}')
             einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
-            einstellung.intervall = data.benachrichtigungsintervall
+            einstellung.intervall = data.notification_interval
             einstellung.save()
-        if data.nur_neue_nachrichten is not None:
+        if data.only_new_messages is not None:
             einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
-            einstellung.nur_neue_nachrichten = data.nur_neue_nachrichten
+            einstellung.nur_neue_nachrichten = data.only_new_messages
             einstellung.save()
         return _user_out(user, rolle_aus_request(request, user))
 

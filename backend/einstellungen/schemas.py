@@ -5,11 +5,11 @@ from ninja import Schema
 
 class AppSettingsSchema(Schema):
     """Typisiertes Schema für den Frontend-Store (nur nicht-geheime Kernwerte)."""
-    aktuelles_sportjahr: int
+    current_sport_year: int
 
 
 class UpdateAppSettingsSchema(Schema):
-    aktuelles_sportjahr: Optional[int] = None
+    current_sport_year: Optional[int] = None
 
 
 class AppSettingItemSchema(Schema):

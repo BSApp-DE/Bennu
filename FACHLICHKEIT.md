@@ -85,7 +85,7 @@ Neue Permissions bei neuen Features → **immer in `seed_roles.py` ergänzen**.
 - **Rollen-Keys** (feste Reihenfolge, zugleich Fallback-Priorität): `ADMIN`, `LIGALEITER`, `SPORTLEITER`, `AUSRICHTER`. Ermittelt aus den Diskriminator-Permissions (`wettkampf.change_liga`, `vereinsverwaltung.manage_own_verein`, `wettkampf.run_wettkampftag`), nicht aus Gruppennamen. Staff hat alle vier Rollen, alle anderen nur die, deren Diskriminator sie halten (`accounts/rollen.py:verfuegbare_rollen`).
 - **Rechte je Rolle** (`permissions_fuer_rolle`): Rechte der gleichnamigen Standardgruppe aus `seed_roles.ROLES` plus direkt zugewiesene User-Permissions, **geschnitten mit den tatsächlich gehaltenen Rechten** — eine Rolle schränkt nur ein, sie erweitert nie (Security-Review #110). Wer die Rolle nicht hält, bekommt eine leere Menge; `ADMIN` = alle Permissions (nur Staff). Die gespeicherte `letzte_rolle` darf nie direkt zur Autorisierung dienen, sondern ist immer gegen `verfuegbare_rollen` zu prüfen. Direkte User-Permissions sind fachlich nicht vorgesehen (das Frontend kennt nur User→Rolle und Rolle→Recht); sie würden nur über Django-Admin entstehen und dann in jeder Rolle gelten — bewusst nicht gesondert behandelt.
 - **Letzte Rolle** (`AktiveRolle`, OneToOne zum User): wird serverseitig gespeichert, auch bei nur einer Rolle (damit eine später hinzukommende Rolle die bisherige als `letzte_rolle` behält). Ist die gespeicherte Rolle nicht mehr verfügbar, gilt die erste verfügbare Rolle in fester Reihenfolge (wird persistiert, `ermittle_letzte_rolle`). Ohne Rolle: `None`.
-- **API:** `GET /api/auth/rollen` → `{rollen: [{key, label}], letzte_rolle}`; `PUT /api/auth/aktive-rolle` `{rolle}` → 200 (403 wenn Rolle nicht gehalten, 422 bei unbekanntem Key); `/api/auth/me` liefert zusätzlich `rollen` und `letzte_rolle`. Mit `X-Active-Role` (auch an `/auth/me` und `/auth/profile`, Issue #112) spiegeln `permissions`, `is_staff` und `groups` nur die aktive Rolle wider (`groups`: Standardgruppe der aktiven Rolle plus eigene Gruppen); `rollen` und `letzte_rolle` bleiben die des echten Users.
+- **API:** `GET /api/auth/rollen` → `{roles: [{key, label}], last_role}`; `PUT /api/auth/aktive-rolle` `{role}` → 200 (403 wenn Rolle nicht gehalten, 422 bei unbekanntem Key); `/api/auth/me` liefert zusätzlich `roles` und `last_role`. Mit `X-Active-Role` (auch an `/auth/me` und `/auth/profile`, Issue #112) spiegeln `permissions`, `is_staff` und `groups` nur die aktive Rolle wider (`groups`: Standardgruppe der aktiven Rolle plus eigene Gruppen); `roles` und `last_role` bleiben die des echten Users.
 
 #### Aktive Rolle erzwingen: `X-Active-Role` (Issue #111)
 - **Header:** Das Frontend sendet `X-Active-Role: ADMIN|LIGALEITER|SPORTLEITER|AUSRICHTER`. `accounts/auth.py:RollenJWTAuth` ersetzt `JWTAuth` in allen Controllern und wertet ihn nach der JWT-Prüfung aus.
@@ -584,7 +584,7 @@ Mails laufen über die zentrale Ratenbegrenzung (siehe CLAUDE.md „Mail-Versand
 
 | Key | Typ | Secret | Beschreibung |
 |---|---|---|---|
-| `aktuelles_sportjahr` | int | nein | Bestimmt das Sportjahr für neue Mannschaften |
+| `current_sport_year` (AppSetting-Key `aktuelles_sportjahr`) | int | nein | Bestimmt das Sportjahr für neue Mannschaften |
 | `smtp_host` | str | nein | SMTP-Server |
 | `smtp_port` | int | nein | SMTP-Port |
 | `smtp_user` | str | nein | SMTP-Benutzername |

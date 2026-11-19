@@ -131,15 +131,15 @@ class UserController:
         items = [
             {
                 'id': e.id,
-                'zeitpunkt': e.zeitpunkt,
-                'benutzer_id': e.benutzer_id,
-                'benutzer_name': e.benutzer_name,
-                'benutzer_geloescht': e.benutzer_id is None,
-                'akteur_name': e.akteur_name,
-                'aktion': e.aktion,
-                'verein_id': e.verein_id,
-                'verein_name': e.verein_name,
-                'rolle': e.rolle,
+                'timestamp': e.zeitpunkt,
+                'user_id': e.benutzer_id,
+                'user_name': e.benutzer_name,
+                'user_deleted': e.benutzer_id is None,
+                'actor_name': e.akteur_name,
+                'action': e.aktion,
+                'club_id': e.verein_id,
+                'club_name': e.verein_name,
+                'role': e.rolle,
                 'details': e.details,
             }
             for e in qs[offset:offset + limit]

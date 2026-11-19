@@ -17,7 +17,7 @@
 	let { onSwitch }: Props = $props();
 
 	// Issue #113 — Rollenwahl nur für eingeloggte User mit mindestens zwei Rollen.
-	const rollen = $derived(auth.user?.rollen ?? []);
+	const rollen = $derived(auth.user?.roles ?? []);
 	const visible = $derived(auth.isAuthenticated && rollen.length >= 2 && auth.activeRole !== null);
 
 	let switching = $state(false);

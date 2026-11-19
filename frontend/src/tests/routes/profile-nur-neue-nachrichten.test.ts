@@ -9,8 +9,8 @@ const mockUser = vi.hoisted(() => ({
 	groups: [] as string[],
 	permissions: [] as string[],
 	is_staff: false,
-	benachrichtigungsintervall: 'SOFORT' as const,
-	nur_neue_nachrichten: false
+	notification_interval: 'SOFORT' as const,
+	only_new_messages: false
 }));
 
 const mockAuth = vi.hoisted(() => ({
@@ -49,7 +49,7 @@ describe('Profile — Nur neue Nachrichten melden (Issue #37)', () => {
 		mockAuth.user = { ...mockUser };
 		(profileApi.update as ReturnType<typeof vi.fn>).mockResolvedValue({
 			...mockUser,
-			nur_neue_nachrichten: true
+			only_new_messages: true
 		});
 	});
 
@@ -69,7 +69,7 @@ describe('Profile — Nur neue Nachrichten melden (Issue #37)', () => {
 
 		await waitFor(() =>
 			expect(profileApi.update).toHaveBeenCalledWith('token123', {
-				nur_neue_nachrichten: true
+				only_new_messages: true
 			})
 		);
 	});

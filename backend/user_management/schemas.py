@@ -60,15 +60,15 @@ class UpdateGroupSchema(BaseModel):
 
 class BenutzerAenderungSchema(BaseModel):
     id: int
-    zeitpunkt: datetime
-    benutzer_id: int | None
-    benutzer_name: str
-    benutzer_geloescht: bool
-    akteur_name: str
-    aktion: str
-    verein_id: int | None
-    verein_name: str
-    rolle: str
+    timestamp: datetime
+    user_id: int | None
+    user_name: str
+    user_deleted: bool
+    actor_name: str
+    action: str
+    club_id: int | None
+    club_name: str
+    role: str
     details: dict
 
 

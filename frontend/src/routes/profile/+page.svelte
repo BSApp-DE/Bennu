@@ -38,7 +38,7 @@
 
 	// ── Benachrichtigungen ───────────────────────────────────────────────────
 	let intervall = $state<BenachrichtigungsIntervall>(
-		auth.user?.benachrichtigungsintervall ?? 'TAEGLICH'
+		auth.user?.notification_interval ?? 'TAEGLICH'
 	);
 	let intervallSaving = $state(false);
 
@@ -50,7 +50,7 @@
 		intervallSaving = true;
 		try {
 			const updated = await profileApi.update(auth.accessToken!, {
-				benachrichtigungsintervall: intervall
+				notification_interval: intervall
 			});
 			auth.user = updated;
 			toasts.success($_('nachrichten.intervall_gespeichert'));
@@ -65,7 +65,7 @@
 	// schreibgeschützte profile-benachrichtigung.test.ts prüft das Save-Payload von saveIntervall()
 	// exakt (nur benachrichtigungsintervall) — ein gemeinsamer Speichern-Button würde das Feld
 	// mit reinmischen und diesen Bestandstest brechen.
-	let nurNeueNachrichten = $state(auth.user?.nur_neue_nachrichten ?? false);
+	let nurNeueNachrichten = $state(auth.user?.only_new_messages ?? false);
 	let nurNeueNachrichtenSaving = $state(false);
 
 	function onNurNeueNachrichtenChange(e: Event) {
@@ -76,7 +76,7 @@
 		nurNeueNachrichtenSaving = true;
 		try {
 			const updated = await profileApi.update(auth.accessToken!, {
-				nur_neue_nachrichten: nurNeueNachrichten
+				only_new_messages: nurNeueNachrichten
 			});
 			auth.user = updated;
 			toasts.success($_('nachrichten.nur_neue_nachrichten_gespeichert'));

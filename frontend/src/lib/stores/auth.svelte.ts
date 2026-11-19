@@ -33,7 +33,7 @@ const _authChannel =
 class AuthStore {
 	accessToken = $state<string | null>(null);
 	user = $state<User | null>(null);
-	// Issue #112 — aktive Rolle (kommt als `letzte_rolle` vom Backend); wird als `X-Active-Role`
+	// Issue #112 — aktive Rolle (kommt als `last_role` vom Backend); wird als `X-Active-Role`
 	// an jeden authentifizierten API-Call gehängt, `user.permissions`/`is_staff` gelten dann nur für sie.
 	activeRole = $state<RolleKey | null>(null);
 	loading = $state(false);
@@ -141,12 +141,12 @@ class AuthStore {
 	}
 
 	// Issue #112 — Henne-Ei: der erste /auth/me-Aufruf läuft ohne Header (liefert die Vereinigung
-	// aller Rechte plus `letzte_rolle`); danach wird /auth/me MIT Header geladen, damit
+	// aller Rechte plus `last_role`); danach wird /auth/me MIT Header geladen, damit
 	// `permissions`/`is_staff`/`groups` nur noch die aktive Rolle widerspiegeln.
 	private async _loadUser(access: string) {
 		this._applyRole(null);
 		const basis = await authApi.me(access);
-		const rolle = basis.letzte_rolle ?? null;
+		const rolle = basis.last_role ?? null;
 		if (!rolle) {
 			this.user = basis;
 			return;
@@ -156,7 +156,7 @@ class AuthStore {
 			this.user = await authApi.me(access);
 		} catch (err) {
 			// Rolle zwischen den beiden Aufrufen entzogen (403/422): die vom Server bereinigte
-			// `letzte_rolle` übernehmen statt hängen zu bleiben.
+			// `last_role` übernehmen statt hängen zu bleiben.
 			if (!(err instanceof APIError) || (err.status !== 403 && err.status !== 422)) throw err;
 			await this._fallbackRole(access);
 		}
@@ -169,22 +169,21 @@ class AuthStore {
 
 	// Server-seitig bereinigte letzte Rolle holen (selbstheilend) und /auth/me damit neu laden.
 	private async _fallbackRole(access: string, bekannt?: RolleKey | null) {
-		const letzte_rolle =
-			bekannt !== undefined ? bekannt : (await authApi.getRollen(access)).letzte_rolle;
-		this._applyRole(letzte_rolle);
+		const lastRole = bekannt !== undefined ? bekannt : (await authApi.getRollen(access)).last_role;
+		this._applyRole(lastRole);
 		this.user = await authApi.me(access);
 	}
 
 	// Handler für 403 trotz Header (siehe client.ts): war die aktive Rolle tatsächlich ungültig
-	// (z.B. inzwischen entzogen), auf `letzte_rolle` des Servers zurückfallen; true = Rolle
+	// (z.B. inzwischen entzogen), auf `last_role` des Servers zurückfallen; true = Rolle
 	// geändert, der Request darf einmal wiederholt werden. Ein „normales" 403 → false.
 	private async _onInvalidRole(): Promise<boolean> {
 		const token = this.accessToken;
 		if (!token || !this.activeRole) return false;
 		try {
-			const { rollen, letzte_rolle } = await authApi.getRollen(token);
+			const { roles: rollen, last_role: letzteRolle } = await authApi.getRollen(token);
 			if (rollen.some((r) => r.key === this.activeRole)) return false;
-			await this._fallbackRole(token, letzte_rolle);
+			await this._fallbackRole(token, letzteRolle);
 			return true;
 		} catch {
 			return false;
@@ -193,7 +192,7 @@ class AuthStore {
 
 	/**
 	 * Rolle wechseln: serverseitig speichern, dann die ganze Seite neu laden (kein partielles
-	 * Daten-Refresh) — nach dem Reload wird `letzte_rolle` automatisch wieder aktiv.
+	 * Daten-Refresh) — nach dem Reload wird `last_role` automatisch wieder aktiv.
 	 */
 	async switchRole(rolle: RolleKey) {
 		if (!this.accessToken) return;
