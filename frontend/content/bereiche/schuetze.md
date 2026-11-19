@@ -17,8 +17,10 @@ oben rechts legst Du fest, für welche Saison die Auswertungen gelten. Zur Wahl 
 Saisons, in denen der Schütze eingesetzt war, sowie „Alle Saisons“. Vorausgewählt ist die
 jüngste Saison. Gezählt werden nur laufende und abgeschlossene Veranstaltungen.
 
-Die **Trefferverteilung** zeigt als Balkendiagramm, wie oft der Schütze welchen Ring
-(0 bis 10) getroffen hat. Gezählt wird jeder einzelne Pfeil; Sätze, bei denen nicht beide
-Pfeilwerte erfasst sind, bleiben außen vor, ebenso Strafpunkte. Die Tabelle darunter nennt
-zu jedem Ring die Anzahl und den Anteil in Prozent. Sind für die gewählte Saison noch keine
-Pfeilwerte vorhanden, steht dort „Noch keine Pfeilwerte“.
+Die **Trefferverteilung** zeigt als kleines Netzdiagramm, wie oft der Schütze welchen Ring
+(0 bis 10) getroffen hat: Je weiter ein Punkt außen liegt, desto häufiger wurde der Ring
+getroffen. Die Punkte tragen die Farben der Scheibe (10 und 9 gelb, 8 und 7 rot, 6 und 5
+blau, 4 und 3 schwarz, 2 und 1 weiß, 0 grau). Die Legende daneben nennt zu jedem Ring den
+Anteil in Prozent. Gezählt wird jeder einzelne Pfeil; Sätze, bei denen nicht beide
+Pfeilwerte erfasst sind, bleiben außen vor, ebenso Strafpunkte. Sind für die gewählte
+Saison noch keine Pfeilwerte vorhanden, steht dort „Noch keine Pfeilwerte“.

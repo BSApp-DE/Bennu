@@ -39,19 +39,42 @@
 		};
 	});
 
-	function buildConfig(d: PublicShooterHitDistribution, dark: boolean): ChartConfiguration {
+	// Ringfarben der Scheibe: 10+9 gelb, 8+7 rot, 6+5 blau, 4+3 schwarz, 2+1 weiß, 0 = Fehl (grau)
+	const RING_COLORS: Record<number, { bg: string; fg: string }> = {
+		10: { bg: '#ffc107', fg: '#000' },
+		9: { bg: '#ffc107', fg: '#000' },
+		8: { bg: '#dc3545', fg: '#fff' },
+		7: { bg: '#dc3545', fg: '#fff' },
+		6: { bg: '#0d6efd', fg: '#fff' },
+		5: { bg: '#0d6efd', fg: '#fff' },
+		4: { bg: '#212529', fg: '#fff' },
+		3: { bg: '#212529', fg: '#fff' },
+		2: { bg: '#ffffff', fg: '#000' },
+		1: { bg: '#ffffff', fg: '#000' },
+		0: { bg: '#adb5bd', fg: '#000' }
+	};
+
+	function buildConfig(d: PublicShooterHitDistribution): ChartConfiguration {
 		const css = getComputedStyle(document.documentElement);
 		const textColor = css.getPropertyValue('--bs-body-color').trim() || '#212529';
 		const gridColor = css.getPropertyValue('--bs-border-color').trim() || 'rgba(0, 0, 0, 0.1)';
+		const accent = '#6c757d';
 		return {
-			type: 'bar',
+			type: 'radar',
 			data: {
 				labels: d.distribution.map((b) => String(b.ring)),
 				datasets: [
 					{
 						label: $_('schuetze.treffer_anteil'),
 						data: d.distribution.map((b) => b.share),
-						backgroundColor: dark ? '#6ea8fe' : '#0d6efd'
+						borderColor: accent,
+						backgroundColor: accent + '33',
+						borderWidth: 2,
+						pointBackgroundColor: d.distribution.map((b) => RING_COLORS[b.ring].bg),
+						pointBorderColor: accent,
+						pointBorderWidth: 1.5,
+						pointRadius: 5,
+						pointHoverRadius: 7
 					}
 				]
 			},
@@ -59,22 +82,19 @@
 				responsive: true,
 				maintainAspectRatio: true,
 				scales: {
-					x: {
-						ticks: { color: textColor },
-						grid: { color: gridColor },
-						title: { display: true, text: $_('schuetze.treffer_ring'), color: textColor }
-					},
-					y: {
+					r: {
 						beginAtZero: true,
-						ticks: { color: textColor },
+						ticks: { display: false, backdropColor: 'transparent' },
 						grid: { color: gridColor },
-						title: { display: true, text: $_('schuetze.treffer_y_achse'), color: textColor }
+						angleLines: { color: gridColor },
+						pointLabels: { color: textColor, font: { weight: 'bold' } }
 					}
 				},
 				plugins: {
 					legend: { display: false },
 					tooltip: {
 						callbacks: {
+							title: (items) => `${$_('schuetze.treffer_ring')} ${items[0].label}`,
 							label: (ctx) => {
 								const b = d.distribution[ctx.dataIndex];
 								return `${b.count} (${b.share.toFixed(1)} %)`;
@@ -89,7 +109,8 @@
 	$effect(() => {
 		if (!canvas || !data || data.arrow_count === 0) return;
 		// `theme.resolved` als Abhängigkeit: Diagramm bei Theme-Wechsel neu zeichnen.
-		const chart = new Chart(canvas, buildConfig(data, theme.resolved === 'dark'));
+		void theme.resolved;
+		const chart = new Chart(canvas, buildConfig(data));
 		return () => chart.destroy();
 	});
 </script>
@@ -99,30 +120,28 @@
 {:else if !data || data.arrow_count === 0}
 	<p class="text-muted mb-0">{$_('schuetze.treffer_keine')}</p>
 {:else}
-	<div role="img" aria-label={$_('schuetze.treffer_chart_label')}>
-		<canvas bind:this={canvas} style="max-height: 280px;"></canvas>
+	<div class="d-flex flex-wrap align-items-center justify-content-center gap-3">
+		<div
+			role="img"
+			aria-label={$_('schuetze.treffer_chart_label')}
+			style="width: 230px; max-width: 100%;"
+		>
+			<canvas bind:this={canvas}></canvas>
+		</div>
+		<ul class="list-unstyled d-flex flex-wrap gap-1 mb-0" style="max-width: 260px;">
+			{#each data.distribution as b (b.ring)}
+				<li
+					class="badge border d-inline-flex gap-1 fw-normal"
+					style="background-color: {RING_COLORS[b.ring].bg}; color: {RING_COLORS[b.ring].fg};"
+					title="{$_('schuetze.treffer_ring')} {b.ring}: {b.count}"
+				>
+					<span class="fw-bold">{b.ring}</span>
+					<span>{b.share.toFixed(1)} %</span>
+				</li>
+			{/each}
+		</ul>
 	</div>
-	<p class="text-muted small mt-2 mb-2">
+	<p class="text-muted small text-center mt-2 mb-0">
 		{$_('schuetze.treffer_pfeile', { values: { n: data.arrow_count } })}
 	</p>
-	<div class="table-responsive">
-		<table class="table table-striped table-hover table-sm mb-0">
-			<thead class="table-light">
-				<tr>
-					<th>{$_('schuetze.treffer_ring')}</th>
-					<th class="text-end">{$_('schuetze.treffer_anzahl')}</th>
-					<th class="text-end">{$_('schuetze.treffer_anteil')}</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each data.distribution as b (b.ring)}
-					<tr>
-						<td>{b.ring}</td>
-						<td class="text-end">{b.count}</td>
-						<td class="text-end">{b.share.toFixed(1)} %</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
 {/if}

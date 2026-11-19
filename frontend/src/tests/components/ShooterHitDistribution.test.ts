@@ -49,8 +49,9 @@ describe('ShooterHitDistribution', () => {
 			screen.getByRole('img', { name: 'Trefferverteilung nach Ringzahl' })
 		).toBeInTheDocument();
 		expect(screen.getByText('4 Pfeile gewertet')).toBeInTheDocument();
+		// Legende: ein Eintrag je Ring (0..10) mit Prozentanteil
+		expect(screen.getAllByRole('listitem')).toHaveLength(11);
 		expect(screen.getAllByText('50.0 %')).toHaveLength(2);
-		expect(screen.getAllByRole('row')).toHaveLength(12);
 		expect(chartMock.ctor).toHaveBeenCalled();
 	});
 
@@ -59,13 +60,13 @@ describe('ShooterHitDistribution', () => {
 		render(ShooterHitDistribution, { memberId: 7, eventId: null });
 		expect(await screen.findByText('Noch keine Pfeilwerte.')).toBeInTheDocument();
 		expect(mockGet).toHaveBeenCalledWith(7, null);
-		expect(screen.queryByRole('table')).not.toBeInTheDocument();
+		expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
 	});
 
 	it('reloads when the season changes', async () => {
 		mockGet.mockResolvedValue(dist({ 10: 1 }));
 		const { rerender } = render(ShooterHitDistribution, { memberId: 7, eventId: 5 });
-		await screen.findByRole('table');
+		await screen.findByRole('img');
 		await rerender({ memberId: 7, eventId: 6 });
 		await waitFor(() => expect(mockGet).toHaveBeenCalledWith(7, 6));
 		expect(mockGet).toHaveBeenCalledTimes(2);

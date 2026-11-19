@@ -826,11 +826,9 @@
 		"saison_alle": "All seasons",
 		"trefferverteilung": "Hit distribution",
 		"treffer_ring": "Ring",
-		"treffer_anzahl": "Count",
 		"treffer_anteil": "Share",
 		"treffer_pfeile": "{n} arrows counted",
 		"treffer_keine": "No arrow scores yet.",
-		"treffer_y_achse": "Share in %",
 		"treffer_chart_label": "Hit distribution by ring"
 	},
 	"durchfuehrung": {
