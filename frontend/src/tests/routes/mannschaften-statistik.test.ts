@@ -17,7 +17,9 @@ vi.mock('$lib/api/public', () => ({
 		listMannschaften: vi.fn(),
 		getTeamComparison: vi.fn(),
 		getTeamResultProfile: vi.fn(),
-		getTeamStandingsHistory: vi.fn()
+		getTeamStandingsHistory: vi.fn(),
+		getTeamCloseResults: vi.fn(),
+		getTeamComeback: vi.fn()
 	}
 }));
 
@@ -114,6 +116,34 @@ describe('Mannschaftsseite — Statistik-Bereich', () => {
 		await userEvent.click(await screen.findByRole('button', { name: 'Tabellenverlauf' }));
 		await waitFor(() => expect(publicApi.getTeamStandingsHistory).toHaveBeenCalledWith(3));
 		expect(screen.getByRole('button', { name: 'Tabellenverlauf' })).toHaveClass('active');
+	});
+
+	it('switches to the Knappe Ergebnisse and Comeback tabs', async () => {
+		(publicApi.getMannschaftDetail as ReturnType<typeof vi.fn>).mockResolvedValue(
+			detail({ id: 5, league_id: 2, league_name: 'Liga A', season: '2025/2026' })
+		);
+		const none = { total: 0, won: 0, drawn: 0, lost: 0, win_rate: null };
+		(publicApi.getTeamCloseResults as ReturnType<typeof vi.fn>).mockResolvedValue({
+			team_id: 3,
+			set_rings: 2,
+			match_set_points: 2,
+			sets: none,
+			matches: none
+		});
+		(publicApi.getTeamComeback as ReturnType<typeof vi.fn>).mockResolvedValue({
+			team_id: 3,
+			deficit: 4,
+			deficits: { total: 0, turned: 0, drawn: 0, lost: 0, comeback_rate: null },
+			lead_surrendered: { total: 0, surrendered: 0, rate: null },
+			encounters: []
+		});
+		render(Page);
+		await userEvent.click(await screen.findByRole('button', { name: 'Knappe Ergebnisse' }));
+		await waitFor(() => expect(publicApi.getTeamCloseResults).toHaveBeenCalledWith(3, 2, 2));
+		expect(screen.getByRole('button', { name: 'Knappe Ergebnisse' })).toHaveClass('active');
+		await userEvent.click(screen.getByRole('button', { name: 'Comeback' }));
+		await waitFor(() => expect(publicApi.getTeamComeback).toHaveBeenCalledWith(3, 4));
+		expect(screen.getByRole('button', { name: 'Comeback' })).toHaveClass('active');
 	});
 
 	it('hides the statistics card without an event', async () => {

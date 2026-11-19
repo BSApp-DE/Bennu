@@ -348,6 +348,55 @@ export interface PublicTeamStandingsHistory {
 	days: StandingsDay[]; // one entry per scored match day, ascending
 }
 
+export interface CloseResultsCount {
+	total: number;
+	won: number;
+	drawn: number;
+	lost: number;
+	win_rate: number | null; // percent, 1 decimal; null when total is 0
+}
+
+export interface PublicTeamCloseResults {
+	team_id: number;
+	set_rings: number; // threshold used (ring difference of a close set)
+	match_set_points: number; // threshold used (set point gap of a close match)
+	sets: CloseResultsCount;
+	matches: CloseResultsCount;
+}
+
+export interface ComebackDeficits {
+	total: number;
+	turned: number;
+	drawn: number;
+	lost: number;
+	comeback_rate: number | null; // percent, 1 decimal
+}
+
+export interface ComebackLead {
+	total: number;
+	surrendered: number;
+	rate: number | null; // percent, 1 decimal
+}
+
+export interface ComebackEncounter {
+	match_id: number; // home match id, as used by /ligen/[league_id]/match/[match_id]
+	match_day_id: number;
+	match_day_number: number;
+	date: string | null; // ISO date
+	opponent_name: string | null;
+	type: 'deficit' | 'lead';
+	progression: [number, number][]; // running set points (team, opponent) after each completed set
+	outcome: 'W' | 'D' | 'L';
+}
+
+export interface PublicTeamComeback {
+	team_id: number;
+	deficit: number; // threshold used
+	deficits: ComebackDeficits;
+	lead_surrendered: ComebackLead;
+	encounters: ComebackEncounter[];
+}
+
 export interface PublicMannschaftDetail {
 	id: number;
 	name: string;
@@ -555,6 +604,14 @@ export const publicApi = {
 
 	getMannschaftDetail: (mannschaftId: number) =>
 		apiClient.get<PublicMannschaftDetail>(`/public/mannschaften/${mannschaftId}`),
+
+	getTeamCloseResults: (teamId: number, setRings: number, matchSetPoints: number) =>
+		apiClient.get<PublicTeamCloseResults>(
+			`/public/teams/${teamId}/close-results?set_rings=${setRings}&match_set_points=${matchSetPoints}`
+		),
+
+	getTeamComeback: (teamId: number, deficit: number) =>
+		apiClient.get<PublicTeamComeback>(`/public/teams/${teamId}/comeback?deficit=${deficit}`),
 
 	getTeamStandingsHistory: (teamId: number) =>
 		apiClient.get<PublicTeamStandingsHistory>(`/public/teams/${teamId}/standings-history`),

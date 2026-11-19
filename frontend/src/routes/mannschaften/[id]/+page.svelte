@@ -9,6 +9,8 @@
 	import TeamComparison from '$lib/components/TeamComparison.svelte';
 	import TeamResultProfile from '$lib/components/TeamResultProfile.svelte';
 	import TeamStandingsHistory from '$lib/components/TeamStandingsHistory.svelte';
+	import TeamCloseResults from '$lib/components/TeamCloseResults.svelte';
+	import TeamComeback from '$lib/components/TeamComeback.svelte';
 
 	let lightboxOpen = $state(false);
 	import { toastFromError } from '$lib/stores/toast.svelte';
@@ -20,7 +22,7 @@
 	let notFound = $state(false);
 
 	// Statistik-Reiter (wie Liga-Hub/Schützenseite) — weitere Auswertungen kommen hier hinzu
-	type StatTab = 'bilanz' | 'vergleich' | 'profil' | 'verlauf';
+	type StatTab = 'bilanz' | 'vergleich' | 'profil' | 'verlauf' | 'knapp' | 'comeback';
 	// Deep-Link `?gegner=<id>`: Gegner vorwählen und direkt den Vergleich zeigen
 	const gegnerParam = Number($page.url.searchParams.get('gegner'));
 	const initialOpponentId = Number.isInteger(gegnerParam) && gegnerParam > 0 ? gegnerParam : null;
@@ -29,7 +31,9 @@
 		{ key: 'bilanz', icon: 'bar-chart-steps', label: 'mannschaft.bilanz' },
 		{ key: 'vergleich', icon: 'arrow-left-right', label: 'mannschaft.vergleich' },
 		{ key: 'profil', icon: 'speedometer2', label: 'mannschaft.profil' },
-		{ key: 'verlauf', icon: 'graph-up', label: 'mannschaft.verlauf' }
+		{ key: 'verlauf', icon: 'graph-up', label: 'mannschaft.verlauf' },
+		{ key: 'knapp', icon: 'bullseye', label: 'mannschaft.knapp' },
+		{ key: 'comeback', icon: 'arrow-repeat', label: 'mannschaft.comeback' }
 	];
 
 	onMount(async () => {
@@ -192,8 +196,12 @@
 						/>
 					{:else if activeTab === 'profil'}
 						<TeamResultProfile teamId={mannschaft.id} leagueId={mannschaft.event.league_id} />
-					{:else}
+					{:else if activeTab === 'verlauf'}
 						<TeamStandingsHistory teamId={mannschaft.id} leagueId={mannschaft.event.league_id} />
+					{:else if activeTab === 'knapp'}
+						<TeamCloseResults teamId={mannschaft.id} />
+					{:else}
+						<TeamComeback teamId={mannschaft.id} leagueId={mannschaft.event.league_id} />
 					{/if}
 				</div>
 			</div>

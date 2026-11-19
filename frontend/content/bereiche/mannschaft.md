@@ -58,3 +58,19 @@ Ausgang (S = Sieg, U = Unentschieden, N = Niederlage), Satzpunkten, Gegner und e
 Begegnung. Ein Stern neben dem Platz zeigt, dass die Mannschaft an diesem Tag den Vorteil bei
 Gleichstand hatte. War die Mannschaft an einem Tag nicht im Einsatz, steht dort „kein Spiel“. Den
 Verlauf aller Mannschaften eines Vereins findest Du in den [Vereinsdetails](/hilfe/vereinsdetails).
+
+Der Reiter **Knappe Ergebnisse** zeigt, wie sich die Mannschaft in engen Situationen schlägt. Mit
+den beiden Auswahlfeldern legst Du fest, was „knapp“ heißt: Ein **Satz** ist knapp, wenn sich die
+Ringsummen beider Mannschaften um höchstens 1, 2, 3 oder 5 Ringe unterscheiden (Voreinstellung 2);
+ein **Match** ist knapp, wenn es beendet ist und die Satzpunkte höchstens 2 oder 4 auseinanderliegen
+(Voreinstellung 2). Je eine Karte für Sätze und Matches nennt gewonnene, unentschiedene und verlorene
+Fälle samt Anteil der gewonnenen. Ein Stechen, das noch offen ist, zählt nicht.
+
+Der Reiter **Comeback** zählt, wie oft die Mannschaft im Match deutlich zurücklag und wie das Match
+ausging. Mit der Auswahl legst Du fest, ab wie vielen Satzpunkten Rückstand oder Vorsprung gezählt
+wird (2 oder 4, Voreinstellung 4). Die Karte **Rückstände** zeigt, wie oft die Mannschaft das Match
+trotz Rückstand gewonnen („gedreht“), unentschieden gespielt oder verloren hat, dazu die
+Comeback-Quote. Die Karte **Vorsprung abgegeben** zählt Matches, in denen die Mannschaft mindestens
+so weit vorn lag und nicht gewonnen hat. Die Tabelle listet die betroffenen Begegnungen mit dem
+Satzverlauf (Stand der Satzpunkte nach jedem Satz), dem Ausgang (S, U, N) und einem Link zur
+Begegnung. Gezählt werden nur beendete Matches mit entschiedenem Ausgang.
