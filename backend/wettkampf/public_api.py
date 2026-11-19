@@ -369,6 +369,34 @@ class PublicShooterSetProgressionSchema(Schema):
     sets: list[SetProgressionEntrySchema]  # always 5 entries, set_number 1..5
 
 
+class StandingsDayResultSchema(Schema):
+    opponent_name: Optional[str]
+    match_id: int  # home match id (same id as /ligen/{league_id}/match/{match_id})
+    set_points_for: Optional[int]
+    set_points_against: Optional[int]
+    match_points_for: Optional[int]
+    match_points_against: Optional[int]
+    outcome: Optional[str]  # W (win) | D (draw) | L (loss)
+
+
+class StandingsDaySchema(Schema):
+    match_day_id: int
+    day_number: int
+    date: Optional[datetime.date]
+    rank: int  # standing AFTER this day
+    match_points: int  # cumulative
+    set_points_net: int
+    has_advantage: bool
+    result: Optional[StandingsDayResultSchema]  # None = no encounter of the team on this day
+
+
+class PublicTeamStandingsHistorySchema(Schema):
+    team_id: int
+    season: str  # "2026/2027"
+    team_count: int
+    days: list[StandingsDaySchema]  # one entry per scored match day, ascending
+
+
 class VereinSchuetzeSchnittSchema(Schema):
     member_id: int
     name: str
@@ -1974,4 +2002,82 @@ class PublicController:
             'event_id': event_id,
             'overall_average': round(grand_total / (grand_count * 2), 2) if grand_count else None,
             'sets': sets,
+        }
+
+    @route.get('/teams/{team_id}/standings-history', response=PublicTeamStandingsHistorySchema, auth=None)
+    def get_team_standings_history(self, request, team_id: int):
+        team = get_object_or_404(
+            Mannschaft.objects.select_related('veranstaltung'),
+            id=team_id,
+            veranstaltung__phase__in=[Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN],
+        )
+        va = team.veranstaltung
+
+        # Same mechanism as get_verein_tabellenverlauf: load once, compute the standing after every
+        # scored match day from the in-memory data (query count independent of the number of days).
+        daten = _lade_tabellen_daten(va)
+        names = {
+            m.id: m.verein.name if m.nummer == 1 else f'{m.verein.name} {m.nummer}'
+            for m in daten.mannschaften
+        }
+
+        days: dict = {}  # match day id → Wettkampftag, only days with scored matches
+        pairs_by_day: dict = defaultdict(lambda: defaultdict(list))
+        for m in daten.matches:  # already restricted to scored matches (matchpunkte not null)
+            days[m.wettkampftag_id] = m.wettkampftag
+            pairs_by_day[m.wettkampftag_id][(m.nr, m.begegnung)].append(m)
+
+        def day_result(day_id):
+            own_pairs = []
+            for (nr, beg), rows in pairs_by_day[day_id].items():
+                if len(rows) != 2:
+                    continue
+                own = next((r for r in rows if r.mannschaft_id == team.id), None)
+                other = next((r for r in rows if r is not own), None)
+                if own is not None and other is not None:
+                    own_pairs.append((nr, beg, own, other))
+            if not own_pairs:
+                return None
+            # Several encounters on one day (e.g. knockout rounds): the last one by round number counts.
+            _, _, own, other = max(own_pairs, key=lambda p: (p[0], p[1]))
+            home = own if own.scheibennummer % 2 == 1 else other
+            outcome = None
+            if own.matchpunkte is not None and other.matchpunkte is not None:
+                outcome = 'W' if own.matchpunkte > other.matchpunkte else (
+                    'L' if own.matchpunkte < other.matchpunkte else 'D'
+                )
+            return {
+                'opponent_name': names.get(other.mannschaft_id),
+                'match_id': home.id,
+                'set_points_for': own.satzpunkte,
+                'set_points_against': other.satzpunkte,
+                'match_points_for': own.matchpunkte,
+                'match_points_against': other.matchpunkte,
+                'outcome': outcome,
+            }
+
+        result_days = []
+        for day_id, day in sorted(days.items(), key=lambda kv: kv[1].tag):
+            entry = next(
+                (e for e in _berechne_tabelle(daten, before_tag=day.tag + 1) if e['mannschaft_id'] == team.id),
+                None,
+            )
+            if entry is None:
+                continue
+            result_days.append({
+                'match_day_id': day_id,
+                'day_number': day.tag,
+                'date': day.datum,
+                'rank': entry['position'],
+                'match_points': entry['matchpunkte'],
+                'set_points_net': entry['satzpunkte_netto'],
+                'has_advantage': entry['hat_vorteil'],
+                'result': day_result(day_id),
+            })
+
+        return {
+            'team_id': team.id,
+            'season': f'{va.sportjahr}/{va.sportjahr + 1}',
+            'team_count': len(daten.mannschaften),
+            'days': result_days,
         }
