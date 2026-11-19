@@ -10,7 +10,7 @@ from ninja_extra import api_controller, route
 from einstellungen.models import AppSetting
 from .api import _get_tabelle, _lade_tabellen_daten, _berechne_tabelle, _calc_satz_summe
 from .api._bracket import assemble_bracket
-from .api.scoring import tabelle_api_out
+from .api.scoring import tabelle_api_out, _satzpunkte_je_satz
 from .models import Liga, Veranstaltung, Wettkampftag, Match, Passe, Mannschaft
 from .schemas import TabellenEintragSchema
 
@@ -256,6 +256,21 @@ class PublicShooterFormCurveSchema(Schema):
     season: str  # "2026/2027"
     season_average: Optional[float]
     days: list[FormCurveDaySchema]
+
+
+class PublicTeamRecordSchema(Schema):
+    team_id: int
+    encounters: int  # decided encounters = wins + draws + losses
+    wins: int
+    draws: int
+    losses: int
+    sets_won: int
+    sets_drawn: int
+    sets_lost: int
+    set_win_share: Optional[float]  # percent 0-100, 1 decimal; None without counted sets
+    set_points_for: int
+    set_points_against: int
+    set_point_quota: Optional[float]  # for / (for + against) * 100, 1 decimal
 
 
 class VereinSchuetzeSchnittSchema(Schema):
@@ -1422,4 +1437,79 @@ class PublicController:
             'season': f'{event.sportjahr}/{event.sportjahr + 1}',
             'season_average': round(total_all / (count_all * 2), 2),
             'days': days,
+        }
+
+    @route.get('/teams/{team_id}/record', response=PublicTeamRecordSchema, auth=None)
+    def get_team_record(self, request, team_id: int):
+        team = get_object_or_404(
+            Mannschaft,
+            id=team_id,
+            veranstaltung__phase__in=[Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN],
+        )
+
+        own_keys = set(
+            Match.objects.filter(mannschaft=team).values_list('wettkampftag_id', 'nr', 'begegnung')
+        )
+        grouped: dict = defaultdict(list)
+        if own_keys:
+            for m in Match.objects.filter(
+                wettkampftag__veranstaltung_id=team.veranstaltung_id,
+                wettkampftag_id__in={k[0] for k in own_keys},
+            ):
+                key = (m.wettkampftag_id, m.nr, m.begegnung)
+                if key in own_keys:
+                    grouped[key].append(m)
+
+        passen_by_match: dict = defaultdict(list)
+        pairs = []
+        for rows in grouped.values():
+            if len(rows) != 2:
+                continue
+            own = next((m for m in rows if m.mannschaft_id == team.id), None)
+            other = next((m for m in rows if m is not own), None)
+            if own is None or other is None or own.satzpunkte is None or other.satzpunkte is None:
+                continue
+            pairs.append((own, other))
+        for p in Passe.objects.filter(
+            match__in=[m for pair in pairs for m in pair]
+        ).only('match_id', 'lfd_nr', 'ringzahl_pfeil1', 'ringzahl_pfeil2'):
+            passen_by_match[p.match_id].append(p)
+
+        wins = draws = losses = 0
+        sets_won = sets_drawn = sets_lost = 0
+        points_for = points_against = 0
+        for own, other in pairs:
+            points_for += own.satzpunkte
+            points_against += other.satzpunkte
+            # Open shoot-off (matchpunkte None) is not a result yet, its sets still count below.
+            if own.matchpunkte is not None and other.matchpunkte is not None:
+                if own.matchpunkte > other.matchpunkte:
+                    wins += 1
+                elif own.matchpunkte < other.matchpunkte:
+                    losses += 1
+                else:
+                    draws += 1
+            for sp in _satzpunkte_je_satz(own, other, passen_by_match):
+                if sp == (2, 0):
+                    sets_won += 1
+                elif sp == (1, 1):
+                    sets_drawn += 1
+                elif sp == (0, 2):
+                    sets_lost += 1
+
+        counted_sets = sets_won + sets_drawn + sets_lost
+        points_total = points_for + points_against
+        return {
+            'team_id': team.id,
+            'encounters': wins + draws + losses,
+            'wins': wins,
+            'draws': draws,
+            'losses': losses,
+            'sets_won': sets_won,
+            'sets_drawn': sets_drawn,
+            'sets_lost': sets_lost,
+            'set_win_share': round(sets_won / counted_sets * 100, 1) if counted_sets else None,
+            'set_points_for': points_for,
+            'set_points_against': points_against,
+            'set_point_quota': round(points_for / points_total * 100, 1) if points_total else None,
         }
