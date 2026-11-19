@@ -39,7 +39,7 @@ class RegionTests(BaseAPITestCase):
             region_name='Kreisverband', region_kuerzel='KV', region_typ='Kreisverband',
             region_uebergeordnet=landesverband,
         )
-        r = self.get(REGIONEN_URL, user=staff, nur_unterste='true')
+        r = self.get(REGIONEN_URL, user=staff, leaf_only='true')
         self.assertEqual(r.status_code, 200)
         names = {x['region_name'] for x in r.json()}
         self.assertEqual(names, {'Kreisverband'})
@@ -62,13 +62,13 @@ class RegionCreateTests(BaseAPITestCase):
         staff = self.make_staff()
         r = self.post_json(
             REGIONEN_URL,
-            {'region_name': 'Bayern', 'region_kuerzel': 'BY', 'region_typ': 'Landesverband'},
+            {'region_name': 'Bayern', 'region_abbreviation': 'BY', 'region_type': 'Landesverband'},
             user=staff,
         )
         self.assertEqual(r.status_code, 200)
         data = r.json()
         self.assertEqual(data['region_name'], 'Bayern')
-        self.assertIsNone(data['region_uebergeordnet'])
+        self.assertIsNone(data['region_parent_id'])
         self.assertTrue(Region.objects.filter(region_name='Bayern').exists())
 
     def test_create_region_with_parent(self):
@@ -77,20 +77,20 @@ class RegionCreateTests(BaseAPITestCase):
         r = self.post_json(
             REGIONEN_URL,
             {
-                'region_name': 'Bayern', 'region_kuerzel': 'BY', 'region_typ': 'Landesverband',
-                'region_uebergeordnet': parent.id,
+                'region_name': 'Bayern', 'region_abbreviation': 'BY', 'region_type': 'Landesverband',
+                'region_parent_id': parent.id,
             },
             user=staff,
         )
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['region_uebergeordnet'], parent.id)
+        self.assertEqual(r.json()['region_parent_id'], parent.id)
 
     def test_create_region_unknown_parent(self):
         staff = self.make_staff()
         r = self.post_json(
             REGIONEN_URL,
-            {'region_name': 'Bayern', 'region_kuerzel': 'BY', 'region_typ': 'Landesverband',
-             'region_uebergeordnet': 9999},
+            {'region_name': 'Bayern', 'region_abbreviation': 'BY', 'region_type': 'Landesverband',
+             'region_parent_id': 9999},
             user=staff,
         )
         self.assertEqual(r.status_code, 404)
@@ -99,7 +99,7 @@ class RegionCreateTests(BaseAPITestCase):
         user = self.make_user('reguser')
         r = self.post_json(
             REGIONEN_URL,
-            {'region_name': 'Bayern', 'region_kuerzel': 'BY', 'region_typ': 'Landesverband'},
+            {'region_name': 'Bayern', 'region_abbreviation': 'BY', 'region_type': 'Landesverband'},
             user=user,
         )
         self.assertEqual(r.status_code, 403)
@@ -108,7 +108,7 @@ class RegionCreateTests(BaseAPITestCase):
         ligaleiter = self.grant(self.make_user('liga'), 'change_liga')
         r = self.post_json(
             REGIONEN_URL,
-            {'region_name': 'Bayern', 'region_kuerzel': 'BY', 'region_typ': 'Landesverband'},
+            {'region_name': 'Bayern', 'region_abbreviation': 'BY', 'region_type': 'Landesverband'},
             user=ligaleiter,
         )
         self.assertEqual(r.status_code, 403)
@@ -116,7 +116,7 @@ class RegionCreateTests(BaseAPITestCase):
     def test_create_region_unauthenticated(self):
         r = self.post_json(
             REGIONEN_URL,
-            {'region_name': 'Bayern', 'region_kuerzel': 'BY', 'region_typ': 'Landesverband'},
+            {'region_name': 'Bayern', 'region_abbreviation': 'BY', 'region_type': 'Landesverband'},
         )
         self.assertEqual(r.status_code, 401)
 
@@ -139,10 +139,10 @@ class RegionUpdateTests(BaseAPITestCase):
         staff = self.make_staff()
         parent = self.make_region('Deutschland')
         r = self.patch_json(
-            f'{REGIONEN_URL}/{self.region.id}', {'region_uebergeordnet': parent.id}, user=staff,
+            f'{REGIONEN_URL}/{self.region.id}', {'region_parent_id': parent.id}, user=staff,
         )
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['region_uebergeordnet'], parent.id)
+        self.assertEqual(r.json()['region_parent_id'], parent.id)
 
     def test_update_region_clear_parent(self):
         staff = self.make_staff()
@@ -150,15 +150,15 @@ class RegionUpdateTests(BaseAPITestCase):
         self.region.region_uebergeordnet = parent
         self.region.save()
         r = self.patch_json(
-            f'{REGIONEN_URL}/{self.region.id}', {'region_uebergeordnet': None}, user=staff,
+            f'{REGIONEN_URL}/{self.region.id}', {'region_parent_id': None}, user=staff,
         )
         self.assertEqual(r.status_code, 200)
-        self.assertIsNone(r.json()['region_uebergeordnet'])
+        self.assertIsNone(r.json()['region_parent_id'])
 
     def test_update_region_self_reference_rejected(self):
         staff = self.make_staff()
         r = self.patch_json(
-            f'{REGIONEN_URL}/{self.region.id}', {'region_uebergeordnet': self.region.id}, user=staff,
+            f'{REGIONEN_URL}/{self.region.id}', {'region_parent_id': self.region.id}, user=staff,
         )
         self.assertEqual(r.status_code, 400)
 
@@ -168,14 +168,14 @@ class RegionUpdateTests(BaseAPITestCase):
         kind.region_uebergeordnet = self.region
         kind.save()
         r = self.patch_json(
-            f'{REGIONEN_URL}/{self.region.id}', {'region_uebergeordnet': kind.id}, user=staff,
+            f'{REGIONEN_URL}/{self.region.id}', {'region_parent_id': kind.id}, user=staff,
         )
         self.assertEqual(r.status_code, 400)
 
     def test_update_region_unknown_parent(self):
         staff = self.make_staff()
         r = self.patch_json(
-            f'{REGIONEN_URL}/{self.region.id}', {'region_uebergeordnet': 9999}, user=staff,
+            f'{REGIONEN_URL}/{self.region.id}', {'region_parent_id': 9999}, user=staff,
         )
         self.assertEqual(r.status_code, 404)
 
@@ -348,13 +348,13 @@ class VereinsmigliedTests(BaseAPITestCase):
 
     def _mitglied_data(self, nr='MN9999'):
         return {
-            'vorname': 'Anna',
-            'nachname': 'Muster',
-            'geburtsjahr': 1995,
-            'nationalitaet': 'DE',
-            'mitgliedsnummer': nr,
-            'verein_id': self.verein.id,
-            'beitrittsdatum': '2020-01-01',
+            'first_name': 'Anna',
+            'last_name': 'Muster',
+            'birth_year': 1995,
+            'nationality': 'DE',
+            'member_number': nr,
+            'club_id': self.verein.id,
+            'joined_on': '2020-01-01',
         }
 
     def test_list_mitglieder(self):
@@ -367,9 +367,9 @@ class VereinsmigliedTests(BaseAPITestCase):
         v2 = self.make_verein(name='TV Other', identifier='tvother')
         self.make_mitglied(verein=self.verein, vorname='Heim', nr='MN1001')
         self.make_mitglied(verein=v2, vorname='Gast', nr='MN1002')
-        r = self.get(MITGLIEDER_URL, user=self.staff, verein_id=self.verein.id)
+        r = self.get(MITGLIEDER_URL, user=self.staff, club_id=self.verein.id)
         self.assertEqual(r.status_code, 200)
-        names = [m['vorname'] for m in r.json()]
+        names = [m['first_name'] for m in r.json()]
         self.assertIn('Heim', names)
         self.assertNotIn('Gast', names)
 
@@ -393,7 +393,7 @@ class VereinsmigliedTests(BaseAPITestCase):
         m = self.make_mitglied(verein=self.verein, vorname='Hanna', nr='GETME01')
         r = self.get(f'{MITGLIEDER_URL}/{m.id}', user=self.staff)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['vorname'], 'Hanna')
+        self.assertEqual(r.json()['first_name'], 'Hanna')
 
     def test_get_mitglied_not_found(self):
         r = self.get(f'{MITGLIEDER_URL}/999999', user=self.staff)
@@ -401,7 +401,7 @@ class VereinsmigliedTests(BaseAPITestCase):
 
     def test_update_mitglied_name(self):
         m = self.make_mitglied(verein=self.verein, nachname='Alt', nr='UPDME01')
-        r = self.patch_json(f'{MITGLIEDER_URL}/{m.id}', {'nachname': 'Neu'}, user=self.staff)
+        r = self.patch_json(f'{MITGLIEDER_URL}/{m.id}', {'last_name': 'Neu'}, user=self.staff)
         self.assertEqual(r.status_code, 200)
         m.refresh_from_db()
         self.assertEqual(m.nachname, 'Neu')

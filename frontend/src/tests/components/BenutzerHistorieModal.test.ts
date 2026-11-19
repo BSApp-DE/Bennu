@@ -82,7 +82,7 @@ describe('BenutzerHistorieModal (Issue #78)', () => {
 	it('filtert per Benutzer vor und blendet das Suchfeld aus', async () => {
 		render(BenutzerHistorieModal, { isOpen: true, toggle: vi.fn(), benutzer: USER });
 		await screen.findByText('TV Test');
-		expect(getHistorie).toHaveBeenCalledWith('token', expect.objectContaining({ benutzer_id: 7 }));
+		expect(getHistorie).toHaveBeenCalledWith('token', expect.objectContaining({ user_id: 7 }));
 		expect(screen.getByText('Historie: maxm')).toBeInTheDocument();
 		expect(screen.queryByPlaceholderText(/Benutzername suchen/)).not.toBeInTheDocument();
 	});
@@ -114,7 +114,7 @@ describe('BenutzerHistorieModal (Issue #78)', () => {
 		await waitFor(() =>
 			expect(getHistorie).toHaveBeenLastCalledWith(
 				'token',
-				expect.objectContaining({ aktion: 'rolle_entfernt', offset: 0 })
+				expect.objectContaining({ action: 'rolle_entfernt', offset: 0 })
 			)
 		);
 	});
@@ -127,7 +127,7 @@ describe('BenutzerHistorieModal (Issue #78)', () => {
 			() =>
 				expect(getHistorie).toHaveBeenLastCalledWith(
 					'token',
-					expect.objectContaining({ suche: 'max' })
+					expect.objectContaining({ search: 'max' })
 				),
 			{ timeout: 2000 }
 		);

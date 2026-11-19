@@ -24,19 +24,19 @@ import { vereineApi } from '$lib/api/vereinsverwaltung';
 function mitglied(id: number, vorname: string, extra: Record<string, unknown> = {}) {
 	return {
 		id,
-		vorname,
-		nachname: 'Test',
-		geburtsjahr: 1980,
-		nationalitaet: 'DE',
-		mitgliedsnummer: `NR${id}`,
-		verein_id: 1,
-		verein_name: 'TV Test',
-		beitrittsdatum: '2020-01-01',
+		first_name: vorname,
+		last_name: 'Test',
+		birth_year: 1980,
+		nationality: 'DE',
+		member_number: `NR${id}`,
+		club_id: 1,
+		club_name: 'TV Test',
+		joined_on: '2020-01-01',
 		bio: '',
-		foto_url: null,
+		photo_url: null,
 		user_id: null,
-		dsgvo_geloescht_am: null,
-		vollstaendig_anonymisiert_am: null,
+		gdpr_deleted_at: null,
+		fully_anonymized_at: null,
 		...extra
 	};
 }
@@ -49,18 +49,18 @@ describe('Mitgliederliste — Anonymisierte anzeigen (Issue #94)', () => {
 		(vereineApi.listMitglieder as ReturnType<typeof vi.fn>).mockResolvedValue([
 			mitglied(1, 'Normal'),
 			mitglied(2, 'Schrittzwei', {
-				mitgliedsnummer: 'DSGVO-2',
-				dsgvo_geloescht_am: '2026-10-05T10:00:00Z'
+				member_number: 'DSGVO-2',
+				gdpr_deleted_at: '2026-10-05T10:00:00Z'
 			}),
 			mitglied(3, 'Vollstaendig', {
-				vorname: 'Anonym',
-				nachname: '[DSGVO-gelöscht]',
-				mitgliedsnummer: 'DSGVO-3',
-				dsgvo_geloescht_am: '2026-10-05T10:00:00Z',
-				vollstaendig_anonymisiert_am: '2026-10-05T11:00:00Z'
+				first_name: 'Anonym',
+				last_name: '[DSGVO-gelöscht]',
+				member_number: 'DSGVO-3',
+				gdpr_deleted_at: '2026-10-05T10:00:00Z',
+				fully_anonymized_at: '2026-10-05T11:00:00Z'
 			}),
 			// Präfix allein reicht nicht mehr: ohne Status bleibt das Mitglied sichtbar
-			mitglied(4, 'NurPraefix', { mitgliedsnummer: 'DSGVO-4' })
+			mitglied(4, 'NurPraefix', { member_number: 'DSGVO-4' })
 		]);
 	});
 

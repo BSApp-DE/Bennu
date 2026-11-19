@@ -33,15 +33,15 @@
 	// standardmäßig ausblenden — rein clientseitiger Filter, kein Persist über Reloads (Issue #23).
 	let showAnonymisierte = $state(false);
 	const visibleMitglieder = $derived(
-		showAnonymisierte ? mitglieder : mitglieder.filter((m) => m.dsgvo_geloescht_am == null)
+		showAnonymisierte ? mitglieder : mitglieder.filter((m) => m.gdpr_deleted_at == null)
 	);
 
 	const columns: Column[] = $derived([
-		{ key: 'nachname', label: $_('mitglieder.nachname') },
-		{ key: 'vorname', label: $_('mitglieder.vorname') },
-		{ key: 'verein_name', label: $_('mitglieder.verein') },
-		{ key: 'nationalitaet', label: $_('mitglieder.nationalitaet') },
-		{ key: 'beitrittsdatum', label: $_('mitglieder.beitrittsdatum') }
+		{ key: 'last_name', label: $_('mitglieder.nachname') },
+		{ key: 'first_name', label: $_('mitglieder.vorname') },
+		{ key: 'club_name', label: $_('mitglieder.verein') },
+		{ key: 'nationality', label: $_('mitglieder.nationalitaet') },
+		{ key: 'joined_on', label: $_('mitglieder.beitrittsdatum') }
 	]);
 
 	// Einmalig laden, sobald Auth bereit ist — nicht an `length === 0` koppeln: bei leerer Liste
@@ -136,8 +136,8 @@
 	{:else}
 		<DataTable data={visibleMitglieder} {columns} persistKey="mitglieder">
 			{#snippet cell(row, key)}
-				{#if key === 'nationalitaet'}
-					<Badge color="secondary">{row.nationalitaet}</Badge>
+				{#if key === 'nationality'}
+					<Badge color="secondary">{row.nationality}</Badge>
 				{:else}
 					{(row as unknown as Record<string, unknown>)[key] ?? ''}
 				{/if}
@@ -173,7 +173,7 @@
 	open={deleteTarget !== null}
 	title={$_('mitglieder.confirm_delete_title')}
 	message={$_('mitglieder.confirm_delete', {
-		values: { name: deleteTarget ? `${deleteTarget.vorname} ${deleteTarget.nachname}` : '' }
+		values: { name: deleteTarget ? `${deleteTarget.first_name} ${deleteTarget.last_name}` : '' }
 	})}
 	loading={deleting}
 	onConfirm={confirmDelete}

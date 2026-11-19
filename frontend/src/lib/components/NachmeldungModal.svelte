@@ -62,8 +62,8 @@
 		return vmSearch.trim().length < 1
 			? available
 			: available.filter((vm) =>
-					`${vm.vorname} ${vm.nachname}`.toLowerCase().includes(vmSearch.toLowerCase())
-			  );
+					`${vm.first_name} ${vm.last_name}`.toLowerCase().includes(vmSearch.toLowerCase())
+				);
 	});
 
 	const nextRnr = $derived(() => {
@@ -140,13 +140,13 @@
 					return;
 				}
 				const created = await vereineApi.createMitglied(auth.accessToken!, {
-					vorname: newVorname,
-					nachname: newNachname,
-					geburtsjahr: newGeburtsjahr,
-					nationalitaet: newNationalitaet,
-					mitgliedsnummer: newMitgliedsnummerPrefix + newMitgliedsnummerSuffix,
-					verein_id: selectedMannschaft.verein_id,
-					beitrittsdatum: newBeitrittsdatum
+					first_name: newVorname,
+					last_name: newNachname,
+					birth_year: newGeburtsjahr,
+					nationality: newNationalitaet,
+					member_number: newMitgliedsnummerPrefix + newMitgliedsnummerSuffix,
+					club_id: selectedMannschaft.verein_id,
+					joined_on: newBeitrittsdatum
 				});
 				vmId = created.id;
 			} else {
@@ -207,16 +207,13 @@
 			<Alert color="success" class="mb-3">
 				<Icon name="check-circle-fill" class="me-2" />
 				<strong>Nachmeldung erfolgreich!</strong>
-				Die Lizenzen- und Rückennummern-PDF bitte neu herunterladen, um den neuen Schützen zu
-				erfassen.
+				Die Lizenzen- und Rückennummern-PDF bitte neu herunterladen, um den neuen Schützen zu erfassen.
 			</Alert>
 			<Button color="secondary" onclick={handleClose}>Schließen</Button>
 		{:else}
 			<!-- ── Mannschaft ──────────────────────────────────────────────── -->
 			<div class="mb-3">
-				<label class="form-label fw-semibold" for="nachmeldung-mannschaft">
-					Mannschaft
-				</label>
+				<label class="form-label fw-semibold" for="nachmeldung-mannschaft"> Mannschaft </label>
 				{#if loadingMannschaften}
 					<div class="text-muted small"><Spinner size="sm" class="me-1" />Lade…</div>
 				{:else}
@@ -244,21 +241,29 @@
 						<button
 							type="button"
 							class="btn btn-sm {mode === 'vorhanden' ? 'btn-primary' : 'btn-outline-primary'}"
-							onclick={() => { mode = 'vorhanden'; selectedVmId = ''; }}
+							onclick={() => {
+								mode = 'vorhanden';
+								selectedVmId = '';
+							}}
 						>
 							<Icon name="person-check" class="me-1" />Vorhandenes Mitglied
 						</button>
 						<button
 							type="button"
 							class="btn btn-sm {mode === 'neu' ? 'btn-primary' : 'btn-outline-primary'}"
-							onclick={() => { mode = 'neu'; selectedVmId = ''; }}
+							onclick={() => {
+								mode = 'neu';
+								selectedVmId = '';
+							}}
 						>
 							<Icon name="person-plus" class="me-1" />Neues Mitglied anlegen
 						</button>
 					</div>
 
 					{#if loadingVm}
-						<div class="text-muted small"><Spinner size="sm" class="me-1" />Lade Vereinsmitglieder…</div>
+						<div class="text-muted small">
+							<Spinner size="sm" class="me-1" />Lade Vereinsmitglieder…
+						</div>
 					{:else if mode === 'vorhanden'}
 						<!-- Search + select existing Vereinsmitglied -->
 						<input
@@ -270,7 +275,7 @@
 						<select class="form-select" bind:value={selectedVmId} size="6" style="min-height:120px">
 							<option value="">— Schützen wählen —</option>
 							{#each filteredVm() as vm (vm.id)}
-								<option value={vm.id}>{vm.nachname}, {vm.vorname}</option>
+								<option value={vm.id}>{vm.last_name}, {vm.first_name}</option>
 							{/each}
 						</select>
 						{#if filteredVm().length === 0 && vmSearch}
@@ -287,7 +292,9 @@
 							bind:beitrittsdatum={newBeitrittsdatum}
 							mitgliedsnummerPrefix={newMitgliedsnummerPrefix}
 						/>
-						<div class="text-muted small">Verein: <strong>{selectedMannschaft.verein_name}</strong></div>
+						<div class="text-muted small">
+							Verein: <strong>{selectedMannschaft.verein_name}</strong>
+						</div>
 					{/if}
 				</div>
 

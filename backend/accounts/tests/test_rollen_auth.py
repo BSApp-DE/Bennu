@@ -64,8 +64,8 @@ class DoppelrolleTests(RollenAuthBase):
 
     def _mitglied(self, verein, nr):
         return {
-            'vorname': 'Neu', 'nachname': 'Schütze', 'geburtsjahr': 1999, 'nationalitaet': 'DE',
-            'mitgliedsnummer': nr, 'verein_id': verein.id, 'beitrittsdatum': '2020-01-01',
+            'first_name': 'Neu', 'last_name': 'Schütze', 'birth_year': 1999, 'nationality': 'DE',
+            'member_number': nr, 'club_id': verein.id, 'joined_on': '2020-01-01',
         }
 
     def _ids(self, rolle):

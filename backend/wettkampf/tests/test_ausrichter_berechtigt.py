@@ -177,8 +177,8 @@ class AusrichterBerechtigtZugriffTests(AusrichterBerechtigtBase):
 
     def test_create_mitglied(self):
         data = {
-            'vorname': 'Neu', 'nachname': 'Schütze', 'geburtsjahr': 1999, 'nationalitaet': 'DE',
-            'mitgliedsnummer': 'AB001', 'verein_id': self.gast.id, 'beitrittsdatum': '2020-01-01',
+            'first_name': 'Neu', 'last_name': 'Schütze', 'birth_year': 1999, 'nationality': 'DE',
+            'member_number': 'AB001', 'club_id': self.gast.id, 'joined_on': '2020-01-01',
         }
         self.sperre()
         self.assertEqual(self.post_json('/api/mitglieder', data, user=self.ausrichter).status_code, 403)

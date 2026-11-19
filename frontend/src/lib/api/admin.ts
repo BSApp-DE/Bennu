@@ -68,10 +68,10 @@ export interface BenutzerHistorie {
 }
 
 export interface BenutzerHistorieParams {
-	benutzer_id?: number;
-	suche?: string;
-	aktion?: string;
-	verein_id?: number;
+	user_id?: number;
+	search?: string;
+	action?: string;
+	club_id?: number;
 	limit?: number;
 	offset?: number;
 }

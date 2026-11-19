@@ -6,8 +6,8 @@ Ein Begriff wird überall gleich übersetzt. Fehlt ein Begriff, wird er in **der
 
 ## Regeln
 
-- **Gilt für:** JSON-Keys der Schemas (Request und Response) und die TS-Interfaces. Request- und Response-Schema einer Ressource nutzen identische Namen.
-- **Gilt nicht für:** Datenwerte (z. B. Rollen-Keys `SPORTLEITER`, Phasen `GEPLANT`), DB-Modellfelder, Fehlermeldungen, UI-Texte/i18n, URL-Pfad-/Query-Parameter und die **Externe API** (`/api/extern/*`, wird gesondert betrachtet).
+- **Gilt für:** JSON-Keys der Schemas (Request und Response), die TS-Interfaces, **Query-Parameter** (seit 2026-11-19, z. B. `?leaf_only=true`, `?club_id=`) und die Feldnamen von Multipart-Uploads (`photo` statt `foto`). Request- und Response-Schema einer Ressource nutzen identische Namen.
+- **Gilt nicht für:** Datenwerte (z. B. Rollen-Keys `SPORTLEITER`, Phasen `GEPLANT`), DB-Modellfelder, Fehlermeldungen, UI-Texte/i18n, URL-Pfade (inkl. Pfadparameter-Namen wie `{verein_id}` und Segmente wie `/foto`) und die **Externe API** (`/api/extern/*`, wird gesondert betrachtet).
 - **Mapping:** ORM-Felder bleiben unverändert. Response: Pydantic-Resolver (`resolve_<feld>`) oder `Field(validation_alias=...)`; Request: explizites Mapping in `api.py`.
 - Suffixe: `_id`/`_ids` bleiben (`verein_id` → `club_id`), `_name` bleibt, `_am` → `_at` (`erstellt_am` → `created_at`), Wahrheitswerte `ist_`/`hat_` → `is_`/`has_`.
 - Zahlenanhang bleibt (`satz1` → `set1`, `pfeil1` → `arrow1`).
@@ -89,10 +89,15 @@ Ein Begriff wird überall gleich übersetzt. Fehlt ein Begriff, wird er in **der
 | Telefon | `phone` |
 | Kürzel | `abbreviation` |
 | Gegründet | `founded` |
-| Beitrittsdatum | `joined_on` |
 | Ortsname | `location_name` |
 | Ortsinfo | `location_info` |
 | Straße | `street` |
+| Region: Kürzel / volles Kürzel / Typ / übergeordnete | `region_abbreviation` / `region_full_abbreviation` / `region_type` / `region_parent_id` |
+| Gegründet (Verein) | `founded` |
+| Beitrittsdatum | `joined_on` |
+| Foto | `photo` (`photo_url`) |
+| Suche (Query) | `search` |
+| nur unterste (Query) | `leaf_only` |
 | PLZ | `postal_code` |
 | Beginn | `start_time` |
 | Ende | `end_time` |
@@ -129,8 +134,9 @@ Ein Begriff wird überall gleich übersetzt. Fehlt ein Begriff, wird er in **der
 | Benachrichtigungsintervall | `notification_interval` |
 | Gelesen | `read` |
 | Gelöscht (DSGVO) | `deleted` (`gdpr_…` statt `dsgvo_…`) |
-| Anonymisiert | `anonymized` |
-| Vollständig | `complete` |
+| Anonymisiert | `anonymized` (`fully_anonymized_at`) |
+| Vollständig | `fully` / `complete` |
+| DSGVO | `gdpr` (`gdpr_deleted_at`) |
 | Zeitpunkt | `timestamp` |
 
 ### Wortbausteine

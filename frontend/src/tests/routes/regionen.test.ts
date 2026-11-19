@@ -35,19 +35,19 @@ const mockRegionen: Region[] = [
 	{
 		id: 1,
 		region_name: 'Deutschland',
-		region_kuerzel: 'D',
-		region_kuerzel_volles: 'D',
-		region_typ: 'Bund',
-		region_uebergeordnet: null,
+		region_abbreviation: 'D',
+		region_full_abbreviation: 'D',
+		region_type: 'Bund',
+		region_parent_id: null,
 		logo_url: null
 	},
 	{
 		id: 2,
 		region_name: 'Bayern',
-		region_kuerzel: 'BY',
-		region_kuerzel_volles: 'DBY',
-		region_typ: 'Landesverband',
-		region_uebergeordnet: 1,
+		region_abbreviation: 'BY',
+		region_full_abbreviation: 'DBY',
+		region_type: 'Landesverband',
+		region_parent_id: 1,
 		logo_url: null
 	}
 ];
@@ -108,10 +108,10 @@ describe('Regionen-Verwaltung', () => {
 		const created: Region = {
 			id: 3,
 			region_name: 'Hessen',
-			region_kuerzel: 'HE',
-			region_kuerzel_volles: 'HE',
-			region_typ: 'Landesverband',
-			region_uebergeordnet: null,
+			region_abbreviation: 'HE',
+			region_full_abbreviation: 'HE',
+			region_type: 'Landesverband',
+			region_parent_id: null,
 			logo_url: null
 		};
 		(vereineApi.createRegion as ReturnType<typeof vi.fn>).mockResolvedValue(created);
@@ -128,9 +128,9 @@ describe('Regionen-Verwaltung', () => {
 		await waitFor(() =>
 			expect(vereineApi.createRegion).toHaveBeenCalledWith('token', {
 				region_name: 'Hessen',
-				region_kuerzel: 'HE',
-				region_typ: 'Landesverband',
-				region_uebergeordnet: null
+				region_abbreviation: 'HE',
+				region_type: 'Landesverband',
+				region_parent_id: null
 			})
 		);
 		expect(toasts.success).toHaveBeenCalled();
@@ -155,9 +155,9 @@ describe('Regionen-Verwaltung', () => {
 		await waitFor(() =>
 			expect(vereineApi.updateRegion).toHaveBeenCalledWith('token', 2, {
 				region_name: 'Freistaat Bayern',
-				region_kuerzel: 'BY',
-				region_typ: 'Landesverband',
-				region_uebergeordnet: 1
+				region_abbreviation: 'BY',
+				region_type: 'Landesverband',
+				region_parent_id: 1
 			})
 		);
 		expect(screen.getByText('Freistaat Bayern')).toBeInTheDocument();

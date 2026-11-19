@@ -67,7 +67,7 @@ describe('Benutzerverwaltung — Änderungshistorie-Buttons (Issue #78)', () => 
 		await fireEvent.click(screen.getByRole('button', { name: /Änderungshistorie/ }));
 		await waitFor(() => expect(adminApi.getBenutzerHistorie).toHaveBeenCalled());
 		const params = (adminApi.getBenutzerHistorie as ReturnType<typeof vi.fn>).mock.calls[0][1];
-		expect(params.benutzer_id).toBeUndefined();
+		expect(params.user_id).toBeUndefined();
 		expect(await screen.findByPlaceholderText(/Benutzername suchen/)).toBeInTheDocument();
 	});
 
@@ -78,7 +78,7 @@ describe('Benutzerverwaltung — Änderungshistorie-Buttons (Issue #78)', () => 
 		await waitFor(() =>
 			expect(adminApi.getBenutzerHistorie).toHaveBeenCalledWith(
 				'token',
-				expect.objectContaining({ benutzer_id: 7 })
+				expect.objectContaining({ user_id: 7 })
 			)
 		);
 		expect(await screen.findByText('Historie: maxm')).toBeInTheDocument();

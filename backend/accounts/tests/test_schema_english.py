@@ -7,6 +7,8 @@ Projekt-Apps: Feldnamen und Aliase werden an ``_`` zerlegt und gegen ``GERMAN_TO
 abgeglichen.
 
 * Ausgenommen: Schemas der Externen API (``wettkampf.extern_api``) — gesondert betrachtet.
+* Seit 2026-11-19 gilt die Regel auch für **Query-Parameter** (``test_query_parameter_are_english``;
+  ``PENDING_QUERY_PARAMS``, gleiche Mechanik). Pfadparameter sind kein Teil der Wire-Kontur.
 * ``PENDING_CLASSES`` listet Klassen, die noch auf ihre Umstellung warten (Issues #203–#208).
   Jedes Modul-Issue entfernt seine Klassen aus der Liste. Ein Eintrag ohne Verstoß lässt den
   Test ebenfalls fehlschlagen (die Liste kann nicht veralten). Nach Abschluss von #208 muss
@@ -49,24 +51,11 @@ startposition statistiken stechen stil stilbeispiele stile strafpunkte strasse t
 titel titelbild typ uebergeordnet uebergeordnete umfaenge umfang veranstaltung veranstaltungen
 verantwortliche verantwortlicher verbraucht verein vereine vereinsmitglied veroeffentlicht
 vollstaendig volles von vorlage vorlagen vorname vorteil wettkampftag wettkampftage zeitpunkt
-zuletzt
+zuletzt suche gleiches jahr tage abgeschlossen
 """.split())
 
 # Noch nicht umgestellte Klassen ("modul.Klasse"). Siehe Modul-Docstring.
 PENDING_CLASSES: set[str] = {
-    # #204 vereinsverwaltung
-    'vereinsverwaltung.schemas.CreateVereinSchema',
-    'vereinsverwaltung.schemas.CreateVereinsmitgliedSchema',
-    'vereinsverwaltung.schemas.EinladungInfoSchema',
-    'vereinsverwaltung.schemas.EinladungSchema',
-    'vereinsverwaltung.schemas.RegionCreateSchema',
-    'vereinsverwaltung.schemas.RegionSchema',
-    'vereinsverwaltung.schemas.RegionUpdateSchema',
-    'vereinsverwaltung.schemas.UpdateVereinSchema',
-    'vereinsverwaltung.schemas.UpdateVereinsmitgliedSchema',
-    'vereinsverwaltung.schemas.VereinSchema',
-    'vereinsverwaltung.schemas.VereinsEinladungSchema',
-    'vereinsverwaltung.schemas.VereinsmigliedSchema',
     # #205 homepage, nachrichten, kiassistent
     'homepage.schemas.LigaBerichtAdminSchema',
     'homepage.schemas.LigaBerichtDetailSchema',
@@ -236,3 +225,65 @@ class SchemaFieldNamesEnglishTests(SimpleTestCase):
             mannschaft_id: int
             satz1: int
         self.assertEqual(_german_names(Probe), ['mannschaft_id', 'satz1'])
+
+
+# Noch nicht umgestellte Query-Parameter ("METHOD /pfad param"). Extern-API ausgenommen.
+PENDING_QUERY_PARAMS: set[str] = {
+    'GET /api/druckvorlagen dokument_typ',
+    'GET /api/homepage/liga-berichte liga_id',
+    'GET /api/homepage/liga-berichte/alle liga_id',
+    'GET /api/homepage/naechste-termine tage',
+    'GET /api/mannschaften sportjahr',
+    'GET /api/mannschaften veranstaltung_id',
+    'GET /api/mannschaften verein_id',
+    'GET /api/nachrichten/verein-empfaenger rolle',
+    'GET /api/nachrichten/verein-empfaenger verein_id',
+    'GET /api/public/ligen/{liga_id}/bracket veranstaltung_id',
+    'GET /api/public/mannschaften veranstaltung_id',
+    'GET /api/public/regionen nur_unterste',
+    'GET /api/public/statistik/pfeilwerte mannschaft_id',
+    'GET /api/public/statistik/pfeilwerte veranstaltung_id',
+    'GET /api/public/statistik/pfeilwerte wettkampftag_id',
+    'GET /api/public/statistik/schnitte mannschaft_id',
+    'GET /api/public/statistik/schnitte veranstaltung_id',
+    'GET /api/public/statistik/schnitte/alle veranstaltung_id',
+    'GET /api/public/veranstaltungen liga_id',
+    'GET /api/public/wettkampftage veranstaltung_id',
+    'GET /api/veranstaltungen include_abgeschlossen',
+    'GET /api/veranstaltungen sportjahr',
+    'GET /api/veranstaltungen/sportjahre include_abgeschlossen',
+    'GET /api/veranstaltungen/{veranstaltung_id}/tabelle wettkampftag_id',
+    'GET /api/veranstaltungen/{veranstaltung_id}/vorjahres-mannschaften gleiches_jahr',
+    'GET /api/wettkampftage veranstaltung_id',
+}
+
+
+def _german_query_params() -> set[str]:
+    import backend.api as backend_api
+    found = set()
+    schema = backend_api.api.get_openapi_schema()
+    for path, operations in schema['paths'].items():
+        if path.startswith('/api/extern'):
+            continue
+        for method, operation in operations.items():
+            for param in operation.get('parameters', []):
+                if param['in'] != 'query':
+                    continue
+                tokens = {re.sub(r'\d+', '', t) for t in param['name'].lower().split('_')}
+                if tokens & GERMAN_TOKENS:
+                    found.add(f"{method.upper()} {path} {param['name']}")
+    return found
+
+
+class QueryParamNamesEnglishTests(SimpleTestCase):
+
+    def test_query_parameter_are_english(self):
+        found = _german_query_params()
+        self.assertEqual(
+            sorted(found - PENDING_QUERY_PARAMS), [],
+            'Deutsche Query-Parameter gefunden — müssen Englisch sein (docs/schema-glossar.md).',
+        )
+        self.assertEqual(
+            sorted(PENDING_QUERY_PARAMS - found), [],
+            'In PENDING_QUERY_PARAMS stehen Parameter ohne deutschen Namen — bitte entfernen.',
+        )

@@ -61,7 +61,7 @@ class VereinZuordnungHistorieTests(HistorieBase):
     def test_einladen_bestehender_user(self):
         r = self.post_json(
             f'/api/vereine/{self.verein.id}/einladen',
-            {'email': self.ziel.email, 'rolle': 'Sportleiter'}, self.staff,
+            {'email': self.ziel.email, 'role': 'Sportleiter'}, self.staff,
         )
         self.assertEqual(r.status_code, 200)
         self.assertEqual(self.eintraege(A.ROLLE_HINZUGEFUEGT).get().rolle, 'Sportleiter')
@@ -69,7 +69,7 @@ class VereinZuordnungHistorieTests(HistorieBase):
         # zweiter Aufruf: keine Änderung -> kein neuer Eintrag
         self.post_json(
             f'/api/vereine/{self.verein.id}/einladen',
-            {'email': self.ziel.email, 'rolle': 'Sportleiter'}, self.staff,
+            {'email': self.ziel.email, 'role': 'Sportleiter'}, self.staff,
         )
         self.assertEqual(self.eintraege().count(), 2)
 
@@ -144,7 +144,7 @@ class UserManagementHistorieTests(HistorieBase):
         e = self.eintraege(A.BENUTZER_GELOESCHT).get()
         self.assertIsNone(e.benutzer)
         self.assertEqual(e.benutzer_name, 'ziel')
-        data = self.get(HISTORIE_URL, self.staff, suche='ziel').json()
+        data = self.get(HISTORIE_URL, self.staff, search='ziel').json()
         self.assertTrue(all(i['user_deleted'] for i in data['items']))
         self.assertEqual(data['total'], 1)
 
@@ -197,20 +197,20 @@ class HistorieEndpointTests(HistorieBase):
         self.assertEqual(item['action'], A.AKTIV_GEAENDERT)
 
     def test_filter_benutzer_id(self):
-        data = self.get(HISTORIE_URL, self.staff, benutzer_id=self.andere.id).json()
+        data = self.get(HISTORIE_URL, self.staff, user_id=self.andere.id).json()
         self.assertEqual(data['total'], 1)
 
     def test_filter_suche(self):
-        data = self.get(HISTORIE_URL, self.staff, suche='AND').json()
+        data = self.get(HISTORIE_URL, self.staff, search='AND').json()
         self.assertEqual(data['total'], 1)
         self.assertEqual(data['items'][0]['user_name'], 'andere')
 
     def test_filter_aktion(self):
-        data = self.get(HISTORIE_URL, self.staff, aktion=A.VEREIN_ZUGEORDNET).json()
+        data = self.get(HISTORIE_URL, self.staff, action=A.VEREIN_ZUGEORDNET).json()
         self.assertEqual(data['total'], 2)
 
     def test_filter_verein_id(self):
-        data = self.get(HISTORIE_URL, self.staff, verein_id=self.v2.id).json()
+        data = self.get(HISTORIE_URL, self.staff, club_id=self.v2.id).json()
         self.assertEqual(data['total'], 1)
 
     def test_pagination(self):

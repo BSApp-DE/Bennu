@@ -38,7 +38,7 @@
 	);
 
 	$effect(() => {
-		if (auth.initialized && !canWrite) goto("/verwaltung/mitglieder");
+		if (auth.initialized && !canWrite) goto('/verwaltung/mitglieder');
 	});
 
 	// form fields
@@ -99,19 +99,21 @@
 			vereine = await vereineApi.listVereine(auth.accessToken!);
 			if (!isNew) {
 				const m = await vereineApi.getMitglied(auth.accessToken!, Number(routeId));
-				vorname = m.vorname;
-				nachname = m.nachname;
-				geburtsjahr = m.geburtsjahr;
-				nationalitaet = m.nationalitaet;
-				vereinId = m.verein_id;
+				vorname = m.first_name;
+				nachname = m.last_name;
+				geburtsjahr = m.birth_year;
+				nationalitaet = m.nationality;
+				vereinId = m.club_id;
 				// Mitgliedsnummer in Prefix (Vereinsidentifier) + Suffix (eigene Nummer) aufteilen
-				const prefix = vereine.find((v) => v.id === m.verein_id)?.identifier ?? '';
-				mitgliedsnummerSuffix = m.mitgliedsnummer.startsWith(prefix) ? m.mitgliedsnummer.slice(prefix.length) : m.mitgliedsnummer;
-				beitrittsdatum = m.beitrittsdatum;
+				const prefix = vereine.find((v) => v.id === m.club_id)?.identifier ?? '';
+				mitgliedsnummerSuffix = m.member_number.startsWith(prefix)
+					? m.member_number.slice(prefix.length)
+					: m.member_number;
+				beitrittsdatum = m.joined_on;
 				bio = m.bio;
-				fotoUrl = m.foto_url;
-				dsgvoGeloescht = m.dsgvo_geloescht_am != null;
-				vollstaendigAnonymisiert = m.vollstaendig_anonymisiert_am != null;
+				fotoUrl = m.photo_url;
+				dsgvoGeloescht = m.gdpr_deleted_at != null;
+				vollstaendigAnonymisiert = m.fully_anonymized_at != null;
 			} else {
 				vereinId = vereine[0]?.id ?? null;
 			}
@@ -127,20 +129,20 @@
 		saving = true;
 		try {
 			const data = {
-				vorname,
-				nachname,
-				geburtsjahr: geburtsjahr as number,
-				nationalitaet,
-				mitgliedsnummer: mitgliedsnummerPrefix + mitgliedsnummerSuffix,
-				verein_id: vereinId,
-				beitrittsdatum
+				first_name: vorname,
+				last_name: nachname,
+				birth_year: geburtsjahr as number,
+				nationality: nationalitaet,
+				member_number: mitgliedsnummerPrefix + mitgliedsnummerSuffix,
+				club_id: vereinId,
+				joined_on: beitrittsdatum
 			};
 			if (isNew) {
 				await vereineApi.createMitglied(auth.accessToken!, data);
 			} else {
 				await vereineApi.updateMitglied(auth.accessToken!, Number(routeId), data);
 			}
-			goto("/verwaltung/mitglieder");
+			goto('/verwaltung/mitglieder');
 		} catch (e) {
 			if (e instanceof APIError && e.status === 409) {
 				toasts.error($_('mitglieder.error_duplicate'));
@@ -154,8 +156,13 @@
 
 	const canSave = $derived(
 		!dsgvoGeloescht &&
-			!!vorname && !!nachname && istGueltigesGeburtsjahr(geburtsjahr) && !!nationalitaet &&
-		!!mitgliedsnummerSuffix && !!vereinId && !!beitrittsdatum
+			!!vorname &&
+			!!nachname &&
+			istGueltigesGeburtsjahr(geburtsjahr) &&
+			!!nationalitaet &&
+			!!mitgliedsnummerSuffix &&
+			!!vereinId &&
+			!!beitrittsdatum
 	);
 
 	async function anonymisieren() {
@@ -202,7 +209,7 @@
 		uploadingFoto = true;
 		try {
 			const updated = await vereineApi.uploadMitgliedFoto(auth.accessToken!, Number(routeId), file);
-			fotoUrl = updated.foto_url;
+			fotoUrl = updated.photo_url;
 		} catch (e) {
 			toastFromError(e);
 		} finally {
@@ -225,11 +232,19 @@
 </script>
 
 <Container class="py-4" xl>
-	<Breadcrumb items={[
-		{ label: $_('verwaltung.title'), href: '/verwaltung' },
-		{ label: $_('mitglieder.title'), href: '/verwaltung/mitglieder' },
-		{ label: isNew ? $_('mitglieder.create_title') : (vorname || nachname ? `${vorname} ${nachname}`.trim() : '…') }
-	]} />
+	<Breadcrumb
+		items={[
+			{ label: $_('verwaltung.title'), href: '/verwaltung' },
+			{ label: $_('mitglieder.title'), href: '/verwaltung/mitglieder' },
+			{
+				label: isNew
+					? $_('mitglieder.create_title')
+					: vorname || nachname
+						? `${vorname} ${nachname}`.trim()
+						: '…'
+			}
+		]}
+	/>
 
 	<Card>
 		<CardHeader>
@@ -250,7 +265,9 @@
 				{:else if dsgvoGeloescht}
 					<Alert color="warning" id="hinweis-dsgvo-geloescht">
 						<p class="mb-2">
-							<Icon name="exclamation-triangle" class="me-1" />{$_('mitglieder.dsgvo_geloescht_hinweis')}
+							<Icon name="exclamation-triangle" class="me-1" />{$_(
+								'mitglieder.dsgvo_geloescht_hinweis'
+							)}
 						</p>
 						{#if canAnonymisieren}
 							<Button
@@ -264,7 +281,12 @@
 						{/if}
 					</Alert>
 				{/if}
-				<Form onsubmit={(e) => { e.preventDefault(); save(); }}>
+				<Form
+					onsubmit={(e) => {
+						e.preventDefault();
+						save();
+					}}
+				>
 					<!-- Ab dem ersten DSGVO-Schritt sperrt das Backend die Bearbeitung (409): Felder nur lesend -->
 					<fieldset disabled={dsgvoGeloescht} class="border-0 p-0 m-0" style="min-width: 0">
 						<MitgliedFormFields
@@ -327,8 +349,10 @@
 			</CardHeader>
 			<CardBody>
 				<div class="d-flex align-items-center gap-4 flex-wrap">
-					<div class="border rounded-circle d-flex align-items-center justify-content-center bg-body-tertiary overflow-hidden flex-shrink-0"
-						style="width:100px;height:100px;">
+					<div
+						class="border rounded-circle d-flex align-items-center justify-content-center bg-body-tertiary overflow-hidden flex-shrink-0"
+						style="width:100px;height:100px;"
+					>
 						{#if fotoUrl}
 							<img src={fotoUrl} alt="" class="w-100 h-100" style="object-fit:cover;" />
 						{:else}
@@ -343,7 +367,12 @@
 							class="d-none"
 							onchange={onFotoSelected}
 						/>
-						<Button color="primary" size="sm" onclick={() => fotoFileInput?.click()} disabled={uploadingFoto}>
+						<Button
+							color="primary"
+							size="sm"
+							onclick={() => fotoFileInput?.click()}
+							disabled={uploadingFoto}
+						>
 							{#if uploadingFoto}
 								<Spinner size="sm" class="me-1" />
 							{:else}

@@ -721,8 +721,8 @@ class AuthController:
             raise HttpError(410, 'Diese Einladung ist abgelaufen')
         return {
             'email': einladung.email,
-            'verein_name': einladung.verein.name,
-            'rolle': einladung.rolle,
+            'club_name': einladung.verein.name,
+            'role': einladung.rolle,
         }
 
     @route.post('/einladung/{token}/registrieren', response=UserSchema, auth=None)

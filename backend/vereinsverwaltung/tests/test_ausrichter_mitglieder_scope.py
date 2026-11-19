@@ -73,10 +73,10 @@ class AusrichterMitgliederScopeTests(BaseAPITestCase):
         self.assertEqual(self._ids(self.ausrichter), set())
 
     def test_verein_filter_auf_fremden_verein_ergibt_leere_liste(self):
-        self.assertEqual(self._ids(self.ausrichter, verein_id=self.fremd.id), set())
+        self.assertEqual(self._ids(self.ausrichter, club_id=self.fremd.id), set())
 
     def test_verein_filter_auf_teilnehmenden_verein(self):
-        self.assertEqual(self._ids(self.ausrichter, verein_id=self.gast.id), {self.m_gast.id})
+        self.assertEqual(self._ids(self.ausrichter, club_id=self.gast.id), {self.m_gast.id})
 
     # ── Einzelabruf ───────────────────────────────────────────────────────────
 

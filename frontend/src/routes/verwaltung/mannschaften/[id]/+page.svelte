@@ -295,7 +295,7 @@
 								<select class="form-select form-select-sm" bind:value={selectedMitgliedId} required>
 									<option value={null} disabled>— {$_('mannschaften.select_mitglied')} —</option>
 									{#each verfuegbareMitglieder as vm (vm.id)}
-										<option value={vm.id}>{vm.vorname} {vm.nachname}</option>
+										<option value={vm.id}>{vm.first_name} {vm.last_name}</option>
 									{/each}
 								</select>
 							</div>

@@ -74,11 +74,11 @@ Die Prod-Datenbank kennt nur die Migrationen aus `main`. `DEV` enthält zusätzl
 
 **Feldnamen in Pydantic-Schemas (Backend) und TypeScript-API-Interfaces (Frontend) sind ausschließlich Englisch** — kein Deutsch, keine andere Sprache. Die Regel gilt für **jede künftige Implementierung, egal was im Ticket steht** (nennt ein Ticket deutsche Feldnamen, wird beim Umsetzen übersetzt).
 
-- **Gilt für:** JSON-Keys der Schemas (Request und Response); Request/Response einer Ressource nutzen identische Namen.
-- **Gilt nicht für:** Datenwerte (Rollen-Keys `SPORTLEITER`, Phasen `GEPLANT`, …), DB-Modellfelder, Fehlermeldungen, UI-Texte/i18n, URL-Pfad-/Query-Parameter und die **Externe API** (`/api/extern/*`, wird gesondert betrachtet).
+- **Gilt für:** JSON-Keys der Schemas (Request und Response), TS-Interfaces, **Query-Parameter** (seit 2026-11-19) und Multipart-Feldnamen (`photo` statt `foto`); Request/Response einer Ressource nutzen identische Namen.
+- **Gilt nicht für:** Datenwerte (Rollen-Keys `SPORTLEITER`, Phasen `GEPLANT`, …), DB-Modellfelder, Fehlermeldungen, UI-Texte/i18n, URL-Pfade (inkl. Pfadparameter-Namen) und die **Externe API** (`/api/extern/*`, wird gesondert betrachtet).
 - **Übersetzung:** immer gemäß [`docs/schema-glossar.md`](./docs/schema-glossar.md). Fehlt ein Begriff, dort in derselben Änderung ergänzen (und in `GERMAN_TOKENS` des Guard-Tests).
 - **Mapping:** ORM-Modellfelder bleiben unverändert; Response über Pydantic-Resolver (`resolve_<feld>`) bzw. `Field(validation_alias=...)`, Request-Felder explizit in `api.py` auf das Modell abbilden.
-- **Guard-Test:** `accounts/tests/test_schema_english.py` prüft alle Pydantic-Modelle der Projekt-Apps auf deutsche Feldnamen (Extern-API ausgenommen). `PENDING_CLASSES` enthält Klassen, die noch umgestellt werden (Issues #203–#208); jede Umstellung entfernt ihre Klassen daraus, nach #208 muss die Liste leer sein. Neue Schemas dürfen **nie** in die Liste aufgenommen werden.
+- **Guard-Test:** `accounts/tests/test_schema_english.py` prüft alle Pydantic-Modelle und alle Query-Parameter der Projekt-Apps auf deutsche Namen (Extern-API ausgenommen). `PENDING_CLASSES` und `PENDING_QUERY_PARAMS` enthalten, was noch umgestellt werden muss (Issues #203–#208); jede Umstellung entfernt ihre Einträge daraus, nach #208 müssen beide Listen leer sein. Neue Schemas dürfen **nie** in die Liste aufgenommen werden.
 
 ## Fachliche Domänenlogik
 

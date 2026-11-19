@@ -33,7 +33,7 @@ class EinladenTests(BaseAPITestCase):
     def _einladen(self, email, rolle='Sportleiter', user=None):
         return self.post_json(
             EINLADEN_URL.format(self.verein.id),
-            {'email': email, 'rolle': rolle},
+            {'email': email, 'role': rolle},
             user=user or self.staff,
         )
 
@@ -104,7 +104,7 @@ class EinladenTests(BaseAPITestCase):
     # ── Berechtigungen ────────────────────────────────────────────────────────
 
     def test_einladen_unauthenticated_rejected(self):
-        r = self.post_json(EINLADEN_URL.format(self.verein.id), {'email': 'x@x.de', 'rolle': 'Sportleiter'})
+        r = self.post_json(EINLADEN_URL.format(self.verein.id), {'email': 'x@x.de', 'role': 'Sportleiter'})
         self.assertEqual(r.status_code, 401)
 
     def test_einladen_regular_user_forbidden(self):
@@ -121,7 +121,7 @@ class EinladenTests(BaseAPITestCase):
         fremder_verein = self.make_verein(region=other_region, name='TV Fremd', identifier='tvfrmdll')
         r = self.post_json(
             EINLADEN_URL.format(fremder_verein.id),
-            {'email': 'x@x.de', 'rolle': 'Sportleiter'},
+            {'email': 'x@x.de', 'role': 'Sportleiter'},
             user=self.ligaleiter,
         )
         self.assertEqual(r.status_code, 403)
@@ -131,7 +131,7 @@ class EinladenTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 400)
 
     def test_einladen_verein_not_found(self):
-        r = self.post_json('/api/vereine/999999/einladen', {'email': 'x@x.de', 'rolle': 'Sportleiter'}, user=self.staff)
+        r = self.post_json('/api/vereine/999999/einladen', {'email': 'x@x.de', 'role': 'Sportleiter'}, user=self.staff)
         self.assertEqual(r.status_code, 404)
 
 
@@ -153,8 +153,8 @@ class EinladungTokenTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 200)
         data = r.json()
         self.assertEqual(data['email'], 'invited@example.de')
-        self.assertEqual(data['rolle'], 'Sportleiter')
-        self.assertEqual(data['verein_name'], 'TV Token')
+        self.assertEqual(data['role'], 'Sportleiter')
+        self.assertEqual(data['club_name'], 'TV Token')
 
     def test_get_einladung_invalid_token(self):
         r = self.get('/api/auth/einladung/00000000-0000-0000-0000-000000000000')

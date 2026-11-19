@@ -60,9 +60,9 @@
 		loading = true;
 		try {
 			const res = await adminApi.getBenutzerHistorie(auth.accessToken!, {
-				benutzer_id: benutzer?.id,
-				suche: benutzer ? undefined : suche.trim() || undefined,
-				aktion: aktion || undefined,
+				user_id: benutzer?.id,
+				search: benutzer ? undefined : suche.trim() || undefined,
+				action: aktion || undefined,
 				limit: PAGE_SIZE,
 				offset: append ? items.length : 0
 			});

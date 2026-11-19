@@ -76,12 +76,12 @@ class ErsterSchrittTests(AnonymisierenBase):
     def test_status_felder_im_response(self):
         mitglied, _ = self._schritt1()
         body = self.get(f'{MITGLIEDER_URL}/{mitglied.id}', user=self.staff).json()
-        self.assertIsNotNone(body['dsgvo_geloescht_am'])
-        self.assertIsNone(body['vollstaendig_anonymisiert_am'])
+        self.assertIsNotNone(body['gdpr_deleted_at'])
+        self.assertIsNone(body['fully_anonymized_at'])
         normal = self.make_mitglied(verein=self.verein, nr='NORM1')
         body = self.get(f'{MITGLIEDER_URL}/{normal.id}', user=self.staff).json()
-        self.assertIsNone(body['dsgvo_geloescht_am'])
-        self.assertIsNone(body['vollstaendig_anonymisiert_am'])
+        self.assertIsNone(body['gdpr_deleted_at'])
+        self.assertIsNone(body['fully_anonymized_at'])
 
 
 class AnonymisierenTests(AnonymisierenBase):
@@ -91,9 +91,9 @@ class AnonymisierenTests(AnonymisierenBase):
         r = self.post_json(self._url(mitglied), {}, user=self.staff)
         self.assertEqual(r.status_code, 200)
         body = r.json()
-        self.assertEqual(body['vorname'], ANONYM_VORNAME)
-        self.assertEqual(body['nachname'], ANONYM_NACHNAME)
-        self.assertIsNotNone(body['vollstaendig_anonymisiert_am'])
+        self.assertEqual(body['first_name'], ANONYM_VORNAME)
+        self.assertEqual(body['last_name'], ANONYM_NACHNAME)
+        self.assertIsNotNone(body['fully_anonymized_at'])
         mitglied.refresh_from_db()
         self.assertEqual((mitglied.vorname, mitglied.nachname), ('Anonym', '[DSGVO-gelöscht]'))
         # Die Daten des ersten Schritts bleiben anonymisiert
@@ -151,8 +151,8 @@ class AnonymisierenTests(AnonymisierenBase):
         erster = self.post_json(self._url(mitglied), {}, user=self.staff).json()
         zweiter = self.post_json(self._url(mitglied), {}, user=self.staff)
         self.assertEqual(zweiter.status_code, 200)
-        self.assertEqual(zweiter.json()['vollstaendig_anonymisiert_am'], erster['vollstaendig_anonymisiert_am'])
-        self.assertEqual(zweiter.json()['nachname'], ANONYM_NACHNAME)
+        self.assertEqual(zweiter.json()['fully_anonymized_at'], erster['fully_anonymized_at'])
+        self.assertEqual(zweiter.json()['last_name'], ANONYM_NACHNAME)
 
     def test_anonymisierter_name_in_public_api_und_mannschaft(self):
         mitglied, mannschaft = self._schritt1()
@@ -172,7 +172,7 @@ class BearbeitungGesperrtTests(AnonymisierenBase):
 
     def test_patch_gesperrt_auch_nach_schritt_1(self):
         mitglied, _ = self._schritt1()
-        for payload in ({'vorname': 'Hans'}, {'geburtsjahr': 1980}, {'bio': 'x'}):
+        for payload in ({'first_name': 'Hans'}, {'birth_year': 1980}, {'bio': 'x'}):
             r = self.patch_json(f'{MITGLIEDER_URL}/{mitglied.id}', payload, user=self.staff)
             self.assertEqual(r.status_code, 409, payload)
         mitglied.refresh_from_db()
@@ -182,7 +182,7 @@ class BearbeitungGesperrtTests(AnonymisierenBase):
     def test_patch_gesperrt_nach_vollstaendiger_anonymisierung(self):
         mitglied, _ = self._schritt1()
         self.post_json(self._url(mitglied), {}, user=self.staff)
-        r = self.patch_json(f'{MITGLIEDER_URL}/{mitglied.id}', {'vorname': 'Hans'}, user=self.staff)
+        r = self.patch_json(f'{MITGLIEDER_URL}/{mitglied.id}', {'first_name': 'Hans'}, user=self.staff)
         self.assertEqual(r.status_code, 409)
         mitglied.refresh_from_db()
         self.assertEqual(mitglied.vorname, ANONYM_VORNAME)
@@ -191,7 +191,7 @@ class BearbeitungGesperrtTests(AnonymisierenBase):
         mitglied, _ = self._schritt1()
         upload = SimpleUploadedFile('foto.png', b'\x89PNG\r\n\x1a\n' + b'0' * 20, content_type='image/png')
         r = self.client.patch(
-            f'{MITGLIEDER_URL}/{mitglied.id}/foto', data=encode_multipart(BOUNDARY, {'foto': upload}),
+            f'{MITGLIEDER_URL}/{mitglied.id}/foto', data=encode_multipart(BOUNDARY, {'photo': upload}),
             content_type=MULTIPART_CONTENT, **self.auth(self.staff),
         )
         self.assertEqual(r.status_code, 409)
@@ -200,7 +200,7 @@ class BearbeitungGesperrtTests(AnonymisierenBase):
 
     def test_normales_mitglied_weiter_bearbeitbar(self):
         mitglied = self.make_mitglied(verein=self.verein, nr='NORM3')
-        r = self.patch_json(f'{MITGLIEDER_URL}/{mitglied.id}', {'vorname': 'Neu'}, user=self.staff)
+        r = self.patch_json(f'{MITGLIEDER_URL}/{mitglied.id}', {'first_name': 'Neu'}, user=self.staff)
         self.assertEqual(r.status_code, 200)
 
 
