@@ -273,6 +273,33 @@ class PublicTeamRecordSchema(Schema):
     set_point_quota: Optional[float]  # for / (for + against) * 100, 1 decimal
 
 
+class ComparisonTeamSchema(Schema):
+    id: int
+    name: str
+
+
+class ComparisonEncounterSchema(Schema):
+    match_id: int  # home match id (same id as /ligen/{league_id}/match/{match_id})
+    match_day_id: int
+    match_day_number: int
+    date: Optional[datetime.date]
+    set_points_for: Optional[int]
+    set_points_against: Optional[int]
+    match_points_for: Optional[int]
+    match_points_against: Optional[int]
+
+
+class PublicTeamComparisonSchema(Schema):
+    team: ComparisonTeamSchema
+    opponent: ComparisonTeamSchema
+    wins: int  # from the view of `team`
+    draws: int
+    losses: int
+    set_points_for: int
+    set_points_against: int
+    encounters: list[ComparisonEncounterSchema]  # ascending by match day
+
+
 class VereinSchuetzeSchnittSchema(Schema):
     member_id: int
     name: str
@@ -1512,4 +1539,83 @@ class PublicController:
             'set_points_for': points_for,
             'set_points_against': points_against,
             'set_point_quota': round(points_for / points_total * 100, 1) if points_total else None,
+        }
+
+    @route.get('/teams/{team_id}/comparison', response=PublicTeamComparisonSchema, auth=None)
+    def get_team_comparison(self, request, team_id: int, opponent_id: int):
+        from ninja.errors import HttpError
+
+        public_phases = [Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN]
+        team = get_object_or_404(
+            Mannschaft.objects.select_related('verein'),
+            id=team_id,
+            veranstaltung__phase__in=public_phases,
+        )
+        if opponent_id == team.id:
+            raise HttpError(400, 'A team cannot be compared with itself.')
+        opponent = get_object_or_404(
+            Mannschaft.objects.select_related('verein'),
+            id=opponent_id,
+            veranstaltung_id=team.veranstaltung_id,
+        )
+
+        def team_name(t):
+            return t.verein.name if t.nummer == 1 else f'{t.verein.name} {t.nummer}'
+
+        grouped: dict = defaultdict(list)
+        for m in Match.objects.filter(
+            wettkampftag__veranstaltung_id=team.veranstaltung_id,
+            mannschaft_id__in=[team.id, opponent.id],
+        ).select_related('wettkampftag'):
+            grouped[(m.wettkampftag_id, m.nr, m.begegnung)].append(m)
+
+        # Only encounters in which exactly these two teams meet (two rows, one per team).
+        pairs = []
+        for rows in grouped.values():
+            if len(rows) != 2:
+                continue
+            own = next((m for m in rows if m.mannschaft_id == team.id), None)
+            other = next((m for m in rows if m.mannschaft_id == opponent.id), None)
+            if own is None or other is None:
+                continue
+            pairs.append((own, other))
+        pairs.sort(key=lambda p: (p[0].wettkampftag.tag, p[0].nr, p[0].begegnung))
+
+        wins = draws = losses = 0
+        points_for = points_against = 0
+        encounters = []
+        for own, other in pairs:
+            played = own.satzpunkte is not None and other.satzpunkte is not None
+            if played:
+                points_for += own.satzpunkte
+                points_against += other.satzpunkte
+                # Open shoot-off (matchpunkte None) does not count towards the balance yet.
+                if own.matchpunkte is not None and other.matchpunkte is not None:
+                    if own.matchpunkte > other.matchpunkte:
+                        wins += 1
+                    elif own.matchpunkte < other.matchpunkte:
+                        losses += 1
+                    else:
+                        draws += 1
+            home = own if own.scheibennummer % 2 == 1 else other
+            encounters.append({
+                'match_id': home.id,
+                'match_day_id': own.wettkampftag_id,
+                'match_day_number': own.wettkampftag.tag,
+                'date': own.wettkampftag.datum,
+                'set_points_for': own.satzpunkte if played else None,
+                'set_points_against': other.satzpunkte if played else None,
+                'match_points_for': own.matchpunkte if played else None,
+                'match_points_against': other.matchpunkte if played else None,
+            })
+
+        return {
+            'team': {'id': team.id, 'name': team_name(team)},
+            'opponent': {'id': opponent.id, 'name': team_name(opponent)},
+            'wins': wins,
+            'draws': draws,
+            'losses': losses,
+            'set_points_for': points_for,
+            'set_points_against': points_against,
+            'encounters': encounters,
         }
