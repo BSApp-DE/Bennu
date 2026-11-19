@@ -12,21 +12,21 @@ const getTermine = homepageApi.getNaechsteTermine as ReturnType<typeof vi.fn>;
 
 function tag(datum: string, anzahl: number, basis: number) {
 	return {
-		datum,
-		anzahl,
-		ligen: [{ id: basis, name: `Liga ${basis}` }],
-		termine: Array.from({ length: anzahl }, (_, j) => ({
+		date: datum,
+		count: anzahl,
+		leagues: [{ id: basis, name: `Liga ${basis}` }],
+		appointments: Array.from({ length: anzahl }, (_, j) => ({
 			id: basis * 100 + j,
-			datum,
-			tag: 1,
-			ortsname: 'Ort',
-			ortsinfo: '',
-			beginn: '10:00',
-			ausrichter_name: null,
-			veranstaltung_name: 'V',
-			liga_name: `Liga ${basis}-${j + 1}`,
-			liga_id: basis,
-			veranstaltung_id: basis
+			date: datum,
+			day_number: 1,
+			location_name: 'Ort',
+			location_info: '',
+			start_time: '10:00',
+			host_name: null,
+			event_name: 'V',
+			league_name: `Liga ${basis}-${j + 1}`,
+			league_id: basis,
+			event_id: basis
 		}))
 	};
 }

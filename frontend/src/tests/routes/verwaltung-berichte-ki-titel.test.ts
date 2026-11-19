@@ -49,22 +49,22 @@ const erstelle = kiApi.createLigaBerichtEntwurf as ReturnType<typeof vi.fn>;
 
 const STATUS = {
 	enabled: true,
-	periode: 'monat',
-	periode_ende: '2026-12-01T00:00:00+01:00',
-	budget_einheit: 'eur',
-	budget_gesamt: 2,
-	budget_verbraucht: 0.6,
-	budget_rest: 1.4,
-	stile: [{ key: 'lebendig', label: 'Lebendig' }],
-	umfaenge: [{ key: 'mittel', label: 'Mittel (ca. 250 Wörter)' }]
+	period: 'monat',
+	period_end: '2026-12-01T00:00:00+01:00',
+	budget_unit: 'eur',
+	budget_total: 2,
+	budget_used: 0.6,
+	budget_remaining: 1.4,
+	styles: [{ key: 'lebendig', label: 'Lebendig' }],
+	lengths: [{ key: 'mittel', label: 'Mittel (ca. 250 Wörter)' }]
 };
 
 const ERGEBNIS = {
-	titel: 'KI-Überschrift',
+	title: 'KI-Überschrift',
 	text_html: '<p>KI-Text ohne Überschrift</p>',
 	teaser: 'KI-Teaser',
-	budget_einheit: 'eur',
-	budget_rest: 1.39,
+	budget_unit: 'eur',
+	budget_remaining: 1.39,
 	input_tokens: 1000,
 	output_tokens: 500
 };
@@ -134,7 +134,7 @@ describe('Liga-Bericht-Formular — KI-Entwurf füllt auch den Titel', () => {
 	});
 
 	it('ein leerer KI-Titel überschreibt nie einen vorhandenen', async () => {
-		erstelle.mockResolvedValue({ ...ERGEBNIS, titel: '' });
+		erstelle.mockResolvedValue({ ...ERGEBNIS, title: '' });
 		const user = await ready();
 		await user.type(titelFeld(), 'Mein Titel');
 		await user.type(textFeld(), '<p>alt</p>');
@@ -146,7 +146,7 @@ describe('Liga-Bericht-Formular — KI-Entwurf füllt auch den Titel', () => {
 	});
 
 	it('funktioniert weiter, wenn die Antwort keinen Titel enthält (älteres Backend)', async () => {
-		const { titel: _t, ...ohneTitel } = ERGEBNIS;
+		const { title: _t, ...ohneTitel } = ERGEBNIS;
 		void _t;
 		erstelle.mockResolvedValue(ohneTitel);
 		const user = await ready();

@@ -16,7 +16,7 @@
 
 	// Nur http/https-Links als externe Links ausgeben (kein javascript:/data:)
 	const originalUrl = $derived.by(() => {
-		const u = bericht?.quelle_url?.trim();
+		const u = bericht?.source_url?.trim();
 		return u && /^https?:\/\//i.test(u) ? u : null;
 	});
 
@@ -55,7 +55,7 @@
 </script>
 
 <svelte:head>
-	<title>{bericht?.titel ?? $_('berichte.title')} – BSApp - Bennu</title>
+	<title>{bericht?.title ?? $_('berichte.title')} – BSApp - Bennu</title>
 </svelte:head>
 
 <Container xl class="py-4">
@@ -63,7 +63,7 @@
 		items={[
 			{ label: $_('berichte.startseite'), href: '/' },
 			{ label: $_('berichte.title'), href: '/berichte' },
-			{ label: bericht?.titel ?? '…' }
+			{ label: bericht?.title ?? '…' }
 		]}
 	/>
 
@@ -82,34 +82,34 @@
 		<Card class="border-0 shadow-sm">
 			<CardBody class="p-4">
 				<article>
-					<h1 class="h3 mb-1">{bericht.titel}</h1>
+					<h1 class="h3 mb-1">{bericht.title}</h1>
 					<div class="text-muted small mb-3">
-						{formatDatum(bericht.veroeffentlicht_am)} ·
-						<a href="/ligen/{bericht.liga_id}?tab=berichte" id="bericht-liga-link"
-							>{bericht.liga_name}</a
+						{formatDatum(bericht.published_on)} ·
+						<a href="/ligen/{bericht.league_id}?tab=berichte" id="bericht-liga-link"
+							>{bericht.league_name}</a
 						>
-						{#if bericht.autor}
+						{#if bericht.author}
 							<span id="bericht-autor"
-								>· {$_('berichte.von_autor', { values: { autor: bericht.autor } })}</span
+								>· {$_('berichte.von_autor', { values: { autor: bericht.author } })}</span
 							>
 						{/if}
 					</div>
-					{#if bericht.bild_url}
+					{#if bericht.image_url}
 						<img
-							src={bericht.bild_url}
-							alt={bericht.titel}
+							src={bericht.image_url}
+							alt={bericht.title}
 							class="img-fluid rounded mb-3"
 							style="max-width: 300px; max-height: 300px; width: auto; height: auto;"
 						/>
 					{/if}
 					<div class="rich-content">{@html DOMPurify.sanitize(bericht.text)}</div>
-					{#if bericht.quelle || originalUrl}
+					{#if bericht.source || originalUrl}
 						<div class="text-muted small mt-4 border-top pt-3" id="bericht-quelle">
-							{#if bericht.quelle}
-								<span>{$_('berichte.quelle')}: {bericht.quelle}</span>
+							{#if bericht.source}
+								<span>{$_('berichte.quelle')}: {bericht.source}</span>
 							{/if}
 							{#if originalUrl}
-								{#if bericht.quelle}<span class="mx-1">·</span>{/if}
+								{#if bericht.source}<span class="mx-1">·</span>{/if}
 								<a
 									href={originalUrl}
 									target="_blank"

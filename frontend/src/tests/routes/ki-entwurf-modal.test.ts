@@ -28,17 +28,17 @@ const listTage = publicApi.listWettkampftage as ReturnType<typeof vi.fn>;
 
 const STATUS = {
 	enabled: true,
-	periode: 'monat' as const,
-	periode_ende: '2026-12-01T00:00:00+01:00',
-	budget_einheit: 'eur' as const,
-	budget_gesamt: 2,
-	budget_verbraucht: 0.6,
-	budget_rest: 1.4,
-	stile: [
+	period: 'monat' as const,
+	period_end: '2026-12-01T00:00:00+01:00',
+	budget_unit: 'eur' as const,
+	budget_total: 2,
+	budget_used: 0.6,
+	budget_remaining: 1.4,
+	styles: [
 		{ key: 'sachlich', label: 'Sachlich' },
 		{ key: 'lebendig', label: 'Lebendig' }
 	],
-	umfaenge: [
+	lengths: [
 		{ key: 'kurz', label: 'Kurz (ca. 100 Wörter)' },
 		{ key: 'mittel', label: 'Mittel (ca. 250 Wörter)' }
 	]
@@ -47,8 +47,8 @@ const STATUS = {
 const ERGEBNIS = {
 	text_html: '<h2>Titel</h2><p>Text</p>',
 	teaser: 'Kurzer Anreiz',
-	budget_einheit: 'eur' as const,
-	budget_rest: 1.39,
+	budget_unit: 'eur' as const,
+	budget_remaining: 1.39,
 	input_tokens: 1000,
 	output_tokens: 500
 };
@@ -117,7 +117,7 @@ describe('KiEntwurfModal (Issue #155)', () => {
 
 	it('zeigt das Budget im Token-Modus', async () => {
 		await bereit({
-			status: { ...STATUS, budget_einheit: 'tokens', budget_gesamt: 300000, budget_rest: 12345 }
+			status: { ...STATUS, budget_unit: 'tokens', budget_total: 300000, budget_remaining: 12345 }
 		});
 		expect(document.getElementById('ki-budget')?.textContent).toMatch(
 			/12\.345 Tokens von 300\.000 Tokens/
@@ -125,7 +125,7 @@ describe('KiEntwurfModal (Issue #155)', () => {
 	});
 
 	it('sperrt das Erstellen bei aufgebrauchtem Budget', async () => {
-		await bereit({ status: { ...STATUS, budget_rest: 0 } });
+		await bereit({ status: { ...STATUS, budget_remaining: 0 } });
 		expect(screen.getByText('Dein Budget für diese Periode ist aufgebraucht.')).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: /Entwurf erstellen/ })).toBeDisabled();
 	});
@@ -147,13 +147,13 @@ describe('KiEntwurfModal (Issue #155)', () => {
 		await user.click(screen.getByRole('button', { name: /Entwurf erstellen/ }));
 		await waitFor(() => expect(erstelle).toHaveBeenCalled());
 		expect(erstelle).toHaveBeenCalledWith('token', {
-			liga_id: 1,
-			wettkampftag_id: 11,
-			stil: 'sachlich',
-			umfang: 'kurz',
-			hinweise: 'Kuchenbuffet',
-			archiv: true,
-			stilbeispiele: true
+			league_id: 1,
+			match_day_id: 11,
+			style: 'sachlich',
+			length: 'kurz',
+			notes: 'Kuchenbuffet',
+			archive: true,
+			style_examples: true
 		});
 		await waitFor(() => expect(p.onResult).toHaveBeenCalledWith(ERGEBNIS));
 	});
@@ -164,9 +164,9 @@ describe('KiEntwurfModal (Issue #155)', () => {
 		await user.click(screen.getByRole('button', { name: /Entwurf erstellen/ }));
 		await waitFor(() => expect(erstelle).toHaveBeenCalled());
 		const payload = erstelle.mock.calls[0][1];
-		expect(payload.veranstaltung_id).toBe(7);
+		expect(payload.event_id).toBe(7);
 		expect(payload).not.toHaveProperty('wettkampftag_id');
-		expect(payload.hinweise).toBeUndefined();
+		expect(payload.notes).toBeUndefined();
 	});
 
 	it('lädt die Wettkampftage neu, wenn die Saison gewechselt wird', async () => {
@@ -210,8 +210,8 @@ describe('KiEntwurfModal (Issue #155)', () => {
 			'Budget aufgebraucht → Freigabedatum',
 			{
 				detail: 'x',
-				grund: 'budget',
-				periode_ende: '2026-12-01T00:00:00+01:00',
+				reason: 'budget',
+				period_end: '2026-12-01T00:00:00+01:00',
 				retry_after: null
 			},
 			429,
@@ -219,7 +219,7 @@ describe('KiEntwurfModal (Issue #155)', () => {
 		],
 		[
 			'Cooldown → Meldung des Backends',
-			{ detail: 'Bitte warte noch 12 Sekunden bis zum nächsten KI-Entwurf.', grund: 'cooldown' },
+			{ detail: 'Bitte warte noch 12 Sekunden bis zum nächsten KI-Entwurf.', reason: 'cooldown' },
 			429,
 			'Bitte warte noch 12 Sekunden bis zum nächsten KI-Entwurf.'
 		],

@@ -19,9 +19,9 @@ class TextLimitTests(LigaBerichtBase):
     def test_text_an_der_grenze_wird_akzeptiert_darueber_422(self):
         passend = '<p>' + 'x' * (TEXT_MAX - 7) + '</p>'
         self.assertEqual(len(passend), TEXT_MAX)
-        self.assertEqual(self.post_json(BASE, self.body(text=passend, autor='A'), self.admin).status_code, 201)
+        self.assertEqual(self.post_json(BASE, self.body(text=passend, author='A'), self.admin).status_code, 201)
         zu_lang = '<p>' + 'x' * TEXT_MAX + '</p>'
-        r = self.post_json(BASE, self.body(text=zu_lang, autor='A'), self.admin)
+        r = self.post_json(BASE, self.body(text=zu_lang, author='A'), self.admin)
         self.assertEqual(r.status_code, 422)
         self.assertEqual(LigaBericht.objects.count(), 1)
 
@@ -37,7 +37,7 @@ class TextLimitTests(LigaBerichtBase):
         text = '<ul>' + '<li>' * 5000 + 'x' + '</li>' * 5000 + '</ul>'
         self.assertLess(len(text), TEXT_MAX)
         start = time.monotonic()
-        r = self.post_json(BASE, self.body(text=text, autor='A'), self.admin)
+        r = self.post_json(BASE, self.body(text=text, author='A'), self.admin)
         self.assertEqual(r.status_code, 201, r.content)
         b_id = r.json()['id']
         start_lesen = time.monotonic()
@@ -50,13 +50,13 @@ class TextLimitTests(LigaBerichtBase):
 class GespeicherterAuszugTests(LigaBerichtBase):
 
     def test_auszug_wird_beim_anlegen_berechnet_und_gespeichert(self):
-        r = self.post_json(BASE, self.body(text=LANG, autor='A'), self.leiter_a)
+        r = self.post_json(BASE, self.body(text=LANG, author='A'), self.leiter_a)
         b = LigaBericht.objects.get(pk=r.json()['id'])
         self.assertTrue(b.auszug.startswith('Wort Wort'))
         self.assertTrue(b.auszug.endswith('…'))
 
     def test_lesepfade_bereinigen_den_volltext_nicht_mehr(self):
-        r = self.post_json(BASE, self.body(text=LANG, autor='A'), self.leiter_a)
+        r = self.post_json(BASE, self.body(text=LANG, author='A'), self.leiter_a)
         b_id = r.json()['id']
         with mock.patch('homepage.liga_berichte._auszug', side_effect=AssertionError('Volltext bereinigt')):
             for url in (BASE, f'{BASE}/alle', f'{BASE}/{b_id}'):
@@ -64,20 +64,20 @@ class GespeicherterAuszugTests(LigaBerichtBase):
             self.assertEqual(self.get(f'{BASE}/verwaltung', self.admin).status_code, 200)
 
     def test_auszug_folgt_dem_text_beim_aendern(self):
-        r = self.post_json(BASE, self.body(text='<p>Alt</p>', autor='A'), self.leiter_a)
+        r = self.post_json(BASE, self.body(text='<p>Alt</p>', author='A'), self.leiter_a)
         b_id = r.json()['id']
         self.patch_json(f'{BASE}/{b_id}', {'text': '<p>Neuer Text</p>'}, self.leiter_a)
         self.assertEqual(LigaBericht.objects.get(pk=b_id).auszug, 'Neuer Text')
-        self.assertEqual(self.client.get(f'{BASE}/{b_id}').json()['auszug'], 'Neuer Text')
+        self.assertEqual(self.client.get(f'{BASE}/{b_id}').json()['excerpt'], 'Neuer Text')
 
     def test_teaser_hat_weiter_vorrang(self):
-        r = self.post_json(BASE, self.body(text=LANG, teaser='Der Teaser', autor='A'), self.leiter_a)
-        self.assertEqual(self.client.get(f'{BASE}/{r.json()["id"]}').json()['auszug'], 'Der Teaser')
+        r = self.post_json(BASE, self.body(text=LANG, teaser='Der Teaser', author='A'), self.leiter_a)
+        self.assertEqual(self.client.get(f'{BASE}/{r.json()["id"]}').json()['excerpt'], 'Der Teaser')
 
     def test_altbericht_ohne_gespeicherten_auszug_nutzt_die_berechnung(self):
         b = self.make(text=LANG)  # ORM-Anlage: auszug leer
         self.assertEqual(b.auszug, '')
-        self.assertTrue(self.client.get(f'{BASE}/{b.id}').json()['auszug'].startswith('Wort Wort'))
+        self.assertTrue(self.client.get(f'{BASE}/{b.id}').json()['excerpt'].startswith('Wort Wort'))
 
 
 class AuszugMigrationTests(LigaBerichtBase):
@@ -122,7 +122,7 @@ class PaginierungTests(LigaBerichtBase):
 
     def test_filter_und_paginierung_kombinierbar(self):
         andere = self.make(liga=self.liga_b, titel='Andere')
-        r = self.client.get(f'{BASE}/alle?liga_id={self.liga_b.id}&limit=1')
+        r = self.client.get(f'{BASE}/alle?league_id={self.liga_b.id}&limit=1')
         self.assertEqual([b['id'] for b in r.json()], [andere.id])
 
 

@@ -102,8 +102,8 @@ describe('Neue Nachricht / Broadcast', () => {
 	it('sendet eine Broadcast-Nachricht an die gewählte Veranstaltung', async () => {
 		mockAuth.hasPermission.mockReturnValue(true);
 		(nachrichtenApi.broadcast as ReturnType<typeof vi.fn>).mockResolvedValue({
-			anzahl: 4,
-			broadcast_gruppe: 'abc'
+			count: 4,
+			broadcast_group: 'abc'
 		});
 		const user = userEvent.setup();
 		render(NachrichtNeuPage);
@@ -122,8 +122,8 @@ describe('Neue Nachricht / Broadcast', () => {
 
 		await waitFor(() =>
 			expect(nachrichtenApi.broadcast).toHaveBeenCalledWith('token', {
-				veranstaltung_id: 11,
-				betreff: 'Sitzung',
+				event_id: 11,
+				subject: 'Sitzung',
 				text: '<p>Einladung</p>'
 			})
 		);

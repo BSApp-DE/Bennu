@@ -14,21 +14,21 @@ const getTermine = homepageApi.getNaechsteTermine as ReturnType<typeof vi.fn>;
 function tag(i: number, anzahl = 1) {
 	const datum = `2026-12-${String(i).padStart(2, '0')}`;
 	return {
-		datum,
-		anzahl,
-		ligen: [{ id: i, name: `Liga ${i}` }],
-		termine: Array.from({ length: anzahl }, (_, j) => ({
+		date: datum,
+		count: anzahl,
+		leagues: [{ id: i, name: `Liga ${i}` }],
+		appointments: Array.from({ length: anzahl }, (_, j) => ({
 			id: i * 100 + j,
-			datum,
-			tag: 1,
-			ortsname: `Ort ${i}`,
-			ortsinfo: '',
-			beginn: '10:00',
-			ausrichter_name: null,
-			veranstaltung_name: `V ${i}`,
-			liga_name: `Liga ${i}`,
-			liga_id: i,
-			veranstaltung_id: i
+			date: datum,
+			day_number: 1,
+			location_name: `Ort ${i}`,
+			location_info: '',
+			start_time: '10:00',
+			host_name: null,
+			event_name: `V ${i}`,
+			league_name: `Liga ${i}`,
+			league_id: i,
+			event_id: i
 		}))
 	};
 }

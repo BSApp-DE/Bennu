@@ -34,21 +34,21 @@ const iso = (offsetTage: number) => {
 const beitraege = [
 	{
 		id: 1,
-		titel: 'Saisonstart',
-		auszug: 'a',
+		title: 'Saisonstart',
+		excerpt: 'a',
 		text: '<p>a</p>',
-		veroeffentlicht_am: iso(-3),
-		bild_url: null,
-		erstellt_am: '2026-10-01T10:00:00Z'
+		published_on: iso(-3),
+		image_url: null,
+		created_at: '2026-10-01T10:00:00Z'
 	},
 	{
 		id: 2,
-		titel: 'Sommerfest',
-		auszug: 'b',
+		title: 'Sommerfest',
+		excerpt: 'b',
 		text: '<p>b</p>',
-		veroeffentlicht_am: iso(5),
-		bild_url: null,
-		erstellt_am: '2026-10-01T10:00:00Z'
+		published_on: iso(5),
+		image_url: null,
+		created_at: '2026-10-01T10:00:00Z'
 	}
 ];
 

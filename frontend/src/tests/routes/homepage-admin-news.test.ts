@@ -40,7 +40,7 @@ describe('Homepage-Admin — Widget news', () => {
 	// mit einem bereits konfigurierten news-Widget und öffnet dessen Editor.
 	async function openNews(anzahl?: number) {
 		(homepageApi.getConfig as ReturnType<typeof vi.fn>).mockResolvedValue({
-			widgets: [{ id: 'n1', type: 'news', ...(anzahl === undefined ? {} : { anzahl }) }]
+			widgets: [{ id: 'n1', type: 'news', ...(anzahl === undefined ? {} : { count: anzahl }) }]
 		});
 		const user = userEvent.setup();
 		render(HomepageAdminPage);
@@ -60,7 +60,7 @@ describe('Homepage-Admin — Widget news', () => {
 		await waitFor(() => expect(updateConfig).toHaveBeenCalled());
 		const widgets = updateConfig.mock.calls[0][1].widgets;
 		expect(widgets).toHaveLength(1);
-		expect(widgets[0]).toMatchObject({ type: 'news', anzahl: 3 });
+		expect(widgets[0]).toMatchObject({ type: 'news', count: 3 });
 	});
 
 	it('speichert eine geänderte Anzahl', async () => {
@@ -69,7 +69,7 @@ describe('Homepage-Admin — Widget news', () => {
 		await user.type(anzahlInput(), '12');
 		await user.click(screen.getByRole('button', { name: /Speichern/ }));
 		await waitFor(() => expect(updateConfig).toHaveBeenCalled());
-		expect(updateConfig.mock.calls[0][1].widgets[0].anzahl).toBe(12);
+		expect(updateConfig.mock.calls[0][1].widgets[0].count).toBe(12);
 	});
 
 	it.each(['0', '21', '2.5'])('blockiert das Speichern bei ungültiger Anzahl %s', async (wert) => {

@@ -33,20 +33,20 @@ class NachrichtenAPITests(BaseAPITestCase):
 
     def test_sportleiter_kann_eigenen_ligaleiter_anschreiben(self):
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_id': self.ligaleiter.id, 'betreff': 'Frage', 'text': '<p>Hallo</p>',
+            'recipient_id': self.ligaleiter.id, 'subject': 'Frage', 'text': '<p>Hallo</p>',
         }, user=self.sportleiter)
         self.assertEqual(r.status_code, 200)
         self.assertTrue(Nachricht.objects.filter(betreff='Frage').exists())
 
     def test_sportleiter_kann_sportleiter_nicht_anschreiben(self):
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_id': self.anderer_sportleiter.id, 'betreff': 'Frage', 'text': 'Hallo',
+            'recipient_id': self.anderer_sportleiter.id, 'subject': 'Frage', 'text': 'Hallo',
         }, user=self.sportleiter)
         self.assertEqual(r.status_code, 403)
 
     def test_html_wird_sanitized(self):
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_id': self.ligaleiter.id, 'betreff': 'Frage',
+            'recipient_id': self.ligaleiter.id, 'subject': 'Frage',
             'text': '<p>Text</p><script>alert(1)</script>',
         }, user=self.sportleiter)
         self.assertEqual(r.status_code, 200)
@@ -61,7 +61,7 @@ class NachrichtenAPITests(BaseAPITestCase):
     def test_an_admins_fan_out(self):
         anderer_staff = self.make_staff('staff2')
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_id': 'admins', 'betreff': 'Problem', 'text': 'Hilfe',
+            'recipient_id': 'admins', 'subject': 'Problem', 'text': 'Hilfe',
         }, user=self.sportleiter)
         self.assertEqual(r.status_code, 200)
         nachrichten = Nachricht.objects.filter(betreff='Problem')
@@ -80,7 +80,7 @@ class NachrichtenAPITests(BaseAPITestCase):
             sender=self.sportleiter, empfaenger=self.ligaleiter, betreff='Frage', text='Hallo',
         )
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_id': self.sportleiter.id, 'betreff': 'Re: Frage', 'text': 'Antwort',
+            'recipient_id': self.sportleiter.id, 'subject': 'Re: Frage', 'text': 'Antwort',
             'parent_id': original.id,
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
@@ -120,12 +120,12 @@ class NachrichtenAPITests(BaseAPITestCase):
         )
         r = self.get(f'{NACHRICHTEN_URL}/{n1.id}', user=self.sportleiter)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['broadcast_anzahl'], 1)
+        self.assertEqual(r.json()['broadcast_count'], 1)
 
     def test_detail_broadcast_anzahl_null_ohne_broadcast(self):
         n = Nachricht.objects.create(sender=self.sportleiter, empfaenger=self.ligaleiter, betreff='A', text='x')
         r = self.get(f'{NACHRICHTEN_URL}/{n.id}', user=self.sportleiter)
-        self.assertEqual(r.json()['broadcast_anzahl'], 0)
+        self.assertEqual(r.json()['broadcast_count'], 0)
 
     def test_detail_staff_darf_immer_lesen(self):
         original = Nachricht.objects.create(
@@ -144,7 +144,7 @@ class NachrichtenAPITests(BaseAPITestCase):
         )
         r = self.get(NACHRICHTEN_URL, user=self.sportleiter)
         self.assertEqual(r.status_code, 200)
-        betreffs = {n['betreff'] for n in r.json()}
+        betreffs = {n['subject'] for n in r.json()}
         self.assertEqual(betreffs, {'A', 'B'})
 
     # ── Gelesen markieren ─────────────────────────────────────────────────────
@@ -168,7 +168,7 @@ class NachrichtenAPITests(BaseAPITestCase):
         Nachricht.objects.create(sender=self.sportleiter, empfaenger=self.ligaleiter, betreff='B', text='x')
         r = self.get(f'{NACHRICHTEN_URL}/ungelesen-anzahl', user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['anzahl'], 2)
+        self.assertEqual(r.json()['count'], 2)
 
     # ── Empfänger-Optionen ────────────────────────────────────────────────────
 
@@ -194,10 +194,10 @@ class NachrichtenAPITests(BaseAPITestCase):
         self.make_mannschaft(verein=anderer_verein_mit_team, veranstaltung=self.veranstaltung, nummer=2)
 
         r = self.post_json(f'{NACHRICHTEN_URL}/broadcast', {
-            'veranstaltung_id': self.veranstaltung.id, 'betreff': 'Sitzung', 'text': 'Einladung',
+            'event_id': self.veranstaltung.id, 'subject': 'Sitzung', 'text': 'Einladung',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['anzahl'], 2)
+        self.assertEqual(r.json()['count'], 2)
         nachrichten = Nachricht.objects.filter(betreff='Sitzung')
         self.assertEqual(nachrichten.count(), 2)
         gruppen = set(nachrichten.values_list('broadcast_gruppe', flat=True))
@@ -207,13 +207,13 @@ class NachrichtenAPITests(BaseAPITestCase):
         andere_liga = self.make_liga(name='Andere Liga', region=self.region)
         andere_veranstaltung = self.make_veranstaltung(liga=andere_liga, ligaleiter=self.staff)
         r = self.post_json(f'{NACHRICHTEN_URL}/broadcast', {
-            'veranstaltung_id': andere_veranstaltung.id, 'betreff': 'Sitzung', 'text': 'Einladung',
+            'event_id': andere_veranstaltung.id, 'subject': 'Sitzung', 'text': 'Einladung',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 403)
 
     def test_broadcast_forbidden_fuer_sportleiter(self):
         r = self.post_json(f'{NACHRICHTEN_URL}/broadcast', {
-            'veranstaltung_id': self.veranstaltung.id, 'betreff': 'Sitzung', 'text': 'Einladung',
+            'event_id': self.veranstaltung.id, 'subject': 'Sitzung', 'text': 'Einladung',
         }, user=self.sportleiter)
         self.assertEqual(r.status_code, 403)
 
@@ -250,7 +250,7 @@ class NachrichtReplySecurityTests(BaseAPITestCase):
 
     def test_manipulierter_empfaenger_in_antwort_wird_ignoriert(self):
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_id': self.dritter_sportleiter.id, 'betreff': 'Re: Frage', 'text': 'Hallo Dritter',
+            'recipient_id': self.dritter_sportleiter.id, 'subject': 'Re: Frage', 'text': 'Hallo Dritter',
             'parent_id': self.original.id,
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
@@ -260,7 +260,7 @@ class NachrichtReplySecurityTests(BaseAPITestCase):
 
     def test_admins_wert_in_antwort_faechert_nicht_auf(self):
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_id': 'admins', 'betreff': 'Re: Frage', 'text': 'Antwort',
+            'recipient_id': 'admins', 'subject': 'Re: Frage', 'text': 'Antwort',
             'parent_id': self.original.id,
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
@@ -270,7 +270,7 @@ class NachrichtReplySecurityTests(BaseAPITestCase):
 
     def test_antwort_vom_empfaenger_geht_zurueck_an_sender(self):
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_id': self.dritter_sportleiter.id, 'betreff': 'Re: Frage', 'text': 'Antwort',
+            'recipient_id': self.dritter_sportleiter.id, 'subject': 'Re: Frage', 'text': 'Antwort',
             'parent_id': self.original.id,
         }, user=self.sportleiter)
         self.assertEqual(r.status_code, 200)
@@ -301,12 +301,12 @@ class NachrichtRateLimitTests(BaseAPITestCase):
 
         for i in range(_NACHRICHT_RATE_LIMIT):
             r = self.post_json(NACHRICHTEN_URL, {
-                'empfaenger_id': self.ligaleiter.id, 'betreff': f'Frage {i}', 'text': 'x',
+                'recipient_id': self.ligaleiter.id, 'subject': f'Frage {i}', 'text': 'x',
             }, user=self.sportleiter)
             self.assertEqual(r.status_code, 200)
 
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_id': self.ligaleiter.id, 'betreff': 'Zu viel', 'text': 'x',
+            'recipient_id': self.ligaleiter.id, 'subject': 'Zu viel', 'text': 'x',
         }, user=self.sportleiter)
         self.assertEqual(r.status_code, 429)
 
@@ -315,13 +315,13 @@ class NachrichtRateLimitTests(BaseAPITestCase):
 
         for i in range(_NACHRICHT_RATE_LIMIT):
             r = self.post_json(NACHRICHTEN_URL, {
-                'empfaenger_id': self.ligaleiter.id, 'betreff': f'Frage {i}', 'text': 'x',
+                'recipient_id': self.ligaleiter.id, 'subject': f'Frage {i}', 'text': 'x',
             }, user=self.sportleiter)
             self.assertEqual(r.status_code, 200)
 
         # ligaleiter hat ein eigenes Kontingent, unabhängig vom sportleiter
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_id': self.sportleiter.id, 'betreff': 'Antwort', 'text': 'x',
+            'recipient_id': self.sportleiter.id, 'subject': 'Antwort', 'text': 'x',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
 
@@ -330,11 +330,11 @@ class NachrichtRateLimitTests(BaseAPITestCase):
 
         for i in range(_BROADCAST_RATE_LIMIT):
             r = self.post_json(f'{NACHRICHTEN_URL}/broadcast', {
-                'veranstaltung_id': self.veranstaltung.id, 'betreff': f'Sitzung {i}', 'text': 'x',
+                'event_id': self.veranstaltung.id, 'subject': f'Sitzung {i}', 'text': 'x',
             }, user=self.ligaleiter)
             self.assertEqual(r.status_code, 200)
 
         r = self.post_json(f'{NACHRICHTEN_URL}/broadcast', {
-            'veranstaltung_id': self.veranstaltung.id, 'betreff': 'Zu viel', 'text': 'x',
+            'event_id': self.veranstaltung.id, 'subject': 'Zu viel', 'text': 'x',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 429)

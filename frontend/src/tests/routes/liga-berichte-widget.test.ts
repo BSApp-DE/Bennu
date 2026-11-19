@@ -24,23 +24,23 @@ const getBerichte = homepageApi.getLigaBerichte as ReturnType<typeof vi.fn>;
 const berichte = [
 	{
 		id: 11,
-		titel: 'Spannender Auftakt',
-		auszug: 'Kirchentellinsfurt gewinnt …',
-		veroeffentlicht_am: '2026-11-09',
-		bild_url: null,
-		quelle: 'Schwäbische Zeitung',
-		liga_id: 1,
-		liga_name: 'Württembergliga'
+		title: 'Spannender Auftakt',
+		excerpt: 'Kirchentellinsfurt gewinnt …',
+		published_on: '2026-11-09',
+		image_url: null,
+		source: 'Schwäbische Zeitung',
+		league_id: 1,
+		league_name: 'Württembergliga'
 	},
 	{
 		id: 10,
-		titel: 'Vorschau',
-		auszug: 'Am Sonntag …',
-		veroeffentlicht_am: '2026-11-05',
-		bild_url: '/media/liga_berichte/a.webp',
-		quelle: '',
-		liga_id: 2,
-		liga_name: 'Badenliga'
+		title: 'Vorschau',
+		excerpt: 'Am Sonntag …',
+		published_on: '2026-11-05',
+		image_url: '/media/liga_berichte/a.webp',
+		source: '',
+		league_id: 2,
+		league_name: 'Badenliga'
 	}
 ];
 
@@ -105,7 +105,7 @@ describe('Startseite — Widget liga_berichte', () => {
 
 	it('rendert das Widget mit Überschrift und der konfigurierten Anzahl', async () => {
 		(homepageApi.getConfig as ReturnType<typeof vi.fn>).mockResolvedValue({
-			widgets: [{ id: 'b1', type: 'liga_berichte', anzahl: 4 }]
+			widgets: [{ id: 'b1', type: 'liga_berichte', count: 4 }]
 		});
 		render(HomePage);
 		expect(await screen.findByText('Spannender Auftakt')).toBeInTheDocument();

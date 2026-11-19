@@ -39,14 +39,14 @@
 	const rows = $derived(
 		beitraege.map((b) => ({
 			...b,
-			status: b.veroeffentlicht_am <= heute() ? 'veroeffentlicht' : 'geplant'
+			status: b.published_on <= heute() ? 'veroeffentlicht' : 'geplant'
 		}))
 	);
 
 	const columns: Column[] = $derived([
-		{ key: 'titel', label: $_('newsadmin.col_titel') },
+		{ key: 'title', label: $_('newsadmin.col_titel') },
 		{
-			key: 'veroeffentlicht_am',
+			key: 'published_on',
 			label: $_('newsadmin.col_datum'),
 			render: (v) => formatDatum(String(v))
 		},
@@ -123,8 +123,8 @@
 					{:else}
 						<Badge color="success">{$_('newsadmin.status_veroeffentlicht')}</Badge>
 					{/if}
-				{:else if key === 'veroeffentlicht_am'}
-					{formatDatum(row.veroeffentlicht_am)}
+				{:else if key === 'published_on'}
+					{formatDatum(row.published_on)}
 				{:else}
 					{(row as unknown as Record<string, unknown>)[key] ?? ''}
 				{/if}
@@ -157,7 +157,7 @@
 <ConfirmModal
 	open={deleteTarget !== null}
 	title={$_('newsadmin.confirm_delete_title')}
-	message={$_('newsadmin.confirm_delete', { values: { titel: deleteTarget?.titel ?? '' } })}
+	message={$_('newsadmin.confirm_delete', { values: { titel: deleteTarget?.title ?? '' } })}
 	loading={deleting}
 	onConfirm={confirmDelete}
 	onCancel={() => (deleteTarget = null)}

@@ -49,14 +49,14 @@ class KiController:
         stand = budget.budget_stand(request.user, cfg)
         return KiStatusSchema(
             enabled=True,
-            periode=cfg.periode,
-            periode_ende=stand.periode_ende,
-            budget_einheit=cfg.einheit,
-            budget_gesamt=_zahl(stand.gesamt, cfg.einheit),
-            budget_verbraucht=_zahl(stand.verbraucht, cfg.einheit),
-            budget_rest=_zahl(stand.rest, cfg.einheit),
-            stile=[{'key': k, 'label': v[0]} for k, v in STILE.items()],
-            umfaenge=[{'key': k, 'label': v[0]} for k, v in UMFAENGE.items()],
+            period=cfg.periode,
+            period_end=stand.periode_ende,
+            budget_unit=cfg.einheit,
+            budget_total=_zahl(stand.gesamt, cfg.einheit),
+            budget_used=_zahl(stand.verbraucht, cfg.einheit),
+            budget_remaining=_zahl(stand.rest, cfg.einheit),
+            styles=[{'key': k, 'label': v[0]} for k, v in STILE.items()],
+            lengths=[{'key': k, 'label': v[0]} for k, v in UMFAENGE.items()],
         )
 
     @route.post('/liga-bericht-entwurf', response={200: KiEntwurfOut, 429: KiLimitOut})
@@ -67,18 +67,18 @@ class KiController:
             logger.info('KI-Entwurf abgelehnt, Feature deaktiviert: %s', cfg.fehler)
             raise HttpError(503, _NICHT_EINGERICHTET)
 
-        liga = get_object_or_404(Liga.objects.select_related('disziplin', 'region'), pk=data.liga_id)
+        liga = get_object_or_404(Liga.objects.select_related('disziplin', 'region'), pk=data.league_id)
         _require_liga(request, liga.id)
 
         wettkampftag = None
-        if data.wettkampftag_id is not None:
+        if data.match_day_id is not None:
             wettkampftag = get_object_or_404(
                 Wettkampftag.objects.select_related('veranstaltung', 'ausrichter'),
-                pk=data.wettkampftag_id, veranstaltung__liga=liga,
+                pk=data.match_day_id, veranstaltung__liga=liga,
             )
             veranstaltung = wettkampftag.veranstaltung
         else:
-            veranstaltung = get_object_or_404(Veranstaltung, pk=data.veranstaltung_id, liga=liga)
+            veranstaltung = get_object_or_404(Veranstaltung, pk=data.event_id, liga=liga)
         if veranstaltung.phase not in PUBLIC_PHASEN:
             raise HttpError(404, _KEINE_DATEN)
 
@@ -96,8 +96,8 @@ class KiController:
                 return 429, self._limit(e)
             prompt = baue_prompt(
                 liga=liga, veranstaltung=veranstaltung, wettkampftag=wettkampftag,
-                stil=data.stil, umfang=data.umfang, hinweise=data.hinweise,
-                archiv=data.archiv, stilbeispiele=data.stilbeispiele, reasoning=cfg.reasoning,
+                stil=data.style, umfang=data.length, hinweise=data.notes,
+                archiv=data.archive, stilbeispiele=data.style_examples, reasoning=cfg.reasoning,
             )
 
             max_tokens = cfg.max_tokens or prompt.max_tokens
@@ -129,11 +129,11 @@ class KiController:
                 raise HttpError(502, 'Die Antwort der KI war nicht verwertbar. Bitte versuche es erneut.')
             stand = budget.budget_stand(request.user, cfg)
             return 200, KiEntwurfOut(
-                titel=titel,
+                title=titel,
                 text_html=text_html,
                 teaser=teaser,
-                budget_einheit=cfg.einheit,
-                budget_rest=_zahl(stand.rest, cfg.einheit),
+                budget_unit=cfg.einheit,
+                budget_remaining=_zahl(stand.rest, cfg.einheit),
                 input_tokens=ergebnis.input_tokens,
                 output_tokens=ergebnis.output_tokens,
             )
@@ -145,5 +145,5 @@ class KiController:
     @staticmethod
     def _limit(e: 'budget.LimitFehler') -> KiLimitOut:
         return KiLimitOut(
-            detail=e.detail, grund=e.grund, periode_ende=e.periode_ende, retry_after=e.retry_after,
+            detail=e.detail, reason=e.grund, period_end=e.periode_ende, retry_after=e.retry_after,
         )

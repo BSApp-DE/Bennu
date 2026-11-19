@@ -129,17 +129,17 @@
 				goto('/verwaltung/berichte');
 				return;
 			}
-			ligaId = String(b.liga_id);
-			titel = b.titel;
+			ligaId = String(b.league_id);
+			titel = b.title;
 			teaser = b.teaser ?? '';
-			autor = b.autor ?? ''; // Altbericht ohne Autor: beim Speichern Pflicht (kein Login-Name)
+			autor = b.author ?? ''; // Altbericht ohne Autor: beim Speichern Pflicht (kein Login-Name)
 			text = b.text;
-			veroeffentlichtAm = b.veroeffentlicht_am;
-			quelle = b.quelle;
-			quelleUrl = b.quelle_url;
-			bildUrl = b.bild_url;
-			bearbeiterName = b.zuletzt_bearbeitet_von_name;
-			bearbeitetAm = b.zuletzt_bearbeitet_am;
+			veroeffentlichtAm = b.published_on;
+			quelle = b.source;
+			quelleUrl = b.source_url;
+			bildUrl = b.image_url;
+			bearbeiterName = b.last_edited_by_name;
+			bearbeitetAm = b.last_edited_at;
 		} catch (e) {
 			toastFromError(e);
 		} finally {
@@ -168,7 +168,7 @@
 	// Titel und Teaser folgen derselben Regel: ein leeres Feld wird gefüllt, „Anfügen“ behält einen
 	// vorhandenen Wert, „Überschreiben“ ersetzt ihn, ein leerer KI-Wert überschreibt nie.
 	function kiUebernehmen(res: KiEntwurfResponse, modus: 'direkt' | 'anfuegen' | 'ueberschreiben') {
-		const kiTitel = (res.titel ?? '').trim();
+		const kiTitel = (res.title ?? '').trim();
 		const kiTeaser = (res.teaser ?? '').trim();
 		if (modus === 'ueberschreiben') {
 			text = res.text_html;
@@ -183,10 +183,10 @@
 	}
 
 	function onKiResult(res: KiEntwurfResponse) {
-		if (kiStatus) kiStatus = { ...kiStatus, budget_rest: res.budget_rest };
+		if (kiStatus) kiStatus = { ...kiStatus, budget_remaining: res.budget_remaining };
 		kiOpen = false;
 		const hatText = text.trim() !== '';
-		const titelKonflikt = titel.trim() !== '' && (res.titel ?? '').trim() !== '';
+		const titelKonflikt = titel.trim() !== '' && (res.title ?? '').trim() !== '';
 		const teaserKonflikt = teaser.trim() !== '' && (res.teaser ?? '').trim() !== '';
 		if (hatText || titelKonflikt || teaserKonflikt) {
 			kiPending = res; // Auswahl: Anfügen / Überschreiben / Abbrechen
@@ -209,14 +209,14 @@
 		saving = true;
 		try {
 			const payload = {
-				liga_id: Number(ligaId),
-				titel: titel.trim(),
+				league_id: Number(ligaId),
+				title: titel.trim(),
 				teaser: teaser.trim(),
-				autor: autor.trim(),
+				author: autor.trim(),
 				text,
-				veroeffentlicht_am: veroeffentlichtAm,
-				quelle: quelle.trim(),
-				quelle_url: quelleUrl.trim()
+				published_on: veroeffentlichtAm,
+				source: quelle.trim(),
+				source_url: quelleUrl.trim()
 			};
 			if (isNew) {
 				await homepageApi.createLigaBericht(auth.accessToken!, payload);
@@ -224,16 +224,16 @@
 				goto('/verwaltung/berichte');
 			} else {
 				const updated = await homepageApi.updateLigaBericht(auth.accessToken!, berichtId!, payload);
-				titel = updated.titel;
+				titel = updated.title;
 				teaser = updated.teaser ?? '';
-				autor = updated.autor || autor;
+				autor = updated.author || autor;
 				text = updated.text;
-				veroeffentlichtAm = updated.veroeffentlicht_am;
-				quelle = updated.quelle;
-				quelleUrl = updated.quelle_url;
-				ligaId = String(updated.liga_id);
-				bearbeiterName = updated.zuletzt_bearbeitet_von_name;
-				bearbeitetAm = updated.zuletzt_bearbeitet_am;
+				veroeffentlichtAm = updated.published_on;
+				quelle = updated.source;
+				quelleUrl = updated.source_url;
+				ligaId = String(updated.league_id);
+				bearbeiterName = updated.last_edited_by_name;
+				bearbeitetAm = updated.last_edited_at;
 				toasts.success($_('berichteadmin.saved'));
 			}
 		} catch (e) {
@@ -260,7 +260,7 @@
 		uploadingBild = true;
 		try {
 			const result = await homepageApi.uploadLigaBerichtBild(auth.accessToken!, berichtId, file);
-			bildUrl = result.bild_url;
+			bildUrl = result.image_url;
 		} catch (err) {
 			toastFromError(err);
 		} finally {

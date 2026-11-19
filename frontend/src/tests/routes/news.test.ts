@@ -13,12 +13,12 @@ import { toastFromError } from '$lib/stores/toast.svelte';
 
 const mit = {
 	id: 1,
-	titel: 'Saisonstart',
-	auszug: 'Die neue Saison beginnt.',
-	veroeffentlicht_am: '2026-10-01',
-	bild_url: '/media/news/a.webp'
+	title: 'Saisonstart',
+	excerpt: 'Die neue Saison beginnt.',
+	published_on: '2026-10-01',
+	image_url: '/media/news/a.webp'
 };
-const ohne = { ...mit, id: 2, titel: 'Ohne Bild', bild_url: null };
+const ohne = { ...mit, id: 2, title: 'Ohne Bild', image_url: null };
 
 describe('WidgetNews', () => {
 	beforeEach(() => {

@@ -116,21 +116,21 @@ class ReservierungApiTests(KiApiBase):
         self.assertEqual((n.status, n.output_tokens), ('ok', MAX_MITTEL))
         self.assertGreater(n.kosten_eur, 0)
         self.assertFalse(cache.get(f'ki:lock:{self.leiter_a.pk}'))
-        self.assertGreater(self.get(STATUS, self.leiter_a).json()['budget_verbraucht'], 0)
+        self.assertGreater(self.get(STATUS, self.leiter_a).json()['budget_used'], 0)
 
     def test_lese_timeout_laesst_die_schaetzung_gebucht(self):
         r, _ = self._post_mit(side_effect=KiFehler(504, 'Timeout', unsicher=True))
         self.assertEqual(r.status_code, 504)
         n = KiNutzung.objects.get()
         self.assertEqual((n.status, n.output_tokens), ('ok', MAX_MITTEL))
-        self.assertGreater(self.get(STATUS, self.leiter_a).json()['budget_verbraucht'], 0)
+        self.assertGreater(self.get(STATUS, self.leiter_a).json()['budget_used'], 0)
 
     def test_sicher_nicht_abgerechnete_fehler_geben_frei(self):
         r, _ = self._post_mit(side_effect=KiFehler(502, 'Verbindung'))
         self.assertEqual(r.status_code, 502)
         n = KiNutzung.objects.get()
         self.assertEqual((n.status, n.input_tokens, n.output_tokens, n.kosten_eur), ('fehler', 0, 0, 0))
-        self.assertEqual(self.get(STATUS, self.leiter_a).json()['budget_verbraucht'], 0.0)
+        self.assertEqual(self.get(STATUS, self.leiter_a).json()['budget_used'], 0.0)
 
     def test_antwort_200_ohne_text_wird_ueber_den_client_mit_echtem_verbrauch_gebucht(self):
         body = {'choices': [{'message': {'content': ''}, 'finish_reason': 'content_filter'}],
@@ -150,7 +150,7 @@ class ReservierungApiTests(KiApiBase):
         with mock.patch('kiassistent.api.chat_completion') as chat:
             r = self.post(self.leiter_a)
             self.assertEqual(r.status_code, 429)
-            self.assertEqual(r.json()['grund'], 'budget')
+            self.assertEqual(r.json()['reason'], 'budget')
             chat.assert_not_called()
 
     @ki_settings(KI_BUDGET_EUR='', KI_BUDGET_TOKENS='100000')
@@ -158,7 +158,7 @@ class ReservierungApiTests(KiApiBase):
         r, _ = self._post_mit(side_effect=KiFehler(504, 'Timeout', unsicher=True))
         data = self.get(STATUS, self.leiter_a).json()
         n = KiNutzung.objects.get()
-        self.assertEqual(data['budget_verbraucht'], float(n.input_tokens + n.output_tokens))
+        self.assertEqual(data['budget_used'], float(n.input_tokens + n.output_tokens))
         self.assertEqual(n.output_tokens, MAX_MITTEL)
         self.assertGreater(n.input_tokens, 0)
 

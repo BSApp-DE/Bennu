@@ -100,7 +100,7 @@ class NaechsteWettkampftageTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 200)
         data = r.json()
         self.assertEqual(len(data), 2)
-        self.assertTrue(all(d['datum'] == morgen.isoformat() for d in data))
+        self.assertTrue(all(d['date'] == morgen.isoformat() for d in data))
 
     def test_count_parameter_begrenzt_ergebnisse(self):
         morgen = datetime.date.today() + datetime.timedelta(days=1)

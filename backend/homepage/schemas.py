@@ -7,16 +7,16 @@ from pydantic import Field, field_validator
 
 class NaechsterWettkampftagSchema(Schema):
     id: int
-    datum: datetime.date
-    tag: int
-    ortsname: str
-    ortsinfo: str
-    beginn: str
-    ausrichter_name: Optional[str]
-    veranstaltung_name: str
-    liga_name: str
-    liga_id: int
-    veranstaltung_id: int
+    date: datetime.date
+    day_number: int
+    location_name: str
+    location_info: str
+    start_time: str
+    host_name: Optional[str]
+    event_name: str
+    league_name: str
+    league_id: int
+    event_id: int
 
 
 class TerminLigaSchema(Schema):
@@ -26,10 +26,10 @@ class TerminLigaSchema(Schema):
 
 class NaechsterTerminTagSchema(Schema):
     """Ein Termintag der Startseite: alle Wettkampftage eines Datums (Issue #166)."""
-    datum: datetime.date
-    anzahl: int  # tatsächliche Zahl der Termine an diesem Datum (auch wenn `termine` gekappt ist)
-    ligen: list[TerminLigaSchema]
-    termine: list[NaechsterWettkampftagSchema]
+    date: datetime.date
+    count: int  # tatsächliche Zahl der Termine an diesem Datum (auch wenn `appointments` gekappt ist)
+    leagues: list[TerminLigaSchema]
+    appointments: list[NaechsterWettkampftagSchema]
 
 
 class HomepageConfigOut(Schema):
@@ -42,15 +42,15 @@ class HomepageConfigIn(Schema):
 
 class WidgetTitelbildSchema(Schema):
     widget_id: str
-    titelbild_url: str
+    cover_image_url: str
 
 
 class NewsBeitragListSchema(Schema):
     id: int
-    titel: str
-    auszug: str
-    veroeffentlicht_am: datetime.date
-    bild_url: Optional[str] = None
+    title: str
+    excerpt: str
+    published_on: datetime.date
+    image_url: Optional[str] = None
 
 
 class NewsBeitragDetailSchema(NewsBeitragListSchema):
@@ -58,33 +58,33 @@ class NewsBeitragDetailSchema(NewsBeitragListSchema):
 
 
 class NewsBeitragAdminSchema(NewsBeitragDetailSchema):
-    erstellt_am: datetime.datetime
+    created_at: datetime.datetime
 
 
 class NewsBeitragIn(Schema):
-    titel: str = Field(min_length=1, max_length=150)
+    title: str = Field(min_length=1, max_length=150)
     text: str
-    veroeffentlicht_am: Optional[datetime.date] = None
+    published_on: Optional[datetime.date] = None
 
-    @field_validator('titel', mode='before')
+    @field_validator('title', mode='before')
     @classmethod
     def _trim_titel(cls, v):
         return v.strip() if isinstance(v, str) else v
 
 
 class NewsBeitragPatch(Schema):
-    titel: Optional[str] = Field(default=None, min_length=1, max_length=150)
+    title: Optional[str] = Field(default=None, min_length=1, max_length=150)
     text: Optional[str] = None
-    veroeffentlicht_am: Optional[datetime.date] = None
+    published_on: Optional[datetime.date] = None
 
-    @field_validator('titel', mode='before')
+    @field_validator('title', mode='before')
     @classmethod
     def _trim_titel(cls, v):
         return v.strip() if isinstance(v, str) else v
 
 
 class NewsBildSchema(Schema):
-    bild_url: str
+    image_url: str
 
 
 # Obergrenze für den Berichtstext (Zeichen, vor der Bereinigung) — schützt vor Stored-DoS (M1, #158)
@@ -113,66 +113,66 @@ def _validate_http_url(v):
 class LigaBerichtListSchema(Schema):
     """Öffentlich: bewusst ohne Ersteller/Bearbeiter."""
     id: int
-    titel: str
-    auszug: str
-    veroeffentlicht_am: datetime.date
-    bild_url: Optional[str] = None
-    quelle: str
-    liga_id: int
-    liga_name: str
+    title: str
+    excerpt: str
+    published_on: datetime.date
+    image_url: Optional[str] = None
+    source: str
+    league_id: int
+    league_name: str
 
 
 class LigaBerichtDetailSchema(LigaBerichtListSchema):
     text: str
-    quelle_url: str
-    autor: str
+    source_url: str
+    author: str
 
 
 class LigaBerichtAdminSchema(LigaBerichtDetailSchema):
     teaser: str
-    erstellt_am: datetime.datetime
-    erstellt_von_name: Optional[str] = None
-    zuletzt_bearbeitet_von_name: Optional[str] = None
-    zuletzt_bearbeitet_am: datetime.datetime
+    created_at: datetime.datetime
+    created_by_name: Optional[str] = None
+    last_edited_by_name: Optional[str] = None
+    last_edited_at: datetime.datetime
 
 
 class LigaBerichtIn(Schema):
-    liga_id: int
-    titel: str = Field(min_length=1, max_length=150)
+    league_id: int
+    title: str = Field(min_length=1, max_length=150)
     text: str = Field(max_length=TEXT_MAX)
-    veroeffentlicht_am: Optional[datetime.date] = None
+    published_on: Optional[datetime.date] = None
     teaser: str = Field(default='', max_length=250)
-    autor: Optional[str] = Field(default=None, max_length=100)
-    quelle: str = Field(default='', max_length=150)
-    quelle_url: str = Field(default='', max_length=200)
+    author: Optional[str] = Field(default=None, max_length=100)
+    source: str = Field(default='', max_length=150)
+    source_url: str = Field(default='', max_length=200)
 
-    @field_validator('titel', 'quelle', 'teaser', 'autor', mode='before')
+    @field_validator('title', 'source', 'teaser', 'author', mode='before')
     @classmethod
     def _trim(cls, v):
         return v.strip() if isinstance(v, str) else v
 
-    @field_validator('quelle_url', mode='before')
+    @field_validator('source_url', mode='before')
     @classmethod
     def _url(cls, v):
         return _validate_http_url(v)
 
 
 class LigaBerichtPatch(Schema):
-    liga_id: Optional[int] = None
-    titel: Optional[str] = Field(default=None, min_length=1, max_length=150)
+    league_id: Optional[int] = None
+    title: Optional[str] = Field(default=None, min_length=1, max_length=150)
     text: Optional[str] = Field(default=None, max_length=TEXT_MAX)
-    veroeffentlicht_am: Optional[datetime.date] = None
+    published_on: Optional[datetime.date] = None
     teaser: Optional[str] = Field(default=None, max_length=250)
-    autor: Optional[str] = Field(default=None, max_length=100)
-    quelle: Optional[str] = Field(default=None, max_length=150)
-    quelle_url: Optional[str] = Field(default=None, max_length=200)
+    author: Optional[str] = Field(default=None, max_length=100)
+    source: Optional[str] = Field(default=None, max_length=150)
+    source_url: Optional[str] = Field(default=None, max_length=200)
 
-    @field_validator('titel', 'quelle', 'teaser', 'autor', mode='before')
+    @field_validator('title', 'source', 'teaser', 'author', mode='before')
     @classmethod
     def _trim(cls, v):
         return v.strip() if isinstance(v, str) else v
 
-    @field_validator('quelle_url', mode='before')
+    @field_validator('source_url', mode='before')
     @classmethod
     def _url(cls, v):
         return _validate_http_url(v)

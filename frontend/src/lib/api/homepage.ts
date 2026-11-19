@@ -8,16 +8,14 @@ export interface HomepageWidget {
 	// text_block
 	title?: string;
 	content?: string;
-	titelbild_url?: string | null;
-	// naechste_wettkampftage
+	cover_image_url?: string | null;
+	// naechste_wettkampftage, news, liga_berichte (Anzahl der angezeigten Einträge)
 	count?: number;
-	// news, liga_berichte
-	anzahl?: number;
 }
 
 export interface WidgetTitelbild {
 	widget_id: string;
-	titelbild_url: string;
+	cover_image_url: string;
 }
 
 export interface HomepageConfig {
@@ -26,16 +24,16 @@ export interface HomepageConfig {
 
 export interface NaechsterWettkampftag {
 	id: number;
-	datum: string;
-	tag: number;
-	ortsname: string;
-	ortsinfo: string;
-	beginn: string;
-	ausrichter_name: string | null;
-	veranstaltung_name: string;
-	liga_name: string;
-	liga_id: number;
-	veranstaltung_id: number;
+	date: string;
+	day_number: number;
+	location_name: string;
+	location_info: string;
+	start_time: string;
+	host_name: string | null;
+	event_name: string;
+	league_name: string;
+	league_id: number;
+	event_id: number;
 }
 
 export interface TerminLiga {
@@ -45,19 +43,19 @@ export interface TerminLiga {
 
 /** Ein Termintag der Startseite: alle Wettkampftage eines Datums (Issue #166) */
 export interface NaechsterTerminTag {
-	datum: string;
+	date: string;
 	/** tatsächliche Zahl der Termine an diesem Datum */
-	anzahl: number;
-	ligen: TerminLiga[];
-	termine: NaechsterWettkampftag[];
+	count: number;
+	leagues: TerminLiga[];
+	appointments: NaechsterWettkampftag[];
 }
 
 export interface NewsBeitragListItem {
 	id: number;
-	titel: string;
-	auszug: string;
-	veroeffentlicht_am: string;
-	bild_url: string | null;
+	title: string;
+	excerpt: string;
+	published_on: string;
+	image_url: string | null;
 }
 
 export interface NewsBeitragDetail extends NewsBeitragListItem {
@@ -65,65 +63,65 @@ export interface NewsBeitragDetail extends NewsBeitragListItem {
 }
 
 export interface NewsBeitragAdmin extends NewsBeitragDetail {
-	erstellt_am: string;
+	created_at: string;
 }
 
 export interface NewsBeitragPayload {
-	titel: string;
+	title: string;
 	text: string;
-	veroeffentlicht_am?: string;
+	published_on?: string;
 }
 
 export interface NewsBild {
-	bild_url: string;
+	image_url: string;
 }
 
 export interface LigaBerichtListItem {
 	id: number;
-	titel: string;
-	auszug: string;
-	veroeffentlicht_am: string;
-	bild_url: string | null;
-	quelle: string;
-	liga_id: number;
-	liga_name: string;
+	title: string;
+	excerpt: string;
+	published_on: string;
+	image_url: string | null;
+	source: string;
+	league_id: number;
+	league_name: string;
 }
 
 export interface LigaBerichtDetail extends LigaBerichtListItem {
 	text: string;
-	quelle_url: string;
+	source_url: string;
 	/** Autor mit redaktioneller Verantwortung; leer bei Altberichten (Issue #157) */
-	autor: string;
+	author: string;
 }
 
 export interface LigaBerichtAdmin {
 	id: number;
-	titel: string;
-	auszug: string;
-	veroeffentlicht_am: string;
-	bild_url: string | null;
-	quelle: string;
-	liga_id: number;
-	liga_name: string;
+	title: string;
+	excerpt: string;
+	published_on: string;
+	image_url: string | null;
+	source: string;
+	league_id: number;
+	league_name: string;
 	text: string;
-	quelle_url: string;
-	erstellt_am: string;
-	erstellt_von_name: string | null;
-	zuletzt_bearbeitet_von_name: string | null;
-	zuletzt_bearbeitet_am: string;
+	source_url: string;
+	created_at: string;
+	created_by_name: string | null;
+	last_edited_by_name: string | null;
+	last_edited_at: string;
 	teaser: string;
-	autor: string;
+	author: string;
 }
 
 export interface LigaBerichtPayload {
-	liga_id: number;
-	titel: string;
+	league_id: number;
+	title: string;
 	text: string;
-	veroeffentlicht_am?: string;
+	published_on?: string;
 	teaser?: string;
-	autor?: string;
-	quelle?: string;
-	quelle_url?: string;
+	author?: string;
+	source?: string;
+	source_url?: string;
 }
 
 export const homepageApi = {
@@ -136,7 +134,7 @@ export const homepageApi = {
 		apiClient.get(`/homepage/naechste-wettkampftage?count=${count}`),
 
 	getNaechsteTermine: (tage = 5): Promise<NaechsterTerminTag[]> =>
-		apiClient.get(`/homepage/naechste-termine?tage=${tage}`),
+		apiClient.get(`/homepage/naechste-termine?days=${tage}`),
 
 	getNews: (limit = 3): Promise<NewsBeitragListItem[]> =>
 		apiClient.get(`/homepage/news?limit=${limit}`),
@@ -162,7 +160,7 @@ export const homepageApi = {
 
 	uploadNewsBild: (token: string, id: number, file: File): Promise<NewsBild> => {
 		const fd = new FormData();
-		fd.append('bild', file);
+		fd.append('image', file);
 		return apiClient.uploadFile(`/homepage/news/${id}/bild`, fd, token);
 	},
 
@@ -171,12 +169,12 @@ export const homepageApi = {
 
 	getLigaBerichte: (limit = 3, ligaId?: number): Promise<LigaBerichtListItem[]> =>
 		apiClient.get(
-			`/homepage/liga-berichte?limit=${limit}${ligaId !== undefined ? `&liga_id=${ligaId}` : ''}`
+			`/homepage/liga-berichte?limit=${limit}${ligaId !== undefined ? `&league_id=${ligaId}` : ''}`
 		),
 
 	getAlleLigaBerichte: (ligaId?: number): Promise<LigaBerichtListItem[]> =>
 		apiClient.get(
-			`/homepage/liga-berichte/alle${ligaId !== undefined ? `?liga_id=${ligaId}` : ''}`
+			`/homepage/liga-berichte/alle${ligaId !== undefined ? `?league_id=${ligaId}` : ''}`
 		),
 
 	getLigaBericht: (id: number): Promise<LigaBerichtDetail> =>
@@ -199,7 +197,7 @@ export const homepageApi = {
 
 	uploadLigaBerichtBild: (token: string, id: number, file: File): Promise<NewsBild> => {
 		const fd = new FormData();
-		fd.append('bild', file);
+		fd.append('image', file);
 		return apiClient.uploadFile(`/homepage/liga-berichte/${id}/bild`, fd, token);
 	},
 
@@ -212,7 +210,7 @@ export const homepageApi = {
 		file: File
 	): Promise<WidgetTitelbild> => {
 		const fd = new FormData();
-		fd.append('titelbild', file);
+		fd.append('cover_image', file);
 		return apiClient.uploadFile(`/homepage/config/widgets/${widgetId}/titelbild`, fd, token);
 	},
 

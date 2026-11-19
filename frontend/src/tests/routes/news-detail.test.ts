@@ -22,10 +22,10 @@ import { toastFromError } from '$lib/stores/toast.svelte';
 
 const beitrag = {
 	id: 7,
-	titel: 'Saisonstart',
-	auszug: 'x',
-	veroeffentlicht_am: '2026-10-01',
-	bild_url: '/media/news/a.webp',
+	title: 'Saisonstart',
+	excerpt: 'x',
+	published_on: '2026-10-01',
+	image_url: '/media/news/a.webp',
 	text: '<p>Hallo Welt</p><script>window.__xss = 1</script>'
 };
 
@@ -56,7 +56,7 @@ describe('News-Detail (/news/[id])', () => {
 	it('zeigt ohne Bild kein Bild-Element im Artikel', async () => {
 		(homepageApi.getNewsBeitrag as ReturnType<typeof vi.fn>).mockResolvedValue({
 			...beitrag,
-			bild_url: null
+			image_url: null
 		});
 		render(NewsDetailPage);
 		await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());

@@ -22,16 +22,16 @@ const getBericht = homepageApi.getLigaBericht as ReturnType<typeof vi.fn>;
 
 const bericht = {
 	id: 11,
-	titel: 'Spannender Auftakt',
-	auszug: 'x',
-	veroeffentlicht_am: '2026-11-09',
-	bild_url: null,
-	quelle: '',
-	quelle_url: '',
-	liga_id: 1,
-	liga_name: 'Württembergliga',
+	title: 'Spannender Auftakt',
+	excerpt: 'x',
+	published_on: '2026-11-09',
+	image_url: null,
+	source: '',
+	source_url: '',
+	league_id: 1,
+	league_name: 'Württembergliga',
 	text: '<p>Hallo Welt</p>',
-	autor: 'Erika Muster'
+	author: 'Erika Muster'
 };
 
 describe('Bericht-Detail — Autor (Issue #157)', () => {
@@ -51,14 +51,14 @@ describe('Bericht-Detail — Autor (Issue #157)', () => {
 	});
 
 	it('zeigt bei Altberichten ohne Autor keine Autor-Zeile', async () => {
-		getBericht.mockResolvedValue({ ...bericht, autor: '' });
+		getBericht.mockResolvedValue({ ...bericht, author: '' });
 		await ready();
 		expect(document.getElementById('bericht-autor')).toBeNull();
 		expect(screen.queryByText(/Von /)).not.toBeInTheDocument();
 	});
 
 	it('zeigt den Autor als reinen Text (kein HTML)', async () => {
-		getBericht.mockResolvedValue({ ...bericht, autor: '<b>Max</b>' });
+		getBericht.mockResolvedValue({ ...bericht, author: '<b>Max</b>' });
 		await ready();
 		expect(document.getElementById('bericht-autor')?.querySelector('b')).toBeNull();
 		expect(document.getElementById('bericht-autor')?.textContent).toContain('<b>Max</b>');
@@ -68,18 +68,18 @@ describe('Bericht-Detail — Autor (Issue #157)', () => {
 describe('Karten zeigen keinen Autor', () => {
 	const item = {
 		id: 11,
-		titel: 'Spannender Auftakt',
-		auszug: 'Auszug',
-		veroeffentlicht_am: '2026-11-09',
-		bild_url: null,
-		quelle: '',
-		liga_id: 1,
-		liga_name: 'Württembergliga'
+		title: 'Spannender Auftakt',
+		excerpt: 'Auszug',
+		published_on: '2026-11-09',
+		image_url: null,
+		source: '',
+		league_id: 1,
+		league_name: 'Württembergliga'
 	};
 
 	it('Startseiten-Widget', async () => {
 		(homepageApi.getLigaBerichte as ReturnType<typeof vi.fn>).mockResolvedValue([
-			{ ...item, autor: 'Erika Muster' }
+			{ ...item, author: 'Erika Muster' }
 		]);
 		render(WidgetLigaBerichte);
 		await screen.findByText('Spannender Auftakt');
@@ -89,7 +89,7 @@ describe('Karten zeigen keinen Autor', () => {
 
 	it('Liga-Reiter', async () => {
 		(homepageApi.getAlleLigaBerichte as ReturnType<typeof vi.fn>).mockResolvedValue([
-			{ ...item, autor: 'Erika Muster' }
+			{ ...item, author: 'Erika Muster' }
 		]);
 		render(LigaBerichteTab, { ligaId: 1 });
 		await screen.findByText('Spannender Auftakt');

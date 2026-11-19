@@ -190,8 +190,8 @@ describe('Neue Nachricht — Mehrfachempfänger (Ligaleiter/Admin)', () => {
 
 		await waitFor(() =>
 			expect(nachrichtenApi.create).toHaveBeenCalledWith('token', {
-				empfaenger_ids: [3],
-				betreff: 'Info',
+				recipient_ids: [3],
+				subject: 'Info',
 				text: '<p>Hallo alle</p>'
 			})
 		);

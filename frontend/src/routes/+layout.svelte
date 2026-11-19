@@ -67,8 +67,8 @@
 	async function loadUngelesenAnzahl() {
 		if (!auth.accessToken) return;
 		try {
-			const { anzahl } = await nachrichtenApi.ungelesenAnzahl(auth.accessToken);
-			ungelesenAnzahl = anzahl;
+			const { count } = await nachrichtenApi.ungelesenAnzahl(auth.accessToken);
+			ungelesenAnzahl = count;
 		} catch {
 			// Badge ist rein informativ — Fehler hier nicht dem Nutzer melden
 		}

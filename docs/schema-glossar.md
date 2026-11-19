@@ -102,7 +102,7 @@ Ein Begriff wird überall gleich übersetzt. Fehlt ein Begriff, wird er in **der
 | Beginn | `start_time` |
 | Ende | `end_time` |
 | Datum | `date` |
-| Termine | `dates` |
+| Termin(e) | `appointment`, `appointments` |
 | Typ | `type` |
 | Einheit | `unit` |
 | Bezeichnung | `label` |
@@ -116,6 +116,16 @@ Ein Begriff wird überall gleich übersetzt. Fehlt ein Begriff, wird er in **der
 | Hinweise | `notes` |
 | Grund | `reason` |
 | Umfang / Umfänge | `length` / `lengths` |
+| Titelbild | `cover_image` (`cover_image_url`) |
+| Bild (Upload) | `image` (`image_url`) |
+| Betreff / Absender-Nachricht | `subject` / `message` |
+| Veröffentlicht am | `published_on` |
+| Gelesen am | `read_at` |
+| Budget gesamt / verbraucht / Rest | `budget_total` / `budget_used` / `budget_remaining` |
+| Periode / Periodenende | `period` / `period_end` |
+| Stil / Stilbeispiele | `style` / `style_examples` |
+| Hinweise (Notizen) | `notes` |
+| Grund (Limit) | `reason` |
 | Stil / Stile / Stilbeispiele | `style` / `styles` / `style_examples` |
 | Sichtbarkeit | `visibility` |
 | Veröffentlicht | `published` |

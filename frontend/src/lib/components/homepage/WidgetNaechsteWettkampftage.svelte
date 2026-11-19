@@ -56,9 +56,15 @@
 	const ansicht = $derived.by(() => {
 		let offset = 0;
 		return gruppen.map((g) => {
-			const alle = !!alleAnzeigen[g.datum];
-			const sichtbar = alle ? g.termine : g.termine.slice(0, VORSCHAU_TERMINE);
-			const eintrag = { g, alle, sichtbar, weitere: g.termine.length - VORSCHAU_TERMINE, offset };
+			const alle = !!alleAnzeigen[g.date];
+			const sichtbar = alle ? g.appointments : g.appointments.slice(0, VORSCHAU_TERMINE);
+			const eintrag = {
+				g,
+				alle,
+				sichtbar,
+				weitere: g.appointments.length - VORSCHAU_TERMINE,
+				offset
+			};
 			offset += sichtbar.length;
 			return eintrag;
 		});
@@ -102,8 +108,8 @@
 					<th>{$_('homepage.col_ausrichter')}</th>
 				</tr>
 			</thead>
-			{#each ansicht as { g, alle, sichtbar, weitere, offset } (g.datum)}
-				<tbody id="termine-{g.datum}">
+			{#each ansicht as { g, alle, sichtbar, weitere, offset } (g.date)}
+				<tbody id="termine-{g.date}">
 					{#each sichtbar as t, i (t.id)}
 						<tr class:termin-grau={(offset + i) % 2 === 1}>
 							{#if i === 0}
@@ -112,21 +118,21 @@
 									rowspan={sichtbar.length + (weitere > 0 ? 1 : 0)}
 									class="termine-datum text-nowrap align-top"
 								>
-									<span class="h6 mb-0 fw-semibold">{formatDatum(g.datum)}</span>
+									<span class="h6 mb-0 fw-semibold">{formatDatum(g.date)}</span>
 								</th>
 							{/if}
 							<td>
-								<a href="/ligen/{t.liga_id}" class="text-decoration-none fw-semibold"
-									>{t.liga_name}</a
+								<a href="/ligen/{t.league_id}" class="text-decoration-none fw-semibold"
+									>{t.league_name}</a
 								>
-								<div class="text-muted small">{t.veranstaltung_name} · Tag {t.tag}</div>
+								<div class="text-muted small">{t.event_name} · Tag {t.day_number}</div>
 							</td>
 							<td>
-								{t.ortsname || '—'}
-								{#if t.ortsinfo}<div class="text-muted small">{t.ortsinfo}</div>{/if}
+								{t.location_name || '—'}
+								{#if t.location_info}<div class="text-muted small">{t.location_info}</div>{/if}
 							</td>
-							<td class="text-nowrap">{t.beginn || '—'}</td>
-							<td class="text-muted small">{t.ausrichter_name || '—'}</td>
+							<td class="text-nowrap">{t.start_time || '—'}</td>
+							<td class="text-muted small">{t.host_name || '—'}</td>
 						</tr>
 					{/each}
 					{#if weitere > 0}
@@ -136,8 +142,8 @@
 									type="button"
 									class="termine-mehr btn btn-link text-decoration-none w-100 text-start px-3 py-2"
 									aria-expanded={alle}
-									aria-controls="termine-{g.datum}"
-									onclick={() => toggle(g.datum)}
+									aria-controls="termine-{g.date}"
+									onclick={() => toggle(g.date)}
 								>
 									<Icon name={alle ? 'chevron-up' : 'chevron-down'} class="me-1" />{alle
 										? $_('homepage.termine_weniger')

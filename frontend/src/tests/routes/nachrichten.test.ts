@@ -28,27 +28,27 @@ const mockNachrichten: Nachricht[] = [
 		id: 1,
 		sender_id: 2,
 		sender_username: 'ligaleiter',
-		empfaenger_id: 1,
-		empfaenger_username: 'u',
-		betreff: 'Ungelesen von Ligaleiter',
+		recipient_id: 1,
+		recipient_username: 'u',
+		subject: 'Ungelesen von Ligaleiter',
 		text: 'Hallo',
 		parent_id: null,
-		broadcast_gruppe: null,
-		gelesen_am: null,
-		erstellt_am: '2026-01-02T00:00:00Z'
+		broadcast_group: null,
+		read_at: null,
+		created_at: '2026-01-02T00:00:00Z'
 	},
 	{
 		id: 2,
 		sender_id: 1,
 		sender_username: 'u',
-		empfaenger_id: 3,
-		empfaenger_username: 'sportleiter',
-		betreff: 'Von mir gesendet',
+		recipient_id: 3,
+		recipient_username: 'sportleiter',
+		subject: 'Von mir gesendet',
 		text: 'Antwort',
 		parent_id: null,
-		broadcast_gruppe: null,
-		gelesen_am: null,
-		erstellt_am: '2026-01-01T00:00:00Z'
+		broadcast_group: null,
+		read_at: null,
+		created_at: '2026-01-01T00:00:00Z'
 	}
 ];
 

@@ -33,8 +33,8 @@ import { wettkampfApi } from '$lib/api/wettkampf';
 
 // Issue #144 — Verein/Ligaleiter-Kennzeichnung der Empfänger-Optionen.
 const mockOptionen: EmpfaengerOption[] = [
-	{ id: 2, username: 'ligaleiter', vereine: [], rolle: 'ligaleiter' },
-	{ id: 3, username: 'sportleiter', vereine: ['SV Musterstadt'], rolle: 'sportleiter' }
+	{ id: 2, username: 'ligaleiter', clubs: [], role: 'ligaleiter' },
+	{ id: 3, username: 'sportleiter', clubs: ['SV Musterstadt'], role: 'sportleiter' }
 ];
 const mockVeranstaltungen: Veranstaltung[] = [];
 

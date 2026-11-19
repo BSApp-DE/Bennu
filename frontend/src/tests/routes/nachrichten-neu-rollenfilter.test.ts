@@ -53,9 +53,9 @@ import { nachrichtenApi } from '$lib/api/nachrichten';
 import { wettkampfApi } from '$lib/api/wettkampf';
 
 const mockOptionen: EmpfaengerOption[] = [
-	{ id: 2, username: 'll_hans', vereine: [], rolle: 'ligaleiter' },
-	{ id: 3, username: 'ausrichterA', vereine: ['SV Nord'], rolle: 'ausrichter' },
-	{ id: 4, username: 'sportleiterB', vereine: ['SV Süd'], rolle: 'sportleiter' }
+	{ id: 2, username: 'll_hans', clubs: [], role: 'ligaleiter' },
+	{ id: 3, username: 'ausrichterA', clubs: ['SV Nord'], role: 'ausrichter' },
+	{ id: 4, username: 'sportleiterB', clubs: ['SV Süd'], role: 'sportleiter' }
 ];
 
 describe('Neue Nachricht — Rollenfilter (Issue #144)', () => {

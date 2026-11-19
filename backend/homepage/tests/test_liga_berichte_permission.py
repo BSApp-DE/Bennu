@@ -33,7 +33,7 @@ class ZuordnungOhnePermissionTests(LigaBerichtBase):
 
     def test_aendern_loeschen_und_bild_403(self):
         b = self.make(titel='Original')
-        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'titel': 'Hack'}, self.entzogen).status_code, 403)
+        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'title': 'Hack'}, self.entzogen).status_code, 403)
         self.assertEqual(self.delete(f'{BASE}/{b.id}', self.entzogen).status_code, 403)
         self.assertEqual(self.upload(b.id, self.entzogen).status_code, 403)
         self.assertEqual(self.delete(f'{BASE}/{b.id}/bild', self.entzogen).status_code, 403)
@@ -42,13 +42,13 @@ class ZuordnungOhnePermissionTests(LigaBerichtBase):
 
     def test_liga_wechsel_ziel_ohne_permission_403(self):
         b = self.make()
-        r = self.patch_json(f'{BASE}/{b.id}', {'liga_id': self.liga_b.id}, self.leiter_a)
+        r = self.patch_json(f'{BASE}/{b.id}', {'league_id': self.liga_b.id}, self.leiter_a)
         self.assertEqual(r.status_code, 403)  # leiter_a ist für Liga B nicht zuständig
 
     def test_mit_permission_bleibt_alles_erlaubt(self):
         self.entzogen = self.grant(self.entzogen, 'change_liga')
         self.assertEqual(self.get(f'{BASE}/verwaltung', self.entzogen).status_code, 200)
-        self.assertEqual(self.post_json(BASE, self.body(autor='A'), self.entzogen).status_code, 201)
+        self.assertEqual(self.post_json(BASE, self.body(author='A'), self.entzogen).status_code, 201)
 
     def test_permission_ohne_zuordnung_reicht_nicht(self):
         fremd = self.grant(self.make_user('perm_ohne_zuordnung'), 'change_liga')
@@ -74,8 +74,8 @@ class KiOhnePermissionTests(LigaBerichtBase):
     def test_status_und_entwurf_403_ohne_llm_aufruf(self):
         self.assertEqual(self.get(STATUS, self.entzogen).status_code, 403)
         wettkampftag = self.make_wettkampftag(self.make_veranstaltung('V', liga=self.liga_a, phase=2))
-        r = self.post_json(KI, {'liga_id': self.liga_a.id, 'wettkampftag_id': wettkampftag.id,
-                                'stil': 'lebendig', 'umfang': 'mittel'}, self.entzogen)
+        r = self.post_json(KI, {'league_id': self.liga_a.id, 'match_day_id': wettkampftag.id,
+                                'style': 'lebendig', 'length': 'mittel'}, self.entzogen)
         self.assertEqual(r.status_code, 403)
         self.chat.assert_not_called()
 

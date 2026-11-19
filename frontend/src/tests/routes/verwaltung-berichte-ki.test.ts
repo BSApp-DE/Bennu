@@ -54,42 +54,42 @@ const listLigen = wettkampfApi.listLigen as ReturnType<typeof vi.fn>;
 
 const STATUS = {
 	enabled: true,
-	periode: 'monat',
-	periode_ende: '2026-12-01T00:00:00+01:00',
-	budget_einheit: 'eur',
-	budget_gesamt: 2,
-	budget_verbraucht: 0.6,
-	budget_rest: 1.4,
-	stile: [{ key: 'lebendig', label: 'Lebendig' }],
-	umfaenge: [{ key: 'mittel', label: 'Mittel (ca. 250 Wörter)' }]
+	period: 'monat',
+	period_end: '2026-12-01T00:00:00+01:00',
+	budget_unit: 'eur',
+	budget_total: 2,
+	budget_used: 0.6,
+	budget_remaining: 1.4,
+	styles: [{ key: 'lebendig', label: 'Lebendig' }],
+	lengths: [{ key: 'mittel', label: 'Mittel (ca. 250 Wörter)' }]
 };
 
 const ERGEBNIS = {
 	text_html: '<h2>KI-Titel</h2><p>KI-Text</p>',
 	teaser: 'KI-Teaser',
-	budget_einheit: 'eur',
-	budget_rest: 1.39,
+	budget_unit: 'eur',
+	budget_remaining: 1.39,
 	input_tokens: 1000,
 	output_tokens: 500
 };
 
 const bestehend = {
-	autor: 'Max Autor',
+	author: 'Max Autor',
 	id: 5,
-	titel: 'Auftakt',
-	auszug: 'a',
+	title: 'Auftakt',
+	excerpt: 'a',
 	teaser: '',
 	text: '<p>Vorhandener Text</p>',
-	veroeffentlicht_am: '2026-11-08',
-	bild_url: null as string | null,
-	quelle: '',
-	quelle_url: '',
-	liga_id: 1,
-	liga_name: 'Württembergliga',
-	erstellt_am: '2026-11-08T10:00:00Z',
-	erstellt_von_name: 'Erika',
-	zuletzt_bearbeitet_von_name: 'Erika',
-	zuletzt_bearbeitet_am: '2026-11-09T09:30:00Z'
+	published_on: '2026-11-08',
+	image_url: null as string | null,
+	source: '',
+	source_url: '',
+	league_id: 1,
+	league_name: 'Württembergliga',
+	created_at: '2026-11-08T10:00:00Z',
+	created_by_name: 'Erika',
+	last_edited_by_name: 'Erika',
+	last_edited_at: '2026-11-09T09:30:00Z'
 };
 
 describe('Liga-Bericht-Formular — KI-Entwurf (Issue #155)', () => {
@@ -151,7 +151,7 @@ describe('Liga-Bericht-Formular — KI-Entwurf (Issue #155)', () => {
 	});
 
 	it('blendet den Button still aus, wenn das Feature nicht eingerichtet ist', async () => {
-		getStatus.mockResolvedValue({ ...STATUS, enabled: false, budget_rest: null });
+		getStatus.mockResolvedValue({ ...STATUS, enabled: false, budget_remaining: null });
 		await ready();
 		await waitFor(() => expect(getStatus).toHaveBeenCalled());
 		expect(screen.queryByRole('button', { name: /KI-Entwurf/ })).not.toBeInTheDocument();

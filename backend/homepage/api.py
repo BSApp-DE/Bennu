@@ -44,17 +44,28 @@ def _sanitize_widgets(widgets: list[dict]) -> list[dict]:
         widget = dict(w)
         if widget.get('type') == 'text_block' and 'content' in widget:
             widget['content'] = nh3.clean(str(widget['content']), tags=_ALLOWED_HTML_TAGS)
+        # API-Feld `count` (englisch) ↔ gespeicherter JSON-Key `anzahl` (bestehende Konfigurationen
+        # bleiben unverändert, keine Datenmigration; Schema-Regel gilt an der API-Grenze).
         if widget.get('type') == 'news':
-            widget['anzahl'] = _validate_news_anzahl(widget.get('anzahl', _NEWS_ANZAHL_DEFAULT))
+            anzahl = widget.pop('count', widget.get('anzahl', _NEWS_ANZAHL_DEFAULT))
+            widget['anzahl'] = _validate_news_anzahl(anzahl)
         if widget.get('type') == 'liga_berichte':
-            widget['anzahl'] = _validate_anzahl(
-                widget.get('anzahl', _NEWS_ANZAHL_DEFAULT), 'Berichte',
-            )
-        # titelbild_url ist abgeleitet (aus HomepageWidgetBild) und wird nie persistiert,
+            anzahl = widget.pop('count', widget.get('anzahl', _NEWS_ANZAHL_DEFAULT))
+            widget['anzahl'] = _validate_anzahl(anzahl, 'Berichte')
+        # cover_image_url ist abgeleitet (aus HomepageWidgetBild) und wird nie persistiert,
         # sonst könnte ein veralteter Wert nach Löschen des Bilds stehen bleiben.
+        widget.pop('cover_image_url', None)
         widget.pop('titelbild_url', None)
         result.append(widget)
     return result
+
+
+def _widget_out(w: dict) -> dict:
+    """Gespeicherte Widget-Konfiguration → API-Ausgabe: `anzahl` wird als `count` geliefert."""
+    widget = dict(w)
+    if widget.get('type') in ('news', 'liga_berichte') and 'anzahl' in widget:
+        widget['count'] = widget.pop('anzahl')
+    return widget
 
 
 def _validate_anzahl(value, label: str) -> int:
@@ -89,8 +100,8 @@ def _news_bild_url(n: NewsBeitrag):
 
 def _news_list(n: NewsBeitrag) -> NewsBeitragListSchema:
     return NewsBeitragListSchema(
-        id=n.id, titel=n.titel, auszug=_auszug(n.text),
-        veroeffentlicht_am=n.veroeffentlicht_am, bild_url=_news_bild_url(n),
+        id=n.id, title=n.titel, excerpt=_auszug(n.text),
+        published_on=n.veroeffentlicht_am, image_url=_news_bild_url(n),
     )
 
 
@@ -99,7 +110,7 @@ def _news_detail(n: NewsBeitrag) -> NewsBeitragDetailSchema:
 
 
 def _news_admin(n: NewsBeitrag) -> NewsBeitragAdminSchema:
-    return NewsBeitragAdminSchema(**_news_detail(n).dict(), erstellt_am=n.erstellt_am)
+    return NewsBeitragAdminSchema(**_news_detail(n).dict(), created_at=n.erstellt_am)
 
 
 def _published_news():
@@ -134,8 +145,8 @@ class HomepageController:
         for w in config.widgets:
             widget = dict(w)
             if widget.get('type') == 'text_block' and widget.get('id') in bilder:
-                widget['titelbild_url'] = bilder[widget['id']]
-            widgets.append(widget)
+                widget['cover_image_url'] = bilder[widget['id']]
+            widgets.append(_widget_out(widget))
         return HomepageConfigOut(widgets=widgets)
 
     @route.patch('/config', response=HomepageConfigOut, auth=RollenJWTAuth())
@@ -150,25 +161,25 @@ class HomepageController:
             if bild.bild:
                 bild.bild.delete(save=False)
             bild.delete()
-        return HomepageConfigOut(widgets=config.widgets)
+        return HomepageConfigOut(widgets=[_widget_out(w) for w in config.widgets])
 
     @route.patch('/config/widgets/{widget_id}/titelbild', response=WidgetTitelbildSchema, auth=RollenJWTAuth())
-    def upload_widget_titelbild(self, request, widget_id: str, titelbild: UploadedFile = File(...)):
+    def upload_widget_titelbild(self, request, widget_id: str, cover_image: UploadedFile = File(...)):
         _require_staff(request)
-        if titelbild.content_type not in _ALLOWED_IMAGE_TYPES:
+        if cover_image.content_type not in _ALLOWED_IMAGE_TYPES:
             raise HttpError(400, 'Ungültiges Dateiformat')
-        if titelbild.size > 2 * 1024 * 1024:
+        if cover_image.size > 2 * 1024 * 1024:
             raise HttpError(400, 'Titelbild darf maximal 2 MB groß sein')
-        if titelbild.content_type == 'image/svg+xml':
-            titelbild = _svg_to_png(titelbild)
+        if cover_image.content_type == 'image/svg+xml':
+            cover_image = _svg_to_png(cover_image)
         else:
-            titelbild = _verify_raster_image(titelbild)
+            cover_image = _verify_raster_image(cover_image)
         obj, _created = HomepageWidgetBild.objects.get_or_create(widget_id=widget_id)
         if obj.bild:
             obj.bild.delete(save=False)
-        obj.bild = titelbild
+        obj.bild = cover_image
         obj.save()
-        return WidgetTitelbildSchema(widget_id=widget_id, titelbild_url=obj.bild.url)
+        return WidgetTitelbildSchema(widget_id=widget_id, cover_image_url=obj.bild.url)
 
     @route.delete('/config/widgets/{widget_id}/titelbild', response={204: None}, auth=RollenJWTAuth())
     def delete_widget_titelbild(self, request, widget_id: str):
@@ -196,30 +207,30 @@ class HomepageController:
         return [
             NaechsterWettkampftagSchema(
                 id=t.id,
-                datum=t.datum,
-                tag=t.tag,
-                ortsname=t.ortsname,
-                ortsinfo=t.ortsinfo,
-                beginn=t.beginn,
-                ausrichter_name=t.ausrichter.name if t.ausrichter else None,
-                veranstaltung_name=t.veranstaltung.name,
-                liga_name=t.veranstaltung.liga.name,
-                liga_id=t.veranstaltung.liga.id,
-                veranstaltung_id=t.veranstaltung.id,
+                date=t.datum,
+                day_number=t.tag,
+                location_name=t.ortsname,
+                location_info=t.ortsinfo,
+                start_time=t.beginn,
+                host_name=t.ausrichter.name if t.ausrichter else None,
+                event_name=t.veranstaltung.name,
+                league_name=t.veranstaltung.liga.name,
+                league_id=t.veranstaltung.liga.id,
+                event_id=t.veranstaltung.id,
             )
             for t in tage
         ]
 
     @route.get('/naechste-termine', response=list[NaechsterTerminTagSchema])
-    def naechste_termine(self, request, tage: int = Query(5, ge=1, le=_TERMINE_TAGE_MAX)):
-        """Nächste Termintage ab heute, nach Datum gruppiert (Issue #166). `tage` begrenzt die Zahl der
+    def naechste_termine(self, request, days: int = Query(5, ge=1, le=_TERMINE_TAGE_MAX)):
+        """Nächste Termintage ab heute, nach Datum gruppiert (Issue #166). `days` begrenzt die Zahl der
         Datums-Gruppen, nicht die der Termine: ein Tag mit vielen Terminen belegt nur einen Platz.
         Öffentlich; die Daten entsprechen dem Endpoint `naechste-wettkampftage` (alle Phasen)."""
         from wettkampf.models import Wettkampftag
         heute = timezone.localdate()
         daten = list(
             Wettkampftag.objects.filter(datum__gte=heute)
-            .order_by('datum').values_list('datum', flat=True).distinct()[:tage]
+            .order_by('datum').values_list('datum', flat=True).distinct()[:days]
         )
         if not daten:
             return []
@@ -236,21 +247,21 @@ class HomepageController:
             tage_liste = gruppen[datum]
             ligen = {t.veranstaltung.liga_id: t.veranstaltung.liga.name for t in tage_liste}
             ergebnis.append(NaechsterTerminTagSchema(
-                datum=datum,
-                anzahl=len(tage_liste),
-                ligen=[
+                date=datum,
+                count=len(tage_liste),
+                leagues=[
                     {'id': liga_id, 'name': name}
                     for liga_id, name in sorted(ligen.items(), key=lambda x: (x[1].lower(), x[0]))
                 ],
-                termine=[
+                appointments=[
                     NaechsterWettkampftagSchema(
-                        id=t.id, datum=t.datum, tag=t.tag, ortsname=t.ortsname, ortsinfo=t.ortsinfo,
-                        beginn=t.beginn,
-                        ausrichter_name=t.ausrichter.name if t.ausrichter else None,
-                        veranstaltung_name=t.veranstaltung.name,
-                        liga_name=t.veranstaltung.liga.name,
-                        liga_id=t.veranstaltung.liga_id,
-                        veranstaltung_id=t.veranstaltung_id,
+                        id=t.id, date=t.datum, day_number=t.tag, location_name=t.ortsname,
+                        location_info=t.ortsinfo, start_time=t.beginn,
+                        host_name=t.ausrichter.name if t.ausrichter else None,
+                        event_name=t.veranstaltung.name,
+                        league_name=t.veranstaltung.liga.name,
+                        league_id=t.veranstaltung.liga_id,
+                        event_id=t.veranstaltung_id,
                     )
                     for t in tage_liste[:_TERMINE_PRO_TAG_MAX]
                 ],
@@ -277,12 +288,12 @@ class HomepageController:
     def news_create(self, request, data: NewsBeitragIn):
         _require_news_staff(request)
         n = NewsBeitrag(
-            titel=data.titel,
+            titel=data.title,
             text=_clean_news_text(data.text),
             erstellt_von=request.user,
         )
-        if data.veroeffentlicht_am:
-            n.veroeffentlicht_am = data.veroeffentlicht_am
+        if data.published_on:
+            n.veroeffentlicht_am = data.published_on
         n.save()
         return 201, _news_admin(n)
 
@@ -294,12 +305,12 @@ class HomepageController:
     def news_update(self, request, news_id: int, data: NewsBeitragPatch):
         _require_news_staff(request)
         n = get_object_or_404(NewsBeitrag, pk=news_id)
-        if data.titel is not None:
-            n.titel = data.titel
+        if data.title is not None:
+            n.titel = data.title
         if data.text is not None:
             n.text = _clean_news_text(data.text)
-        if data.veroeffentlicht_am is not None:
-            n.veroeffentlicht_am = data.veroeffentlicht_am
+        if data.published_on is not None:
+            n.veroeffentlicht_am = data.published_on
         n.save()
         return _news_admin(n)
 
@@ -313,22 +324,22 @@ class HomepageController:
         return 204, None
 
     @route.patch('/news/{int:news_id}/bild', response=NewsBildSchema, auth=RollenJWTAuth())
-    def news_bild_upload(self, request, news_id: int, bild: UploadedFile = File(...)):
+    def news_bild_upload(self, request, news_id: int, image: UploadedFile = File(...)):
         _require_news_staff(request)
         n = get_object_or_404(NewsBeitrag, pk=news_id)
-        if bild.content_type not in _ALLOWED_IMAGE_TYPES:
+        if image.content_type not in _ALLOWED_IMAGE_TYPES:
             raise HttpError(400, 'Ungültiges Dateiformat')
-        if bild.size > _MAX_IMAGE_SIZE:
+        if image.size > _MAX_IMAGE_SIZE:
             raise HttpError(400, 'Bild darf maximal 2 MB groß sein')
-        if bild.content_type == 'image/svg+xml':
-            bild = _svg_to_png(bild)
+        if image.content_type == 'image/svg+xml':
+            image = _svg_to_png(image)
         else:
-            bild = _verify_raster_image(bild)
+            image = _verify_raster_image(image)
         if n.bild:
             n.bild.delete(save=False)
-        n.bild = bild
+        n.bild = image
         n.save()
-        return NewsBildSchema(bild_url=n.bild.url)
+        return NewsBildSchema(image_url=n.bild.url)
 
     @route.delete('/news/{int:news_id}/bild', response={204: None}, auth=RollenJWTAuth())
     def news_bild_delete(self, request, news_id: int):

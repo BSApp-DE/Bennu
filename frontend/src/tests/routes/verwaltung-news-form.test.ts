@@ -41,12 +41,12 @@ import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 
 const bestehend = {
 	id: 5,
-	titel: 'Saisonstart',
-	auszug: 'a',
+	title: 'Saisonstart',
+	excerpt: 'a',
 	text: '<p>Hallo</p>',
-	veroeffentlicht_am: '2026-10-01',
-	bild_url: null as string | null,
-	erstellt_am: '2026-10-01T10:00:00Z'
+	published_on: '2026-10-01',
+	image_url: null as string | null,
+	created_at: '2026-10-01T10:00:00Z'
 };
 
 function api<K extends keyof typeof homepageApi>(name: K) {
@@ -78,9 +78,9 @@ describe('Verwaltung News — Formular', () => {
 		await waitFor(() => expect(homepageApi.createNews).toHaveBeenCalled());
 		const [token, payload] = api('createNews').mock.calls[0];
 		expect(token).toBe('token');
-		expect(payload.titel).toBe('Neuer Titel');
+		expect(payload.title).toBe('Neuer Titel');
 		expect(payload.text).toBe('<p>Inhalt</p>');
-		expect(payload.veroeffentlicht_am).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+		expect(payload.published_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 		await waitFor(() => expect(goto).toHaveBeenCalledWith('/verwaltung/news'));
 	});
 
@@ -104,7 +104,7 @@ describe('Verwaltung News — Formular', () => {
 
 	it('lädt und bearbeitet einen bestehenden Beitrag', async () => {
 		pageStore.id = '5';
-		api('updateNews').mockResolvedValue({ ...bestehend, titel: 'Geändert' });
+		api('updateNews').mockResolvedValue({ ...bestehend, title: 'Geändert' });
 		const user = await ready();
 		expect(screen.getByLabelText('Titel')).toHaveValue('Saisonstart');
 		expect(screen.getByLabelText('Veröffentlichungsdatum')).toHaveValue('2026-10-01');
@@ -115,7 +115,7 @@ describe('Verwaltung News — Formular', () => {
 			expect(homepageApi.updateNews).toHaveBeenCalledWith(
 				'token',
 				5,
-				expect.objectContaining({ titel: 'Geändert', veroeffentlicht_am: '2026-10-01' })
+				expect.objectContaining({ title: 'Geändert', published_on: '2026-10-01' })
 			)
 		);
 		await waitFor(() => expect(toasts.success).toHaveBeenCalled());
@@ -129,7 +129,7 @@ describe('Verwaltung News — Formular', () => {
 
 	it('lädt ein Bild hoch und zeigt die Vorschau', async () => {
 		pageStore.id = '5';
-		api('uploadNewsBild').mockResolvedValue({ bild_url: '/media/news/a.webp' });
+		api('uploadNewsBild').mockResolvedValue({ image_url: '/media/news/a.webp' });
 		const user = await ready();
 		const file = new File(['x'], 'bild.png', { type: 'image/png' });
 		await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, file);
@@ -167,7 +167,7 @@ describe('Verwaltung News — Formular', () => {
 
 	it('entfernt ein vorhandenes Bild', async () => {
 		pageStore.id = '5';
-		api('getNewsVerwaltung').mockResolvedValue([{ ...bestehend, bild_url: '/media/news/a.webp' }]);
+		api('getNewsVerwaltung').mockResolvedValue([{ ...bestehend, image_url: '/media/news/a.webp' }]);
 		api('deleteNewsBild').mockResolvedValue(undefined);
 		const user = await ready();
 		await user.click(screen.getByRole('button', { name: /Bild entfernen/ }));

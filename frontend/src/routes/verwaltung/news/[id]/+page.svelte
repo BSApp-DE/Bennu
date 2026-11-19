@@ -75,10 +75,10 @@
 				goto('/verwaltung/news');
 				return;
 			}
-			titel = b.titel;
+			titel = b.title;
 			text = b.text;
-			veroeffentlichtAm = b.veroeffentlicht_am;
-			bildUrl = b.bild_url;
+			veroeffentlichtAm = b.published_on;
+			bildUrl = b.image_url;
 		} catch (e) {
 			toastFromError(e);
 		} finally {
@@ -99,16 +99,16 @@
 		}
 		saving = true;
 		try {
-			const payload = { titel: titel.trim(), text, veroeffentlicht_am: veroeffentlichtAm };
+			const payload = { title: titel.trim(), text, published_on: veroeffentlichtAm };
 			if (isNew) {
 				await homepageApi.createNews(auth.accessToken!, payload);
 				toasts.success($_('newsadmin.created'));
 				goto('/verwaltung/news');
 			} else {
 				const updated = await homepageApi.updateNews(auth.accessToken!, newsId!, payload);
-				titel = updated.titel;
+				titel = updated.title;
 				text = updated.text;
-				veroeffentlichtAm = updated.veroeffentlicht_am;
+				veroeffentlichtAm = updated.published_on;
 				toasts.success($_('newsadmin.saved'));
 			}
 		} catch (e) {
@@ -135,7 +135,7 @@
 		uploadingBild = true;
 		try {
 			const result = await homepageApi.uploadNewsBild(auth.accessToken!, newsId, file);
-			bildUrl = result.bild_url;
+			bildUrl = result.image_url;
 		} catch (err) {
 			toastFromError(err);
 		} finally {

@@ -26,21 +26,21 @@ class EmpfaengerOptionenVereinTests(BaseAPITestCase):
         r = self.get(f'{NACHRICHTEN_URL}/empfaenger-optionen', user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
         option = next(o for o in r.json() if o['username'] == 'sportleiter')
-        self.assertEqual(option['vereine'], ['SV Musterstadt'])
-        self.assertEqual(option['rolle'], 'sportleiter')
+        self.assertEqual(option['clubs'], ['SV Musterstadt'])
+        self.assertEqual(option['role'], 'sportleiter')
 
     def test_ligaleiter_option_hat_rolle_ligaleiter_und_keinen_verein(self):
         r = self.get(f'{NACHRICHTEN_URL}/empfaenger-optionen', user=self.sportleiter)
         self.assertEqual(r.status_code, 200)
         option = next(o for o in r.json() if o['username'] == 'ligaleiter')
-        self.assertEqual(option['rolle'], 'ligaleiter')
-        self.assertEqual(option['vereine'], [])
+        self.assertEqual(option['role'], 'ligaleiter')
+        self.assertEqual(option['clubs'], [])
 
     def test_verein_empfaenger_endpoint_enthaelt_verein_name(self):
         r = self.get(
-            f'{NACHRICHTEN_URL}/verein-empfaenger?verein_id={self.verein.id}&rolle=sportleiter',
+            f'{NACHRICHTEN_URL}/verein-empfaenger?club_id={self.verein.id}&role=sportleiter',
             user=self.ligaleiter,
         )
         self.assertEqual(r.status_code, 200)
         option = next(o for o in r.json() if o['username'] == 'sportleiter')
-        self.assertEqual(option['vereine'], ['SV Musterstadt'])
+        self.assertEqual(option['clubs'], ['SV Musterstadt'])

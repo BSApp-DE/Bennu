@@ -38,9 +38,9 @@
 		try {
 			const geladen = await nachrichtenApi.get(auth.accessToken!, nachrichtId);
 			detail = geladen;
-			if (geladen.empfaenger_id === auth.user?.id && !geladen.gelesen_am) {
+			if (geladen.recipient_id === auth.user?.id && !geladen.read_at) {
 				const aktualisiert = await nachrichtenApi.markiereGelesen(auth.accessToken!, nachrichtId);
-				detail = { ...geladen, gelesen_am: aktualisiert.gelesen_am };
+				detail = { ...geladen, read_at: aktualisiert.read_at };
 			}
 		} catch (e) {
 			toastFromError(e);
@@ -65,13 +65,13 @@
 		e.preventDefault();
 		if (!detail || !antwortText.trim()) return;
 		const wurzel = detail.thread[0] ?? detail;
-		const gegenueber = wurzel.sender_id === auth.user?.id ? wurzel.empfaenger_id : wurzel.sender_id;
+		const gegenueber = wurzel.sender_id === auth.user?.id ? wurzel.recipient_id : wurzel.sender_id;
 		if (!gegenueber) return;
 		sending = true;
 		try {
 			await nachrichtenApi.create(auth.accessToken!, {
-				empfaenger_id: gegenueber,
-				betreff: `Re: ${wurzel.betreff}`,
+				recipient_id: gegenueber,
+				subject: `Re: ${wurzel.subject}`,
 				text: antwortText,
 				parent_id: detail.id
 			});
@@ -89,17 +89,17 @@
 	<Breadcrumb
 		items={[
 			{ label: $_('nachrichten.title'), href: '/nachrichten' },
-			{ label: detail?.betreff ?? '…' }
+			{ label: detail?.subject ?? '…' }
 		]}
 	/>
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else if detail}
-		{#if detail.broadcast_anzahl > 0}
+		{#if detail.broadcast_count > 0}
 			<Alert color="info">
 				<Icon name="megaphone" class="me-1" />
-				{$_('nachrichten.broadcast_hinweis', { values: { anzahl: detail.broadcast_anzahl } })}
+				{$_('nachrichten.broadcast_hinweis', { values: { anzahl: detail.broadcast_count } })}
 			</Alert>
 		{/if}
 
@@ -111,13 +111,13 @@
 							<div>
 								<span class="fw-semibold">{nachricht.sender_username ?? '—'}</span>
 								<Icon name="arrow-right" class="mx-1 text-muted small" />
-								<span class="text-muted">{nachricht.empfaenger_username ?? '—'}</span>
+								<span class="text-muted">{nachricht.recipient_username ?? '—'}</span>
 							</div>
 							<span class="text-muted small">
-								{new Date(nachricht.erstellt_am).toLocaleString('de-DE')}
+								{new Date(nachricht.created_at).toLocaleString('de-DE')}
 							</span>
 						</div>
-						<h6 class="mb-2">{nachricht.betreff}</h6>
+						<h6 class="mb-2">{nachricht.subject}</h6>
 						<div class="rich-content">{@html DOMPurify.sanitize(nachricht.text)}</div>
 					</div>
 				{/each}

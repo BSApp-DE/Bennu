@@ -39,22 +39,22 @@ import { homepageApi } from '$lib/api/homepage';
 import { wettkampfApi } from '$lib/api/wettkampf';
 
 const bestehend = {
-	autor: 'Max Autor',
+	author: 'Max Autor',
 	id: 5,
-	titel: 'Auftakt',
-	auszug: 'Gespeicherter Teaser',
+	title: 'Auftakt',
+	excerpt: 'Gespeicherter Teaser',
 	teaser: 'Gespeicherter Teaser',
 	text: '<p>Hallo</p>',
-	veroeffentlicht_am: '2026-11-08',
-	bild_url: null as string | null,
-	quelle: '',
-	quelle_url: '',
-	liga_id: 1,
-	liga_name: 'Württembergliga',
-	erstellt_am: '2026-11-08T10:00:00Z',
-	erstellt_von_name: 'Erika',
-	zuletzt_bearbeitet_von_name: 'Erika',
-	zuletzt_bearbeitet_am: '2026-11-09T09:30:00Z'
+	published_on: '2026-11-08',
+	image_url: null as string | null,
+	source: '',
+	source_url: '',
+	league_id: 1,
+	league_name: 'Württembergliga',
+	created_at: '2026-11-08T10:00:00Z',
+	created_by_name: 'Erika',
+	last_edited_by_name: 'Erika',
+	last_edited_at: '2026-11-09T09:30:00Z'
 };
 
 function api(name: keyof typeof homepageApi) {

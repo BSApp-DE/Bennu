@@ -56,33 +56,6 @@ zuletzt suche gleiches jahr tage abgeschlossen
 
 # Noch nicht umgestellte Klassen ("modul.Klasse"). Siehe Modul-Docstring.
 PENDING_CLASSES: set[str] = {
-    # #205 homepage, nachrichten, kiassistent
-    'homepage.schemas.LigaBerichtAdminSchema',
-    'homepage.schemas.LigaBerichtDetailSchema',
-    'homepage.schemas.LigaBerichtIn',
-    'homepage.schemas.LigaBerichtListSchema',
-    'homepage.schemas.LigaBerichtPatch',
-    'homepage.schemas.NaechsterTerminTagSchema',
-    'homepage.schemas.NaechsterWettkampftagSchema',
-    'homepage.schemas.NewsBeitragAdminSchema',
-    'homepage.schemas.NewsBeitragDetailSchema',
-    'homepage.schemas.NewsBeitragIn',
-    'homepage.schemas.NewsBeitragListSchema',
-    'homepage.schemas.NewsBeitragPatch',
-    'homepage.schemas.NewsBildSchema',
-    'homepage.schemas.WidgetTitelbildSchema',
-    'kiassistent.schemas.KiEntwurfIn',
-    'kiassistent.schemas.KiEntwurfOut',
-    'kiassistent.schemas.KiLimitOut',
-    'kiassistent.schemas.KiStatusSchema',
-    'nachrichten.schemas.BroadcastCreateSchema',
-    'nachrichten.schemas.BroadcastResponseSchema',
-    'nachrichten.schemas.EmpfaengerOptionSchema',
-    'nachrichten.schemas.NachrichtCreateSchema',
-    'nachrichten.schemas.NachrichtDetailSchema',
-    'nachrichten.schemas.NachrichtSchema',
-    'nachrichten.schemas.UngelesenAnzahlSchema',
-    'nachrichten.schemas.ZugangAnfrageSchema',
     # #208 wettkampf öffentliche API
     'wettkampf.public_api.BegegnungErgebnisSchema',
     'wettkampf.public_api.BracketMatchSchema',
@@ -230,14 +203,9 @@ class SchemaFieldNamesEnglishTests(SimpleTestCase):
 # Noch nicht umgestellte Query-Parameter ("METHOD /pfad param"). Extern-API ausgenommen.
 PENDING_QUERY_PARAMS: set[str] = {
     'GET /api/druckvorlagen dokument_typ',
-    'GET /api/homepage/liga-berichte liga_id',
-    'GET /api/homepage/liga-berichte/alle liga_id',
-    'GET /api/homepage/naechste-termine tage',
     'GET /api/mannschaften sportjahr',
     'GET /api/mannschaften veranstaltung_id',
     'GET /api/mannschaften verein_id',
-    'GET /api/nachrichten/verein-empfaenger rolle',
-    'GET /api/nachrichten/verein-empfaenger verein_id',
     'GET /api/public/ligen/{liga_id}/bracket veranstaltung_id',
     'GET /api/public/mannschaften veranstaltung_id',
     'GET /api/public/regionen nur_unterste',

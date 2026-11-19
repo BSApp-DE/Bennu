@@ -10,7 +10,7 @@ vi.mock('$app/stores', async () => {
 	return {
 		page: readable({
 			get params() {
-				return { liga_id: '1' };
+				return { league_id: '1' };
 			},
 			get url() {
 				return new URL(`http://localhost/ligen/1?tab=${pageState.tab}`);
@@ -41,7 +41,7 @@ const liga = {
 	name: 'Württembergliga',
 	region_name: 'WSV',
 	disziplin_name: 'Recurve',
-	uebergeordnete_liga_id: null,
+	parent_league_id: null,
 	uebergeordnete_liga_name: null,
 	logo_url: null,
 	beschreibung: '',
@@ -53,13 +53,13 @@ const liga = {
 const berichte = [
 	{
 		id: 11,
-		titel: 'Spannender Auftakt',
-		auszug: 'a',
-		veroeffentlicht_am: '2026-11-09',
-		bild_url: null,
-		quelle: '',
-		liga_id: 1,
-		liga_name: 'Württembergliga'
+		title: 'Spannender Auftakt',
+		excerpt: 'a',
+		published_on: '2026-11-09',
+		image_url: null,
+		source: '',
+		league_id: 1,
+		league_name: 'Württembergliga'
 	}
 ];
 

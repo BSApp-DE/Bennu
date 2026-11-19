@@ -44,7 +44,7 @@ class TeaserCreateTests(LigaBerichtBase):
 
     def test_unauthentifiziert_und_fremde_liga_unveraendert(self):
         self.assertEqual(self.post_json(BASE, self.body(teaser='x')).status_code, 401)
-        r = self.post_json(BASE, self.body(liga_id=self.liga_b.id, teaser='x'), self.leiter_a)
+        r = self.post_json(BASE, self.body(league_id=self.liga_b.id, teaser='x'), self.leiter_a)
         self.assertEqual(r.status_code, 403)
         for user in (self.sport, self.ausrichter):
             self.assertEqual(self.post_json(BASE, self.body(teaser='x'), user).status_code, 403)
@@ -67,7 +67,7 @@ class TeaserUpdateTests(LigaBerichtBase):
 
     def test_patch_ohne_teaser_laesst_ihn_unveraendert(self):
         b = self.make(teaser='bleibt')
-        self.patch_json(f'{BASE}/{b.id}', {'titel': 'Anderer Titel'}, self.admin)
+        self.patch_json(f'{BASE}/{b.id}', {'title': 'Anderer Titel'}, self.admin)
         b.refresh_from_db()
         self.assertEqual(b.teaser, 'bleibt')
 
@@ -91,16 +91,16 @@ class TeaserOeffentlichTests(LigaBerichtBase):
 
     def test_auszug_ist_der_teaser_wenn_gesetzt(self):
         b = self.make(text=LANGER_TEXT, teaser='Das ist der Teaser')
-        self.assertEqual(self.client.get(BASE).json()[0]['auszug'], 'Das ist der Teaser')
-        self.assertEqual(self.client.get(f'{BASE}/alle').json()[0]['auszug'], 'Das ist der Teaser')
-        self.assertEqual(self.client.get(f'{BASE}/{b.id}').json()['auszug'], 'Das ist der Teaser')
+        self.assertEqual(self.client.get(BASE).json()[0]['excerpt'], 'Das ist der Teaser')
+        self.assertEqual(self.client.get(f'{BASE}/alle').json()[0]['excerpt'], 'Das ist der Teaser')
+        self.assertEqual(self.client.get(f'{BASE}/{b.id}').json()['excerpt'], 'Das ist der Teaser')
 
     def test_ohne_teaser_greift_der_automatische_auszug(self):
         b = self.make(text=LANGER_TEXT)
-        auszug = self.client.get(BASE).json()[0]['auszug']
+        auszug = self.client.get(BASE).json()[0]['excerpt']
         self.assertTrue(auszug.startswith('Wort Wort'))
         self.assertTrue(auszug.endswith('…'))
-        self.assertEqual(self.client.get(f'{BASE}/{b.id}').json()['auszug'], auszug)
+        self.assertEqual(self.client.get(f'{BASE}/{b.id}').json()['excerpt'], auszug)
 
     def test_oeffentliche_antworten_haben_kein_eigenes_teaser_feld(self):
         b = self.make(teaser='Teaser')
@@ -117,11 +117,11 @@ class TeaserOeffentlichTests(LigaBerichtBase):
         item = self.get(f'{BASE}/verwaltung', self.admin).json()[0]
         self.assertEqual(item['id'], b.id)
         self.assertEqual(item['teaser'], 'Nur Teaser')
-        self.assertEqual(item['auszug'], 'Nur Teaser')
+        self.assertEqual(item['excerpt'], 'Nur Teaser')
         b.teaser = ''
         b.save()
         item = self.get(f'{BASE}/verwaltung', self.admin).json()[0]
         self.assertEqual(item['teaser'], '')
-        self.assertTrue(item['auszug'].startswith('Wort'))
-        self.assertEqual(item['veroeffentlicht_am'], _heute().isoformat())
-        self.assertIsInstance(datetime.date.fromisoformat(item['veroeffentlicht_am']), datetime.date)
+        self.assertTrue(item['excerpt'].startswith('Wort'))
+        self.assertEqual(item['published_on'], _heute().isoformat())
+        self.assertIsInstance(datetime.date.fromisoformat(item['published_on']), datetime.date)

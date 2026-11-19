@@ -21,7 +21,7 @@ class TitelbildContentValidationTests(BaseAPITestCase):
 
     def test_spoofed_content_type_with_non_image_payload_rejected(self):
         upload = SimpleUploadedFile('titelbild.png', _FAKE_HTML_PAYLOAD, content_type='image/png')
-        data = encode_multipart(BOUNDARY, {'titelbild': upload})
+        data = encode_multipart(BOUNDARY, {'cover_image': upload})
         r = self.client.patch(
             _titelbild_url('widget-spoof'),
             data=data, content_type=MULTIPART_CONTENT, **self.auth(self.staff),
