@@ -584,7 +584,7 @@ Mails laufen über die zentrale Ratenbegrenzung (siehe CLAUDE.md „Mail-Versand
 
 | Key | Typ | Secret | Beschreibung |
 |---|---|---|---|
-| `current_sport_year` (AppSetting-Key `aktuelles_sportjahr`) | int | nein | Bestimmt das Sportjahr für neue Mannschaften |
+| `aktuelles_sportjahr` | int | nein | Bestimmt das Sportjahr für neue Mannschaften |
 | `smtp_host` | str | nein | SMTP-Server |
 | `smtp_port` | int | nein | SMTP-Port |
 | `smtp_user` | str | nein | SMTP-Benutzername |
