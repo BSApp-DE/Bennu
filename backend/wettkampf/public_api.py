@@ -2,6 +2,7 @@ import datetime
 from collections import defaultdict
 from typing import Any, Optional
 
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from ninja import Schema
 from ninja_extra import api_controller, route
@@ -205,6 +206,18 @@ class PublicSchuetzeDetailSchema(Schema):
     photo_url: Optional[str]
     club: PublicSchuetzeVereinSchema
     statistics: list[PublicSchuetzeStatistikSchema]
+
+
+class HitDistributionBucketSchema(Schema):
+    ring: int
+    count: int
+    share: float  # percent 0-100, 1 decimal
+
+
+class PublicShooterHitDistributionSchema(Schema):
+    event_id: Optional[int]  # None = all seasons
+    arrow_count: int
+    distribution: list[HitDistributionBucketSchema]  # always 11 entries, ring 0..10
 
 
 class VereinSchuetzeSchnittSchema(Schema):
@@ -1184,4 +1197,58 @@ class PublicController:
             'photo_url': request.build_absolute_uri(mitglied.foto.url) if mitglied.foto else None,
             'club': {'id': mitglied.verein.id, 'name': mitglied.verein.name},
             'statistics': statistiken,
+        }
+
+    @route.get(
+        '/shooters/{member_id}/hit-distribution',
+        response=PublicShooterHitDistributionSchema,
+        auth=None,
+    )
+    def get_shooter_hit_distribution(self, request, member_id: int, event_id: Optional[int] = None):
+        from django.db.models import Count
+        from vereinsverwaltung.models import Vereinsmitglied
+
+        mitglied = get_object_or_404(Vereinsmitglied, id=member_id)
+
+        passen = Passe.objects.filter(
+            mannschaftsmitglied__vereinsmitglied=mitglied,
+            ringzahl_pfeil1__isnull=False,
+            ringzahl_pfeil2__isnull=False,
+        )
+        if event_id is not None:
+            event = get_object_or_404(
+                Veranstaltung,
+                id=event_id,
+                phase__in=[Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN],
+            )
+            passen = passen.filter(match__wettkampftag__veranstaltung=event)
+            if not passen.exists():
+                raise Http404('Shooter has no scores in this event.')
+        else:
+            passen = passen.filter(
+                match__wettkampftag__veranstaltung__phase__in=[
+                    Veranstaltung.Phase.LAUFEND,
+                    Veranstaltung.Phase.ABGESCHLOSSEN,
+                ]
+            )
+
+        counts = {ring: 0 for ring in range(11)}
+        for field in ('ringzahl_pfeil1', 'ringzahl_pfeil2'):
+            for row in passen.values(field).annotate(n=Count('id')):
+                ring = row[field]
+                if ring in counts:
+                    counts[ring] += row['n']
+
+        total = sum(counts.values())
+        return {
+            'event_id': event_id,
+            'arrow_count': total,
+            'distribution': [
+                {
+                    'ring': ring,
+                    'count': counts[ring],
+                    'share': round(counts[ring] / total * 100, 1) if total else 0.0,
+                }
+                for ring in range(11)
+            ],
         }
