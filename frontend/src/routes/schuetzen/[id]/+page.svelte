@@ -8,6 +8,7 @@
 	import DOMPurify from 'dompurify';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 	import ShooterHitDistribution from '$lib/components/ShooterHitDistribution.svelte';
+	import ShooterConsistency from '$lib/components/ShooterConsistency.svelte';
 
 	const schuetzeId = $derived(Number($page.params.id));
 
@@ -172,6 +173,8 @@
 			<div class="card-body">
 				<h2 class="h6">{$_('schuetze.trefferverteilung')}</h2>
 				<ShooterHitDistribution memberId={schuetze.id} eventId={selectedEventId} />
+				<h2 class="h6 mt-4">{$_('schuetze.konstanz')}</h2>
+				<ShooterConsistency memberId={schuetze.id} eventId={selectedEventId} />
 			</div>
 		</div>
 	{/if}

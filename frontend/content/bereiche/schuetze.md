@@ -24,3 +24,11 @@ blau, 4 und 3 schwarz, 2 und 1 weiß, 0 grau). Die Legende daneben (von 10 abwä
 Anteil in Prozent. Gezählt wird jeder einzelne Pfeil; Sätze, bei denen nicht beide
 Pfeilwerte erfasst sind, bleiben außen vor, ebenso Strafpunkte. Sind für die gewählte
 Saison noch keine Pfeilwerte vorhanden, steht dort „Noch keine Pfeilwerte“.
+
+Die **Konstanz** zeigt, wie gleichmäßig der Schütze schießt. Die Tabelle nennt den Schnitt je Satz
+(Summe der beiden Pfeile, 0 bis 20) mit Standardabweichung, Minimum, Maximum und Median sowie den
+Schnitt und die Standardabweichung der einzelnen Pfeile. Die **Standardabweichung** gibt an, wie
+stark die Ergebnisse um den Schnitt schwanken: Je kleiner sie ist, desto gleichmäßiger die Leistung.
+Der **Variationskoeffizient** setzt sie in Prozent ins Verhältnis zum Schnitt. Daraus ergibt sich die
+Einstufung: unter 20 % „Sehr konstant“ (grün), unter 30 % „Konstant“ (blau), ab 30 % „Schwankend“
+(gelb). Liegen weniger als 10 Sätze vor, erscheint stattdessen der Hinweis „Zu wenig Daten“.

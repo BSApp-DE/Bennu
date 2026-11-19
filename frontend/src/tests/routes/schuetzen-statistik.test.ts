@@ -14,7 +14,11 @@ vi.mock('$app/stores', async () => {
 	return { page: readable({ params: { id: '7' } }) };
 });
 vi.mock('$lib/api/public', () => ({
-	publicApi: { getSchuetze: vi.fn(), getShooterHitDistribution: vi.fn() }
+	publicApi: {
+		getSchuetze: vi.fn(),
+		getShooterHitDistribution: vi.fn(),
+		getShooterConsistency: vi.fn()
+	}
 }));
 
 import { publicApi } from '$lib/api/public';
@@ -42,6 +46,18 @@ describe('Schützenseite — Statistik-Bereich', () => {
 		});
 		(publicApi.getShooterHitDistribution as ReturnType<typeof vi.fn>).mockImplementation(
 			(_m: number, e: number | null) => Promise.resolve(emptyDist(e ?? null))
+		);
+		(publicApi.getShooterConsistency as ReturnType<typeof vi.fn>).mockImplementation(
+			(_m: number, e: number | null) =>
+				Promise.resolve({
+					event_id: e ?? null,
+					pass_count: 0,
+					enough_data: false,
+					set: null,
+					arrow: null,
+					variation_coefficient: null,
+					rating: null
+				})
 		);
 	});
 

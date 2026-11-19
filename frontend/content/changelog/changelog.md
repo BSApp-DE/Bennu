@@ -19,6 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Im Bereich „Auswertungen“ der Schützenseite zeigt die neue Konstanz, wie gleichmäßig ein Schütze schießt: Schnitt, Standardabweichung, Minimum, Maximum und Median der Sätze und Pfeile sowie die Einstufung „sehr konstant“, „konstant“ oder „schwankend“ (ab 10 gewerteten Sätzen).
 - Auf der Schützenseite gibt es jetzt den Bereich „Auswertungen“ mit Saison-Auswahl (jede Saison des Schützen oder „Alle Saisons“). Als erste Auswertung zeigt die Trefferverteilung als kompaktes Netzdiagramm in den Ringfarben der Scheibe (gelb, rot, blau, schwarz, weiß) mit Legende, wie oft welcher Ring (0–10) getroffen wurde.
 - In der Durchführung eines Wettkampftags gibt es statt des App-Zugangscodes jetzt den Bereich „App-Verbindungen" (Ligaleiter/Admin): Du siehst alle verbundenen Apps mit Gerätename, Verbindungszeit und letzter Aktivität, kannst einzelne oder alle Apps trennen und erzeugst bei Bedarf einen neuen Einmal-PIN (30 Minuten gültig) — bestehende Verbindungen bleiben dabei bestehen.
 - Für Entwickler externer Apps: Der 6-stellige Zugangscode ist jetzt ein Einmal-PIN (30 Minuten gültig, nur einmal einlösbar). Jede App bekommt beim Einlösen ihren eigenen Token (optional mit `geraetename`); mehrere Apps pro Wettkampftag sind parallel möglich, und ein neuer PIN lässt bestehende Verbindungen unberührt. Ligaleiter können einzelne oder alle Apps trennen — der Token ist dann sofort ungültig. Der QR-Link für Schusszettel bleibt dabei erhalten.

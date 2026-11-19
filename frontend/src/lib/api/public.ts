@@ -291,6 +291,26 @@ export interface PublicShooterHitDistribution {
 	distribution: HitDistributionBucket[]; // always 11 entries, ring 0..10
 }
 
+export interface ConsistencyStats {
+	average: number;
+	std_dev: number;
+	min?: number | null;
+	max?: number | null;
+	median?: number | null;
+}
+
+export type ConsistencyRating = 'very_consistent' | 'consistent' | 'fluctuating';
+
+export interface PublicShooterConsistency {
+	event_id: number | null; // null = all seasons
+	pass_count: number;
+	enough_data: boolean; // pass_count >= 10
+	set: ConsistencyStats | null; // per-set sums 0-20
+	arrow: ConsistencyStats | null; // single arrows 0-10 (average + std_dev)
+	variation_coefficient: number | null; // percent, 1 decimal
+	rating: ConsistencyRating | null;
+}
+
 export interface VereinSchuetzeSchnitt {
 	member_id: number;
 	name: string;
@@ -427,5 +447,10 @@ export const publicApi = {
 	getShooterHitDistribution: (memberId: number, eventId?: number | null) =>
 		apiClient.get<PublicShooterHitDistribution>(
 			`/public/shooters/${memberId}/hit-distribution${eventId != null ? `?event_id=${eventId}` : ''}`
+		),
+
+	getShooterConsistency: (memberId: number, eventId?: number | null) =>
+		apiClient.get<PublicShooterConsistency>(
+			`/public/shooters/${memberId}/consistency${eventId != null ? `?event_id=${eventId}` : ''}`
 		)
 };
