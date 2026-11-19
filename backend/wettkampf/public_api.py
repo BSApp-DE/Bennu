@@ -14,6 +14,10 @@ from .api.scoring import tabelle_api_out
 from .models import Liga, Veranstaltung, Wettkampftag, Match, Passe, Mannschaft
 from .schemas import TabellenEintragSchema
 
+CONSISTENCY_MIN_PASSES = 10
+CONSISTENCY_VERY_CONSISTENT_BELOW = 20.0  # variation coefficient in %
+CONSISTENCY_CONSISTENT_BELOW = 30.0
+
 
 class PublicLigaSchema(Schema):
     id: int
@@ -218,6 +222,24 @@ class PublicShooterHitDistributionSchema(Schema):
     event_id: Optional[int]  # None = all seasons
     arrow_count: int
     distribution: list[HitDistributionBucketSchema]  # always 11 entries, ring 0..10
+
+
+class ConsistencyStatsSchema(Schema):
+    average: float
+    std_dev: float
+    min: Optional[float] = None
+    max: Optional[float] = None
+    median: Optional[float] = None
+
+
+class PublicShooterConsistencySchema(Schema):
+    event_id: Optional[int]  # None = all seasons
+    pass_count: int
+    enough_data: bool  # pass_count >= CONSISTENCY_MIN_PASSES
+    set: Optional[ConsistencyStatsSchema]  # per-set sums 0-20
+    arrow: Optional[ConsistencyStatsSchema]  # single arrows 0-10 (average + std_dev only)
+    variation_coefficient: Optional[float]  # set.std_dev / set.average * 100, 1 decimal
+    rating: Optional[str]  # very_consistent | consistent | fluctuating | None
 
 
 class VereinSchuetzeSchnittSchema(Schema):
@@ -1252,3 +1274,79 @@ class PublicController:
                 for ring in range(11)
             ],
         }
+
+    @route.get(
+        '/shooters/{member_id}/consistency',
+        response=PublicShooterConsistencySchema,
+        auth=None,
+    )
+    def get_shooter_consistency(self, request, member_id: int, event_id: Optional[int] = None):
+        import statistics
+        from vereinsverwaltung.models import Vereinsmitglied
+
+        mitglied = get_object_or_404(Vereinsmitglied, id=member_id)
+
+        passen = Passe.objects.filter(
+            mannschaftsmitglied__vereinsmitglied=mitglied,
+            ringzahl_pfeil1__isnull=False,
+            ringzahl_pfeil2__isnull=False,
+        )
+        if event_id is not None:
+            event = get_object_or_404(
+                Veranstaltung,
+                id=event_id,
+                phase__in=[Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN],
+            )
+            passen = passen.filter(match__wettkampftag__veranstaltung=event)
+            if not passen.exists():
+                raise Http404('Shooter has no scores in this event.')
+        else:
+            passen = passen.filter(
+                match__wettkampftag__veranstaltung__phase__in=[
+                    Veranstaltung.Phase.LAUFEND,
+                    Veranstaltung.Phase.ABGESCHLOSSEN,
+                ]
+            )
+
+        rows = list(passen.values_list('ringzahl_pfeil1', 'ringzahl_pfeil2'))
+        count = len(rows)
+        result = {
+            'event_id': event_id,
+            'pass_count': count,
+            'enough_data': count >= CONSISTENCY_MIN_PASSES,
+            'set': None,
+            'arrow': None,
+            'variation_coefficient': None,
+            'rating': None,
+        }
+        if not rows:
+            return result
+
+        sums = [a + b for a, b in rows]
+        arrows = [v for row in rows for v in row]
+        # Population standard deviation (pstdev): the shooter's passes are the full
+        # population of interest, not a sample of a larger one.
+        set_avg = statistics.fmean(sums)
+        set_std = statistics.pstdev(sums)
+        result['set'] = {
+            'average': round(set_avg, 2),
+            'std_dev': round(set_std, 2),
+            'min': min(sums),
+            'max': max(sums),
+            'median': statistics.median(sums),
+        }
+        result['arrow'] = {
+            'average': round(statistics.fmean(arrows), 2),
+            'std_dev': round(statistics.pstdev(arrows), 2),
+        }
+        if set_avg > 0:
+            cv = set_std / set_avg * 100
+            result['variation_coefficient'] = round(cv, 1)
+            if result['enough_data']:
+                if cv < CONSISTENCY_VERY_CONSISTENT_BELOW:
+                    result['rating'] = 'very_consistent'
+                elif cv < CONSISTENCY_CONSISTENT_BELOW:
+                    result['rating'] = 'consistent'
+                else:
+                    result['rating'] = 'fluctuating'
+        return result
