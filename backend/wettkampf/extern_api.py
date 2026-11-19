@@ -31,6 +31,7 @@ from typing import Optional
 from django.core.cache import cache
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from ninja import Schema
 from ninja.security import HttpBearer
 from ninja_extra import api_controller, route
@@ -62,13 +63,36 @@ def _record_failed_attempt(request):
         cache.set(key, 1, timeout=_RATE_LIMIT_WINDOW)
 
 
-from .models import WettkampftagToken, Wettkampftag, Match, Passe, Mannschaftsmitglied
+from .models import WettkampftagPin, WettkampftagToken, Wettkampftag, Match, Passe, Mannschaftsmitglied
 from .api.scoring import ersetze_passen
 from .schemas import MAX_LFD_NR, MAX_RINGZAHL, MAX_STRAFPUNKTE
 from .api import _calc_und_speichere_punkte, _get_tabelle, _calc_satzpunkte_only, _is_ko_match
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
+
+_LAST_ACTIVE_THROTTLE = datetime.timedelta(seconds=60)
+
+
+def _touch_last_active(wt_token: WettkampftagToken) -> None:
+    """``last_active`` höchstens einmal pro 60 s schreiben (kein Write je Request)."""
+    now = timezone.now()
+    if wt_token.last_active and now - wt_token.last_active < _LAST_ACTIVE_THROTTLE:
+        return
+    WettkampftagToken.objects.filter(pk=wt_token.pk).update(last_active=now)
+    wt_token.last_active = now
+
+
+def _default_device_name(wettkampftag: Wettkampftag) -> str:
+    """``App {n}`` mit n = Anzahl Verbindungen + 1, ohne bereits vergebene Namen zu duplizieren."""
+    existing = set(
+        WettkampftagToken.objects.filter(wettkampftag=wettkampftag).values_list('geraetename', flat=True)
+    )
+    n = len(existing) + 1
+    while f'App {n}' in existing:
+        n += 1
+    return f'App {n}'
+
 
 class ExternTokenAuth(HttpBearer):
     """Bearer-Token-Authentifizierung für externe Apps."""
@@ -80,6 +104,7 @@ class ExternTokenAuth(HttpBearer):
             return None
         if not wt_token.is_valid:
             return None
+        _touch_last_active(wt_token)
         return wt_token
 
 
@@ -88,6 +113,7 @@ class ExternTokenAuth(HttpBearer):
 class ExternAuthRequest(Schema):
     """Anfrage zum Eintauschen eines Zugangscodes gegen einen Bearer-Token."""
     code: str
+    geraetename: Optional[str] = Field(None, max_length=80)
 
 
 class ExternAuthResponse(Schema):
@@ -101,6 +127,7 @@ class ExternAuthResponse(Schema):
     liga_name: str
     veranstaltung_name: str
     ortsname: str
+    geraetename: str
 
 
 class ExternWettkampftagSchema(Schema):
@@ -239,27 +266,39 @@ class ExternController:
         auth=None,
         summary='Zugangscode einlösen',
         description=(
-                'Tauscht einen 6-stelligen Zugangscode gegen einen Bearer-Token. '
+                'Tauscht einen 6-stelligen Einmal-PIN (30 Minuten gültig) gegen einen eigenen Bearer-Token. '
+                'Der PIN ist nur einmal einlösbar; optional kann ein ``geraetename`` (max. 80 Zeichen) mitgegeben werden. '
                 'Der Token ist bis 23:59:59 Uhr des Tages nach dem Wettkampftag gültig. '
                 'Sendet den Token bei allen folgenden Anfragen im Header: '
                 '``Authorization: Bearer <token>``'
         ),
     )
     def auth(self, request, data: ExternAuthRequest):
+        from ninja.errors import HttpError
         _check_rate_limit(request)
-        try:
-            wt_token = WettkampftagToken.objects.select_related(
+        code = data.code.upper().strip()
+        error = None
+        with transaction.atomic():
+            # select_for_update + Löschen im selben Block: ein PIN ist genau einmal einlösbar.
+            pin = WettkampftagPin.objects.select_for_update().select_related(
                 'wettkampftag__veranstaltung__liga'
-            ).get(code=data.code.upper().strip())
-        except WettkampftagToken.DoesNotExist:
+            ).filter(code=code).first()
+            if pin is None:
+                error = 'Ungültiger Zugangscode'
+            else:
+                wt = pin.wettkampftag
+                valid = pin.is_valid
+                created_by = pin.created_by
+                pin.delete()  # auch ein abgelaufener PIN wird verbraucht/aufgeräumt
+                if not valid:
+                    error = 'Zugangscode ist abgelaufen'
+                else:
+                    wt_token = WettkampftagToken.create_for(wt, created_by)
+                    wt_token.geraetename = (data.geraetename or '').strip() or _default_device_name(wt)
+                    wt_token.save()
+        if error:
             _record_failed_attempt(request)
-            from ninja.errors import HttpError
-            raise HttpError(401, 'Ungültiger Zugangscode')
-        if not wt_token.is_valid:
-            _record_failed_attempt(request)
-            from ninja.errors import HttpError
-            raise HttpError(401, 'Zugangscode ist abgelaufen')
-        wt = wt_token.wettkampftag
+            raise HttpError(401, error)
         return {
             'access_token': wt_token.token,
             'token_type': 'Bearer',
@@ -270,6 +309,7 @@ class ExternController:
             'liga_name': wt.veranstaltung.liga.name,
             'veranstaltung_name': wt.veranstaltung.name,
             'ortsname': wt.ortsname,
+            'geraetename': wt_token.geraetename,
         }
 
     @route.get(
@@ -564,6 +604,7 @@ class ExternController:
     )
     def set_app_link(self, request, data: ExternAppLinkSchema):
         wt_token: WettkampftagToken = request.auth
-        wt_token.app_link = data.app_link
-        wt_token.save(update_fields=['app_link'])
-        return {'app_link': wt_token.app_link}
+        wt = wt_token.wettkampftag
+        wt.app_link = data.app_link
+        wt.save(update_fields=['app_link'])
+        return {'app_link': wt.app_link}

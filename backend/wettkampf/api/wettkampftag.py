@@ -13,10 +13,12 @@ from vereinsverwaltung.utils import (
 )
 from ._helpers import _can
 from .scoring import _advance_bracket_round, _is_ko_wettkampftag
-from ..models import Liga, Match, Veranstaltung, Wettkampftag, WettkampftagToken
+from django.db import IntegrityError, transaction
+
+from ..models import Liga, Match, Veranstaltung, Wettkampftag, WettkampftagPin, WettkampftagToken
 from ..schemas import (
     AdvanceBracketResponse, CreateWettkampftagSchema, UpdateWettkampftagSchema,
-    WettkampftagSchema, WettkampftagTokenSchema,
+    WettkampftagPinSchema, WettkampftagSchema, WettkampftagVerbindungenSchema,
 )
 
 
@@ -52,6 +54,23 @@ def _pruefe_token_zugriff(user, liga_id: int) -> None:
     """Zugangscode der Extern-API: nur Staff und (Co-)Verantwortliche der Liga — auch nicht der Ausrichter."""
     if not (user.is_staff or liga_id in verwaltete_liga_ids(user)):
         raise HttpError(403, 'Forbidden')
+
+
+def _pin_out(pin: WettkampftagPin) -> dict:
+    return {'code': pin.code, 'valid_until': pin.valid_until, 'is_valid': pin.is_valid}
+
+
+def _verbindung_out(c: WettkampftagToken) -> dict:
+    # Bewusst ohne c.token — der Klartext ist ein gültiger Bearer-Token.
+    return {
+        'id': c.id,
+        'device_name': c.geraetename,
+        'fingerprint': c.fingerprint,
+        'connected_since': c.connected_since,
+        'last_active': c.last_active,
+        'expires_at': c.expires_at,
+        'is_valid': c.is_valid,
+    }
 
 
 @api_controller('/wettkampftage', auth=RollenJWTAuth(), tags=['Wettkampftage'])
@@ -162,34 +181,64 @@ class WettkampftagController:
         w.delete()
         return 204, None
 
-    @route.post('/{wettkampftag_id}/token', response=WettkampftagTokenSchema, tags=['Wettkampftage'])
+    @route.post('/{wettkampftag_id}/token', response=WettkampftagPinSchema, tags=['Wettkampftage'])
     def generate_token(self, request, wettkampftag_id: int):
+        """Erzeugt einen neuen Einmal-PIN; ersetzt nur den offenen PIN, bestehende Verbindungen bleiben."""
         w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
         _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
-        WettkampftagToken.objects.filter(wettkampftag=w).delete()
-        token = WettkampftagToken.create_for(w, request.user)
-        token.save()
-        return {'code': token.code, 'expires_at': token.expires_at, 'is_valid': token.is_valid,
-                'app_link': token.app_link}
+        for _ in range(10):  # Kollision mit fremdem PIN (unique code) → neu würfeln
+            try:
+                with transaction.atomic():
+                    WettkampftagPin.objects.filter(wettkampftag=w).delete()
+                    pin = WettkampftagPin.create_for(w, request.user)
+                    pin.save()
+                break
+            except IntegrityError:
+                continue
+        else:
+            raise HttpError(503, 'PIN konnte nicht erzeugt werden, bitte erneut versuchen')
+        return _pin_out(pin)
 
-    @route.get('/{wettkampftag_id}/token', response=WettkampftagTokenSchema, tags=['Wettkampftage'])
+    @route.get('/{wettkampftag_id}/token', response=WettkampftagVerbindungenSchema, tags=['Wettkampftage'])
     def get_token(self, request, wettkampftag_id: int):
         w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
         _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
-        try:
-            token = WettkampftagToken.objects.get(wettkampftag_id=wettkampftag_id)
-        except WettkampftagToken.DoesNotExist:
+        pin = WettkampftagPin.objects.filter(wettkampftag=w).first()
+        connections = list(WettkampftagToken.objects.filter(wettkampftag=w).order_by('connected_since', 'id'))
+        if pin is None and not connections:
             raise HttpError(404, 'Kein Token vorhanden')
-        return {'code': token.code, 'expires_at': token.expires_at, 'is_valid': token.is_valid,
-                'app_link': token.app_link}
+        return {
+            'pin': _pin_out(pin) if pin else None,
+            'connections': [_verbindung_out(c) for c in connections],
+            'app_link': w.app_link,
+        }
 
     @route.delete('/{wettkampftag_id}/token', response={204: None}, tags=['Wettkampftage'])
     def delete_token(self, request, wettkampftag_id: int):
+        """Widerruft nur den offenen PIN; Verbindungen bleiben bestehen."""
         w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
         _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
-        deleted, _ = WettkampftagToken.objects.filter(wettkampftag=w).delete()
+        deleted, _ = WettkampftagPin.objects.filter(wettkampftag=w).delete()
         if not deleted:
             raise HttpError(404, 'Kein Token vorhanden')
+        return 204, None
+
+    @route.delete('/{wettkampftag_id}/verbindungen/{verbindung_id}', response={204: None}, tags=['Wettkampftage'])
+    def disconnect_connection(self, request, wettkampftag_id: int, verbindung_id: int):
+        """Trennt eine App; deren Bearer-Token ist sofort ungültig."""
+        w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
+        _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
+        # IDOR: Verbindung muss zu genau diesem Wettkampftag gehören.
+        deleted, _ = WettkampftagToken.objects.filter(id=verbindung_id, wettkampftag=w).delete()
+        if not deleted:
+            raise HttpError(404, 'Verbindung nicht gefunden')
+        return 204, None
+
+    @route.delete('/{wettkampftag_id}/verbindungen', response={204: None}, tags=['Wettkampftage'])
+    def disconnect_all_connections(self, request, wettkampftag_id: int):
+        w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
+        _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
+        WettkampftagToken.objects.filter(wettkampftag=w).delete()
         return 204, None
 
     @route.post('/{wettkampftag_id}/advance-bracket', response=AdvanceBracketResponse, tags=['Durchführung'])

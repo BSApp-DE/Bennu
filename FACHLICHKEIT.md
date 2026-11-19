@@ -400,20 +400,31 @@ Feldnamen in den API-Schemas (Pydantic) und TS-Interfaces sind Englisch (Regel s
 
 Die Externe App ist eine eigenständige Anwendung (z.B. Smartphone-App) zur digitalen Treffererfassung vor Ort.
 
-### Authentifizierungsablauf
-1. Ligaleiter generiert einen **6-stelligen Zugangscode** für einen Wettkampftag (`POST /api/wettkampftage/{id}/token`)
-2. Code wird an Ausrichter vor Ort weitergegeben (Messenger / QR-Code)
-3. App tauscht Code gegen **Bearer-Token**: `POST /api/extern/auth`
-4. Alle weiteren Requests senden `Authorization: Bearer <token>`
+### Authentifizierungsablauf (Einmal-PIN, Issue #200)
+1. Ligaleiter erzeugt einen **6-stelligen Einmal-PIN** für einen Wettkampftag (`POST /api/wettkampftage/{id}/token`); gültig **30 Minuten**. Pro Wettkampftag gibt es höchstens einen offenen PIN — ein neuer ersetzt nur den offenen PIN, nie bestehende Verbindungen.
+2. PIN wird an den Ausrichter vor Ort weitergegeben (Messenger / QR-Code)
+3. App tauscht den PIN **einmalig** gegen einen **eigenen Bearer-Token**: `POST /api/extern/auth` (optional `geraetename`, sonst `App n`). Der PIN wird dabei verbraucht; abgelaufen/verbraucht → 401 (zählt als Fehlversuch).
+4. Alle weiteren Requests senden `Authorization: Bearer <token>`; der PIN wird nicht mehr gebraucht
 5. Token läuft um **23:59:59 Uhr des Folgetages** ab
+6. Mehrere Apps pro Wettkampftag können parallel verbunden sein. Der Ligaleiter sieht sie (Gerätename, verbunden seit, zuletzt aktiv, Kurzfingerprint) und trennt sie einzeln oder gesammelt (`DELETE /api/wettkampftage/{id}/verbindungen[/{verbindung_id}]`) — der Token ist sofort ungültig. Den Token selbst liefert keine Verwaltungs-Antwort aus.
 
-### Zugangscode-Token-Modell (`WettkampftagToken`)
+### Token-Modell
+`WettkampftagPin` (offener PIN, OneToOne zum Wettkampftag):
 | Feld | Beschreibung |
 |---|---|
-| `code` | 6-stelliger Anzeigescode (Zeichensatz: `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`) |
+| `code` | 6-stelliger PIN (Zeichensatz: `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`), eindeutig |
+| `valid_until` | Erzeugung + 30 Minuten |
+
+`WettkampftagToken` (eine Zeile je verbundener App, FK `Wettkampftag.access_tokens`):
+| Feld | Beschreibung |
+|---|---|
 | `token` | 64-Zeichen Bearer-Token (secrets.token_urlsafe) |
+| `geraetename` | Gerätename der App (max. 80) |
 | `expires_at` | 23:59:59 des Folgetages |
-| `app_link` | URL-Template für QR-Code (nullable) — `{match_id}` wird pro Schusszettel ersetzt |
+| `connected_since` / `last_active` | verbunden seit / zuletzt aktiv (Schreiben max. 1× pro 60 s) |
+| `fingerprint` | Property: letzte 4 Zeichen von sha256(token), Großbuchstaben |
+
+`Wettkampftag.app_link`: URL-Template für QR-Code (nullable) — `{match_id}` wird pro Schusszettel ersetzt; überlebt neue PINs und Trennen.
 
 ### QR-Code auf dem Schusszettel
 - Der QR-Code erscheint **nur**, wenn die externe App via `PATCH /extern/app-link` ein URL-Template hinterlegt hat
@@ -422,7 +433,7 @@ Die Externe App ist eine eigenständige Anwendung (z.B. Smartphone-App) zur digi
 - Ohne gesetztes Template: kein QR-Code auf dem Schusszettel (sauberes Papierformular)
 
 ### Verfügbare Extern-Endpunkte
-- `POST /extern/auth` — Code einlösen → Bearer-Token
+- `POST /extern/auth` — Einmal-PIN einlösen → eigener Bearer-Token
 - `GET /extern/wettkampftag` — Wettkampftag-Details
 - `GET /extern/spielplan` — alle Begegnungen mit Match-IDs
 - `GET /extern/matches/{match_id}` — Match-Details + aktuelle Passen

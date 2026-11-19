@@ -370,10 +370,26 @@ class BegegnungSchema(Schema):
 
 # ── WettkampftagToken ────────────────────────────────────────────────────────
 
-class WettkampftagTokenSchema(Schema):
+class WettkampftagPinSchema(Schema):
     code: str
+    valid_until: datetime
+    is_valid: bool
+
+
+class VerbindungSchema(Schema):
+    """Verbundene externe App; der Bearer-Token selbst wird nie ausgeliefert."""
+    id: int
+    device_name: str
+    fingerprint: str
+    connected_since: datetime
+    last_active: datetime | None = None
     expires_at: datetime
     is_valid: bool
+
+
+class WettkampftagVerbindungenSchema(Schema):
+    pin: WettkampftagPinSchema | None = None
+    connections: list[VerbindungSchema]
     app_link: str | None = None
 
 

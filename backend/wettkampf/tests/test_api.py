@@ -762,17 +762,30 @@ class WettkampftagTokenTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 404)
 
     def test_delete_token(self):
+        # Issue #200: widerruft nur den offenen PIN, Verbindungen bleiben bestehen.
+        from wettkampf.models import WettkampftagPin, WettkampftagToken
+        conn = WettkampftagToken.create_for(self.wtag, None)
+        conn.save()
         self.post_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}/token', {}, user=self.staff)
         r = self.delete(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}/token', user=self.staff)
         self.assertEqual(r.status_code, 204)
+        self.assertFalse(WettkampftagPin.objects.filter(wettkampftag=self.wtag).exists())
+        self.assertTrue(WettkampftagToken.objects.filter(pk=conn.pk).exists())
 
     def test_delete_token_not_found(self):
+        # Issue #200: 404, wenn kein offener PIN existiert (auch wenn Verbindungen vorhanden sind).
+        from wettkampf.models import WettkampftagToken
+        WettkampftagToken.create_for(self.wtag, None).save()
         r = self.delete(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}/token', user=self.staff)
         self.assertEqual(r.status_code, 404)
 
     def test_generate_token_replaces_existing(self):
         r1 = self.post_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}/token', {}, user=self.staff)
         code1 = r1.json()['code']
-        r2 = self.post_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}/token', {}, user=self.staff)
-        from wettkampf.models import WettkampftagToken
-        self.assertEqual(WettkampftagToken.objects.filter(wettkampftag=self.wtag).count(), 1)
+        # Issue #200: ersetzt nur den offenen PIN, bestehende Verbindungen bleiben.
+        from wettkampf.models import WettkampftagPin, WettkampftagToken
+        conn = WettkampftagToken.create_for(self.wtag, None)
+        conn.save()
+        self.post_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}/token', {}, user=self.staff)
+        self.assertEqual(WettkampftagPin.objects.filter(wettkampftag=self.wtag).count(), 1)
+        self.assertTrue(WettkampftagToken.objects.filter(pk=conn.pk).exists())

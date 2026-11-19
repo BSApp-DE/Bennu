@@ -56,6 +56,7 @@ from wettkampf.models import (
     Veranstaltung,
     VeranstaltungDruckVorlage,
     Wettkampftag,
+    WettkampftagPin,
     WettkampftagToken,
 )
 from ._training_daten import begegnung_saetze
@@ -131,6 +132,7 @@ class Command(BaseCommand):
             Passe,
             Match,
             MannschaftVorteil,
+            WettkampftagPin,
             WettkampftagToken,
             VeranstaltungDruckVorlage,
             Mannschaftsmitglied,

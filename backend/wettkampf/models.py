@@ -1,4 +1,5 @@
 import datetime
+import hashlib
 import secrets
 from decimal import Decimal
 
@@ -118,6 +119,8 @@ class Wettkampftag(models.Model):
     # Issue #72 — Der Ausrichter-Verein kann als Austragungsort eingetragen sein, ohne dass seine
     # Benutzer den Tag durchführen dürfen (dann übernimmt der Ligaleiter die Durchführung).
     ausrichter_berechtigt = models.BooleanField(default=True)
+    # Issue #200 — QR-Link-Template für Schusszettel; überlebt neue PINs und das Trennen von Apps.
+    app_link = models.URLField(max_length=500, blank=True, null=True)
 
     class Meta:
         ordering = ['tag']
@@ -267,26 +270,68 @@ class Passe(models.Model):
         return f'Passe {self.lfd_nr} – {self.mannschaftsmitglied}'
 
 
-class WettkampftagToken(models.Model):
-    """
-    Zugangscode für externe Apps (digitale Treffererfassung).
+PIN_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+PIN_LENGTH = 6
+PIN_VALID_MINUTES = 30
 
-    Ein 6-stelliger Anzeigescode wird mit dem Ligaleiter geteilt;
-    die externe App tauscht ihn gegen einen langlebigen Bearer-Token,
-    der bis 23:59 Uhr des Tages nach dem Wettkampftag gültig ist.
+
+class WettkampftagPin(models.Model):
+    """
+    Einmal-PIN (Issue #200) für die Verbindung einer externen App.
+
+    Pro Wettkampftag existiert höchstens ein offener PIN. Er wird beim Einlösen
+    (``POST /extern/auth``) gelöscht und gegen eine ``WettkampftagToken``-Verbindung getauscht.
     """
     wettkampftag = models.OneToOneField(
-        Wettkampftag, on_delete=models.CASCADE, related_name='access_token'
+        Wettkampftag, on_delete=models.CASCADE, related_name='pin'
     )
     code = models.CharField(max_length=8, unique=True)
-    token = models.CharField(max_length=64, unique=True)
-    expires_at = models.DateTimeField()
+    valid_until = models.DateTimeField()
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.SET_NULL, related_name='+'
     )
-    app_link = models.URLField(max_length=500, blank=True, null=True)
+
+    @classmethod
+    def create_for(cls, wettkampftag: 'Wettkampftag', user) -> 'WettkampftagPin':
+        """Neuer, ungespeicherter PIN; Eindeutigkeit über alle PINs wird beim Speichern erzwungen."""
+        code = ''.join(secrets.choice(PIN_ALPHABET) for _ in range(PIN_LENGTH))
+        return cls(
+            wettkampftag=wettkampftag,
+            code=code,
+            valid_until=timezone.now() + datetime.timedelta(minutes=PIN_VALID_MINUTES),
+            created_by=user,
+        )
+
+    @property
+    def is_valid(self) -> bool:
+        return timezone.now() <= self.valid_until
+
+    def __str__(self):
+        return f'PIN für {self.wettkampftag}'
+
+
+class WettkampftagToken(models.Model):
+    """
+    Verbindung einer externen App (digitale Treffererfassung), Issue #200.
+
+    Eine Zeile je verbundener App mit eigenem Bearer-Token, gültig bis 23:59 Uhr des Tages
+    nach dem Wettkampftag. Entsteht beim Einlösen eines ``WettkampftagPin``.
+    """
+    wettkampftag = models.ForeignKey(
+        Wettkampftag, on_delete=models.CASCADE, related_name='access_tokens'
+    )
+    token = models.CharField(max_length=64, unique=True)
+    geraetename = models.CharField(max_length=80, blank=True, default='')
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    connected_since = models.DateTimeField(default=timezone.now)
+    last_active = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='+'
+    )
 
     @classmethod
     def create_for(cls, wettkampftag: 'Wettkampftag', user) -> 'WettkampftagToken':
@@ -294,12 +339,9 @@ class WettkampftagToken(models.Model):
         expires_at = timezone.make_aware(
             datetime.datetime.combine(expiry_date, datetime.time(23, 59, 59))
         )
-        code = ''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
-        token = secrets.token_urlsafe(32)
         return cls(
             wettkampftag=wettkampftag,
-            code=code,
-            token=token,
+            token=secrets.token_urlsafe(32),
             expires_at=expires_at,
             created_by=user,
         )
@@ -308,8 +350,13 @@ class WettkampftagToken(models.Model):
     def is_valid(self) -> bool:
         return timezone.now() <= self.expires_at
 
+    @property
+    def fingerprint(self) -> str:
+        """Kurzfingerprint (letzte 4 Hex-Zeichen von sha256(token)) zur Wiedererkennung ohne Token-Preisgabe."""
+        return hashlib.sha256(self.token.encode()).hexdigest()[-4:].upper()
+
     def __str__(self):
-        return f'Token {self.code} für {self.wettkampftag}'
+        return f'Verbindung {self.geraetename or self.fingerprint} für {self.wettkampftag}'
 
 
 class AltdatenMapping(models.Model):

@@ -555,10 +555,7 @@ def _schusszettel_druckdaten(wtag: Wettkampftag) -> list[dict]:
     ctx = print_views._load_wtag_context(wtag)
     matches = print_views._load_matches(wtag)
 
-    try:
-        app_link = wtag.access_token.app_link or None
-    except Exception:
-        app_link = None
+    app_link = wtag.app_link or None
 
     passen_by_match: dict[int, list] = defaultdict(list)
     for m in matches:

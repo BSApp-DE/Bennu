@@ -4,7 +4,9 @@ import json
 
 from tests_base import BaseAPITestCase
 from vereinsverwaltung.models import Vereinsmitglied
-from wettkampf.models import Mannschaft, Mannschaftsmitglied, Match, Passe, Wettkampftag, WettkampftagToken
+from wettkampf.models import (
+    Mannschaft, Mannschaftsmitglied, Match, Passe, Wettkampftag, WettkampftagPin, WettkampftagToken,
+)
 
 
 class TokenZugriffTests(BaseAPITestCase):
@@ -38,7 +40,7 @@ class TokenZugriffTests(BaseAPITestCase):
             self.assertEqual(self.get(self.url, user=user).status_code, 403)
             self.assertEqual(self.post_json(self.url, {}, user=user).status_code, 403)
             self.assertEqual(self.delete(self.url, user=user).status_code, 403)
-        self.assertTrue(WettkampftagToken.objects.filter(wettkampftag=self.wtag).exists())
+        self.assertTrue(WettkampftagPin.objects.filter(wettkampftag=self.wtag).exists())
 
     def test_unbekannter_wettkampftag_404(self):
         self.assertEqual(self.get('/api/wettkampftage/999999/token', user=self.staff).status_code, 404)

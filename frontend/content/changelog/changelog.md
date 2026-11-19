@@ -19,7 +19,11 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Für Entwickler externer Apps: Der 6-stellige Zugangscode ist jetzt ein Einmal-PIN (30 Minuten gültig, nur einmal einlösbar). Jede App bekommt beim Einlösen ihren eigenen Token (optional mit `geraetename`); mehrere Apps pro Wettkampftag sind parallel möglich, und ein neuer PIN lässt bestehende Verbindungen unberührt. Ligaleiter können einzelne oder alle Apps trennen — der Token ist dann sofort ungültig. Der QR-Link für Schusszettel bleibt dabei erhalten.
 - Für Entwickler externer Anwendungen: Die öffentliche Daten-Schnittstelle (`/api/public/…`) liefert Feldnamen und Query-Parameter jetzt auf Englisch (z. B. `sport_year` statt `sportjahr`, `event_id` statt `veranstaltung_id`) — bestehende Abfragen müssen angepasst werden. Für Nutzer der App ändert sich nichts.
+
+## v128 - 2026-11-17
+
 - Die Beameransicht (und andere dauerhaft geöffnete öffentliche Seiten) bleibt nach einiger Zeit nicht mehr dauerhaft mit „Zu viele Anfragen“ gesperrt: Das Anfrage-Limit gilt jetzt zuverlässig je Minute und setzt sich danach von selbst zurück.
 - Ligaleiter und Admins können unter „Verwaltung → Liga-Berichte“ Zeitungsberichte zu ihren Ligen anlegen, bearbeiten und löschen — mit Bild, Quelle, Link zum Original und Veröffentlichungsdatum (Berichte mit Datum in der Zukunft bleiben bis dahin unsichtbar). Alle Verantwortlichen und Co-Verantwortlichen einer Liga dürfen deren Berichte pflegen, die Verwaltung zeigt, wer zuletzt bearbeitet hat. Mit dem Speichern bestätigst Du, dass keine Urheberrechte Dritter verletzt werden und Du die redaktionelle Verantwortung übernimmst.
 - Zeitungsberichte der Ligen sind jetzt öffentlich lesbar: unter „Berichte“ findest du alle veröffentlichten Berichte, in jeder Liga gibt es einen eigenen Reiter „Berichte“, und auf der Startseite kann ein Bereich „Liga-Berichte“ die neuesten Berichte zeigen (Anzahl legt der Admin in der Startseiten-Konfiguration fest). Ein Bericht zeigt Bild, Quelle und — falls angegeben — einen Link zum Originalartikel.
