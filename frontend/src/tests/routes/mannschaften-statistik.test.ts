@@ -15,7 +15,8 @@ vi.mock('$lib/api/public', () => ({
 		getMannschaftDetail: vi.fn(),
 		getTeamRecord: vi.fn(),
 		listMannschaften: vi.fn(),
-		getTeamComparison: vi.fn()
+		getTeamComparison: vi.fn(),
+		getTeamResultProfile: vi.fn()
 	}
 }));
 
@@ -75,6 +76,27 @@ describe('Mannschaftsseite — Statistik-Bereich', () => {
 		expect(await screen.findByLabelText('Gegner')).toBeInTheDocument();
 		expect(publicApi.listMannschaften).toHaveBeenCalledWith(5);
 		expect(screen.getByRole('button', { name: 'Direkter Vergleich' })).toHaveClass('active');
+	});
+
+	it('switches to the Ergebnisprofil tab', async () => {
+		(publicApi.getMannschaftDetail as ReturnType<typeof vi.fn>).mockResolvedValue(
+			detail({ id: 5, league_id: 2, league_name: 'Liga A', season: '2025/2026' })
+		);
+		(publicApi.getTeamResultProfile as ReturnType<typeof vi.fn>).mockResolvedValue({
+			team_id: 3,
+			set_count: 0,
+			enough_data: false,
+			average: null,
+			std_dev: null,
+			variation_coefficient: null,
+			rating: null,
+			best: null,
+			worst: null
+		});
+		render(Page);
+		await userEvent.click(await screen.findByRole('button', { name: 'Ergebnisprofil' }));
+		await waitFor(() => expect(publicApi.getTeamResultProfile).toHaveBeenCalledWith(3));
+		expect(screen.getByRole('button', { name: 'Ergebnisprofil' })).toHaveClass('active');
 	});
 
 	it('hides the statistics card without an event', async () => {

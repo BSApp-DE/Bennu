@@ -36,3 +36,13 @@ markiert und zählen nicht zur Bilanz; ein Stechen, das noch offen ist, ebenfall
 die beiden Mannschaften in der Saison noch nicht gegeneinander geschossen, steht dort ein
 entsprechender Hinweis. Mit dem Link-Parameter `?gegner=<Nummer der Mannschaft>` lässt sich ein
 Gegner direkt vorwählen.
+
+Der Reiter **Ergebnisprofil** zeigt, wie gleichmäßig die Mannschaft ihre Sätze schießt. Das
+Ergebnis eines Satzes ist die Summe der Ringe aller drei Schützen (höchstens 60) nach Abzug von
+Strafpunkten. Angezeigt werden der **Schnitt je Satz**, die **Standardabweichung** (wie stark die
+Satzergebnisse um den Schnitt schwanken – je kleiner, desto gleichmäßiger) und der
+**Variationskoeffizient** (die Standardabweichung in Prozent des Schnitts). Daraus ergibt sich die
+Einstufung: unter 6 % „Sehr konstant“ (grün), unter 10 % „Konstant“ (blau), ab 10 % „Schwankend“
+(gelb). Dazu kommen zwei Karten mit dem **besten** und dem **schlechtesten Satzergebnis** samt Tag,
+Datum und Gegner; „Zur Begegnung“ öffnet die Detailseite. Liegen weniger als 10 Sätze vor, erscheint
+der Hinweis „Zu wenig Daten“ statt der Einstufung.

@@ -289,6 +289,30 @@ export interface PublicTeamComparison {
 	encounters: TeamComparisonEncounter[]; // ascending by match day
 }
 
+export type TeamProfileRating = 'very_consistent' | 'consistent' | 'fluctuating';
+
+export interface TeamProfileSetResult {
+	rings: number; // team sum of one set (0-60) after penalty points
+	set_number: number; // 1-5
+	match_day_id: number;
+	match_day_number: number;
+	date: string | null; // ISO date
+	opponent_name: string | null;
+	match_id: number; // home match id, as used by /ligen/[league_id]/match/[match_id]
+}
+
+export interface PublicTeamResultProfile {
+	team_id: number;
+	set_count: number;
+	enough_data: boolean; // set_count >= 10
+	average: number | null;
+	std_dev: number | null;
+	variation_coefficient: number | null; // percent, 1 decimal
+	rating: TeamProfileRating | null;
+	best: TeamProfileSetResult | null;
+	worst: TeamProfileSetResult | null;
+}
+
 export interface PublicMannschaftDetail {
 	id: number;
 	name: string;
@@ -456,6 +480,9 @@ export const publicApi = {
 
 	getMannschaftDetail: (mannschaftId: number) =>
 		apiClient.get<PublicMannschaftDetail>(`/public/mannschaften/${mannschaftId}`),
+
+	getTeamResultProfile: (teamId: number) =>
+		apiClient.get<PublicTeamResultProfile>(`/public/teams/${teamId}/result-profile`),
 
 	getTeamComparison: (teamId: number, opponentId: number) =>
 		apiClient.get<PublicTeamComparison>(
