@@ -23,6 +23,10 @@ CLOSE_MATCH_SET_POINTS_DEFAULT = 2
 COMEBACK_DEFICIT_OPTIONS = (2, 4)  # allowed set point deficits / leads
 COMEBACK_DEFICIT_DEFAULT = 4
 
+FORECAST_MIN_SETS = 10  # completed sets per team needed for a forecast
+FORECAST_MIN_STD = 1.0  # floor for the ring std dev (avoids degenerate distributions)
+FORECAST_MAX_RINGS = 60  # team set = 3 shooters x 2 arrows x 10 rings
+FORECAST_CACHE_SECONDS = 300
 PROFILE_MIN_SETS = 10
 PROFILE_VERY_CONSISTENT_BELOW = 6.0  # variation coefficient in %
 PROFILE_CONSISTENT_BELOW = 10.0
@@ -460,6 +464,32 @@ class PublicTeamComebackSchema(Schema):
     encounters: list[ComebackEncounterSchema]
 
 
+class ForecastCountsSchema(Schema):
+    team: int
+    opponent: int
+
+
+class ForecastChancesSchema(Schema):
+    win: float  # percent, 1 decimal, win + draw + loss = 100
+    draw: float
+    loss: float
+
+
+class ForecastExpectedSetPointsSchema(Schema):
+    team: float
+    opponent: float
+
+
+class PublicTeamForecastSchema(Schema):
+    team_id: int
+    opponent_id: int
+    enough_data: bool  # both teams have >= FORECAST_MIN_SETS completed sets
+    set_counts: ForecastCountsSchema
+    chances: Optional[ForecastChancesSchema] = None
+    expected_set_points: Optional[ForecastExpectedSetPointsSchema] = None
+    knockout_mode: bool  # true: draws are split 50/50 (shoot-off)
+
+
 class VereinSchuetzeSchnittSchema(Schema):
     member_id: int
     name: str
@@ -745,6 +775,105 @@ def _match_outcome(own, other) -> Optional[str]:
     if own.matchpunkte > other.matchpunkte:
         return 'W'
     return 'L' if own.matchpunkte < other.matchpunkte else 'D'
+
+
+def _team_set_sums(team_ids) -> dict[int, list[int]]:
+    """Completed team set sums (rings minus penalty points) per team, using a constant number of
+    queries: one for the matches (penalties) and one aggregating query over the Passen."""
+    from django.db.models import Count, F, Q, Sum
+
+    penalties = {
+        row['id']: row
+        for row in Match.objects.filter(mannschaft_id__in=team_ids).values(
+            'id', 'mannschaft_id', *[f'strafpunkte_satz{i}' for i in range(1, 6)]
+        )
+    }
+    sums: dict[int, list[int]] = {tid: [] for tid in team_ids}
+    rows = (
+        Passe.objects.filter(match_id__in=penalties.keys())
+        .order_by()
+        .values('match_id', 'lfd_nr')
+        .annotate(
+            total=Sum(F('ringzahl_pfeil1') + F('ringzahl_pfeil2')),
+            incomplete=Count(
+                'id', filter=Q(ringzahl_pfeil1__isnull=True) | Q(ringzahl_pfeil2__isnull=True)
+            ),
+        )
+    )
+    for row in rows:
+        if row['incomplete'] or not 1 <= row['lfd_nr'] <= 5:
+            continue
+        match = penalties[row['match_id']]
+        penalty = match[f"strafpunkte_satz{row['lfd_nr']}"] or 0
+        sums[match['mannschaft_id']].append(max(0, row['total'] - penalty))
+    return sums
+
+
+def _ring_distribution(values: list[int]) -> list[float]:
+    """Discrete normal distribution of a team set sum over 0..60 rings (continuity correction,
+    tails folded into 0 and 60)."""
+    import math
+    import statistics
+
+    mean = statistics.fmean(values)
+    std = max(statistics.pstdev(values), FORECAST_MIN_STD)
+
+    def cdf(x: float) -> float:
+        return 0.5 * (1 + math.erf((x - mean) / (std * math.sqrt(2))))
+
+    top = FORECAST_MAX_RINGS
+    pmf = []
+    for x in range(top + 1):
+        lo = 0.0 if x == 0 else cdf(x - 0.5)
+        hi = 1.0 if x == top else cdf(x + 0.5)
+        pmf.append(hi - lo)
+    return pmf
+
+
+def _forecast_match(own: list[int], other: list[int]) -> dict:
+    """Exact match outcome probabilities (win/draw/loss) and expected set points.
+
+    Per set: 2:0 / 0:2 for the higher sum, 1:1 on equal sums > 0, nothing on 0:0. A match ends at
+    >= 6 set points; anything undecided after 5 sets (5:5) is a draw. No random numbers.
+    """
+    p_own, p_other = _ring_distribution(own), _ring_distribution(other)
+    cum_other = []
+    acc = 0.0
+    for p in p_other:
+        acc += p
+        cum_other.append(acc)
+    p_win = sum(p_own[x] * cum_other[x - 1] for x in range(1, len(p_own)))
+    p_draw = sum(p_own[x] * p_other[x] for x in range(1, len(p_own)))
+    p_nothing = p_own[0] * p_other[0]
+    p_loss = max(0.0, 1.0 - p_win - p_draw - p_nothing)
+    steps = ((2, 0, p_win), (1, 1, p_draw), (0, 2, p_loss), (0, 0, p_nothing))
+
+    live = {(0, 0): 1.0}
+    win = loss = exp_own = exp_other = 0.0
+    done_draw = 0.0
+    for _ in range(5):
+        nxt: dict = defaultdict(float)
+        for (a, b), prob in live.items():
+            for da, db, p in steps:
+                q = prob * p
+                if q == 0.0:
+                    continue
+                na, nb = a + da, b + db
+                if na >= BEST_MATCH_FINISHED_SET_POINTS or nb >= BEST_MATCH_FINISHED_SET_POINTS:
+                    exp_own += q * na
+                    exp_other += q * nb
+                    if na > nb:
+                        win += q
+                    else:
+                        loss += q
+                else:
+                    nxt[(na, nb)] += q
+        live = nxt
+    for (a, b), prob in live.items():  # after 5 sets: not decided → draw
+        exp_own += prob * a
+        exp_other += prob * b
+        done_draw += prob
+    return {'win': win, 'draw': done_draw, 'loss': loss, 'exp_own': exp_own, 'exp_other': exp_other}
 
 
 def _rate(part: int, total: int) -> Optional[float]:
@@ -2365,3 +2494,56 @@ class PublicController:
             },
             'encounters': listed,
         }
+
+    @route.get('/teams/{team_id}/forecast', response=PublicTeamForecastSchema, auth=None)
+    def get_team_forecast(self, request, team_id: int, opponent_id: int):
+        from django.core.cache import cache
+        from django.db.models import Count, Max
+        from ninja.errors import HttpError
+
+        if opponent_id == team_id:
+            raise HttpError(400, 'A team cannot be compared with itself.')
+        phases = [Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN]
+        team = get_object_or_404(
+            Mannschaft.objects.select_related('veranstaltung__liga'),
+            id=team_id, veranstaltung__phase__in=phases,
+        )
+        opponent = get_object_or_404(
+            Mannschaft, id=opponent_id, veranstaltung_id=team.veranstaltung_id
+        )
+        knockout = team.veranstaltung.liga.modus == Liga.Modus.KOSYSTEM
+        # The result depends on the completed matches only → count + latest id as version marker.
+        marker = Match.objects.filter(mannschaft_id__in=[team.id, opponent.id]).aggregate(
+            n=Count('id'), last=Max('id')
+        )
+        key = f"forecast:{team.id}:{opponent.id}:{int(knockout)}:{marker['n']}:{marker['last']}"
+        cached = cache.get(key)
+        if cached is not None:
+            return cached
+
+        sums = _team_set_sums([team.id, opponent.id])
+        own, other = sums[team.id], sums[opponent.id]
+        result = {
+            'team_id': team.id,
+            'opponent_id': opponent.id,
+            'enough_data': len(own) >= FORECAST_MIN_SETS and len(other) >= FORECAST_MIN_SETS,
+            'set_counts': {'team': len(own), 'opponent': len(other)},
+            'chances': None,
+            'expected_set_points': None,
+            'knockout_mode': knockout,
+        }
+        if result['enough_data']:
+            f = _forecast_match(own, other)
+            win, loss, draw = f['win'], f['loss'], f['draw']
+            if knockout:
+                win, loss, draw = win + draw / 2, loss + draw / 2, 0.0
+            win_p, loss_p = round(win * 100, 1), round(loss * 100, 1)
+            draw_p = 0.0 if knockout else max(0.0, round(100 - win_p - loss_p, 1))
+            if knockout:
+                loss_p = round(100 - win_p, 1)
+            result['chances'] = {'win': win_p, 'draw': draw_p, 'loss': loss_p}
+            result['expected_set_points'] = {
+                'team': round(f['exp_own'], 1), 'opponent': round(f['exp_other'], 1)
+            }
+        cache.set(key, result, FORECAST_CACHE_SECONDS)
+        return result
