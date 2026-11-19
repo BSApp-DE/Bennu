@@ -242,6 +242,22 @@ class PublicShooterConsistencySchema(Schema):
     rating: Optional[str]  # very_consistent | consistent | fluctuating | None
 
 
+class FormCurveDaySchema(Schema):
+    match_day_id: int
+    day_number: int
+    date: Optional[datetime.date]
+    pass_count: int
+    average: float  # per arrow, 2 decimals
+    moving_average: float  # last <= 3 played days incl. current, weighted by pass count
+
+
+class PublicShooterFormCurveSchema(Schema):
+    event_id: int
+    season: str  # "2026/2027"
+    season_average: Optional[float]
+    days: list[FormCurveDaySchema]
+
+
 class VereinSchuetzeSchnittSchema(Schema):
     member_id: int
     name: str
@@ -1350,3 +1366,60 @@ class PublicController:
                 else:
                     result['rating'] = 'fluctuating'
         return result
+
+    @route.get(
+        '/shooters/{member_id}/form-curve',
+        response=PublicShooterFormCurveSchema,
+        auth=None,
+    )
+    def get_shooter_form_curve(self, request, member_id: int, event_id: int):
+        from django.db.models import Count, F, Sum
+        from vereinsverwaltung.models import Vereinsmitglied
+
+        mitglied = get_object_or_404(Vereinsmitglied, id=member_id)
+        event = get_object_or_404(
+            Veranstaltung,
+            id=event_id,
+            phase__in=[Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN],
+        )
+
+        rows = list(
+            Passe.objects.filter(
+                mannschaftsmitglied__vereinsmitglied=mitglied,
+                match__wettkampftag__veranstaltung=event,
+                ringzahl_pfeil1__isnull=False,
+                ringzahl_pfeil2__isnull=False,
+            )
+            .values(
+                'match__wettkampftag_id',
+                'match__wettkampftag__tag',
+                'match__wettkampftag__datum',
+            )
+            .annotate(total=Sum(F('ringzahl_pfeil1') + F('ringzahl_pfeil2')), count=Count('id'))
+            .order_by('match__wettkampftag__tag')
+        )
+        if not rows:
+            raise Http404('Shooter has no scores in this event.')
+
+        days = []
+        for i, row in enumerate(rows):
+            window = rows[max(0, i - 2):i + 1]
+            window_total = sum(r['total'] for r in window)
+            window_count = sum(r['count'] for r in window)
+            days.append({
+                'match_day_id': row['match__wettkampftag_id'],
+                'day_number': row['match__wettkampftag__tag'],
+                'date': row['match__wettkampftag__datum'],
+                'pass_count': row['count'],
+                'average': round(row['total'] / (row['count'] * 2), 2),
+                'moving_average': round(window_total / (window_count * 2), 2),
+            })
+
+        total_all = sum(r['total'] for r in rows)
+        count_all = sum(r['count'] for r in rows)
+        return {
+            'event_id': event.id,
+            'season': f'{event.sportjahr}/{event.sportjahr + 1}',
+            'season_average': round(total_all / (count_all * 2), 2),
+            'days': days,
+        }
