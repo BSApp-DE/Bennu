@@ -87,6 +87,10 @@ export interface Veranstaltung {
 	// Backend liefert es real immer (Default 0.00). Als JSON-String (Pydantic-Default-
 	// Serialisierung für Decimal-Felder), siehe Issue #14.
 	entry_fee?: string;
+	// Optional aus demselben Grund wie entry_fee (schreibgeschützte Fixtures); Backend liefert
+	// sie real immer (Default 0). Auf-/Abstiegsplätze je Veranstaltung (Issue #195).
+	promotion_places?: number;
+	relegation_places?: number;
 	// Optional, da bestehende Test-Fixtures (schreibgeschützt) dieses Feld nicht kennen —
 	// Backend liefert es real immer (Default []).
 	default_templates?: StandardVorlage[];
@@ -117,6 +121,8 @@ export interface CreateVeranstaltungData {
 	registration_deadline: string;
 	size: 4 | 6 | 8;
 	entry_fee?: number;
+	promotion_places?: number;
+	relegation_places?: number;
 }
 
 export interface UpdateVeranstaltungData {

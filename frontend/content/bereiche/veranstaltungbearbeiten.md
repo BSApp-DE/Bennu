@@ -23,6 +23,12 @@ Durchführung einer Liga in einem bestimmten Sportjahr.
 - **Mannschaftsgröße** — 4, 6 oder 8 Teams
 - **Startgeld pro Wettkampftag** — Betrag in €, aus dem sich die Abrechnung (siehe unten)
   berechnet; Gesamtbetrag je Mannschaft = Startgeld × Anzahl Wettkampftage
+- **Aufstiegsplätze / Abstiegsplätze** — wie viele Mannschaften am Saisonende aufsteigen (die
+  ersten Tabellenplätze) bzw. absteigen (die letzten Plätze); gemeinsam höchstens so viele wie
+  die Mannschaftsgröße. Du legst das für jede Veranstaltung einzeln fest und kannst es jederzeit
+  anpassen, solange sie nicht „Abgeschlossen" ist. Besucher können es nicht verändern. Die Werte
+  dienen als Grundlage für Prognosen („Wahrscheinlichkeit auf Auf- bzw. Abstieg"), 0 heißt:
+  keine Auf- bzw. Absteiger
 
 <Alert color="warning">
 	Liga, Sportjahr und Mannschaftsgröße lassen sich nur in Phase „Geplant" ändern. Sobald die

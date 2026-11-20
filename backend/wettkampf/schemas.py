@@ -105,6 +105,8 @@ class VeranstaltungSchema(Schema):
     phase: int
     has_custom_schedule: bool
     entry_fee: Decimal
+    promotion_places: int = 0
+    relegation_places: int = 0
     default_templates: list[StandardVorlageSchema] = []
 
 
@@ -136,6 +138,8 @@ class CreateVeranstaltungSchema(Schema):
     registration_deadline: DateType
     size: int
     entry_fee: Optional[Decimal] = None
+    promotion_places: Optional[int] = Field(default=None, ge=0)
+    relegation_places: Optional[int] = Field(default=None, ge=0)
 
     @field_validator('size')
     @classmethod
@@ -153,6 +157,8 @@ class UpdateVeranstaltungSchema(Schema):
     size: Optional[int] = None
     phase: Optional[int] = None
     entry_fee: Optional[Decimal] = None
+    promotion_places: Optional[int] = Field(default=None, ge=0)
+    relegation_places: Optional[int] = Field(default=None, ge=0)
     # dokument_typ -> vorlage_id (oder None, um einen bestehenden Override wieder zu entfernen).
     # Nur übergebene Keys werden verändert — fehlende dokument_typ-Keys bleiben unangetastet.
     default_templates: Optional[dict[str, Optional[int]]] = None

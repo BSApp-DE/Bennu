@@ -19,6 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
+- In der Veranstaltung (Verwaltung → Veranstaltungen) lässt sich jetzt die Anzahl der Aufstiegs- und Abstiegsplätze angeben – je Veranstaltung einzeln und jederzeit anpassbar (maximal so viele wie die Mannschaftsgröße). Die Werte sind die Grundlage für kommende Prognosen zu Auf- und Abstieg.
 - Auf der Seite einer laufenden Begegnung zeigt die neue Karte „Nächster Satz“ (bzw. „Aktueller Satz“) den Zwischenstand (Ringe, fehlende Pfeile) und als Schätzung die Chancen auf Satzgewinn und Unentschieden (1:1) für beide Mannschaften; sie erscheint, sobald der erste Satz erfasst ist, aktualisiert sich zusammen mit den Ergebnissen und Pfeilwerten der ganzen Seite alle 30 Sekunden von selbst und verschwindet, wenn die Begegnung beendet ist.
 - Im Reiter „Direkter Vergleich“ der Mannschaftsseite und auf der Seite jeder Begegnung zeigt die neue Matchprognose als Schätzung die Chancen auf Sieg, Unentschieden und Niederlage (Balken mit Prozentwerten) sowie das wahrscheinlichste Ergebnis in Satzpunkten (z. B. 6:2 oder 5:5) – berechnet aus den bisherigen Satzergebnissen der Saison (ab 10 Sätzen je Mannschaft).
 - Auf der Mannschaftsseite gibt es zwei neue Reiter im Bereich „Statistiken“: „Knappe Ergebnisse“ zeigt die Bilanz knapper Sätze und Matches (Schwellen wählbar), „Comeback“ zählt gedrehte Rückstände und abgegebene Vorsprünge und listet die betroffenen Begegnungen mit Satzverlauf und Link.

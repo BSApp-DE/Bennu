@@ -89,6 +89,8 @@
 	let groesse = $state<4 | 6 | 8>(8);
 	let phase = $state<1 | 2 | 3>(1);
 	let startgeld = $state<number>(0);
+	let aufstiegsplaetze = $state<number>(0);
+	let abstiegsplaetze = $state<number>(0);
 
 	// ── Abrechnung (Startgeld-Druck, Issue #14) ──────────────────────────────
 	let druckModalAbrechnungOpen = $state(false);
@@ -258,6 +260,8 @@
 				groesse = va.size as 4 | 6 | 8;
 				phase = va.phase;
 				startgeld = Number(va.entry_fee ?? 0);
+				aufstiegsplaetze = va.promotion_places ?? 0;
+				abstiegsplaetze = va.relegation_places ?? 0;
 				wettkampftage = tage;
 				newTag.day_number = tage.length + 1;
 				// Spielplan-Template, Mannschaften und Standardvorlagen parallel laden
@@ -289,7 +293,9 @@
 				league_id: ligaId!,
 				registration_deadline: meldedeadline,
 				size: groesse as 4 | 6 | 8,
-				entry_fee: startgeld
+				entry_fee: startgeld,
+				promotion_places: Number(aufstiegsplaetze) || 0,
+				relegation_places: Number(abstiegsplaetze) || 0
 			};
 			if (isNew) {
 				await wettkampfApi.createVeranstaltung(auth.accessToken!, payload);
@@ -868,6 +874,45 @@
 									/>
 								</div>
 								<div class="form-text">{$_('veranstaltungen.startgeld_hint')}</div>
+							</FormGroup>
+						</div>
+					</div>
+
+					<div class="row g-3 mb-3">
+						<div class="col-sm-6">
+							<FormGroup>
+								<Label for="aufstiegsplaetze">{$_('veranstaltungen.aufstiegsplaetze')}</Label>
+								<div class="input-group">
+									<span class="input-group-text"><Icon name="arrow-up-circle" /></span>
+									<Input
+										id="aufstiegsplaetze"
+										type="number"
+										bind:value={aufstiegsplaetze}
+										min={0}
+										max={groesse}
+										step={1}
+										disabled={isLocked}
+									/>
+								</div>
+								<div class="form-text">{$_('veranstaltungen.aufstiegsplaetze_hint')}</div>
+							</FormGroup>
+						</div>
+						<div class="col-sm-6">
+							<FormGroup>
+								<Label for="abstiegsplaetze">{$_('veranstaltungen.abstiegsplaetze')}</Label>
+								<div class="input-group">
+									<span class="input-group-text"><Icon name="arrow-down-circle" /></span>
+									<Input
+										id="abstiegsplaetze"
+										type="number"
+										bind:value={abstiegsplaetze}
+										min={0}
+										max={groesse}
+										step={1}
+										disabled={isLocked}
+									/>
+								</div>
+								<div class="form-text">{$_('veranstaltungen.abstiegsplaetze_hint')}</div>
 							</FormGroup>
 						</div>
 					</div>

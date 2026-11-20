@@ -38,6 +38,12 @@ def _is_valid_custom_spielplan(v: Veranstaltung) -> bool:
     return expected_pairs == stored_pairs
 
 
+def _check_auf_abstieg(groesse: int, aufstieg: int, abstieg: int) -> None:
+    """Auf- und Abstiegsplätze dürfen sich nicht überschneiden (Summe höchstens Ligagröße)."""
+    if aufstieg + abstieg > groesse:
+        raise HttpError(400, 'Auf- und Abstiegsplätze dürfen zusammen nicht mehr als die Ligagröße betragen')
+
+
 def _veranstaltung_qs():
     """Queryset-Basis für Endpoints, die _veranstaltung_out() aufrufen — lädt die Liga
     inkl. Verantwortlicher/Co-Verantwortliche für die abgeleitete Ligaleiter-Liste vor."""
@@ -70,6 +76,8 @@ def _veranstaltung_out(v: Veranstaltung) -> dict:
         'phase': v.phase,
         'has_custom_schedule': _is_valid_custom_spielplan(v),
         'entry_fee': v.startgeld,
+        'promotion_places': v.aufstiegsplaetze,
+        'relegation_places': v.abstiegsplaetze,
         'default_templates': [
             {'document_type': sv.dokument_typ, 'template_id': sv.vorlage_id, 'template_name': sv.vorlage.name}
             for sv in v.standard_vorlagen.select_related('vorlage').all()
@@ -297,6 +305,7 @@ class VeranstaltungController:
         liga = get_object_or_404(Liga, id=data.league_id)
         if Veranstaltung.objects.filter(liga=liga, sportjahr=data.sport_year).exists():
             raise HttpError(409, 'Diese Liga hat bereits eine Veranstaltung in diesem Sportjahr')
+        _check_auf_abstieg(data.size, data.promotion_places or 0, data.relegation_places or 0)
         v = Veranstaltung.objects.create(
             name=data.name,
             sportjahr=data.sport_year,
@@ -304,6 +313,8 @@ class VeranstaltungController:
             meldedeadline=data.registration_deadline,
             groesse=data.size,
             startgeld=data.entry_fee if data.entry_fee is not None else Decimal('0.00'),
+            aufstiegsplaetze=data.promotion_places or 0,
+            abstiegsplaetze=data.relegation_places or 0,
         )
         return _veranstaltung_out(
             _veranstaltung_qs().get(id=v.id)
@@ -354,6 +365,11 @@ class VeranstaltungController:
             v.phase = data.phase
         if data.entry_fee is not None:
             v.startgeld = data.entry_fee
+        if data.promotion_places is not None:
+            v.aufstiegsplaetze = data.promotion_places
+        if data.relegation_places is not None:
+            v.abstiegsplaetze = data.relegation_places
+        _check_auf_abstieg(v.groesse, v.aufstiegsplaetze, v.abstiegsplaetze)
         v.save()
         if data.default_templates is not None:
             _apply_standard_vorlagen(v, request.user, data.default_templates)

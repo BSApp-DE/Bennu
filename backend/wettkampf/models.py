@@ -86,6 +86,11 @@ class Veranstaltung(models.Model):
     # Veranstaltungen funktionieren ohne Migrationsfehler weiter, der Ligaleiter trägt den
     # Betrag nachträglich ein. Gesamtbetrag pro Mannschaft = startgeld * Anzahl Wettkampftage.
     startgeld = models.DecimalField(max_digits=7, decimal_places=2, default=Decimal('0.00'))
+    # Issue #195 — Anzahl der Auf- und Abstiegsplätze der Veranstaltung (je Veranstaltung vom
+    # Ligaleiter/Admin gepflegt, nicht vom Besucher). Grundlage für die Auf-/Abstiegswahrscheinlichkeit
+    # im Saison-Simulator. Aufsteiger = die ersten, Absteiger = die letzten Plätze der Tabelle.
+    aufstiegsplaetze = models.PositiveSmallIntegerField(default=0)
+    abstiegsplaetze = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         ordering = ['-sportjahr', 'name']
