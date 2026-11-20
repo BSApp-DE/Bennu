@@ -239,7 +239,7 @@ def _get_mfa_pending(token: str) -> dict | None:
 def _send_mail_otp(user, mfa_token: str, code: str | None = None) -> None:
     from backend.mail_utils import send_branded_mail
 
-    code = code or f'{random.randint(0, 999999):06d}'
+    code = code or f'{secrets.randbelow(1_000_000):06d}'
     cache.set(_mfa_mail_key(user.id), {'code': code, 'mfa_token': mfa_token}, timeout=_MFA_TTL)
     # Zeitkritisch (Nutzer wartet aktiv im Login-Flow) — direkter, ungedrosselter Versand,
     # kein Huey-Queueing (siehe mail_utils.py-Modul-Docstring).
@@ -257,7 +257,7 @@ def _send_mfa_code(user, mfa_token: str, channel: str) -> str:
     sich niemand aussperrt; hat der Benutzer keine E-Mail, bleibt es bei Telegram-Fehler → mail
     (der Versand schlägt dann wie bisher laut fehl)."""
     if channel == 'TELEGRAM':
-        code = f'{random.randint(0, 999999):06d}'
+        code = f'{secrets.randbelow(1_000_000):06d}'
         if send_login_code(user, code, _MFA_TTL // 60):
             cache.set(_mfa_mail_key(user.id), {'code': code, 'mfa_token': mfa_token}, timeout=_MFA_TTL)
             return 'telegram'

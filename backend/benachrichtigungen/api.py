@@ -19,7 +19,7 @@ from ninja_extra import api_controller, route
 from . import bot
 from .config import telegram_bot_username, telegram_enabled
 from .models import TelegramAccount, TelegramLinkToken
-from .schemas import TelegramLinkStatusSchema, TelegramLinkTokenSchema, TelegramUpdate, WebhookResponse
+from .schemas import TelegramLinkRequestSchema, TelegramLinkStatusSchema, TelegramLinkTokenSchema, TelegramUpdate, WebhookResponse
 from .link_tokens import LINK_TOKEN_TTL, hash_link_token
 
 LINK_TOKEN_RATE_LIMIT = 5
@@ -64,7 +64,7 @@ class TelegramLinkController:
         return username
 
     @route.post('/link-token', response=TelegramLinkTokenSchema)
-    def create_link_token(self, request):
+    def create_link_token(self, request, data: TelegramLinkRequestSchema):
         username = self._require_enabled()
         user = request.user
         key = f'tg_link_token:{user.pk}'
@@ -76,6 +76,10 @@ class TelegramLinkController:
             count = 1
         if count > LINK_TOKEN_RATE_LIMIT:
             raise HttpError(429, 'Zu viele Anfragen. Bitte später erneut versuchen.')
+        # Ein gestohlener Access-Token allein darf keinen fremden Chat anbinden, der später
+        # Login-Codes erhält. Der Versuch zählt oben schon gegen das Rate-Limit.
+        if not user.check_password(data.current_password):
+            raise HttpError(403, 'Das Passwort ist nicht korrekt.')
 
         token = secrets.token_urlsafe(24)
         expires_at = timezone.now() + LINK_TOKEN_TTL

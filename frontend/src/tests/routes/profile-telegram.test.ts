@@ -79,7 +79,10 @@ describe('Profile — Kanäle E-Mail/Telegram (Issue #215)', () => {
 			expires_at: new Date(Date.now() + 600000).toISOString()
 		});
 		render(ProfilePage);
+		await screen.findByRole('button', { name: /mit telegram verbinden/i });
+		await user.type(document.getElementById('connect-password')!, 'geheim');
 		await user.click(await screen.findByRole('button', { name: /mit telegram verbinden/i }));
+		expect(fn(telegramApi.createLinkToken).mock.calls[0][1]).toBe('geheim');
 		const link = await screen.findByRole('link', { name: /telegram öffnen/i });
 		expect(link.getAttribute('href')).toBe('https://t.me/liga_bot?start=link_abc');
 		expect(screen.getByText(/10 minuten gültig/i)).toBeTruthy();

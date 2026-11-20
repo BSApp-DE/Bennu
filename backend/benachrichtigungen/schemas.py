@@ -50,6 +50,10 @@ class TelegramLinkStatusSchema(Schema):
     bot_username: str | None = None
 
 
+class TelegramLinkRequestSchema(Schema):
+    current_password: str
+
+
 class TelegramLinkTokenSchema(Schema):
     token: str
     deep_link: str

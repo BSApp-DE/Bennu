@@ -15,8 +15,12 @@ export const telegramApi = {
 	getStatus: (token: string) =>
 		apiClient.get<TelegramLinkStatus>('/benachrichtigungen/telegram', token),
 
-	createLinkToken: (token: string) =>
-		apiClient.post<TelegramLinkToken>('/benachrichtigungen/telegram/link-token', {}, token),
+	createLinkToken: (token: string, currentPassword: string) =>
+		apiClient.post<TelegramLinkToken>(
+			'/benachrichtigungen/telegram/link-token',
+			{ current_password: currentPassword },
+			token
+		),
 
 	unlink: (token: string) => apiClient.delete<void>('/benachrichtigungen/telegram', token)
 };

@@ -29,6 +29,7 @@
 	let disconnecting = $state(false);
 	let mfaChoice = $state<NotificationChannel>(auth.user?.mfa_channel ?? 'MAIL');
 	let mfaPassword = $state('');
+	let connectPassword = $state('');
 	let mfaSaving = $state(false);
 	let pollTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -97,7 +98,8 @@
 	async function connect() {
 		connecting = true;
 		try {
-			linkToken = await telegramApi.createLinkToken(auth.accessToken!);
+			linkToken = await telegramApi.createLinkToken(auth.accessToken!, connectPassword);
+			connectPassword = '';
 			stopPolling();
 			pollTimer = setInterval(async () => {
 				if (await refreshStatus()) {
@@ -210,7 +212,19 @@
 						<Spinner size="sm" class="me-1" />{$_('profile_telegram.waiting')}
 					</p>
 				{:else}
-					<Button color="primary" onclick={connect} disabled={connecting}>
+					<FormGroup>
+						<label for="connect-password" class="form-label">
+							{$_('profile_telegram.connect_password')}
+						</label>
+						<input
+							type="password"
+							id="connect-password"
+							class="form-control"
+							autocomplete="current-password"
+							bind:value={connectPassword}
+						/>
+					</FormGroup>
+					<Button color="primary" onclick={connect} disabled={connecting || !connectPassword}>
 						<Icon name="telegram" class="me-1" />{$_('profile_telegram.connect')}
 					</Button>
 				{/if}

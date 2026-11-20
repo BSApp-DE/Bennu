@@ -23,6 +23,7 @@ LINK = '/api/benachrichtigungen/telegram'
 WEBHOOK = '/api/telegram/webhook'
 SECRET = 'geheim-geheim'
 Intervall = Benachrichtigungseinstellung.Intervall
+PW_BODY = '{"current_password": "Testpass123!"}'  # Standard-Passwort aus make_user
 
 
 @override_settings(TELEGRAM_BOT_TOKEN='tok', TELEGRAM_BOT_USERNAME='liga_bot',
@@ -46,7 +47,7 @@ class Base(BaseAPITestCase):
         return self.client.get(url, **(self.auth(user) if user else {}))
 
     def token_for(self, user):
-        r = self.client.post(f'{LINK}/link-token', **self.auth(user))
+        r = self.client.post(f'{LINK}/link-token', PW_BODY, content_type='application/json', **self.auth(user))
         self.assertEqual(r.status_code, 200, r.content)
         return r.json()['token']
 
@@ -71,7 +72,7 @@ class LinkTokenEndpointTests(Base):
         self.assertEqual(self.client.delete(LINK).status_code, 401)
 
     def test_token_response_hash_only_and_ttl(self):
-        r = self.client.post(f'{LINK}/link-token', **self.auth(self.user))
+        r = self.client.post(f'{LINK}/link-token', PW_BODY, content_type='application/json', **self.auth(self.user))
         data = r.json()
         self.assertEqual(data['deep_link'], f"https://t.me/liga_bot?start=link_{data['token']}")
         stored = TelegramLinkToken.objects.get()
@@ -92,14 +93,14 @@ class LinkTokenEndpointTests(Base):
 
     def test_rate_limited(self):
         for _ in range(5):
-            self.assertEqual(self.client.post(f'{LINK}/link-token', **self.auth(self.user)).status_code, 200)
-        self.assertEqual(self.client.post(f'{LINK}/link-token', **self.auth(self.user)).status_code, 429)
+            self.assertEqual(self.client.post(f'{LINK}/link-token', PW_BODY, content_type='application/json', **self.auth(self.user)).status_code, 200)
+        self.assertEqual(self.client.post(f'{LINK}/link-token', PW_BODY, content_type='application/json', **self.auth(self.user)).status_code, 429)
         # anderer User nicht betroffen
-        self.assertEqual(self.client.post(f'{LINK}/link-token', **self.auth(self.sender)).status_code, 200)
+        self.assertEqual(self.client.post(f'{LINK}/link-token', PW_BODY, content_type='application/json', **self.auth(self.sender)).status_code, 200)
 
     @override_settings(TELEGRAM_BOT_TOKEN='')
     def test_404_when_telegram_disabled(self):
-        self.assertEqual(self.client.post(f'{LINK}/link-token', **self.auth(self.user)).status_code, 404)
+        self.assertEqual(self.client.post(f'{LINK}/link-token', PW_BODY, content_type='application/json', **self.auth(self.user)).status_code, 404)
 
 
 class BotLinkTests(Base):

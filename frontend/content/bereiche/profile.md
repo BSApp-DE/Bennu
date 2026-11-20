@@ -47,7 +47,7 @@ Ist der Telegram-Kanal eingerichtet, erscheint auf der Profilseite die Karte „
 Dort schaltest Du mit je einem Schiebeschalter **E-Mail** und **Telegram** unabhängig voneinander
 an oder aus – mindestens ein Kanal bleibt immer aktiv. Die Änderung wird sofort gespeichert.
 
-- **Mit Telegram verbinden:** Der Button erzeugt einen Link, der 10 Minuten gültig ist. Öffne ihn in
+- **Mit Telegram verbinden:** Nach Eingabe Deines aktuellen Passworts erzeugt der Button einen Link, der 10 Minuten gültig ist. Öffne ihn in
   Telegram und tippe auf „Start“; die Seite erkennt die Verbindung automatisch. Erst danach lässt sich
   der Telegram-Schalter nutzen.
 - **Verbindung trennen:** Nach einer Rückfrage wird Telegram getrennt, der Kanal E-Mail ist danach wieder aktiv.

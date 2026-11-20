@@ -1605,6 +1605,7 @@
 		"status_linked": "Telegram is connected.",
 		"status_unlinked": "Telegram is not connected yet.",
 		"connect": "Connect with Telegram",
+		"connect_password": "To confirm: your password",
 		"open_link": "Open Telegram",
 		"expires_hint": "The link is valid for 10 minutes. Open it in Telegram and tap “Start” – this page then updates automatically.",
 		"waiting": "Waiting for confirmation in Telegram …",
