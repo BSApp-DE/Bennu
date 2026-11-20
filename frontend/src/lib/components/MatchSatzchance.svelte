@@ -1,95 +1,21 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { onMount } from 'svelte';
 	import { Alert, Progress } from '@sveltestrap/sveltestrap';
-	import { publicApi, type PublicMatchSatzchance } from '$lib/api/public';
-	import { toastFromError } from '$lib/stores/toast.svelte';
+	import type { PublicMatchSatzchance } from '$lib/api/public';
 
+	/** Rein darstellend: Laden und Polling übernimmt die Match-Seite (gemeinsam mit den Ergebnissen). */
 	interface Props {
-		matchId: number;
+		data: PublicMatchSatzchance | null;
 		homeName: string;
 		awayName: string;
 	}
-	let { matchId, homeName, awayName }: Props = $props();
-
-	const POLL_INTERVAL_MS = 30_000;
-	const REQUEST_TIMEOUT_MS = 10_000;
-
-	let data = $state<PublicMatchSatzchance | null>(null);
-	let timer: ReturnType<typeof setTimeout> | null = null;
-	let inFlight = false;
-	let stopped = false;
-	let firstLoad = true;
-
-	function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-		return new Promise<T>((resolve, reject) => {
-			const t = setTimeout(() => reject(new Error('timeout')), ms);
-			promise.then(
-				(v) => {
-					clearTimeout(t);
-					resolve(v);
-				},
-				(e) => {
-					clearTimeout(t);
-					reject(e);
-				}
-			);
-		});
-	}
-
-	const visible = () => document.visibilityState !== 'hidden';
-
-	function clearTimer() {
-		if (timer) clearTimeout(timer);
-		timer = null;
-	}
-
-	function schedule() {
-		clearTimer();
-		if (stopped || !visible()) return;
-		timer = setTimeout(load, POLL_INTERVAL_MS);
-	}
-
-	async function load() {
-		if (inFlight || stopped) return; // niemals überlappende Requests
-		clearTimer();
-		inFlight = true;
-		try {
-			data = await withTimeout(publicApi.getMatchSatzchance(matchId), REQUEST_TIMEOUT_MS);
-			if (!data.running) stopped = true; // beendet → kein weiteres Polling
-		} catch (e: unknown) {
-			// Beim ersten Laden Hinweis, später bleibt der letzte Stand still stehen
-			if (firstLoad) toastFromError(e);
-		} finally {
-			firstLoad = false;
-			inFlight = false;
-			schedule();
-		}
-	}
-
-	function onVisibility() {
-		if (visible()) {
-			if (!stopped) load(); // Tab wieder sichtbar: sofort aktualisieren
-		} else {
-			clearTimer(); // Hintergrund-Tab: pausieren
-		}
-	}
-
-	onMount(() => {
-		document.addEventListener('visibilitychange', onVisibility);
-		load();
-		return () => {
-			stopped = true;
-			clearTimer();
-			document.removeEventListener('visibilitychange', onVisibility);
-		};
-	});
+	let { data, homeName, awayName }: Props = $props();
 
 	const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1 });
 </script>
 
 {#if data?.running}
-	<div class="card shadow-sm border-0 mb-4">
+	<div class="card shadow-sm border-0 mt-4">
 		<div class="card-body">
 			<h5 class="fw-semibold">
 				{$_(

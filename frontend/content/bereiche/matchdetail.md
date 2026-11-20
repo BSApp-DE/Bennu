@@ -13,18 +13,18 @@ beider Mannschaften dieselbe Seite sehen, gibt es keine „Heim“- oder „Gast
 Matchpunkten ist jede Zahl einzeln eingefärbt – grün für die siegreiche, rot für die unterlegene
 Mannschaft, grau bei Gleichstand (z. B. 5:5).
 
-Läuft die Begegnung gerade, erscheint unter der Ergebnis-Karte die Karte **„Nächster Satz“** (bzw.
+Darunter listen zwei Tabellen die Schützen beider Mannschaften mit Rückennummer, den Pfeilwerten
+je Satz und dem Schnitt. Strafpunkte sind in einer eigenen roten Zeile ausgewiesen.
+
+Läuft die Begegnung gerade, erscheint unter den Schützentabellen die Karte **„Nächster Satz“** (bzw.
 „Aktueller Satz“, falls dessen Pfeile schon teilweise erfasst sind): Sie zeigt für den Satz, der als
 Nächstes geschossen wird, den Zwischenstand beider Mannschaften (Ringe und noch fehlende Pfeile) und
 – als **Schätzung** – die Chancen auf den Satzgewinn der beiden Mannschaften und auf ein
 Unentschieden (1:1) als Balken mit Prozentwerten. Die Schätzung beruht auf den bisherigen Pfeilen der
 Schützen (Schützen mit wenig Daten werden mit dem Durchschnitt der Saison eingerechnet) und ist kein
-Ergebnis. Die Karte erscheint, sobald der erste Satz erfasst ist, aktualisiert sich alle 30 Sekunden
-von selbst, solange der Tab sichtbar ist, und verschwindet, sobald die Begegnung beendet ist. Bei zu
+Ergebnis. Die Karte erscheint, sobald der erste Satz erfasst ist, aktualisiert sich zusammen mit
+den Ergebnissen und Pfeilwerten der ganzen Seite alle 30 Sekunden von selbst, solange der Tab sichtbar ist, und verschwindet, sobald die Begegnung beendet ist. Bei zu
 wenig Daten erscheint stattdessen ein Hinweis.
-
-Darunter listen zwei Tabellen die Schützen beider Mannschaften mit Rückennummer, den Pfeilwerten
-je Satz und dem Schnitt. Strafpunkte sind in einer eigenen roten Zeile ausgewiesen.
 
 Ganz unten zeigt die **Matchprognose** eine **Schätzung**, wie die Begegnung einzuschätzen war:
 ein Balken mit den Chancen beider Mannschaften auf den Sieg (in zwei neutralen Farben, blau und

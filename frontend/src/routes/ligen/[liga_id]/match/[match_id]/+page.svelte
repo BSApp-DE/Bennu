@@ -1,8 +1,14 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
+	import { startPolling, withTimeout } from '$lib/utils/polling';
 	import { page } from '$app/stores';
-	import { publicApi, type PublicMatchDetail, type MatchTeam } from '$lib/api/public';
+	import {
+		publicApi,
+		type PublicMatchDetail,
+		type PublicMatchSatzchance,
+		type MatchTeam
+	} from '$lib/api/public';
 	import MatchSatzchance from '$lib/components/MatchSatzchance.svelte';
 	import TeamForecast from '$lib/components/TeamForecast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
@@ -12,17 +18,54 @@
 	let ligaId = $derived(Number($page.params.liga_id));
 	let matchId = $derived(Number($page.params.match_id));
 
+	const POLL_INTERVAL_MS = 30_000;
+	const REQUEST_TIMEOUT_MS = 10_000;
+
 	let match = $state<PublicMatchDetail | null>(null);
+	let satzchance = $state<PublicMatchSatzchance | null>(null);
 	let loading = $state(true);
 
-	onMount(async () => {
-		try {
-			match = await publicApi.getMatchDetail(matchId);
-		} catch (e: unknown) {
-			toastFromError(e);
-		} finally {
-			loading = false;
-		}
+	// Ergebnisse, Pfeilwerte und Satzchance werden immer gemeinsam geladen, damit die Seite
+	// zu jedem Zeitpunkt einen konsistenten Stand zeigt. Gibt zurück, ob weiter gepollt wird.
+	async function refresh(): Promise<boolean> {
+		const [detail, chance] = await withTimeout(
+			Promise.all([
+				publicApi.getMatchDetail(matchId),
+				publicApi.getMatchSatzchance(matchId).catch(() => undefined)
+			]),
+			REQUEST_TIMEOUT_MS
+		);
+		match = detail;
+		if (chance !== undefined) satzchance = chance; // Fehler der Schätzung: letzter Stand bleibt
+		return satzchance?.running === true;
+	}
+
+	onMount(() => {
+		let stopPolling: (() => void) | null = null;
+		let destroyed = false;
+		(async () => {
+			try {
+				const running = await refresh();
+				if (running && !destroyed) {
+					// Folge-Aufrufe: Fehler/Timeouts lassen den letzten Stand still stehen
+					stopPolling = startPolling(async () => {
+						try {
+							return await refresh();
+						} catch {
+							return true;
+						}
+					}, POLL_INTERVAL_MS);
+				}
+			} catch (e: unknown) {
+				toastFromError(e);
+			} finally {
+				loading = false;
+			}
+		})();
+		return () => {
+			destroyed = true;
+			stopPolling?.();
+		};
 	});
 
 	function val(n: number | null | undefined): string {
@@ -138,12 +181,6 @@
 			</div>
 		</div>
 
-		<MatchSatzchance
-			{matchId}
-			homeName={match.home.team_name ?? '–'}
-			awayName={match.away.team_name ?? '–'}
-		/>
-
 		<!-- Schützen-Tabellen nebeneinander -->
 		<div class="row g-4">
 			{#each [match.home, match.away] as team (team.target_number)}
@@ -211,6 +248,12 @@
 				</div>
 			{/each}
 		</div>
+
+		<MatchSatzchance
+			data={satzchance}
+			homeName={match.home.team_name ?? '–'}
+			awayName={match.away.team_name ?? '–'}
+		/>
 
 		{#if match.home.team_id !== null && match.away.team_id !== null}
 			<div class="card shadow-sm border-0 mt-4">
