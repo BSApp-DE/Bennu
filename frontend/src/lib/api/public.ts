@@ -299,6 +299,16 @@ export interface PublicTeamForecast {
 	knockout_mode: boolean; // true: draws are split 50/50 (shoot-off)
 }
 
+export interface PublicMatchSatzchance {
+	match_id: number;
+	running: boolean; // false: encounter finished or no arrow entered in the current set
+	set_number: number | null;
+	home: { total: number; remaining_arrows: number };
+	away: { total: number; remaining_arrows: number };
+	chances: { home_win: number; draw: number; away_win: number } | null; // percent, 1 decimal, sum = 100
+	data_basis: 'shooters' | 'season' | 'mixed';
+}
+
 export type TeamProfileRating = 'very_consistent' | 'consistent' | 'fluctuating';
 
 export interface TeamProfileSetResult {
@@ -682,6 +692,9 @@ export const publicApi = {
 
 	getMatchDetail: (matchId: number) =>
 		apiClient.get<PublicMatchDetail>(`/public/matches/${matchId}`),
+
+	getMatchSatzchance: (matchId: number) =>
+		apiClient.get<PublicMatchSatzchance>(`/public/matches/${matchId}/satzchance`),
 
 	getSchuetze: (mitgliedId: number) =>
 		apiClient.get<PublicSchuetzeDetail>(`/public/schuetzen/${mitgliedId}`),

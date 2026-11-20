@@ -117,6 +117,13 @@
 		"error_download": "PDF konnte nicht erstellt werden."
 	},
 	"match_detail": {
+		"satzchance_titel": "Aktueller Satz {n}",
+		"satzchance_zwischenstand": "{team}: {total} Ringe, noch {remaining} Pfeile",
+		"satzchance_sieg": "Satzgewinn {team}",
+		"satzchance_unentschieden": "Unentschieden (1:1)",
+		"satzchance_chart_label": "Geschätzte Chancen auf den Satz: {home} {homePct} %, Unentschieden {draw} %, {away} {awayPct} %",
+		"satzchance_hinweis": "Schätzung aus den bisherigen Pfeilen der Schützen. Kein Ergebnis, nur eine Einschätzung der Chancen.",
+		"satzchance_zu_wenig_daten": "Zu wenig Daten für eine Schätzung der Chancen.",
 		"title": "Match {nr} – Begegnung {beg}",
 		"error_load": "Match konnte nicht geladen werden.",
 		"not_found": "Dieser Match wurde nicht gefunden.",

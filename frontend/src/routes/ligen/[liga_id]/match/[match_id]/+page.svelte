@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { publicApi, type PublicMatchDetail, type MatchTeam } from '$lib/api/public';
+	import MatchSatzchance from '$lib/components/MatchSatzchance.svelte';
 	import TeamForecast from '$lib/components/TeamForecast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import { Container, Spinner, Icon } from '@sveltestrap/sveltestrap';
@@ -136,6 +137,12 @@
 				</div>
 			</div>
 		</div>
+
+		<MatchSatzchance
+			{matchId}
+			homeName={match.home.team_name ?? '–'}
+			awayName={match.away.team_name ?? '–'}
+		/>
 
 		<!-- Schützen-Tabellen nebeneinander -->
 		<div class="row g-4">

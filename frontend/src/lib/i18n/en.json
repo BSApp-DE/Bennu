@@ -117,6 +117,13 @@
 		"error_download": "Failed to generate PDF."
 	},
 	"match_detail": {
+		"satzchance_titel": "Current set {n}",
+		"satzchance_zwischenstand": "{team}: {total} rings, {remaining} arrows to go",
+		"satzchance_sieg": "{team} wins the set",
+		"satzchance_unentschieden": "Draw (1:1)",
+		"satzchance_chart_label": "Estimated chances for the set: {home} {homePct} %, draw {draw} %, {away} {awayPct} %",
+		"satzchance_hinweis": "Estimate based on the shooters' arrows so far. Not a result, just an assessment of the chances.",
+		"satzchance_zu_wenig_daten": "Not enough data to estimate the chances.",
 		"title": "Match {nr} – Encounter {beg}",
 		"error_load": "Failed to load match.",
 		"not_found": "This match was not found.",
