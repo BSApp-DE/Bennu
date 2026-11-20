@@ -18,6 +18,7 @@
 		CardBody,
 		CardHeader,
 		Button,
+		Collapse,
 		Spinner,
 		Alert,
 		Icon,
@@ -60,6 +61,8 @@
 	/** Alle Vereinsmitglieder des Vereins – für die Auswahl beim Hinzufügen */
 	let vereinsmitglieder = $state<Vereinsmitglied[]>([]);
 	let loading = $state(true);
+	/** Aufstellung planen: standardmäßig eingeklappt */
+	let lineupOpen = $state(false);
 
 	// Mitglied-hinzufügen Form
 	let selectedMitgliedId = $state<number | null>(null);
@@ -368,16 +371,27 @@
 
 		{#if mitglieder.length >= 3}
 			<Card class="mt-4 shadow-sm border-0">
-				<CardHeader class="bg-transparent fw-semibold">
-					<Icon name="bar-chart" class="me-1" />{$_('lineup.title')}
+				<CardHeader class="bg-transparent fw-semibold p-0">
+					<button
+						type="button"
+						class="btn btn-link text-reset text-decoration-none fw-semibold w-100 text-start d-flex align-items-center px-3 py-2"
+						aria-expanded={lineupOpen}
+						aria-controls="lineup-collapse"
+						onclick={() => (lineupOpen = !lineupOpen)}
+					>
+						<Icon name="bar-chart" class="me-2" />{$_('lineup.title')}
+						<Icon name={lineupOpen ? 'chevron-up' : 'chevron-down'} class="ms-auto" />
+					</button>
 				</CardHeader>
-				<CardBody>
-					<AufstellungsVergleich
-						teamId={mannschaftId}
-						eventId={mannschaft.event_id}
-						members={mitglieder}
-					/>
-				</CardBody>
+				<Collapse isOpen={lineupOpen} id="lineup-collapse">
+					<CardBody>
+						<AufstellungsVergleich
+							teamId={mannschaftId}
+							eventId={mannschaft.event_id}
+							members={mitglieder}
+						/>
+					</CardBody>
+				</Collapse>
 			</Card>
 		{/if}
 
