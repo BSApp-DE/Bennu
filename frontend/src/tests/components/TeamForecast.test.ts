@@ -70,6 +70,14 @@ describe('TeamForecast', () => {
 		expect(screen.queryByText(/Unentschieden 0,0 %/)).not.toBeInTheDocument();
 	});
 
+	it('is neutral in the match context: both teams named, no loss wording', async () => {
+		render(TeamForecast, { ...props, matchContext: true });
+		expect(await screen.findByText(/Sieg BSC 55,5 %/)).toBeInTheDocument();
+		expect(screen.getByText(/Sieg SV Gast 30,0 %/)).toBeInTheDocument();
+		expect(screen.queryByText(/Niederlage/)).not.toBeInTheDocument();
+		expect(document.querySelector('.bg-success, .bg-danger')).toBeNull();
+	});
+
 	it('adds the match context note', async () => {
 		render(TeamForecast, { ...props, matchContext: true });
 		expect(await screen.findByText(/auch die dieser Begegnung/)).toBeInTheDocument();

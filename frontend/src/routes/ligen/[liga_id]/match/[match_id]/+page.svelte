@@ -33,6 +33,13 @@
 		return v !== null && v !== undefined ? String(v) : '–';
 	}
 
+	// Neutral: jede Zahl einzeln eingefärbt (Sieg grün, Niederlage rot, Gleichstand/offen grau)
+	function mpColor(own: MatchTeam, other: MatchTeam): string {
+		if (own.match_points === null || other.match_points === null) return 'bg-secondary';
+		if (own.match_points > other.match_points) return 'bg-success';
+		return own.match_points < other.match_points ? 'bg-danger' : 'bg-secondary';
+	}
+
 	function hatStrafpunkte(team: MatchTeam): boolean {
 		return team.penalty_points.some((s) => s > 0);
 	}
@@ -104,16 +111,17 @@
 								{val(match.home.set_points)}:{val(match.away.set_points)}
 							</span>
 							<span
-								class="badge fs-6 {match.home.match_points !== null &&
-								match.away.match_points !== null
-									? match.home.match_points > match.away.match_points
-										? 'bg-success'
-										: match.home.match_points < match.away.match_points
-											? 'bg-danger'
-											: 'bg-secondary'
-									: 'bg-secondary'}"
+								class="fs-6"
+								aria-label="{val(match.home.match_points)}:{val(match.away.match_points)} MP"
 							>
-								{val(match.home.match_points)}:{val(match.away.match_points)} MP
+								<span class="badge fs-6 {mpColor(match.home, match.away)}"
+									>{val(match.home.match_points)}</span
+								>
+								:
+								<span class="badge fs-6 {mpColor(match.away, match.home)}"
+									>{val(match.away.match_points)}</span
+								>
+								MP
 							</span>
 						</div>
 					</div>
@@ -128,20 +136,6 @@
 				</div>
 			</div>
 		</div>
-
-		{#if match.home.team_id !== null && match.away.team_id !== null}
-			<div class="card shadow-sm border-0 mb-4">
-				<div class="card-body pt-0">
-					<TeamForecast
-						teamId={match.home.team_id}
-						opponentId={match.away.team_id}
-						teamName={match.home.team_name ?? ''}
-						opponentName={match.away.team_name ?? ''}
-						matchContext
-					/>
-				</div>
-			</div>
-		{/if}
 
 		<!-- Schützen-Tabellen nebeneinander -->
 		<div class="row g-4">
@@ -210,5 +204,19 @@
 				</div>
 			{/each}
 		</div>
+
+		{#if match.home.team_id !== null && match.away.team_id !== null}
+			<div class="card shadow-sm border-0 mt-4">
+				<div class="card-body pt-0">
+					<TeamForecast
+						teamId={match.home.team_id}
+						opponentId={match.away.team_id}
+						teamName={match.home.team_name ?? ''}
+						opponentName={match.away.team_name ?? ''}
+						matchContext
+					/>
+				</div>
+			</div>
+		{/if}
 	{/if}
 </Container>

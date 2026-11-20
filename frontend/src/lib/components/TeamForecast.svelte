@@ -74,16 +74,27 @@
 				})}
 			>
 				<Progress multi style="height: 1.75rem;">
-					{#if c.win > 0}<Progress bar color="success" value={c.win}>{fmt(c.win)} %</Progress>{/if}
-					{#if c.draw > 0}<Progress bar color="secondary" value={c.draw}>{fmt(c.draw)} %</Progress
-						>{/if}
-					{#if c.loss > 0}<Progress bar color="danger" value={c.loss}>{fmt(c.loss)} %</Progress
-						>{/if}
+					{#if c.win > 0}
+						<Progress bar color={matchContext ? 'primary' : 'success'} value={c.win}
+							>{fmt(c.win)} %</Progress
+						>
+					{/if}
+					{#if c.draw > 0}
+						<Progress bar color="secondary" value={c.draw}>{fmt(c.draw)} %</Progress>
+					{/if}
+					{#if c.loss > 0}
+						<Progress
+							bar
+							color={matchContext ? 'warning' : 'danger'}
+							class={matchContext ? 'text-dark' : ''}
+							value={c.loss}>{fmt(c.loss)} %</Progress
+						>
+					{/if}
 				</Progress>
 			</div>
 			<ul class="list-inline small mt-2 mb-2">
 				<li class="list-inline-item">
-					<span class="badge bg-success">&nbsp;</span>
+					<span class="badge {matchContext ? 'bg-primary' : 'bg-success'}">&nbsp;</span>
 					{$_('mannschaft.prognose_sieg', { values: { team: teamName } })}
 					{fmt(c.win)} %
 				</li>
@@ -95,8 +106,12 @@
 					</li>
 				{/if}
 				<li class="list-inline-item">
-					<span class="badge bg-danger">&nbsp;</span>
-					{$_('mannschaft.prognose_niederlage', { values: { team: teamName } })}
+					<span class="badge {matchContext ? 'bg-warning' : 'bg-danger'}">&nbsp;</span>
+					{#if matchContext}
+						{$_('mannschaft.prognose_sieg', { values: { team: opponentName } })}
+					{:else}
+						{$_('mannschaft.prognose_niederlage', { values: { team: teamName } })}
+					{/if}
 					{fmt(c.loss)} %
 				</li>
 			</ul>
