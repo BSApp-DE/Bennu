@@ -351,7 +351,7 @@
 	<!-- ── 2-Faktor-Authentifizierung ──────────────────────────────────── -->
 	<Row>
 		<Col lg={6} class="mb-4">
-			<Card class="shadow-sm">
+			<Card class="shadow-sm mb-4">
 				<CardHeader class="bg-transparent fw-semibold d-flex align-items-center gap-2">
 					<Icon name="shield-lock" />
 					{$_('profile.totp_title')}
@@ -452,6 +452,9 @@
 					{/if}
 				</CardBody>
 			</Card>
+
+			<!-- ── Kanäle (E-Mail / Telegram, Issue #215) ─────────────────── -->
+			<ProfileChannelsCard />
 		</Col>
 
 		<Col lg={6} class="mb-4">
@@ -521,13 +524,6 @@
 					</Button>
 				</CardBody>
 			</Card>
-		</Col>
-	</Row>
-
-	<!-- ── Kanäle (E-Mail / Telegram, Issue #215) ─────────────────────── -->
-	<Row>
-		<Col lg={6} class="mb-4">
-			<ProfileChannelsCard />
 		</Col>
 	</Row>
 </Container>
