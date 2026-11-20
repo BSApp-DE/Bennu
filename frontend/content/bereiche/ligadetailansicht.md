@@ -8,7 +8,7 @@ rollen: ['besucher', 'sportleiter', 'ligaleiter']
 </script>
 
 Die Detailansicht einer Liga (aufrufbar über die [Ligaübersicht](/hilfe/ligauebersicht))
-gliedert sich in fünf Reiter:
+gliedert sich in fünf Reiter (ist der Telegram-Kanal eingerichtet, kannst Du die Liga über die Schaltfläche „Per Telegram abonnieren“ im Kopfbereich ohne Konto abonnieren – vorher erscheint ein Datenschutzhinweis):
 
 - **Überblick** <Icon name="house" /> — aktuelle Saison, kommende Wettkampftage mit
   Datum/Uhrzeit/Ort/Ausrichter

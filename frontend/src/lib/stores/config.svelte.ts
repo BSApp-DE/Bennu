@@ -4,6 +4,7 @@ class ConfigStore {
 	allowRegistration = $state(false);
 	impressumUrl = $state('');
 	datenschutzUrl = $state('');
+	telegramBotUsername = $state<string | null>(null);
 	loaded = $state(false);
 
 	async load() {
@@ -13,6 +14,7 @@ class ConfigStore {
 			this.allowRegistration = data.allow_registration ?? false;
 			this.impressumUrl = data.impressum_url ?? '';
 			this.datenschutzUrl = data.datenschutz_url ?? '';
+			this.telegramBotUsername = data.telegram_bot_username || null;
 		} catch {
 			this.allowRegistration = false;
 		} finally {

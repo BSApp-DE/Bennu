@@ -1218,6 +1218,17 @@
 		"logo_error_delete": "Failed to remove logo.",
 		"logo_error_size": "Logo is too large. Maximum 2 MB allowed."
 	},
+	"telegram_subscribe": {
+		"button": "Subscribe via Telegram",
+		"title": "Notifications via Telegram",
+		"intro": "You receive results and reminders for match days directly in Telegram – no account in this app needed.",
+		"privacy_title": "Privacy",
+		"privacy_stored": "Only your Telegram chat ID is stored – no phone number, e-mail address or name.",
+		"privacy_third_party": "Telegram is a third-party provider; by opening the link you leave this app and Telegram's privacy policy applies.",
+		"privacy_unsubscribe": "You can end the subscription at any time in the chat with the bot.",
+		"open": "Continue to Telegram",
+		"cancel": "Cancel"
+	},
 	"verein": {
 		"loading": "Loading…",
 		"tab_schuetzen": "Archers",

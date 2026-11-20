@@ -13,6 +13,7 @@
 	import PublicStatistiken from '$lib/components/PublicStatistiken.svelte';
 	import PublicFinalBaum from '$lib/components/PublicFinalBaum.svelte';
 	import LigaBerichteTab from '$lib/components/LigaBerichteTab.svelte';
+	import TelegramSubscribeButton from '$lib/components/TelegramSubscribeButton.svelte';
 
 	const KO_MODUS = 2;
 
@@ -73,6 +74,7 @@
 					</a>
 				{/if}
 			</div>
+			<div class="mt-2"><TelegramSubscribeButton kind="liga" id={liga.id} /></div>
 		</div>
 
 		<!-- ── Tab-Navigation ─────────────────────────────────────────────── -->

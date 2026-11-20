@@ -1219,6 +1219,17 @@
 		"logo_error_delete": "Logo konnte nicht gelöscht werden.",
 		"logo_error_size": "Logo ist zu groß. Maximal 2 MB erlaubt."
 	},
+	"telegram_subscribe": {
+		"button": "Per Telegram abonnieren",
+		"title": "Benachrichtigungen per Telegram",
+		"intro": "Du erhältst Ergebnisse und Erinnerungen zu Wettkampftagen direkt in Telegram – ganz ohne Konto in dieser App.",
+		"privacy_title": "Datenschutz",
+		"privacy_stored": "Gespeichert wird ausschließlich Deine Telegram-Chat-Kennung – keine Telefonnummer, E-Mail-Adresse oder Name.",
+		"privacy_third_party": "Telegram ist ein Drittanbieter; mit dem Öffnen des Links verlässt Du diese App und es gelten die Datenschutzbestimmungen von Telegram.",
+		"privacy_unsubscribe": "Du kannst das Abo jederzeit im Chat mit dem Bot beenden.",
+		"open": "Weiter zu Telegram",
+		"cancel": "Abbrechen"
+	},
 	"verein": {
 		"loading": "Laden…",
 		"tab_schuetzen": "Schützen",

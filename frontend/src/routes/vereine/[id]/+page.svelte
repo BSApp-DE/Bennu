@@ -9,6 +9,7 @@
 	import DOMPurify from 'dompurify';
 	import VereinSchuetzen from '$lib/components/VereinSchuetzen.svelte';
 	import VereinTabellenverlauf from '$lib/components/VereinTabellenverlauf.svelte';
+	import TelegramSubscribeButton from '$lib/components/TelegramSubscribeButton.svelte';
 
 	const vereinId = $derived(Number($page.params.id));
 
@@ -70,6 +71,7 @@
 			<p class="text-muted mb-0">
 				<Icon name="geo-alt" class="me-1" />{verein.region}
 			</p>
+			<div class="mt-2"><TelegramSubscribeButton kind="verein" id={verein.id} /></div>
 		</div>
 
 		<!-- Tabs -->

@@ -20,3 +20,10 @@ Alle Schützen des Vereins mit ihrem Pfeilschnitt je Saison. Ein Klick auf einen
 
 Tabellenplatz nach jedem Wettkampftag, je Liga gruppiert (Auf- und Abstieg würden eine
 durchgehende Kurve sonst verfälschen).
+
+## Per Telegram abonnieren
+
+Ist der Telegram-Kanal eingerichtet, erscheint unter dem Vereinsnamen die Schaltfläche
+„Per Telegram abonnieren“ – ganz ohne Konto. Vor dem Wechsel zu Telegram zeigt die App einen
+Datenschutzhinweis: Gespeichert wird nur Deine Telegram-Chat-Kennung. Das Abo bestätigst und
+beendest Du im Chat mit dem Bot.
