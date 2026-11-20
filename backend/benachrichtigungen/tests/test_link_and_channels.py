@@ -255,7 +255,7 @@ class ImmediateDeliveryTests(Base):
         chat_id, text = self.send.call_args[0]
         self.assertEqual(chat_id, 77)
         self.assertIn('neue Nachricht', text)
-        self.assertIn('/nachrichten', text)
+        self.assertIn('/nachrichten', self.send.call_args[1]['url_button'][1])
         for secret in ('Geheimer Betreff', 'Vertraulicher Inhalt', 'bob', 'anna'):
             self.assertNotIn(secret, text)
 

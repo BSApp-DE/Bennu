@@ -160,7 +160,7 @@ class DeliverTests(Base):
         self.assertEqual(self.log.attempts, 1)
         chat_id, text = self.send.call_args[0]
         self.assertEqual(chat_id, 1)
-        self.assertIn('/ligen/', text)
+        self.assertIn('/ligen/', self.send.call_args[1]['url_button'][1])
 
     def test_only_pending_is_processed(self):
         tasks.deliver(self.log.pk)

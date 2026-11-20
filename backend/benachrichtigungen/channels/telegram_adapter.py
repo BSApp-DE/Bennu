@@ -1,5 +1,6 @@
 """Telegram als Zustellkanal (Issue #212): Empfänger-Auflösung und Versand."""
-import html
+from urllib.parse import urlsplit, urlunsplit
+
 from django.db.models import Q
 
 from nachrichten.models import Benachrichtigungseinstellung
@@ -30,6 +31,19 @@ def participating_club_ids(event) -> set[int]:
             .values_list('verein_id', flat=True)
         )
     return set()
+
+
+PUBLIC_BASE_URL = 'https://liga.bsapp.de'
+_LOCAL_HOSTS = {'localhost', '127.0.0.1', '::1'}
+
+
+def _public_url(url: str) -> str:
+    """Telegram lehnt Link-Buttons auf localhost ab — dann gilt die öffentliche Basis-URL."""
+    parts = urlsplit(url)
+    if parts.hostname in _LOCAL_HOSTS:
+        base = urlsplit(PUBLIC_BASE_URL)
+        return urlunsplit((base.scheme, base.netloc, parts.path, parts.query, parts.fragment))
+    return url
 
 
 class TelegramChannel(Channel):
@@ -70,13 +84,12 @@ class TelegramChannel(Channel):
         account = TelegramAccount.objects.filter(pk=int(recipient.ref)).first()
         if account is None or account.blocked_at is not None:
             raise DeliverySkipped()
-        text = html.escape(notice.text, quote=False)
+        button = None
         if notice.url:
-            # Klickbarer Kurzlink statt der vollen URL im Text.
             label = 'Zu den Nachrichten' if notice.url.rstrip('/').endswith('/nachrichten') else 'Zu den Details'
-            text += f'\n<a href="{html.escape(notice.url, quote=True)}">{label}</a>'
+            button = (label, _public_url(notice.url))
         try:
-            telegram.send_message(account.chat_id, text, html=True)
+            telegram.send_message(account.chat_id, notice.text, url_button=button)
         except telegram.TelegramBlocked:
             mark_blocked(account)
             raise RecipientBlocked() from None
