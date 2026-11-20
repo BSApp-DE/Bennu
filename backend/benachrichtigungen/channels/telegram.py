@@ -68,9 +68,13 @@ def _retry_after(resp) -> int:
         return 1
 
 
-def send_message(chat_id: int, text: str, buttons: list[list[tuple[str, str]]] | None = None) -> None:
-    """``buttons``: Zeilen von ``(Beschriftung, callback_data)``."""
+def send_message(chat_id: int, text: str, buttons: list[list[tuple[str, str]]] | None = None,
+                 html: bool = False) -> None:
+    """``buttons``: Zeilen von ``(Beschriftung, callback_data)``. ``html=True``: ``text`` ist
+    Telegram-HTML (Aufrufer escapt Fremdtext selbst, z. B. für klickbare Links)."""
     payload: dict = {'chat_id': chat_id, 'text': text, 'disable_web_page_preview': True}
+    if html:
+        payload['parse_mode'] = 'HTML'
     if buttons:
         payload['reply_markup'] = {
             'inline_keyboard': [

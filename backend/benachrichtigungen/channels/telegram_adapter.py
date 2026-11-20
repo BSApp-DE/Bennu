@@ -1,4 +1,5 @@
 """Telegram als Zustellkanal (Issue #212): Empfänger-Auflösung und Versand."""
+import html
 from django.db.models import Q
 
 from nachrichten.models import Benachrichtigungseinstellung
@@ -69,9 +70,13 @@ class TelegramChannel(Channel):
         account = TelegramAccount.objects.filter(pk=int(recipient.ref)).first()
         if account is None or account.blocked_at is not None:
             raise DeliverySkipped()
-        text = f'{notice.text}\n{notice.url}' if notice.url else notice.text
+        text = html.escape(notice.text, quote=False)
+        if notice.url:
+            # Klickbarer Kurzlink statt der vollen URL im Text.
+            label = 'Zu den Nachrichten' if notice.url.rstrip('/').endswith('/nachrichten') else 'Zu den Details'
+            text += f'\n<a href="{html.escape(notice.url, quote=True)}">{label}</a>'
         try:
-            telegram.send_message(account.chat_id, text)
+            telegram.send_message(account.chat_id, text, html=True)
         except telegram.TelegramBlocked:
             mark_blocked(account)
             raise RecipientBlocked() from None
