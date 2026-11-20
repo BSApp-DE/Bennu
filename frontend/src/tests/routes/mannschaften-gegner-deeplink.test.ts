@@ -17,7 +17,8 @@ vi.mock('$lib/api/public', () => ({
 		getMannschaftDetail: vi.fn(),
 		getTeamRecord: vi.fn(),
 		listMannschaften: vi.fn(),
-		getTeamComparison: vi.fn()
+		getTeamComparison: vi.fn(),
+		getTeamForecast: vi.fn(() => new Promise(() => {}))
 	}
 }));
 

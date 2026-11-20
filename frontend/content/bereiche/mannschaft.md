@@ -37,6 +37,16 @@ die beiden Mannschaften in der Saison noch nicht gegeneinander geschossen, steht
 entsprechender Hinweis. Mit dem Link-Parameter `?gegner=<Nummer der Mannschaft>` lässt sich ein
 Gegner direkt vorwählen.
 
+Unter dem Vergleich zeigt die **Matchprognose** eine **Schätzung**, wie ein Match der beiden
+Mannschaften ausgehen könnte: ein Balken mit den Chancen auf Sieg (grün), Unentschieden (grau)
+und Niederlage (rot) – die Prozentwerte stehen zusätzlich als Text daneben – sowie die erwarteten
+Satzpunkte. Grundlage sind die bisherigen Satzergebnisse beider Mannschaften in dieser Saison; die
+Prognose ist kein Ergebnis, sondern nur eine Einschätzung der Chancen. Haben beide Mannschaften
+noch keine 10 gewerteten Sätze, erscheint stattdessen der Hinweis „Zu wenig Daten“. In einer Liga
+mit K.-o.-System entscheidet bei Gleichstand das Stechen; die Chance darauf ist dann je zur Hälfte
+auf Sieg und Niederlage verteilt. Dieselbe Prognose findest Du auf der Seite jeder Begegnung (siehe
+[Begegnung im Detail](/hilfe/matchdetail)).
+
 Der Reiter **Ergebnisprofil** zeigt, wie gleichmäßig die Mannschaft ihre Sätze schießt. Das
 Ergebnis eines Satzes ist die Summe der Ringe aller drei Schützen (höchstens 60) nach Abzug von
 Strafpunkten. Angezeigt werden der **Schnitt je Satz**, die **Standardabweichung** (wie stark die

@@ -11,7 +11,6 @@ Nicht jede Route bekommt einen eigenen Hilfe-Artikel. Bewusst **ohne** Eintrag i
 
 - `/verwaltung/benutzer`, `/verwaltung/einstellungen`, `/verwaltung/homepage`, `/verwaltung/news`, `/verwaltung/news/[id]` — reine Admin-Verwaltungsseiten, als selbsterklärend eingestuft (die News-Beiträge selbst sind unter `content/bereiche/news.md` aus Leser-Sicht und das Widget im Startbildschirm-Artikel erklärt)
 - `/nachrichten`, `/nachrichten/[id]`, `/nachrichten/neu` — Nachrichtenfunktion gilt als selbsterklärend
-- `/ligen/[liga_id]/match/[match_id]` — öffentliche Match-Detailseite, selbsterklärend
 - `/news/[id]` — öffentliche News-Detailseite (Artikel mit Bild), selbsterklärend, vergleichbar mit der Match-Detailseite; `/news` **hat** einen Artikel (`content/bereiche/news.md`)
 - `/login`, `/register`, `/passwort-vergessen`, `/zugang-anfragen` — **Ausnahme von der „ein Artikel pro Route"-Regel** (siehe `CLAUDE.md`): bekommen bewusst **einen gemeinsamen** Artikel (`content/bereiche/anmeldung.md`), da es sich um einen einzigen zusammenhängenden Auth-Flow mit trivialen Formularen handelt
 - `/einladung/[token]`, `/passwort-zuruecksetzen/[token]` — Token-basierte Einmal-Flows, bewusst ohne Artikel

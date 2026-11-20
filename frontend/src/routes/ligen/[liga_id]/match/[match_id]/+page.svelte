@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { publicApi, type PublicMatchDetail, type MatchTeam } from '$lib/api/public';
+	import TeamForecast from '$lib/components/TeamForecast.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import { Container, Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
@@ -127,6 +128,20 @@
 				</div>
 			</div>
 		</div>
+
+		{#if match.home.team_id !== null && match.away.team_id !== null}
+			<div class="card shadow-sm border-0 mb-4">
+				<div class="card-body pt-0">
+					<TeamForecast
+						teamId={match.home.team_id}
+						opponentId={match.away.team_id}
+						teamName={match.home.team_name ?? ''}
+						opponentName={match.away.team_name ?? ''}
+						matchContext
+					/>
+				</div>
+			</div>
+		{/if}
 
 		<!-- Schützen-Tabellen nebeneinander -->
 		<div class="row g-4">

@@ -2,6 +2,7 @@
 	import { _ } from 'svelte-i18n';
 	import { Alert, Badge, Spinner } from '@sveltestrap/sveltestrap';
 	import { publicApi, type PublicMannschaft, type PublicTeamComparison } from '$lib/api/public';
+	import TeamForecast from './TeamForecast.svelte';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	interface Props {
@@ -165,5 +166,11 @@
 				</table>
 			</div>
 		{/if}
+		<TeamForecast
+			teamId={data.team.id}
+			opponentId={data.opponent.id}
+			teamName={data.team.name}
+			opponentName={data.opponent.name}
+		/>
 	{/if}
 {/if}

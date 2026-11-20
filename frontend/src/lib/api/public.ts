@@ -289,6 +289,16 @@ export interface PublicTeamComparison {
 	encounters: TeamComparisonEncounter[]; // ascending by match day
 }
 
+export interface PublicTeamForecast {
+	team_id: number;
+	opponent_id: number;
+	enough_data: boolean; // both teams have >= 10 completed sets
+	set_counts: { team: number; opponent: number };
+	chances: { win: number; draw: number; loss: number } | null; // percent, 1 decimal, sum = 100
+	expected_set_points: { team: number; opponent: number } | null; // 1 decimal
+	knockout_mode: boolean; // true: draws are split 50/50 (shoot-off)
+}
+
 export type TeamProfileRating = 'very_consistent' | 'consistent' | 'fluctuating';
 
 export interface TeamProfileSetResult {
@@ -623,6 +633,9 @@ export const publicApi = {
 		apiClient.get<PublicTeamComparison>(
 			`/public/teams/${teamId}/comparison?opponent_id=${opponentId}`
 		),
+
+	getTeamForecast: (teamId: number, opponentId: number) =>
+		apiClient.get<PublicTeamForecast>(`/public/teams/${teamId}/forecast?opponent_id=${opponentId}`),
 
 	getTeamRecord: (teamId: number) =>
 		apiClient.get<PublicTeamRecord>(`/public/teams/${teamId}/record`),

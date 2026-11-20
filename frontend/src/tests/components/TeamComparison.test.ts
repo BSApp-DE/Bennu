@@ -5,7 +5,11 @@ import TeamComparison from '$lib/components/TeamComparison.svelte';
 
 vi.mock('$lib/stores/toast.svelte', () => ({ toastFromError: vi.fn() }));
 vi.mock('$lib/api/public', () => ({
-	publicApi: { listMannschaften: vi.fn(), getTeamComparison: vi.fn() }
+	publicApi: {
+		listMannschaften: vi.fn(),
+		getTeamComparison: vi.fn(),
+		getTeamForecast: vi.fn(() => new Promise(() => {}))
+	}
 }));
 
 import { publicApi } from '$lib/api/public';
