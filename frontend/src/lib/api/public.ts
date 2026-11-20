@@ -309,6 +309,28 @@ export interface PublicMatchSatzchance {
 	data_basis: 'shooters' | 'season' | 'mixed';
 }
 
+export interface SeasonSimulationTeam {
+	team_id: number;
+	name: string;
+	current_place: number | null;
+	place_probabilities: number[]; // percent, 1 decimal, index 0 = place 1
+	champion: number; // = place_probabilities[0]
+	expected_place: number; // 1 decimal
+	promotion_probability: number; // percent, chance to finish within the promotion places
+	relegation_probability: number; // percent, chance to finish within the relegation places
+}
+
+export interface PublicSeasonSimulation {
+	available: boolean;
+	reason: 'not_enough_data' | 'not_running' | 'knockout_mode' | 'not_calculated' | null;
+	calculated_at: string | null; // ISO datetime
+	data_day: number | null; // last match day with scored matches
+	runs: number | null;
+	promotion_places: number; // set per event by the league manager (0 = none)
+	relegation_places: number;
+	teams: SeasonSimulationTeam[];
+}
+
 export type TeamProfileRating = 'very_consistent' | 'consistent' | 'fluctuating';
 
 export interface TeamProfileSetResult {
@@ -695,6 +717,9 @@ export const publicApi = {
 
 	getMatchSatzchance: (matchId: number) =>
 		apiClient.get<PublicMatchSatzchance>(`/public/matches/${matchId}/satzchance`),
+
+	getSaisonSimulation: (eventId: number) =>
+		apiClient.get<PublicSeasonSimulation>(`/public/veranstaltungen/${eventId}/saison-simulation`),
 
 	getSchuetze: (mitgliedId: number) =>
 		apiClient.get<PublicSchuetzeDetail>(`/public/schuetzen/${mitgliedId}`),

@@ -7,6 +7,7 @@
 		type PublicWettkampftag,
 		type TabellenEintrag
 	} from '$lib/api/public';
+	import PublicSaisonPrognose from '$lib/components/PublicSaisonPrognose.svelte';
 	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
@@ -250,5 +251,11 @@
 				</div>
 			</div>
 		</div>
+	{/if}
+
+	{#if selectedVa?.phase === 2}
+		{#key selectedVa.id}
+			<PublicSaisonPrognose veranstaltungId={selectedVa.id} />
+		{/key}
 	{/if}
 {/if}

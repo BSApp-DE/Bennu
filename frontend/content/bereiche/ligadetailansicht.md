@@ -26,6 +26,19 @@ gliedert sich in fünf Reiter:
 Zeigt die Ligatabelle der aktuellen Saison. Über eine Auswahl lässt sich auch eine
 vergangene Saison oder ein einzelner Wettkampftag ansehen (Tabellenstand zu diesem Zeitpunkt).
 
+Bei einer laufenden Saison gibt es unter der Tabelle den eingeklappten Abschnitt **„Prognose
+Saisonende (Schätzung)“**. Er wird erst beim Aufklappen geladen und zeigt, mit welcher
+Wahrscheinlichkeit jede Mannschaft welchen Endplatz erreicht (in Prozent, dunklerer Hintergrund =
+wahrscheinlicher), die Chance auf den Meistertitel und den erwarteten Endplatz. Hat der
+Ligaleiter für die Saison Auf- bzw. Abstiegsplätze festgelegt (siehe
+[Veranstaltung bearbeiten](/hilfe/veranstaltungbearbeiten)), kommen die Spalten „Aufstieg“ und
+„Abstieg“ hinzu und die betroffenen Platz-Spalten sind markiert. Alle Zahlen sind eine
+**Schätzung** aus den bisherigen Ergebnissen: Sie wird im Hintergrund per Simulation berechnet,
+der Abschnitt nennt den Stand (nach welchem Wettkampftag, wann berechnet, wie viele
+Simulationsläufe) und rechnet den manuellen Vorteil (Stern) nicht ein. Bei zu wenig Daten
+(weniger als 10 gewertete Sätze je Mannschaft) oder wenn die Prognose noch nicht berechnet ist,
+steht stattdessen ein Hinweis da.
+
 ## Ergebnisse
 
 Listet die Begegnungen nach Wettkampftag auf. Ein Klick auf eine Begegnung führt zur
