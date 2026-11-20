@@ -34,6 +34,8 @@ class NotificationEvent(models.Model):
     recipient_user = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name='+',
     )
+    # Nur für INTERNAL_MESSAGE-Digests: Anzahl ungelesener Nachrichten (kein Inhalt).
+    unread_count = models.PositiveIntegerField(null=True, blank=True)
     dedupe_key = models.CharField(max_length=255, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -98,19 +100,6 @@ class TelegramLinkToken(models.Model):
     )
     expires_at = models.DateTimeField()
     used_at = models.DateTimeField(null=True, blank=True)
-
-
-class ChannelPreference(models.Model):
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='channel_preferences',
-    )
-    channel = models.CharField(max_length=20, choices=Channel.choices)
-    internal_messages = models.BooleanField(default=False)
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=['user', 'channel'], name='channelpref_unique_user_channel'),
-        ]
 
 
 class DeliveryLog(models.Model):

@@ -23,11 +23,19 @@ class TelegramError(Exception):
     """Fehler bei Telegram. Die Nachricht enthält nie den Token."""
 
 
+class TelegramRateLimited(TelegramError):
+    """HTTP 429: Telegram verlangt eine Pause von ``retry_after`` Sekunden."""
+
+    def __init__(self, retry_after: int):
+        super().__init__(f'HTTP 429 (retry_after={retry_after})')
+        self.retry_after = retry_after
+
+
 class TelegramBlocked(TelegramError):
     """Telegram antwortet mit 403: der Nutzer hat den Bot blockiert oder den Chat gelöscht."""
 
 
-def _call(method: str, payload: dict) -> dict:
+def _call(method: str, payload: dict, timeout: float = 10) -> dict:
     token = getattr(settings, 'TELEGRAM_BOT_TOKEN', '')
     if not token:
         raise TelegramError('Telegram ist nicht konfiguriert.')
@@ -36,19 +44,28 @@ def _call(method: str, payload: dict) -> dict:
             'POST', f'{API_BASE}/bot{token}/{method}',
             body=json.dumps(payload).encode(),
             headers={'Content-Type': 'application/json'},
-            timeout=urllib3.Timeout(total=10, connect=5),
+            timeout=urllib3.Timeout(total=timeout, connect=5),
         )
     except urllib3.exceptions.HTTPError as e:
         # `from None`: die urllib3-Exception enthält die URL und damit den Token.
         raise TelegramError(f'{method}: {type(e).__name__}') from None
     if resp.status == 403:
         raise TelegramBlocked(f'{method}: HTTP 403')
+    if resp.status == 429:
+        raise TelegramRateLimited(_retry_after(resp))
     if resp.status != 200:
         raise TelegramError(f'{method}: HTTP {resp.status}')
     try:
         return json.loads(resp.data)
     except ValueError:
         raise TelegramError(f'{method}: ungültige Antwort') from None
+
+
+def _retry_after(resp) -> int:
+    try:
+        return max(1, int(json.loads(resp.data)['parameters']['retry_after']))
+    except (ValueError, KeyError, TypeError):
+        return 1
 
 
 def send_message(chat_id: int, text: str, buttons: list[list[tuple[str, str]]] | None = None) -> None:
@@ -72,3 +89,17 @@ def answer_callback_query(callback_query_id: str, text: str = '') -> None:
 
 def set_webhook(url: str, secret: str) -> None:
     _call('setWebhook', {'url': url, 'secret_token': secret, 'allowed_updates': ALLOWED_UPDATES})
+
+
+def delete_webhook() -> None:
+    _call('deleteWebhook', {})
+
+
+def get_updates(offset: int | None, poll_seconds: int = 25) -> list[dict]:
+    """Long-Polling (nur Entwicklung, ``telegram_poll``). Telegram hält die Anfrage bis zu
+    ``poll_seconds`` offen, das HTTP-Timeout liegt bewusst darüber."""
+    payload: dict = {'timeout': poll_seconds, 'allowed_updates': ALLOWED_UPDATES}
+    if offset is not None:
+        payload['offset'] = offset
+    result = _call('getUpdates', payload, timeout=poll_seconds + 10).get('result')
+    return result if isinstance(result, list) else []

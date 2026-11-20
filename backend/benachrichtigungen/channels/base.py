@@ -17,6 +17,22 @@ class Notice:
     url: str = ''
 
 
+class DeliverySkipped(Exception):
+    """Zustellung ist nicht (mehr) nötig, z. B. Empfänger gelöscht oder blockiert."""
+
+
+class RecipientBlocked(Exception):
+    """Der Empfänger ist dauerhaft nicht erreichbar (z. B. Bot blockiert) — kein Retry."""
+
+
+class RateLimited(Exception):
+    """Der Kanal verlangt eine Pause; ``retry_after`` in Sekunden."""
+
+    def __init__(self, retry_after: int):
+        super().__init__(retry_after)
+        self.retry_after = retry_after
+
+
 class Channel(ABC):
     key: str = ''
 

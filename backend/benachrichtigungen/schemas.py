@@ -4,6 +4,8 @@ Das Update-Schema enthält nur die Felder, die der Bot braucht; alles Weitere (a
 Update-Typen) wird von Pydantic ignoriert. Es werden bewusst keine Personenfelder (Name,
 Username, Telefonnummer) modelliert.
 """
+from datetime import datetime
+
 from ninja import Schema
 
 
@@ -41,3 +43,14 @@ class TelegramUpdate(Schema):
 
 class WebhookResponse(Schema):
     ok: bool = True
+
+
+class TelegramLinkStatusSchema(Schema):
+    linked: bool
+    bot_username: str | None = None
+
+
+class TelegramLinkTokenSchema(Schema):
+    token: str
+    deep_link: str
+    expires_at: datetime

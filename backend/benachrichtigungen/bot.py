@@ -8,13 +8,15 @@ import logging
 import re
 
 from django.core.cache import cache
+from django.db import transaction
 from django.utils import timezone
 
 from wettkampf.models import Liga
 from vereinsverwaltung.models import Verein
 
 from .channels import telegram
-from .models import EventType, PublicSubscription, TelegramAccount
+from .link_tokens import LINK_TOKEN_PATTERN, hash_link_token
+from .models import EventType, PublicSubscription, TelegramAccount, TelegramLinkToken
 from .schemas import TelegramCallbackQuery, TelegramMessage, TelegramUpdate
 
 logger = logging.getLogger('benachrichtigungen')
@@ -62,7 +64,7 @@ def _send(account: TelegramAccount, text: str, buttons=None) -> None:
     try:
         telegram.send_message(account.chat_id, text, buttons)
     except telegram.TelegramBlocked:
-        _mark_blocked(account)
+        mark_blocked(account)
     except telegram.TelegramError as e:
         logger.warning('Telegram-Versand fehlgeschlagen: %s', e)
 
@@ -74,7 +76,7 @@ def _answer(callback_id: str, text: str = '') -> None:
         logger.warning('Telegram-Callback-Antwort fehlgeschlagen: %s', e)
 
 
-def _mark_blocked(account: TelegramAccount) -> None:
+def mark_blocked(account: TelegramAccount) -> None:
     if account.blocked_at is None:
         account.blocked_at = timezone.now()
         account.save(update_fields=['blocked_at'])
@@ -104,6 +106,9 @@ def _cmd_start(account: TelegramAccount, arg: str) -> None:
     if not arg:
         _send(account, 'Hallo! Willkommen beim Liga-BSApp-Bot.\n\n' + HELP_TEXT)
         return
+    if arg.startswith('link_'):
+        _link_account(account, arg[len('link_'):])
+        return
     match = _TARGET_RE.match(arg)
     name = _target_name(match.group(1), int(match.group(2))) if match else None
     if not match or name is None:
@@ -118,6 +123,33 @@ def _cmd_start(account: TelegramAccount, arg: str) -> None:
         'zu Wettkampftagen. Dafür speichere ich nur Deine Chat-Kennung.',
         [[('Bestätigen', f'sub:{kind}:{pk}'), ('Abbrechen', 'cancel')]],
     )
+
+
+def _link_account(account: TelegramAccount, token: str) -> None:
+    """``/start link_<token>`` (Issue #213): bindet den Chat an das Konto, das den Token erzeugt hat."""
+    invalid = ('Dieser Verknüpfungslink ist abgelaufen oder ungültig. '
+               'Erzeuge in der App bitte einen neuen.')
+    if not LINK_TOKEN_PATTERN.match(token):
+        _send(account, invalid)
+        return
+    with transaction.atomic():
+        link = (TelegramLinkToken.objects.select_for_update()
+                .filter(token_hash=hash_link_token(token), used_at__isnull=True,
+                        expires_at__gt=timezone.now()).first())
+        if link is None:
+            _send(account, invalid)
+            return
+        if account.user_id not in (None, link.user_id):
+            _send(account, 'Dieser Telegram-Chat ist bereits mit einem anderen Konto verknüpft. '
+                           'Trenne ihn dort zuerst in den Benachrichtigungseinstellungen.')
+            return
+        account.user_id = link.user_id
+        account.save(update_fields=['user'])
+        link.used_at = timezone.now()  # einmalig
+        link.save(update_fields=['used_at'])
+    _send(account, 'Fertig! Dein Telegram ist jetzt mit Deinem BSApp-Konto verknüpft. '
+                   'Wähle in den Benachrichtigungseinstellungen der App, ob Du Hinweise auf neue '
+                   'Nachrichten hier erhalten möchtest. Den Inhalt Deiner Nachrichten sende ich nie.')
 
 
 def _cmd_list(account: TelegramAccount, header: str) -> None:
@@ -202,7 +234,7 @@ def handle_update(update: TelegramUpdate) -> None:
         if chat.type == 'private' and update.my_chat_member.new_chat_member.status in ('kicked', 'left'):
             account = TelegramAccount.objects.filter(chat_id=chat.id).first()
             if account:
-                _mark_blocked(account)
+                mark_blocked(account)
         return
 
     if update.message:

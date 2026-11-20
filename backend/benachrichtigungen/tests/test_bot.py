@@ -121,7 +121,7 @@ class SubscribeTests(BotBase):
         self.assertEqual(PublicSubscription.objects.count(), 0)
 
     def test_invalid_or_unknown_payload(self):
-        for payload in ('liga_99999', 'verein_99999', 'foo', 'liga_abc', 'link_abc'):
+        for payload in ('liga_99999', 'verein_99999', 'foo', 'liga_abc'):
             self.post(msg(7, f'/start {payload}'))
             self.assertIn('kenne ich leider nicht', self.last_text(), payload)
         self.post(cb(7, 'sub:liga:99999'))
@@ -286,3 +286,57 @@ class SetWebhookCommandTests(BaseAPITestCase):
     def test_requires_token(self):
         with self.assertRaises(CommandError):
             call_command('telegram_set_webhook')
+
+
+@override_settings(TELEGRAM_BOT_TOKEN=TOKEN, DEBUG=True)
+class PollCommandTests(BaseAPITestCase):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        p = mock.patch.object(telegram, 'delete_webhook')
+        self.delete_webhook = p.start()
+        self.addCleanup(p.stop)
+        p = mock.patch.object(telegram, 'send_message')
+        self.send = p.start()
+        self.addCleanup(p.stop)
+
+    def test_refuses_without_debug(self):
+        with override_settings(DEBUG=False):
+            with self.assertRaises(CommandError):
+                call_command('telegram_poll', once=True)
+        self.delete_webhook.assert_not_called()
+
+    @override_settings(TELEGRAM_BOT_TOKEN='')
+    def test_requires_token(self):
+        with self.assertRaises(CommandError):
+            call_command('telegram_poll', once=True)
+
+    def test_once_deletes_webhook_and_processes_updates(self):
+        updates = [msg(5, '/hilfe') | {'update_id': 10}, {'update_id': 11, 'garbage': True}]
+        with mock.patch.object(telegram, 'get_updates', return_value=updates) as get:
+            call_command('telegram_poll', once=True, stdout=mock.Mock())
+        self.delete_webhook.assert_called_once()
+        get.assert_called_once_with(None, poll_seconds=0)
+        self.assertEqual(TelegramAccount.objects.get().chat_id, 5)
+        self.send.assert_called_once()
+
+    def test_offset_advances_past_last_update(self):
+        batches = [[msg(5, '/hilfe') | {'update_id': 10}], KeyboardInterrupt()]
+        with mock.patch.object(telegram, 'get_updates', side_effect=batches) as get:
+            call_command('telegram_poll', stdout=mock.Mock())
+        self.assertEqual(get.call_args_list[1].args[0], 11)
+
+    def test_processing_error_does_not_stop_polling(self):
+        self.send.side_effect = RuntimeError('boom')
+        with mock.patch.object(telegram, 'get_updates', return_value=[msg(5, '/hilfe')]):
+            with self.assertLogs('benachrichtigungen', level='ERROR'):
+                call_command('telegram_poll', once=True, stdout=mock.Mock())
+
+    def test_client_get_updates_builds_request(self):
+        resp = mock.Mock(status=200, data=b'{"ok": true, "result": [{"update_id": 1}]}')
+        with override_settings(TELEGRAM_BOT_TOKEN=TOKEN), \
+                mock.patch.object(telegram._http, 'request', return_value=resp) as req:
+            self.assertEqual(telegram.get_updates(7), [{'update_id': 1}])
+        body = json.loads(req.call_args.kwargs['body'])
+        self.assertEqual((body['offset'], body['timeout']), (7, 25))
+        self.assertTrue(req.call_args[0][1].endswith('/getUpdates'))

@@ -17,6 +17,7 @@ from ninja_jwt.authentication import JWTAuth
 from ninja_jwt.tokens import RefreshToken, TokenError
 
 from backend.request_utils import get_client_ip as _get_client_ip
+from benachrichtigungen.delivery import has_telegram_link
 from nachrichten.models import Benachrichtigungseinstellung
 from . import captcha
 from .models import AktiveRolle, PasswortResetToken, UserTOTP
@@ -29,6 +30,10 @@ from .schemas import (
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
+
+
+def _kanaele_out(einstellung) -> list[str]:
+    return [k for k, an in (('MAIL', einstellung.kanal_mail), ('TELEGRAM', einstellung.kanal_telegram)) if an]
 
 
 def _user_out(user, rolle: str | None = None) -> dict:
@@ -54,6 +59,7 @@ def _user_out(user, rolle: str | None = None) -> dict:
         'permissions': sorted(sicht.get_all_permissions()),
         'notification_interval': einstellung.intervall,
         'only_new_messages': einstellung.nur_neue_nachrichten,
+        'notification_channels': _kanaele_out(einstellung),
         'roles': verfuegbare_rollen(user),
         'last_role': ermittle_letzte_rolle(user),
     }
@@ -823,6 +829,16 @@ class AuthController:
         if data.only_new_messages is not None:
             einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
             einstellung.nur_neue_nachrichten = data.only_new_messages
+            einstellung.save()
+        if data.notification_channels is not None:
+            kanaele = set(data.notification_channels)
+            if not kanaele or not kanaele <= {'MAIL', 'TELEGRAM'}:
+                raise HttpError(400, 'Ungültige Kanäle. Gültig: MAIL, TELEGRAM (mindestens einer).')
+            if 'TELEGRAM' in kanaele and not has_telegram_link(user):
+                raise HttpError(409, 'Verknüpfe zuerst Telegram mit Deinem Konto.')
+            einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
+            einstellung.kanal_mail = 'MAIL' in kanaele
+            einstellung.kanal_telegram = 'TELEGRAM' in kanaele
             einstellung.save()
         return _user_out(user, rolle_aus_request(request, user))
 

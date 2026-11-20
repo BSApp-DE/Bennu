@@ -5,7 +5,7 @@ from benachrichtigungen.channels import base
 from benachrichtigungen.channels.base import Channel, Notice, Recipient
 from benachrichtigungen.dispatch import dispatch_event, emit_event
 from benachrichtigungen.models import (
-    ChannelPreference, DeliveryLog, EventType, NotificationEvent, PublicSubscription,
+    DeliveryLog, EventType, NotificationEvent, PublicSubscription,
     TelegramAccount, TelegramLinkToken,
 )
 from tests_base import BaseAPITestCase
@@ -63,20 +63,13 @@ class ModelConstraintTests(BaseAPITestCase):
         names = {f.name for f in TelegramAccount._meta.get_fields()}
         self.assertEqual(names, {'id', 'chat_id', 'user', 'created_at', 'blocked_at', 'subscriptions'})
 
-    def test_user_delete_cascades_tokens_and_preferences(self):
+    def test_user_delete_cascades_tokens_and_accounts(self):
         user = self.make_user('u1')
         TelegramLinkToken.objects.create(token_hash='h' * 64, user=user, expires_at='2030-01-01T00:00Z')
-        ChannelPreference.objects.create(user=user, channel='TELEGRAM')
+        TelegramAccount.objects.create(chat_id=222, user=user)
         user.delete()
         self.assertEqual(TelegramLinkToken.objects.count(), 0)
-        self.assertEqual(ChannelPreference.objects.count(), 0)
-
-    def test_channel_preference_default_and_unique(self):
-        user = self.make_user('u2')
-        pref = ChannelPreference.objects.create(user=user, channel='TELEGRAM')
-        self.assertFalse(pref.internal_messages)
-        with self.assertRaises(IntegrityError):
-            ChannelPreference.objects.create(user=user, channel='TELEGRAM')
+        self.assertFalse(TelegramAccount.objects.filter(chat_id=222).exists())
 
 
 class DispatcherTests(BaseAPITestCase):
