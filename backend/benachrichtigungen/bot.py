@@ -21,7 +21,9 @@ from .schemas import TelegramCallbackQuery, TelegramMessage, TelegramUpdate
 
 logger = logging.getLogger('benachrichtigungen')
 
-PUBLIC_EVENT_TYPES = [EventType.MATCH_FINAL, EventType.MATCHDAY_RESULT, EventType.MATCHDAY_REMINDER]
+# Standard für neue Abos: nur Wettkampftag-Ergebnis und Erinnerung. Hinweise zu jeder einzelnen
+# Begegnung (MATCH_FINAL) sind viel Rauschen und werden je Abo per /abos zugeschaltet.
+PUBLIC_EVENT_TYPES = [EventType.MATCHDAY_RESULT, EventType.MATCHDAY_REMINDER]
 
 RATE_LIMIT = 30  # Updates je chat_id und Fenster
 RATE_WINDOW = 60  # Sekunden
@@ -29,11 +31,12 @@ RATE_WINDOW = 60  # Sekunden
 _TARGET_RE = re.compile(r'^(liga|verein)_(\d{1,9})$')
 _CALLBACK_SUB_RE = re.compile(r'^sub:(liga|verein):(\d{1,9})$')
 _CALLBACK_UNSUB_RE = re.compile(r'^unsub:(\d{1,9})$')
+_CALLBACK_TOGGLE_RE = re.compile(r'^tgl:(\d{1,9})$')
 
 HELP_TEXT = (
     'Ich schicke Dir Hinweise zu Ligen und Vereinen, die Du abonniert hast.\n\n'
     'Abonnieren geht über den Link „Telegram“ auf der Liga- oder Vereinsseite der App.\n\n'
-    '/abos – Deine Abos anzeigen und entfernen\n'
+    '/abos – Deine Abos anzeigen, einstellen und entfernen\n'
     '/stop – ein Abo beenden\n'
     '/stop_alle – alle Abos beenden\n'
     '/datenschutz – was ich über Dich speichere\n'
@@ -157,10 +160,20 @@ def _cmd_list(account: TelegramAccount, header: str) -> None:
     if not subs:
         _send(account, 'Du hast aktuell keine Abos.')
         return
-    buttons = [[(f'Entfernen: {_subscription_label(s)}', f'unsub:{s.pk}')] for s in subs]
+    buttons = []
+    for s in subs:
+        buttons.append([(f'Entfernen: {_subscription_label(s)}', f'unsub:{s.pk}')])
+        label = 'Einzelne Begegnungen: an' if EventType.MATCH_FINAL in s.event_types \
+            else 'Einzelne Begegnungen: aus'
+        buttons.append([(f'{label} ({_subscription_label(s)})', f'tgl:{s.pk}')])
     if len(subs) > 1:
         buttons.append([('Alle entfernen', 'unsub_all')])
-    _send(account, header + '\n' + '\n'.join(f'• {_subscription_label(s)}' for s in subs), buttons)
+    lines = '\n'.join(
+        f'• {_subscription_label(s)}'
+        + (' (inkl. einzelner Begegnungen)' if EventType.MATCH_FINAL in s.event_types else '')
+        for s in subs
+    )
+    _send(account, header + '\n' + lines, buttons)
 
 
 def _cmd_stop_all(account: TelegramAccount) -> None:
@@ -205,13 +218,29 @@ def _handle_callback(account: TelegramAccount, query: TelegramCallbackQuery) -> 
             sub.confirmed_at = timezone.now()
             sub.save(update_fields=['confirmed_at'])
         _answer(query.id)
-        _send(account, 'Abo eingerichtet. Mit /abos verwaltest Du Deine Abos.' if created
-              else 'Das hast Du schon abonniert.')
+        _send(account, 'Abo eingerichtet: Du bekommst das Ergebnis des Wettkampftags und eine '
+                       'Erinnerung am Vortag. Hinweise zu einzelnen Begegnungen kannst Du mit /abos '
+                       'zuschalten.' if created else 'Das hast Du schon abonniert.')
     elif m := _CALLBACK_UNSUB_RE.match(data):
         # IDOR-Schutz: nur Abos des eigenen Chats
         deleted, _ = PublicSubscription.objects.filter(pk=int(m.group(1)), account=account).delete()
         _answer(query.id)
         _send(account, 'Abo beendet.' if deleted else 'Dieses Abo gibt es nicht (mehr).')
+    elif m := _CALLBACK_TOGGLE_RE.match(data):
+        # IDOR-Schutz: nur Abos des eigenen Chats
+        sub = PublicSubscription.objects.filter(pk=int(m.group(1)), account=account).first()
+        _answer(query.id)
+        if sub is None:
+            _send(account, 'Dieses Abo gibt es nicht (mehr).')
+            return
+        types = list(sub.event_types)
+        if EventType.MATCH_FINAL in types:
+            types.remove(EventType.MATCH_FINAL)
+        else:
+            types.append(EventType.MATCH_FINAL)
+        sub.event_types = types
+        sub.save(update_fields=['event_types'])
+        _cmd_list(account, 'Gespeichert. Deine Abos:')
     elif data == 'unsub_all':
         _answer(query.id)
         _cmd_stop_all(account)

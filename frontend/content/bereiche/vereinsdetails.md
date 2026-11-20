@@ -26,4 +26,4 @@ durchgehende Kurve sonst verfälschen).
 Ist der Telegram-Kanal eingerichtet, erscheint unter dem Vereinsnamen die Schaltfläche
 „Per Telegram abonnieren“ – ganz ohne Konto. Vor dem Wechsel zu Telegram zeigt die App einen
 Datenschutzhinweis: Gespeichert wird nur Deine Telegram-Chat-Kennung. Das Abo bestätigst und
-beendest Du im Chat mit dem Bot.
+beendest Du im Chat mit dem Bot. Du bekommst das Ergebnis des Wettkampftags und eine Erinnerung am Vortag; Hinweise zu einzelnen Begegnungen schaltest Du im Bot über /abos zu.
