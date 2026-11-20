@@ -2,6 +2,7 @@ from django.conf import settings
 from ninja_extra import NinjaExtraAPI
 
 from backend.schemas import VersionSchema
+from benachrichtigungen.config import telegram_bot_username
 
 from accounts.api import AuthController
 from einstellungen.api import EinstellungenController
@@ -67,6 +68,7 @@ def get_config(request):
         'aktuelles_sportjahr': int(AppSetting.get('aktuelles_sportjahr', year_default)),
         'impressum_url': getattr(settings, 'IMPRESSUM_URL', ''),
         'datenschutz_url': getattr(settings, 'DATENSCHUTZ_URL', ''),
+        'telegram_bot_username': telegram_bot_username(),
     }
 
 

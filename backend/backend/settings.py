@@ -80,6 +80,7 @@ INSTALLED_APPS = [
     'backup_manager',
     'nachrichten',
     'kiassistent',
+    'benachrichtigungen',
 ]
 
 MIDDLEWARE = [
@@ -211,6 +212,11 @@ EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'False') == 'True'
 EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'False') == 'True'
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@bsapp.de')
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173')
+
+# Benachrichtigungen / Telegram (Issue #209). Ohne TELEGRAM_BOT_TOKEN ist der Kanal deaktiviert.
+TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN', '')
+TELEGRAM_WEBHOOK_SECRET = os.getenv('TELEGRAM_WEBHOOK_SECRET', '')
+TELEGRAM_BOT_USERNAME = os.getenv('TELEGRAM_BOT_USERNAME', '')
 
 # KI-Entwurf für Liga-Berichte (Issue #154). Defaults passen zu OpenRouter; jeder
 # OpenAI-kompatible Anbieter funktioniert über KI_BASE_URL/KI_API_KEY/KI_MODELL. Ohne API-Key,

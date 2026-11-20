@@ -48,6 +48,10 @@ services:
       REGISTER_CAPTCHA_TTL_SECONDS: ${REGISTER_CAPTCHA_TTL_SECONDS:-3600}
       IMPRESSUM_URL: ${IMPRESSUM_URL:-}
       DATENSCHUTZ_URL: ${DATENSCHUTZ_URL:-}
+      # Benachrichtigungen / Telegram (Issue #209); ohne Token ist der Kanal aus
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
 
       # Datenbank
       DB_ENGINE: django.db.backends.postgresql
