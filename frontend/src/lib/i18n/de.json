@@ -850,7 +850,7 @@
 		"prognose_unentschieden": "Unentschieden",
 		"prognose_niederlage": "Niederlage {team}",
 		"prognose_chart_label": "Geschätzte Chancen: Sieg {win} %, Unentschieden {draw} %, Niederlage {loss} %",
-		"prognose_erwartete_satzpunkte": "Erwartete Satzpunkte",
+		"prognose_wahrscheinlichstes_ergebnis": "Wahrscheinlichstes Ergebnis (Satzpunkte)",
 		"prognose_ko": "Im K.-o.-Modus entscheidet bei Gleichstand das Stechen; die Chance darauf ist hier je zur Hälfte auf Sieg und Niederlage verteilt.",
 		"profil": "Ergebnisprofil",
 		"profil_zu_wenig": "Zu wenig Daten (mindestens 10 Sätze)",

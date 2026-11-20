@@ -65,8 +65,8 @@ class TeamForecastTests(BaseAPITestCase):
         self.assertTrue(d['enough_data'])
         self.assertEqual(d['set_counts'], {'team': 10, 'opponent': 10})
         self.assertEqual(d['chances'], {'win': 100.0, 'draw': 0.0, 'loss': 0.0})
-        # three sets of 2:0 end the match at 6:0
-        self.assertEqual(d['expected_set_points'], {'team': 6.0, 'opponent': 0.0})
+        # three sets of 2:0 end the match at 6:0 – most probable final result, integers only
+        self.assertEqual(d['likely_set_points'], {'team': 6, 'opponent': 0})
         self.assertFalse(d['knockout_mode'])
 
     def test_sum_and_symmetry(self):
@@ -104,7 +104,7 @@ class TeamForecastTests(BaseAPITestCase):
         self.assertFalse(d['enough_data'])
         self.assertEqual(d['set_counts'], {'team': 10, 'opponent': 9})
         self.assertIsNone(d['chances'])
-        self.assertIsNone(d['expected_set_points'])
+        self.assertIsNone(d['likely_set_points'])
 
     def test_incomplete_sets_and_penalties(self):
         self.add_sets(self.team, [12] * 10)
@@ -131,6 +131,16 @@ class TeamForecastTests(BaseAPITestCase):
         self.assertEqual(_forecast_match(own, other), _forecast_match(own, other))
         f = _forecast_match(own, other)
         self.assertAlmostEqual(f['win'] + f['draw'] + f['loss'], 1.0, places=9)
+
+    def test_likely_result_is_a_reachable_final_score(self):
+        reachable = {(0, 6), (2, 6), (4, 6), (1, 7), (3, 7), (5, 5),
+                     (6, 0), (6, 2), (6, 4), (7, 1), (7, 3)}
+        for own, other in (([12, 14, 13, 15] * 3, [11, 12, 13, 14] * 3),
+                           ([4] * 10, [18] * 10), ([12, 13] * 5, [12, 13] * 5)):
+            a, b = _forecast_match(own, other)['likely']
+            self.assertIsInstance(a, int)
+            self.assertIn((a, b), reachable)
+        self.assertEqual(_forecast_match([4] * 10, [18] * 10)['likely'], (0, 6))
 
     def test_errors(self):
         self.assertEqual(self.client.get(self.url(opp=self.team)).status_code, 400)

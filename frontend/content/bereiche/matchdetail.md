@@ -18,7 +18,7 @@ je Satz und dem Schnitt. Strafpunkte sind in einer eigenen roten Zeile ausgewies
 
 Ganz unten zeigt die **Matchprognose** eine **Schätzung**, wie die Begegnung einzuschätzen war:
 ein Balken mit den Chancen beider Mannschaften auf den Sieg (in zwei neutralen Farben, blau und
-gelb) und auf ein Unentschieden (grau) sowie die erwarteten Satzpunkte. So kannst Du Prognose und
+gelb) und auf ein Unentschieden (grau) sowie das wahrscheinlichste Ergebnis in Satzpunkten (z. B. 6:2 oder 5:5). So kannst Du Prognose und
 tatsächliches Ergebnis direkt vergleichen. Die Schätzung beruht auf allen Satzergebnissen beider
 Mannschaften in der Saison – auch denen dieser Begegnung – und ist kein Ergebnis. Bei weniger als
 10 gewerteten Sätzen je Mannschaft erscheint der Hinweis „Zu wenig Daten“. Mehr dazu steht im

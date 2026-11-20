@@ -16,7 +16,7 @@ const forecast = (over: Record<string, unknown> = {}) => ({
 	enough_data: true,
 	set_counts: { team: 12, opponent: 15 },
 	chances: { win: 55.5, draw: 14.5, loss: 30.0 },
-	expected_set_points: { team: 4.2, opponent: 3.1 },
+	likely_set_points: { team: 6, opponent: 4 },
 	knockout_mode: false,
 	...over
 });
@@ -29,12 +29,12 @@ describe('TeamForecast', () => {
 		mockGet.mockResolvedValue(forecast());
 	});
 
-	it('shows chances as text, expected set points and the estimate note', async () => {
+	it('shows chances as text, most likely result and the estimate note', async () => {
 		render(TeamForecast, props);
 		expect(await screen.findByText(/Sieg BSC 55,5 %/)).toBeInTheDocument();
 		expect(screen.getByText(/Unentschieden 14,5 %/)).toBeInTheDocument();
 		expect(screen.getByText(/Niederlage BSC 30,0 %/)).toBeInTheDocument();
-		expect(screen.getByText('4,2 : 3,1')).toBeInTheDocument();
+		expect(screen.getByText('6 : 4')).toBeInTheDocument();
 		expect(screen.getByText(/Schätzung aus den bisherigen Satzergebnissen/)).toBeInTheDocument();
 		expect(screen.getByText(/BSC: 12 Sätze, SV Gast: 15 Sätze/)).toBeInTheDocument();
 		expect(mockGet).toHaveBeenCalledWith(3, 4);
@@ -51,14 +51,14 @@ describe('TeamForecast', () => {
 			forecast({
 				enough_data: false,
 				chances: null,
-				expected_set_points: null,
+				likely_set_points: null,
 				set_counts: { team: 4, opponent: 9 }
 			})
 		);
 		render(TeamForecast, props);
 		expect(await screen.findByText(/Zu wenig Daten für eine Prognose/)).toBeInTheDocument();
 		expect(screen.getByText(/mindestens 10 Sätze je Team/)).toBeInTheDocument();
-		expect(screen.queryByText(/Erwartete Satzpunkte/)).not.toBeInTheDocument();
+		expect(screen.queryByText(/Wahrscheinlichstes Ergebnis/)).not.toBeInTheDocument();
 	});
 
 	it('explains the shoot-off split in knockout mode', async () => {

@@ -475,7 +475,7 @@ class ForecastChancesSchema(Schema):
     loss: float
 
 
-class ForecastExpectedSetPointsSchema(Schema):
+class ForecastSetPointsSchema(Schema):
     team: float
     opponent: float
 
@@ -486,7 +486,7 @@ class PublicTeamForecastSchema(Schema):
     enough_data: bool  # both teams have >= FORECAST_MIN_SETS completed sets
     set_counts: ForecastCountsSchema
     chances: Optional[ForecastChancesSchema] = None
-    expected_set_points: Optional[ForecastExpectedSetPointsSchema] = None
+    likely_set_points: Optional[ForecastSetPointsSchema] = None  # most probable final result
     knockout_mode: bool  # true: draws are split 50/50 (shoot-off)
 
 
@@ -831,7 +831,7 @@ def _ring_distribution(values: list[int]) -> list[float]:
 
 
 def _forecast_match(own: list[int], other: list[int]) -> dict:
-    """Exact match outcome probabilities (win/draw/loss) and expected set points.
+    """Exact match outcome probabilities (win/draw/loss) and the most probable final set-point result.
 
     Per set: 2:0 / 0:2 for the higher sum, 1:1 on equal sums > 0, nothing on 0:0. A match ends at
     >= 6 set points; anything undecided after 5 sets (5:5) is a draw. No random numbers.
@@ -849,8 +849,9 @@ def _forecast_match(own: list[int], other: list[int]) -> dict:
     steps = ((2, 0, p_win), (1, 1, p_draw), (0, 2, p_loss), (0, 0, p_nothing))
 
     live = {(0, 0): 1.0}
-    win = loss = exp_own = exp_other = 0.0
+    win = loss = 0.0
     done_draw = 0.0
+    finals: dict = defaultdict(float)  # final set points (own, other) → probability
     for _ in range(5):
         nxt: dict = defaultdict(float)
         for (a, b), prob in live.items():
@@ -860,8 +861,7 @@ def _forecast_match(own: list[int], other: list[int]) -> dict:
                     continue
                 na, nb = a + da, b + db
                 if na >= BEST_MATCH_FINISHED_SET_POINTS or nb >= BEST_MATCH_FINISHED_SET_POINTS:
-                    exp_own += q * na
-                    exp_other += q * nb
+                    finals[(na, nb)] += q
                     if na > nb:
                         win += q
                     else:
@@ -870,10 +870,11 @@ def _forecast_match(own: list[int], other: list[int]) -> dict:
                     nxt[(na, nb)] += q
         live = nxt
     for (a, b), prob in live.items():  # after 5 sets: not decided → draw
-        exp_own += prob * a
-        exp_other += prob * b
+        finals[(5, 5)] += prob  # undecided after 5 sets counts as 5:5
         done_draw += prob
-    return {'win': win, 'draw': done_draw, 'loss': loss, 'exp_own': exp_own, 'exp_other': exp_other}
+    # Most probable final result; exact ties: closer result first, then higher own score.
+    likely = max(finals, key=lambda k: (round(finals[k], 12), -abs(k[0] - k[1]), k[0]))
+    return {'win': win, 'draw': done_draw, 'loss': loss, 'likely': likely}
 
 
 def _rate(part: int, total: int) -> Optional[float]:
@@ -2529,7 +2530,7 @@ class PublicController:
             'enough_data': len(own) >= FORECAST_MIN_SETS and len(other) >= FORECAST_MIN_SETS,
             'set_counts': {'team': len(own), 'opponent': len(other)},
             'chances': None,
-            'expected_set_points': None,
+            'likely_set_points': None,
             'knockout_mode': knockout,
         }
         if result['enough_data']:
@@ -2542,8 +2543,6 @@ class PublicController:
             if knockout:
                 loss_p = round(100 - win_p, 1)
             result['chances'] = {'win': win_p, 'draw': draw_p, 'loss': loss_p}
-            result['expected_set_points'] = {
-                'team': round(f['exp_own'], 1), 'opponent': round(f['exp_other'], 1)
-            }
+            result['likely_set_points'] = {'team': f['likely'][0], 'opponent': f['likely'][1]}
         cache.set(key, result, FORECAST_CACHE_SECONDS)
         return result

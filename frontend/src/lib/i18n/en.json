@@ -849,7 +849,7 @@
 		"prognose_unentschieden": "Draw",
 		"prognose_niederlage": "{team} loss",
 		"prognose_chart_label": "Estimated chances: win {win} %, draw {draw} %, loss {loss} %",
-		"prognose_erwartete_satzpunkte": "Expected set points",
+		"prognose_wahrscheinlichstes_ergebnis": "Most likely result (set points)",
 		"prognose_ko": "In knockout mode a tie is decided by a shoot-off; its chance is split evenly between win and loss here.",
 		"profil": "Result profile",
 		"profil_zu_wenig": "Not enough data (at least 10 sets)",

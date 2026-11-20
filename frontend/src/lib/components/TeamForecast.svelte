@@ -115,11 +115,11 @@
 					{fmt(c.loss)} %
 				</li>
 			</ul>
-			{#if data.expected_set_points}
+			{#if data.likely_set_points}
 				<p class="mb-2">
-					{$_('mannschaft.prognose_erwartete_satzpunkte')}:
+					{$_('mannschaft.prognose_wahrscheinlichstes_ergebnis')}:
 					<strong>
-						{fmt(data.expected_set_points.team)} : {fmt(data.expected_set_points.opponent)}
+						{data.likely_set_points.team} : {data.likely_set_points.opponent}
 					</strong>
 				</p>
 			{/if}

@@ -39,8 +39,8 @@ Gegner direkt vorwählen.
 
 Unter dem Vergleich zeigt die **Matchprognose** eine **Schätzung**, wie ein Match der beiden
 Mannschaften ausgehen könnte: ein Balken mit den Chancen auf Sieg (grün), Unentschieden (grau)
-und Niederlage (rot) – die Prozentwerte stehen zusätzlich als Text daneben – sowie die erwarteten
-Satzpunkte. Grundlage sind die bisherigen Satzergebnisse beider Mannschaften in dieser Saison; die
+und Niederlage (rot) – die Prozentwerte stehen zusätzlich als Text daneben – sowie das wahrscheinlichste
+Ergebnis in Satzpunkten (ein Match endet bei 6 Satzpunkten, z. B. 6:2, oder mit 5:5). Grundlage sind die bisherigen Satzergebnisse beider Mannschaften in dieser Saison; die
 Prognose ist kein Ergebnis, sondern nur eine Einschätzung der Chancen. Haben beide Mannschaften
 noch keine 10 gewerteten Sätze, erscheint stattdessen der Hinweis „Zu wenig Daten“. In einer Liga
 mit K.-o.-System entscheidet bei Gleichstand das Stechen; die Chance darauf ist dann je zur Hälfte

@@ -19,7 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
-- Im Reiter „Direkter Vergleich“ der Mannschaftsseite und auf der Seite jeder Begegnung zeigt die neue Matchprognose als Schätzung die Chancen auf Sieg, Unentschieden und Niederlage (Balken mit Prozentwerten) sowie die erwarteten Satzpunkte – berechnet aus den bisherigen Satzergebnissen der Saison (ab 10 Sätzen je Mannschaft).
+- Im Reiter „Direkter Vergleich“ der Mannschaftsseite und auf der Seite jeder Begegnung zeigt die neue Matchprognose als Schätzung die Chancen auf Sieg, Unentschieden und Niederlage (Balken mit Prozentwerten) sowie das wahrscheinlichste Ergebnis in Satzpunkten (z. B. 6:2 oder 5:5) – berechnet aus den bisherigen Satzergebnissen der Saison (ab 10 Sätzen je Mannschaft).
 - Auf der Mannschaftsseite gibt es zwei neue Reiter im Bereich „Statistiken“: „Knappe Ergebnisse“ zeigt die Bilanz knapper Sätze und Matches (Schwellen wählbar), „Comeback“ zählt gedrehte Rückstände und abgegebene Vorsprünge und listet die betroffenen Begegnungen mit Satzverlauf und Link.
 - Auf der Mannschaftsseite zeigt der neue Reiter „Tabellenverlauf“ den Tabellenplatz und die Matchpunkte der Mannschaft nach jedem Wettkampftag als Liniendiagramm, dazu eine Tabelle mit einer Tagesbilanz (Siege, Unentschieden, Niederlagen, Matchpunkte und Satzpunkte des Tages); ein Klick auf den Tag zeigt alle Begegnungen mit Gegner und Link.
 - Im Bereich „Auswertungen“ der Schützenseite zeigt der neue Reiter „Leistung nach Satz“ den Schnitt je Pfeil für Satz 1 bis 5 als Liniendiagramm mit Gesamtschnitt-Linie und Tabelle samt Zahl der Passen je Satz.
