@@ -27,6 +27,10 @@ FORECAST_MIN_SETS = 10  # completed sets per team needed for a forecast
 FORECAST_MIN_STD = 1.0  # floor for the ring std dev (avoids degenerate distributions)
 FORECAST_MAX_RINGS = 60  # team set = 3 shooters x 2 arrows x 10 rings
 FORECAST_CACHE_SECONDS = 300
+SATZCHANCE_MIN_PFEILE = 30  # arrows a shooter needs for an individual distribution
+SATZCHANCE_CACHE_SECONDS = 20  # result per match (shared by all viewers)
+SATZCHANCE_SHOOTER_CACHE_SECONDS = 900  # ring distributions per shooter / event
+SATZCHANCE_ARROWS_PER_SIDE = 6  # 3 shooters x 2 arrows per set
 PROFILE_MIN_SETS = 10
 PROFILE_VERY_CONSISTENT_BELOW = 6.0  # variation coefficient in %
 PROFILE_CONSISTENT_BELOW = 10.0
@@ -490,6 +494,27 @@ class PublicTeamForecastSchema(Schema):
     knockout_mode: bool  # true: draws are split 50/50 (shoot-off)
 
 
+class SatzchanceSideSchema(Schema):
+    total: int  # set sum so far (rings entered minus penalty points)
+    remaining_arrows: int
+
+
+class SatzchanceChancesSchema(Schema):
+    home_win: float  # percent, 1 decimal
+    draw: float  # 1:1 (a 0:0 set is folded in, so the three values add up to 100)
+    away_win: float
+
+
+class PublicMatchSatzchanceSchema(Schema):
+    match_id: int
+    running: bool  # false: encounter finished or no arrow entered in the current set
+    set_number: Optional[int] = None
+    home: SatzchanceSideSchema
+    away: SatzchanceSideSchema
+    chances: Optional[SatzchanceChancesSchema] = None
+    data_basis: str  # "shooters" | "season" | "mixed"
+
+
 class VereinSchuetzeSchnittSchema(Schema):
     member_id: int
     name: str
@@ -875,6 +900,90 @@ def _forecast_match(own: list[int], other: list[int]) -> dict:
     # Most probable final result; exact ties: closer result first, then higher own score.
     likely = max(finals, key=lambda k: (round(finals[k], 12), -abs(k[0] - k[1]), k[0]))
     return {'win': win, 'draw': done_draw, 'loss': loss, 'likely': likely}
+
+
+def _ring_counts(passen, group_field: Optional[str] = None) -> dict:
+    """Published arrows of the (already filtered) Passen counted per ring 0..10, optionally per
+    ``group_field`` (e.g. member id). Constant number of queries (one aggregation per arrow).
+    Shared by the hit-distribution endpoint (#169) and the set-chance endpoint (#193)."""
+    from django.db.models import Count
+
+    result: dict = defaultdict(lambda: [0] * 11)
+    for field in ('ringzahl_pfeil1', 'ringzahl_pfeil2'):
+        fields = (group_field, field) if group_field else (field,)
+        for row in passen.order_by().values(*fields).annotate(n=Count('id')):
+            if row[field] in range(11):
+                result[row[group_field] if group_field else None][row[field]] += row['n']
+    return result
+
+
+def _pmf(counts: list[int]) -> Optional[list[float]]:
+    total = sum(counts)
+    return [c / total for c in counts] if total else None
+
+
+def _convolve(a: list[float], b: list[float]) -> list[float]:
+    out = [0.0] * (len(a) + len(b) - 1)
+    for i, pa in enumerate(a):
+        if pa:
+            for j, pb in enumerate(b):
+                out[i + j] += pa * pb
+    return out
+
+
+def _side_final_pmf(current: int, penalty: int, arrow_pmfs: list[list[float]]) -> list[float]:
+    """Distribution of the final set sum (index = rings; clamped at 0 after penalty points)."""
+    dist = [1.0]
+    for pmf in arrow_pmfs:
+        dist = _convolve(dist, pmf)
+    final: dict[int, float] = defaultdict(float)
+    for rest, prob in enumerate(dist):
+        if prob:
+            final[max(0, current + rest - penalty)] += prob
+    return [final.get(x, 0.0) for x in range(max(final) + 1)]
+
+
+def _satzchance_distributions(event_id: int, member_ids: set[int]):
+    """Ring distributions: per shooter (None if fewer than SATZCHANCE_MIN_PFEILE published arrows)
+    and pooled over the event (None if there is no data at all). Cached; at most 4 queries."""
+    from django.core.cache import cache
+
+    published = [Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN]
+    base = Passe.objects.filter(
+        ringzahl_pfeil1__isnull=False, ringzahl_pfeil2__isnull=False,
+        match__wettkampftag__veranstaltung__phase__in=published,
+    )
+    keys = {m: f'satzchance:dist:{m}' for m in member_ids}
+    cached = cache.get_many(keys.values())
+    per_member: dict[int, Optional[list[float]]] = {}
+    missing = [m for m in member_ids if keys[m] not in cached]
+    for m in member_ids:
+        if keys[m] in cached:
+            per_member[m] = cached[keys[m]]
+    if missing:
+        counts = _ring_counts(
+            base.filter(mannschaftsmitglied__vereinsmitglied_id__in=missing),
+            'mannschaftsmitglied__vereinsmitglied_id',
+        )
+        fresh = {}
+        for m in missing:
+            c = counts.get(m, [0] * 11)
+            per_member[m] = _pmf(c) if sum(c) >= SATZCHANCE_MIN_PFEILE else None
+            fresh[keys[m]] = per_member[m]
+        cache.set_many(fresh, SATZCHANCE_SHOOTER_CACHE_SECONDS)
+    return per_member, lambda: _satzchance_pool(event_id, base)
+
+
+def _satzchance_pool(event_id: int, base) -> Optional[list[float]]:
+    from django.core.cache import cache
+
+    key = f'satzchance:pool:{event_id}'
+    if key in cache:
+        return cache.get(key)
+    counts = _ring_counts(base.filter(match__wettkampftag__veranstaltung_id=event_id))
+    pmf = _pmf(counts[None]) if None in counts else None
+    cache.set(key, pmf, SATZCHANCE_SHOOTER_CACHE_SECONDS)
+    return pmf
 
 
 def _rate(part: int, total: int) -> Optional[float]:
@@ -1658,7 +1767,6 @@ class PublicController:
         auth=None,
     )
     def get_shooter_hit_distribution(self, request, member_id: int, event_id: Optional[int] = None):
-        from django.db.models import Count
         from vereinsverwaltung.models import Vereinsmitglied
 
         mitglied = get_object_or_404(Vereinsmitglied, id=member_id)
@@ -1685,12 +1793,7 @@ class PublicController:
                 ]
             )
 
-        counts = {ring: 0 for ring in range(11)}
-        for field in ('ringzahl_pfeil1', 'ringzahl_pfeil2'):
-            for row in passen.values(field).annotate(n=Count('id')):
-                ring = row[field]
-                if ring in counts:
-                    counts[ring] += row['n']
+        counts = dict(enumerate(_ring_counts(passen).get(None, [0] * 11)))
 
         total = sum(counts.values())
         return {
@@ -2495,6 +2598,138 @@ class PublicController:
             },
             'encounters': listed,
         }
+
+    @route.get('/matches/{match_id}/satzchance', response=PublicMatchSatzchanceSchema, auth=None)
+    def get_match_satzchance(self, request, match_id: int):
+        """Chance for the current (still open) set of a running match (#193): exact convolution of
+        the missing arrows' ring distributions, no random numbers."""
+        from django.core.cache import cache
+        from ninja.errors import HttpError
+
+        key = f'satzchance:{match_id}'
+        cached = cache.get(key)
+        if cached is not None:
+            return cached
+
+        phases = [Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN]
+        first = get_object_or_404(
+            Match.objects.select_related('wettkampftag__veranstaltung'),
+            id=match_id, wettkampftag__veranstaltung__phase__in=phases,
+        )
+        second = (
+            Match.objects.filter(wettkampftag=first.wettkampftag, nr=first.nr, begegnung=first.begegnung)
+            .exclude(id=first.id).first()
+        )
+        if not second:
+            raise HttpError(404, 'Partner match not found')
+        home, away = (second, first) if first.scheibennummer % 2 == 0 else (first, second)
+        event_id = first.wettkampftag.veranstaltung_id
+
+        passen = list(Passe.objects.filter(match__in=[home, away]).select_related('mannschaftsmitglied'))
+        passen_by_match: dict = defaultdict(list)
+        for p in passen:
+            passen_by_match[p.match_id].append(p)
+
+        # per side and set: member id -> entered arrows; shooters known to the match
+        entered: dict = {home.id: defaultdict(lambda: defaultdict(int)),
+                         away.id: defaultdict(lambda: defaultdict(int))}
+        rings: dict = {home.id: defaultdict(int), away.id: defaultdict(int)}
+        known: dict = {home.id: [], away.id: []}
+        for p in passen:
+            member = p.mannschaftsmitglied.vereinsmitglied_id
+            if member not in known[p.match_id]:
+                known[p.match_id].append(member)
+            for arrow in (p.ringzahl_pfeil1, p.ringzahl_pfeil2):
+                if arrow is not None:
+                    entered[p.match_id][p.lfd_nr][member] += 1
+                    rings[p.match_id][p.lfd_nr] += arrow
+
+        def count(match, satz):
+            return sum(entered[match.id][satz].values())
+
+        complete = [count(home, n) >= SATZCHANCE_ARROWS_PER_SIDE and count(away, n) >= SATZCHANCE_ARROWS_PER_SIDE
+                    for n in range(1, 6)]
+        points = [pt if done else None
+                  for pt, done in zip(_satzpunkte_je_satz(home, away, passen_by_match), complete)]
+        done_points = [pt for pt in points if pt]
+        finished = (
+            sum(pt[0] for pt in done_points) >= BEST_MATCH_FINISHED_SET_POINTS
+            or sum(pt[1] for pt in done_points) >= BEST_MATCH_FINISHED_SET_POINTS
+            or all(complete)
+        )
+        satz = next(
+            (n for n in range(1, 6)
+             if not complete[n - 1] and count(home, n) + count(away, n) > 0),
+            None,
+        )
+
+        def side(match):
+            if satz is None:
+                return {'total': 0, 'remaining_arrows': 0}
+            penalty = getattr(match, f'strafpunkte_satz{satz}') or 0
+            return {
+                'total': max(0, rings[match.id][satz] - penalty),
+                'remaining_arrows': SATZCHANCE_ARROWS_PER_SIDE - count(match, satz),
+            }
+
+        result = {
+            'match_id': match_id, 'running': False, 'set_number': None,
+            'home': side(home), 'away': side(away), 'chances': None, 'data_basis': 'season',
+        }
+        if finished or satz is None:
+            cache.set(key, result, SATZCHANCE_CACHE_SECONDS)
+            return result
+        result['running'] = True
+        result['set_number'] = satz
+
+        members = set(known[home.id]) | set(known[away.id])
+        per_member, pool_loader = _satzchance_distributions(event_id, members)
+        pool = None
+        pool_loaded = False
+        kinds: set[str] = set()
+        final: dict = {}
+        for match in (home, away):
+            arrow_pmfs = []
+            missing_known = 0
+            for member in known[match.id]:
+                missing = 2 - entered[match.id][satz].get(member, 0)
+                missing_known += missing
+                if not missing:
+                    continue
+                pmf = per_member[member]
+                if pmf is None:
+                    if not pool_loaded:
+                        pool, pool_loaded = pool_loader(), True
+                    pmf = pool
+                    kinds.add('season')
+                else:
+                    kinds.add('shooters')
+                arrow_pmfs += [pmf] * missing
+            unknown = result['home' if match is home else 'away']['remaining_arrows'] - missing_known
+            if unknown > 0:
+                if not pool_loaded:
+                    pool, pool_loaded = pool_loader(), True
+                kinds.add('season')
+                arrow_pmfs += [pool] * unknown
+            if any(pmf is None for pmf in arrow_pmfs):
+                break  # no ring data at all → no estimate possible
+            penalty = getattr(match, f'strafpunkte_satz{satz}') or 0
+            final[match.id] = _side_final_pmf(rings[match.id][satz], penalty, arrow_pmfs)
+        result['data_basis'] = (
+            'mixed' if len(kinds) > 1 else 'shooters' if kinds == {'shooters'} else 'season'
+        )
+        if len(final) == 2:
+            ph, pa = final[home.id], final[away.id]
+            cum_a = [sum(pa[:x]) for x in range(len(pa) + 1)]  # P(away < x)
+            win = sum(ph[x] * cum_a[min(x, len(pa))] for x in range(1, len(ph)))
+            loss = sum(pa[x] * sum(ph[:min(x, len(ph))]) for x in range(1, len(pa)))
+            home_p, away_p = round(win * 100, 1), round(loss * 100, 1)
+            result['chances'] = {
+                'home_win': home_p, 'away_win': away_p,
+                'draw': max(0.0, round(100 - home_p - away_p, 1)),
+            }
+        cache.set(key, result, SATZCHANCE_CACHE_SECONDS)
+        return result
 
     @route.get('/teams/{team_id}/forecast', response=PublicTeamForecastSchema, auth=None)
     def get_team_forecast(self, request, team_id: int, opponent_id: int):

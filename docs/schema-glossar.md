@@ -240,4 +240,6 @@ Ein Begriff wird überall gleich übersetzt. Fehlt ein Begriff, wird er in **der
 | Region: `kuerzel` / `kuerzel_volles` | `abbreviation` / `full_abbreviation` |
 | Verein: `gegruendet` / `mannschaften` / `mitglieder` | `founded` / `teams` / `members` |
 | Statistik: `sportjahre` / `schuetzen` / `serien` / `punkte` / `platz` | `sport_years` / `shooters` / `series` / `points` / `rank` |
+| Satzchance (#193): `laeuft` / `satz_nr` / `summe` / `verbleibende_pfeile` / `datenbasis` | `running` / `set_number` / `total` / `remaining_arrows` / `data_basis` |
+| Satzchance: `chancen.heim_satzsieg` / `unentschieden` / `gast_satzsieg` | `chances.home_win` / `draw` / `away_win` |
 | Query: `veranstaltung_id` / `liga_id` / `mannschaft_id` / `wettkampftag_id` / `nur_unterste` | `event_id` / `league_id` / `team_id` / `match_day_id` / `leaf_only` |
