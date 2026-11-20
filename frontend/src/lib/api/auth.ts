@@ -14,6 +14,8 @@ export interface RollenResponse {
 	last_role: RolleKey | null;
 }
 
+export type NotificationChannel = 'MAIL' | 'TELEGRAM';
+
 export interface User {
 	id: number;
 	username: string;
@@ -26,6 +28,10 @@ export interface User {
 	notification_interval?: BenachrichtigungsIntervall;
 	// Optional aus demselben Grund (Issue #37) — Backend liefert es real immer (Default false).
 	only_new_messages?: boolean;
+	// Issue #215 — optional wegen schreibgeschützter Test-Fixtures; Backend liefert es real immer.
+	notification_channels?: NotificationChannel[];
+	// Issue #215 — Zustellweg des Login-Codes; optional wegen Test-Fixtures, Backend liefert es immer.
+	mfa_channel?: NotificationChannel;
 	// Issue #112 — optional wegen schreibgeschützter Test-Fixtures; Backend liefert beides real immer.
 	roles?: RolleKey[];
 	last_role?: RolleKey | null;
@@ -35,7 +41,7 @@ export interface LoginResult {
 	access?: string;
 	mfa_required?: boolean;
 	mfa_token?: string;
-	method?: 'totp' | 'mail';
+	method?: 'totp' | 'mail' | 'telegram';
 }
 
 export interface TOTPStatus {
@@ -74,7 +80,8 @@ export const authApi = {
 	mfaVerify: (mfa_token: string, code: string) =>
 		apiClient.post<{ access: string }>('/auth/mfa/verify', { mfa_token, code }),
 
-	mfaResend: (mfa_token: string) => apiClient.post<void>('/auth/mfa/resend', { mfa_token }),
+	mfaResend: (mfa_token: string, channel?: NotificationChannel) =>
+		apiClient.post<void>('/auth/mfa/resend', channel ? { mfa_token, channel } : { mfa_token }),
 
 	cookieRefresh: () => apiClient.post<{ access: string }>('/auth/token-refresh', {}),
 

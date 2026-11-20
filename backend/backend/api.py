@@ -2,6 +2,8 @@ from django.conf import settings
 from ninja_extra import NinjaExtraAPI
 
 from backend.schemas import VersionSchema
+from benachrichtigungen.api import TelegramLinkController, TelegramWebhookController
+from benachrichtigungen.config import telegram_bot_username
 
 from accounts.api import AuthController
 from einstellungen.api import EinstellungenController
@@ -55,6 +57,8 @@ api.register_controllers(LigaBerichteController)
 api.register_controllers(KiController)
 api.register_controllers(NachrichtController)
 api.register_controllers(ZugangAnfrageController)
+api.register_controllers(TelegramWebhookController)
+api.register_controllers(TelegramLinkController)
 
 
 @api.get('/config', auth=None, tags=['Config'])
@@ -67,6 +71,7 @@ def get_config(request):
         'aktuelles_sportjahr': int(AppSetting.get('aktuelles_sportjahr', year_default)),
         'impressum_url': getattr(settings, 'IMPRESSUM_URL', ''),
         'datenschutz_url': getattr(settings, 'DATENSCHUTZ_URL', ''),
+        'telegram_bot_username': telegram_bot_username(),
     }
 
 

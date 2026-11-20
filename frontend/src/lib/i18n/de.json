@@ -255,7 +255,9 @@
 		"mfa_back": "Zurück zur Anmeldung",
 		"mfa_resend": "Code erneut senden",
 		"mfa_resent": "Code wurde erneut gesendet.",
-		"mfa_error_invalid": "Ungültiger oder abgelaufener Code."
+		"mfa_error_invalid": "Ungültiger oder abgelaufener Code.",
+		"mfa_telegram_hint": "Ein 6-stelliger Code wurde an dein Telegram gesendet.",
+		"mfa_use_mail": "Kein Zugriff auf Telegram? Code per E-Mail senden"
 	},
 	"zugang": {
 		"title": "Zugang als Ligaleiter anfragen",
@@ -1219,6 +1221,17 @@
 		"logo_error_delete": "Logo konnte nicht gelöscht werden.",
 		"logo_error_size": "Logo ist zu groß. Maximal 2 MB erlaubt."
 	},
+	"telegram_subscribe": {
+		"button": "Per Telegram abonnieren",
+		"title": "Benachrichtigungen per Telegram",
+		"intro": "Du erhältst Ergebnisse und Erinnerungen zu Wettkampftagen direkt in Telegram – ganz ohne Konto in dieser App.",
+		"privacy_title": "Datenschutz",
+		"privacy_stored": "Gespeichert wird ausschließlich Deine Telegram-Chat-Kennung – keine Telefonnummer, E-Mail-Adresse oder Name.",
+		"privacy_third_party": "Telegram ist ein Drittanbieter; mit dem Öffnen des Links verlässt Du diese App und es gelten die Datenschutzbestimmungen von Telegram.",
+		"privacy_unsubscribe": "Du kannst das Abo jederzeit im Chat mit dem Bot beenden.",
+		"open": "Weiter zu Telegram",
+		"cancel": "Abbrechen"
+	},
 	"verein": {
 		"loading": "Laden…",
 		"tab_schuetzen": "Schützen",
@@ -1584,5 +1597,35 @@
 		"opponent_no_data": "Für den gewählten Gegner liegen noch zu wenige Sätze vor (mindestens 10) – es wird nur die erwartete Satzsumme angezeigt.",
 		"chart_label": "Sieg {win} %, Unentschieden {draw} %, Niederlage {loss} %",
 		"not_enough_data": "Für diese Schützen liegen noch nicht genug Pfeilwerte vor."
+	},
+	"profile_telegram": {
+		"title": "Benachrichtigungskanäle",
+		"hint": "Lege fest, auf welchen Wegen Du über neue Nachrichten informiert wirst. Mindestens ein Kanal bleibt aktiv.",
+		"mail": "Per E-Mail benachrichtigen",
+		"telegram": "Per Telegram benachrichtigen",
+		"status_linked": "Telegram ist verbunden.",
+		"status_unlinked": "Telegram ist noch nicht verbunden.",
+		"connect": "Mit Telegram verbinden",
+		"connect_password": "Aktuelles Passwort (zur Bestätigung)",
+		"open_link": "Telegram öffnen",
+		"expires_hint": "Der Link ist 10 Minuten gültig. Öffne ihn in Telegram und tippe dort auf „Start“ – danach wird diese Seite automatisch aktualisiert.",
+		"waiting": "Warte auf Bestätigung in Telegram …",
+		"disconnect": "Verbindung trennen",
+		"disconnect_title": "Telegram trennen?",
+		"disconnect_message": "Die Verbindung wird aufgehoben, Du erhältst keine Telegram-Nachrichten mehr und der Kanal E-Mail wird wieder aktiv.",
+		"disconnect_confirm": "Trennen",
+		"connected": "Telegram wurde verbunden.",
+		"disconnected": "Telegram wurde getrennt.",
+		"channels_saved": "Benachrichtigungskanäle gespeichert.",
+		"last_channel": "Mindestens ein Kanal muss aktiv bleiben.",
+		"need_link": "Verbinde zuerst Telegram, um diesen Kanal zu nutzen.",
+		"privacy": "Datenschutz: Telegram erhält nur einen Hinweis mit Link – nie den Inhalt Deiner Nachrichten. Gespeichert wird lediglich die Chat-Kennung, keine Telefonnummer oder E-Mail-Adresse.",
+		"mfa_title": "Login-Code (Zwei-Faktor)",
+		"mfa_hint": "Wähle, wohin Dein Code beim Anmelden geschickt wird. Hast Du eine Authenticator-App eingerichtet, hat sie Vorrang. Ohne Telegram-Zugriff kannst Du den Code beim Login jederzeit per E-Mail anfordern.",
+		"mfa_mail": "Per E-Mail",
+		"mfa_telegram": "Per Telegram",
+		"mfa_password": "Aktuelles Passwort (zur Bestätigung)",
+		"mfa_apply": "Login-Code-Kanal übernehmen",
+		"mfa_saved": "Login-Code-Kanal gespeichert."
 	}
 }

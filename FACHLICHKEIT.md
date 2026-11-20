@@ -552,10 +552,31 @@ sammelt beim Öffnen rekursiv die komplette Kette (Wurzel + alle Antworten über
 Ebenen), chronologisch sortiert — nicht nur die direkten Antworten.
 
 ### Benachrichtigungen
-Jeder Nutzer stellt im Profil ein Mail-Intervall ein (`Benachrichtigungseinstellung.intervall`):
-- **Sofort** — eine Mail pro neuer Nachricht (nur Hinweis + Link, nie der Nachrichtentext im Klartext)
-- **Stündlich/Täglich/Wöchentlich** — Digest-Mail bündelt alle seit der letzten Benachrichtigung ungelesenen Nachrichten in einer Mail
+Jeder Nutzer stellt im Profil Intervall und Kanal für Hinweise auf neue interne Nachrichten ein (`Benachrichtigungseinstellung.intervall`; Kanäle siehe „Telegram-Bot → Kontoverknüpfung“ — Mail und/oder Telegram, Intervall und „nur neue Nachrichten“ gelten für jeden gewählten Kanal gleich):
+- **Sofort** — eine Benachrichtigung (Mail bzw. Telegram) pro neuer Nachricht (nur Hinweis + Link, nie der Nachrichtentext im Klartext)
+- **Stündlich/Täglich/Wöchentlich** — Digest (Mail bzw. Telegram mit Anzahl) bündelt alle seit der letzten Benachrichtigung ungelesenen Nachrichten in einer Mail
 - **Default ist Täglich** (nicht Sofort) — bewusste Entscheidung, um den Mailserver bei aktiven Threads nicht zu überlasten; Sofort bleibt explizit wählbar.
+
+### Telegram-Bot (Issues #209, #211)
+Optionaler Benachrichtigungskanal, kanal-unabhängig vom Mail-Weg (`benachrichtigungen`-App; Ereignisse getrennt von Zustellkanälen). Ohne `TELEGRAM_BOT_TOKEN` ist alles deaktiviert; `GET /api/config` liefert nur `telegram_bot_username`.
+
+- **Öffentliche Abos** gelten pro Telegram-Konto (`TelegramAccount`, nur `chat_id` — nie Name, Telefonnummer oder E-Mail). Deep-Link `https://t.me/<bot>?start=liga_<id>` bzw. `verein_<id>`.
+- **Abo erst nach Bestätigung:** `/start <payload>` zeigt „Bestätigen/Abbrechen"; erst der Bestätigen-Button legt das `PublicSubscription` an (idempotent). Unbekannte/ungültige IDs → freundliche Fehlermeldung.
+- **Verwaltung im Bot:** `/abos` (Liste mit Entfernen-Buttons), `/stop`, `/stop_alle` (sofort, ohne Rückfrage), `/hilfe`, `/datenschutz`. Entfernen wirkt nur auf Abos des eigenen Chats. Nur private Chats werden bedient.
+- **Blockiert:** Antwortet Telegram mit 403 (oder `my_chat_member` = kicked/left), wird `blocked_at` gesetzt (Zustellung pausiert); erneutes `/start` reaktiviert.
+- **Webhook** `POST /api/telegram/webhook`: Echtheit nur über `X-Telegram-Bot-Api-Secret-Token` (sonst 403), antwortet für gültige Updates immer 200; Rate-Limit 30 Updates/Minute je Chat. Registrierung per `python manage.py telegram_set_webhook`.
+- **Auslöser (Issue #212, best effort — ein Fehler lässt das Speichern nie scheitern):**
+  - `MATCH_FINAL`: sobald beide Matches einer Begegnung entschieden sind (`matchpunkte` gesetzt); ausgelöst beim Speichern des Schusszettels und über die Extern-API. Der `dedupe_key` enthält das Ergebnis: erneutes Speichern ohne Änderung sendet nichts, eine Ergebnis-Korrektur sendet neu.
+  - `MATCHDAY_RESULT`: sobald alle Matches des Wettkampftags entschieden sind („Tabelle aktualisiert").
+  - `MATCHDAY_REMINDER`: täglich 16:00 UTC (≈ 17/18 Uhr Berlin) für alle Wettkampftage von morgen, in jeder Veranstaltungs-Phase; je Tag und Datum einmal.
+  - **Empfänger:** Liga-Abonnenten immer; Verein-Abonnenten nur, wenn eine Mannschaft des Vereins an der Begegnung (Match) bzw. der Veranstaltung (Tag/Erinnerung) teilnimmt. Blockierte Konten und unbestätigte Abos werden übersprungen.
+  - **Text:** kurzer deutscher Hinweis + Link auf die öffentliche Seite (`/ligen/<id>/match/<Heim-Match-ID>`, `/ligen/<id>`), nur öffentliche Daten.
+- **Zustellung (Huey, `benachrichtigungen/tasks.py`):** ein Auftrag (`DeliveryLog`) je Empfänger. 3 Versuche mit exponentiellem Backoff (30 s, 60 s, 120 s); bei HTTP 429 gilt mindestens das `retry_after` von Telegram; globale Drosselung ~25 Nachrichten/s; HTTP 403 → Konto `blocked_at`, kein Retry. Das Log enthält nie Nachrichteninhalt oder Token.
+- **Lokaler Test ohne Tunnel:** `python manage.py telegram_poll` holt Updates per Long-Polling (nur mit `DEBUG=True`, wie Huey-Immediate) und verarbeitet sie wie der Webhook; entfernt beim Start einen gesetzten Webhook (danach ggf. `telegram_set_webhook`). `--once` fragt nur einmal ab.
+- **Kontoverknüpfung (Issue #213):** Angemeldete Benutzer erzeugen `POST /api/benachrichtigungen/telegram/link-token` (Einmal-Token, nur SHA-256-Hash gespeichert, 10 Minuten gültig, einmal nutzbar; ein neuer Token macht frühere unbenutzte ungültig; Rate-Limit 5/10 min je User) und öffnen den Deep-Link `t.me/<bot>?start=link_<token>`. Der Bot bindet den Chat an das Konto. Ist der Chat schon mit einem anderen Konto verknüpft, wird ausdrücklich abgelehnt. `GET …/telegram` liefert den Status, `DELETE …/telegram` trennt (Chat ohne öffentliche Abos wird gelöscht, mit Abos nur vom Benutzer gelöst; Telegram wird als Kanal abgewählt).
+- **Kanalwahl:** `PATCH /api/auth/profile` mit `notification_channels` (`MAIL` und/oder `TELEGRAM`, mindestens einer; `GET /api/auth/me` liefert die Auswahl). Telegram ist nur wählbar, wenn ein Chat verknüpft ist (409). Default bleibt nur Mail. Ist Telegram gewählt, aber nicht zustellbar (kein erreichbarer Chat, Bot blockiert, Kanal deaktiviert), geht die Benachrichtigung ersatzweise per Mail. Telegram-Hinweise enthalten nur „Du hast eine neue Nachricht“ bzw. die Anzahl ungelesener Nachrichten plus Link auf `/nachrichten` — nie Betreff, Absender oder Inhalt. Die Zustellung hängt direkt in `_send_immediate_notification`/`_send_digest_fuer_intervall` (`nachrichten/tasks.py`); Mail-Verhalten mit den Defaults ist unverändert.
+- **Löschung:** Telegram-Konten, Verknüpfungs-Tokens und Kanalwahl hängen am User und verschwinden mit `DELETE /api/users/{id}`.
+- **Datenschutz:** keine Inhalte interner Nachrichten an Telegram, nur Hinweis + Link; der Bot-Token wird nie geloggt. Rechtliche Bewertung (Drittanbieter, Drittlandtransfer, Datenschutzerklärung, Verarbeitungsverzeichnis) siehe [`docs/datenschutz-telegram.md`](./docs/datenschutz-telegram.md) — **vor Produktivbetrieb abzuarbeiten** (Issue #216). Web Push/App-Badge (#153) wird später als weiterer Kanal-Adapter ergänzt und ist unabhängig davon.
 
 ### Automatische System-Nachrichten
 Neben Nutzer-zu-Nutzer-Nachrichten kann das Backend auch selbst Nachrichten erzeugen (`sender=None`,

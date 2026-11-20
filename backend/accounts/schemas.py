@@ -22,6 +22,8 @@ class UpdateProfileSchema(BaseModel):
     email: str | None = None
     notification_interval: str | None = None
     only_new_messages: bool | None = None
+    notification_channels: list[str] | None = None  # 'MAIL' und/oder 'TELEGRAM' (Issue #213)
+    mfa_channel: str | None = None  # Login-Code per 'MAIL' oder 'TELEGRAM' (Issue #215)
     current_password: str | None = None  # Pflicht, wenn email gesetzt wird (Issue #29)
 
 
@@ -141,6 +143,8 @@ class UserSchema(BaseModel):
     permissions: list[str] = []
     notification_interval: str = 'TAEGLICH'
     only_new_messages: bool = False
+    notification_channels: list[str] = ['MAIL']
+    mfa_channel: str = 'MAIL'
     roles: list[str] = []
     last_role: str | None = None
 

@@ -24,6 +24,7 @@
 		Alert
 	} from '@sveltestrap/sveltestrap';
 	import FormField from '$lib/components/FormField.svelte';
+	import ProfileChannelsCard from '$lib/components/ProfileChannelsCard.svelte';
 
 	let email = $state(auth.user?.email ?? '');
 	let emailSaving = $state(false);
@@ -350,7 +351,7 @@
 	<!-- ── 2-Faktor-Authentifizierung ──────────────────────────────────── -->
 	<Row>
 		<Col lg={6} class="mb-4">
-			<Card class="shadow-sm">
+			<Card class="shadow-sm mb-4">
 				<CardHeader class="bg-transparent fw-semibold d-flex align-items-center gap-2">
 					<Icon name="shield-lock" />
 					{$_('profile.totp_title')}
@@ -451,11 +452,11 @@
 					{/if}
 				</CardBody>
 			</Card>
-		</Col>
-	</Row>
 
-	<!-- ── Benachrichtigungen ─────────────────────────────────────────── -->
-	<Row>
+			<!-- ── Kanäle (E-Mail / Telegram, Issue #215) ─────────────────── -->
+			<ProfileChannelsCard />
+		</Col>
+
 		<Col lg={6} class="mb-4">
 			<Card class="shadow-sm">
 				<CardHeader class="bg-transparent fw-semibold d-flex align-items-center gap-2">

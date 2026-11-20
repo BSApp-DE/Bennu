@@ -79,6 +79,9 @@ class SchusszettelController:
         from ..tasks import plane_saison_simulation  # Issue #196: entprellte Saison-Prognose
         plane_saison_simulation(veranstaltung.id)
 
+        from benachrichtigungen.triggers import notify_match_saved  # Issue #212: Telegram-Hinweise
+        notify_match_saved(match_home, match_away)
+
         pair = list(
             Match.objects.filter(
                 wettkampftag=match_home.wettkampftag,

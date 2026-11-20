@@ -254,7 +254,9 @@
 		"mfa_back": "Back to login",
 		"mfa_resend": "Resend code",
 		"mfa_resent": "Code sent again.",
-		"mfa_error_invalid": "Invalid or expired code."
+		"mfa_error_invalid": "Invalid or expired code.",
+		"mfa_telegram_hint": "A 6-digit code has been sent to your Telegram.",
+		"mfa_use_mail": "No access to Telegram? Send the code by e-mail"
 	},
 	"zugang": {
 		"title": "Request access as league manager",
@@ -1218,6 +1220,17 @@
 		"logo_error_delete": "Failed to remove logo.",
 		"logo_error_size": "Logo is too large. Maximum 2 MB allowed."
 	},
+	"telegram_subscribe": {
+		"button": "Subscribe via Telegram",
+		"title": "Notifications via Telegram",
+		"intro": "You receive results and reminders for match days directly in Telegram – no account in this app needed.",
+		"privacy_title": "Privacy",
+		"privacy_stored": "Only your Telegram chat ID is stored – no phone number, e-mail address or name.",
+		"privacy_third_party": "Telegram is a third-party provider; by opening the link you leave this app and Telegram's privacy policy applies.",
+		"privacy_unsubscribe": "You can end the subscription at any time in the chat with the bot.",
+		"open": "Continue to Telegram",
+		"cancel": "Cancel"
+	},
 	"verein": {
 		"loading": "Loading…",
 		"tab_schuetzen": "Archers",
@@ -1583,5 +1596,35 @@
 		"opponent_no_data": "The chosen opponent has too few sets so far (at least 10) – only the expected set total is shown.",
 		"chart_label": "Win {win} %, draw {draw} %, loss {loss} %",
 		"not_enough_data": "There are not enough arrow values for these shooters yet."
+	},
+	"profile_telegram": {
+		"title": "Notification channels",
+		"hint": "Choose how you are notified about new messages. At least one channel stays active.",
+		"mail": "Notify by e-mail",
+		"telegram": "Notify via Telegram",
+		"status_linked": "Telegram is connected.",
+		"status_unlinked": "Telegram is not connected yet.",
+		"connect": "Connect with Telegram",
+		"connect_password": "To confirm: your password",
+		"open_link": "Open Telegram",
+		"expires_hint": "The link is valid for 10 minutes. Open it in Telegram and tap “Start” – this page then updates automatically.",
+		"waiting": "Waiting for confirmation in Telegram …",
+		"disconnect": "Disconnect",
+		"disconnect_title": "Disconnect Telegram?",
+		"disconnect_message": "The connection is removed, you will no longer receive Telegram messages and the e-mail channel becomes active again.",
+		"disconnect_confirm": "Disconnect",
+		"connected": "Telegram connected.",
+		"disconnected": "Telegram disconnected.",
+		"channels_saved": "Notification channels saved.",
+		"last_channel": "At least one channel must stay active.",
+		"need_link": "Connect Telegram first to use this channel.",
+		"privacy": "Privacy: Telegram only receives a notice with a link – never the content of your messages. Only the chat ID is stored, no phone number or e-mail address.",
+		"mfa_title": "Login code (two-factor)",
+		"mfa_hint": "Choose where your sign-in code is sent. An authenticator app takes precedence if you set one up. Without Telegram access you can always request the code by e-mail at login.",
+		"mfa_mail": "By e-mail",
+		"mfa_telegram": "By Telegram",
+		"mfa_password": "Current password (for confirmation)",
+		"mfa_apply": "Apply login code channel",
+		"mfa_saved": "Login code channel saved."
 	}
 }

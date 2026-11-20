@@ -17,6 +17,7 @@ from ninja_jwt.authentication import JWTAuth
 from ninja_jwt.tokens import RefreshToken, TokenError
 
 from backend.request_utils import get_client_ip as _get_client_ip
+from benachrichtigungen.delivery import has_telegram_link, send_login_code
 from nachrichten.models import Benachrichtigungseinstellung
 from . import captcha
 from .models import AktiveRolle, PasswortResetToken, UserTOTP
@@ -29,6 +30,10 @@ from .schemas import (
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
+
+
+def _kanaele_out(einstellung) -> list[str]:
+    return [k for k, an in (('MAIL', einstellung.kanal_mail), ('TELEGRAM', einstellung.kanal_telegram)) if an]
 
 
 def _user_out(user, rolle: str | None = None) -> dict:
@@ -54,6 +59,8 @@ def _user_out(user, rolle: str | None = None) -> dict:
         'permissions': sorted(sicht.get_all_permissions()),
         'notification_interval': einstellung.intervall,
         'only_new_messages': einstellung.nur_neue_nachrichten,
+        'notification_channels': _kanaele_out(einstellung),
+        'mfa_channel': einstellung.mfa_kanal,
         'roles': verfuegbare_rollen(user),
         'last_role': ermittle_letzte_rolle(user),
     }
@@ -218,14 +225,21 @@ def _store_mfa_pending(user_id: int, method: str) -> str:
     return token
 
 
+def _set_mfa_pending_method(token: str, method: str) -> None:
+    pending = cache.get(_mfa_pending_key(token))
+    if pending:
+        pending['method'] = method
+        cache.set(_mfa_pending_key(token), pending, timeout=_MFA_TTL)
+
+
 def _get_mfa_pending(token: str) -> dict | None:
     return cache.get(_mfa_pending_key(token))
 
 
-def _send_mail_otp(user, mfa_token: str) -> None:
+def _send_mail_otp(user, mfa_token: str, code: str | None = None) -> None:
     from backend.mail_utils import send_branded_mail
 
-    code = f'{random.randint(0, 999999):06d}'
+    code = code or f'{secrets.randbelow(1_000_000):06d}'
     cache.set(_mfa_mail_key(user.id), {'code': code, 'mfa_token': mfa_token}, timeout=_MFA_TTL)
     # Zeitkritisch (Nutzer wartet aktiv im Login-Flow) — direkter, ungedrosselter Versand,
     # kein Huey-Queueing (siehe mail_utils.py-Modul-Docstring).
@@ -237,13 +251,27 @@ def _send_mail_otp(user, mfa_token: str) -> None:
     )
 
 
+def _send_mfa_code(user, mfa_token: str, channel: str) -> str:
+    """Sendet den Login-Code über den gewünschten Kanal und liefert den tatsächlich genutzten
+    ('mail' | 'telegram'). Telegram fällt bei jedem Fehler auf E-Mail zurück (Issue #215), damit
+    sich niemand aussperrt; hat der Benutzer keine E-Mail, bleibt es bei Telegram-Fehler → mail
+    (der Versand schlägt dann wie bisher laut fehl)."""
+    if channel == 'TELEGRAM':
+        code = f'{secrets.randbelow(1_000_000):06d}'
+        if send_login_code(user, code, _MFA_TTL // 60):
+            cache.set(_mfa_mail_key(user.id), {'code': code, 'mfa_token': mfa_token}, timeout=_MFA_TTL)
+            return 'telegram'
+    _send_mail_otp(user, mfa_token)
+    return 'mail'
+
+
 # ── Schemas ───────────────────────────────────────────────────────────────────
 
 class LoginResponse(Schema):
     access: str | None = None
     mfa_required: bool = False
     mfa_token: str | None = None
-    method: str | None = None  # 'totp' | 'mail'
+    method: str | None = None  # 'totp' | 'mail' | 'telegram'
 
 
 class MFAVerifySchema(Schema):
@@ -253,6 +281,7 @@ class MFAVerifySchema(Schema):
 
 class MFAResendSchema(Schema):
     mfa_token: str
+    channel: str | None = None  # 'MAIL' erzwingt den E-Mail-Fallback (Issue #215)
 
 
 class DebugCodeResponse(Schema):
@@ -354,9 +383,11 @@ class AuthController:
             return LoginResponse(mfa_required=True, mfa_token=mfa_token, method='totp')
 
         if user.email:
+            einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
             mfa_token = _store_mfa_pending(user.id, 'mail')
-            _send_mail_otp(user, mfa_token)
-            return LoginResponse(mfa_required=True, mfa_token=mfa_token, method='mail')
+            method = _send_mfa_code(user, mfa_token, einstellung.mfa_kanal)
+            _set_mfa_pending_method(mfa_token, method)
+            return LoginResponse(mfa_required=True, mfa_token=mfa_token, method=method)
 
         # Kein MFA möglich → direkt einloggen
         refresh = RefreshToken.for_user(user)
@@ -399,14 +430,20 @@ class AuthController:
     @route.post('/mfa/resend', response={204: None}, auth=None)
     def mfa_resend(self, request, data: MFAResendSchema):
         pending = _get_mfa_pending(data.mfa_token)
-        if not pending or pending['method'] != 'mail':
+        if not pending or pending['method'] not in ('mail', 'telegram'):
             raise HttpError(400, 'Ungültige Anfrage')
         _check_mfa_resend_limit(data.mfa_token)
         try:
             user = User.objects.get(pk=pending['user_id'])
         except User.DoesNotExist:
             raise HttpError(400, 'Ungültige Sitzung')
-        _send_mail_otp(user, data.mfa_token)
+        # Fallback (Issue #215): wer Telegram verloren hat, kann den Code per E-Mail anfordern.
+        # Der Login-Zustand (Passwort bereits geprüft) und die Resend-Limits bleiben gleich.
+        wanted = 'MAIL' if data.channel == 'MAIL' else pending['method'].upper()
+        if not user.email:
+            wanted = 'TELEGRAM'
+        method = _send_mfa_code(user, data.mfa_token, wanted)
+        _set_mfa_pending_method(data.mfa_token, method)
         _record_mfa_resend(data.mfa_token)
         return 204, None
 
@@ -823,6 +860,28 @@ class AuthController:
         if data.only_new_messages is not None:
             einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
             einstellung.nur_neue_nachrichten = data.only_new_messages
+            einstellung.save()
+        if data.mfa_channel is not None:
+            # Wie die E-Mail-Änderung: Passwort-Bestätigung, damit ein gestohlener Access-Token
+            # den Login-Code nicht auf ein fremdes Telegram umleiten kann.
+            if data.mfa_channel not in ('MAIL', 'TELEGRAM'):
+                raise HttpError(400, 'Ungültiger Kanal. Gültig: MAIL, TELEGRAM.')
+            if not data.current_password or not user.check_password(data.current_password):
+                raise HttpError(400, 'Current password is incorrect')
+            if data.mfa_channel == 'TELEGRAM' and not has_telegram_link(user):
+                raise HttpError(409, 'Verknüpfe zuerst Telegram mit Deinem Konto.')
+            einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
+            einstellung.mfa_kanal = data.mfa_channel
+            einstellung.save()
+        if data.notification_channels is not None:
+            kanaele = set(data.notification_channels)
+            if not kanaele or not kanaele <= {'MAIL', 'TELEGRAM'}:
+                raise HttpError(400, 'Ungültige Kanäle. Gültig: MAIL, TELEGRAM (mindestens einer).')
+            if 'TELEGRAM' in kanaele and not has_telegram_link(user):
+                raise HttpError(409, 'Verknüpfe zuerst Telegram mit Deinem Konto.')
+            einstellung, _ = Benachrichtigungseinstellung.objects.get_or_create(user=user)
+            einstellung.kanal_mail = 'MAIL' in kanaele
+            einstellung.kanal_telegram = 'TELEGRAM' in kanaele
             einstellung.save()
         return _user_out(user, rolle_aus_request(request, user))
 
