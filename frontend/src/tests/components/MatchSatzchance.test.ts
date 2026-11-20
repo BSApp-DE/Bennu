@@ -50,6 +50,14 @@ describe('MatchSatzchance', () => {
 		expect(mockGet).toHaveBeenCalledWith(7);
 	});
 
+	it('titles the card "Nächster Satz" while the set has not been started', async () => {
+		mockGet.mockResolvedValue(
+			data({ home: { total: 0, remaining_arrows: 6 }, away: { total: 0, remaining_arrows: 6 } })
+		);
+		render(MatchSatzchance, props);
+		expect(await screen.findByText('Nächster Satz 3')).toBeInTheDocument();
+	});
+
 	it('renders nothing when the match is not running', async () => {
 		mockGet.mockResolvedValue(data({ running: false, set_number: null, chances: null }));
 		const { container } = render(MatchSatzchance, props);

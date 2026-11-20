@@ -507,7 +507,7 @@ class SatzchanceChancesSchema(Schema):
 
 class PublicMatchSatzchanceSchema(Schema):
     match_id: int
-    running: bool  # false: encounter finished or no arrow entered in the current set
+    running: bool  # false: encounter finished or not started (no arrow recorded yet)
     set_number: Optional[int] = None
     home: SatzchanceSideSchema
     away: SatzchanceSideSchema
@@ -2657,11 +2657,10 @@ class PublicController:
             or sum(pt[1] for pt in done_points) >= BEST_MATCH_FINISHED_SET_POINTS
             or all(complete)
         )
-        satz = next(
-            (n for n in range(1, 6)
-             if not complete[n - 1] and count(home, n) + count(away, n) > 0),
-            None,
-        )
+        # Sets are recorded as a whole: the current set is the first one not completely recorded
+        # (the next one to be shot, or a partly entered one). Nothing recorded yet → not running.
+        any_arrow = any(count(m, n) for m in (home, away) for n in range(1, 6))
+        satz = next((n for n in range(1, 6) if not complete[n - 1]), None) if any_arrow else None
 
         def side(match):
             if satz is None:

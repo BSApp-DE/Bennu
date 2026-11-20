@@ -117,6 +117,7 @@
 		"error_download": "Failed to generate PDF."
 	},
 	"match_detail": {
+		"satzchance_titel_naechster": "Next set {n}",
 		"satzchance_titel": "Current set {n}",
 		"satzchance_zwischenstand": "{team}: {total} rings, {remaining} arrows to go",
 		"satzchance_sieg": "{team} wins the set",

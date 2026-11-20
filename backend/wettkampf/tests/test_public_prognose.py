@@ -124,12 +124,26 @@ class SatzchanceTests(BaseAPITestCase):
         self.assertIsNone(d['chances'])
         self.assertIsNone(d['set_number'])
 
-    def test_no_arrow_in_open_set_is_not_running(self):
-        self.shoot(self.home, self.home_mm, 1, [(10, 10)] * 3)
-        self.shoot(self.away, self.away_mm, 1, [(5, 5)] * 3)
+    def test_not_started_encounter_is_not_running(self):
         d = self.get()
         self.assertFalse(d['running'])
         self.assertIsNone(d['chances'])
+
+    def test_next_set_after_completed_set_is_estimated(self):
+        """Sets are recorded as a whole: after set 1 the estimate covers the whole set 2."""
+        self.history(self.home_team, self.home_mm, 10)
+        self.history(self.away_team, self.away_mm, 8)
+        self.shoot(self.home, self.home_mm, 1, [(10, 10)] * 3)
+        self.shoot(self.away, self.away_mm, 1, [(5, 5)] * 3)
+        for mm in self.home_mm:  # empty Passen of the later sets, as the Schusszettel creates them
+            Passe.objects.create(match=self.home, mannschaftsmitglied=mm, lfd_nr=2)
+        d = self.get()
+        self.assertTrue(d['running'])
+        self.assertEqual(d['set_number'], 2)
+        self.assertEqual(d['home'], {'total': 0, 'remaining_arrows': 6})
+        self.assertEqual(d['away'], {'total': 0, 'remaining_arrows': 6})
+        # home shoots only 10s (60), away only 8s (48) → home wins the set for sure
+        self.assertEqual(d['chances'], {'home_win': 100.0, 'draw': 0.0, 'away_win': 0.0})
 
     def test_result_is_cached_for_all_viewers(self):
         self.prepare_one_arrow_missing()

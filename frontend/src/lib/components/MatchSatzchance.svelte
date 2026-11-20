@@ -92,7 +92,12 @@
 	<div class="card shadow-sm border-0 mb-4">
 		<div class="card-body">
 			<h5 class="fw-semibold">
-				{$_('match_detail.satzchance_titel', { values: { n: data.set_number } })}
+				{$_(
+					data.home.remaining_arrows === 6 && data.away.remaining_arrows === 6
+						? 'match_detail.satzchance_titel_naechster'
+						: 'match_detail.satzchance_titel',
+					{ values: { n: data.set_number } }
+				)}
 			</h5>
 			<ul class="list-unstyled small mb-3">
 				<li>

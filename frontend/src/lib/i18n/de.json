@@ -117,6 +117,7 @@
 		"error_download": "PDF konnte nicht erstellt werden."
 	},
 	"match_detail": {
+		"satzchance_titel_naechster": "Nächster Satz {n}",
 		"satzchance_titel": "Aktueller Satz {n}",
 		"satzchance_zwischenstand": "{team}: {total} Ringe, noch {remaining} Pfeile",
 		"satzchance_sieg": "Satzgewinn {team}",
