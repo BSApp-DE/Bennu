@@ -2,6 +2,7 @@ from django.conf import settings
 from ninja_extra import NinjaExtraAPI
 
 from backend.schemas import VersionSchema
+from benachrichtigungen.api import TelegramWebhookController
 from benachrichtigungen.config import telegram_bot_username
 
 from accounts.api import AuthController
@@ -56,6 +57,7 @@ api.register_controllers(LigaBerichteController)
 api.register_controllers(KiController)
 api.register_controllers(NachrichtController)
 api.register_controllers(ZugangAnfrageController)
+api.register_controllers(TelegramWebhookController)
 
 
 @api.get('/config', auth=None, tags=['Config'])

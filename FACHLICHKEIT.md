@@ -557,6 +557,16 @@ Jeder Nutzer stellt im Profil ein Mail-Intervall ein (`Benachrichtigungseinstell
 - **Stündlich/Täglich/Wöchentlich** — Digest-Mail bündelt alle seit der letzten Benachrichtigung ungelesenen Nachrichten in einer Mail
 - **Default ist Täglich** (nicht Sofort) — bewusste Entscheidung, um den Mailserver bei aktiven Threads nicht zu überlasten; Sofort bleibt explizit wählbar.
 
+### Telegram-Bot (Issues #209, #211)
+Optionaler Benachrichtigungskanal, kanal-unabhängig vom Mail-Weg (`benachrichtigungen`-App; Ereignisse getrennt von Zustellkanälen). Ohne `TELEGRAM_BOT_TOKEN` ist alles deaktiviert; `GET /api/config` liefert nur `telegram_bot_username`.
+
+- **Öffentliche Abos** gelten pro Telegram-Konto (`TelegramAccount`, nur `chat_id` — nie Name, Telefonnummer oder E-Mail). Deep-Link `https://t.me/<bot>?start=liga_<id>` bzw. `verein_<id>`.
+- **Abo erst nach Bestätigung:** `/start <payload>` zeigt „Bestätigen/Abbrechen"; erst der Bestätigen-Button legt das `PublicSubscription` an (idempotent). Unbekannte/ungültige IDs → freundliche Fehlermeldung.
+- **Verwaltung im Bot:** `/abos` (Liste mit Entfernen-Buttons), `/stop`, `/stop_alle` (sofort, ohne Rückfrage), `/hilfe`, `/datenschutz`. Entfernen wirkt nur auf Abos des eigenen Chats. Nur private Chats werden bedient.
+- **Blockiert:** Antwortet Telegram mit 403 (oder `my_chat_member` = kicked/left), wird `blocked_at` gesetzt (Zustellung pausiert); erneutes `/start` reaktiviert.
+- **Webhook** `POST /api/telegram/webhook`: Echtheit nur über `X-Telegram-Bot-Api-Secret-Token` (sonst 403), antwortet für gültige Updates immer 200; Rate-Limit 30 Updates/Minute je Chat. Registrierung per `python manage.py telegram_set_webhook`.
+- **Datenschutz:** keine Inhalte interner Nachrichten an Telegram, nur Hinweis + Link; der Bot-Token wird nie geloggt.
+
 ### Automatische System-Nachrichten
 Neben Nutzer-zu-Nutzer-Nachrichten kann das Backend auch selbst Nachrichten erzeugen (`sender=None`,
 schema-seitig erlaubt) — für den Empfänger identisch zu einer normalen Nachricht (inkl. Mail-Digest/
