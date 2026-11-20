@@ -19,7 +19,7 @@ from .match_model import (  # noqa: F401  (Namen bleiben hier importierbar, sieh
     ring_distribution as _ring_distribution,
     team_set_sums as _team_set_sums,
 )
-from .models import Liga, Veranstaltung, Wettkampftag, Match, Passe, Mannschaft
+from .models import Liga, SaisonSimulation, Veranstaltung, Wettkampftag, Match, Passe, Mannschaft
 from .schemas import TabellenEintragSchema
 
 
@@ -518,6 +518,28 @@ class PublicMatchSatzchanceSchema(Schema):
     away: SatzchanceSideSchema
     chances: Optional[SatzchanceChancesSchema] = None
     data_basis: str  # "shooters" | "season" | "mixed"
+
+
+class SeasonSimulationTeamSchema(Schema):
+    team_id: int
+    name: str
+    current_place: Optional[int] = None
+    place_probabilities: list[float]  # percent, 1 decimal, index 0 = place 1
+    champion: float  # = place_probabilities[0]
+    expected_place: float  # 1 decimal
+    promotion_probability: float  # percent: chance to finish within the promotion places
+    relegation_probability: float  # percent: chance to finish within the relegation places
+
+
+class PublicSeasonSimulationSchema(Schema):
+    available: bool  # false: see `reason`
+    reason: Optional[str] = None  # not_enough_data | not_running | knockout_mode | not_calculated
+    calculated_at: Optional[datetime.datetime] = None
+    data_day: Optional[int] = None  # last match day with scored matches
+    runs: Optional[int] = None
+    promotion_places: int = 0
+    relegation_places: int = 0
+    teams: list[SeasonSimulationTeamSchema] = []
 
 
 class VereinSchuetzeSchnittSchema(Schema):
@@ -2634,6 +2656,47 @@ class PublicController:
             }
         cache.set(key, result, SATZCHANCE_CACHE_SECONDS)
         return result
+
+    @route.get(
+        '/veranstaltungen/{veranstaltung_id}/saison-simulation',
+        response=PublicSeasonSimulationSchema, auth=None,
+    )
+    def get_season_simulation(self, request, veranstaltung_id: int):
+        """Stored season forecast (#196): reads one row, never calculates (see `wettkampf.tasks`)."""
+        v = get_object_or_404(
+            Veranstaltung.objects.select_related('liga'), id=veranstaltung_id,
+            phase__in=[Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN],
+        )
+        result = {
+            'available': False, 'reason': None, 'calculated_at': None, 'data_day': None,
+            'runs': None, 'promotion_places': v.aufstiegsplaetze,
+            'relegation_places': v.abstiegsplaetze, 'teams': [],
+        }
+        if v.liga.modus == Liga.Modus.KOSYSTEM:
+            return {**result, 'reason': 'knockout_mode'}
+        if v.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
+            return {**result, 'reason': 'not_running'}
+        row = SaisonSimulation.objects.filter(veranstaltung=v).first()
+        if row is None:
+            return {**result, 'reason': 'not_calculated'}
+        result.update(calculated_at=row.berechnet_am, data_day=row.datenstand_tag)
+        if row.ergebnis.get('reason'):
+            return {**result, 'reason': row.ergebnis['reason']}
+        entries = row.ergebnis['teams']
+        names = {
+            t.id: _team_display_name(t)
+            for t in Mannschaft.objects.filter(id__in=[e['team_id'] for e in entries]).select_related('verein')
+        }
+        teams = sorted(
+            ({**e, 'name': names.get(e['team_id'], '')} for e in entries),
+            key=lambda e: (e['current_place'] or 999, e['team_id']),
+        )
+        return {
+            **result, 'available': True, 'runs': row.anzahl_laeufe,
+            'promotion_places': row.ergebnis.get('promotion_places', v.aufstiegsplaetze),
+            'relegation_places': row.ergebnis.get('relegation_places', v.abstiegsplaetze),
+            'teams': teams,
+        }
 
     @route.get('/teams/{team_id}/forecast', response=PublicTeamForecastSchema, auth=None)
     def get_team_forecast(self, request, team_id: int, opponent_id: int):

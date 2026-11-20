@@ -242,4 +242,7 @@ Ein Begriff wird überall gleich übersetzt. Fehlt ein Begriff, wird er in **der
 | Statistik: `sportjahre` / `schuetzen` / `serien` / `punkte` / `platz` | `sport_years` / `shooters` / `series` / `points` / `rank` |
 | Satzchance (#193): `laeuft` / `satz_nr` / `summe` / `verbleibende_pfeile` / `datenbasis` | `running` / `set_number` / `total` / `remaining_arrows` / `data_basis` |
 | Satzchance: `chancen.heim_satzsieg` / `unentschieden` / `gast_satzsieg` | `chances.home_win` / `draw` / `away_win` |
+| Saison-Simulation (#196): `verfuegbar` / `grund` / `berechnet_am` / `datenstand_tag` / `anzahl_laeufe` | `available` / `reason` / `calculated_at` / `data_day` / `runs` |
+| Saison-Simulation: `mannschaften` / `aktueller_platz` / `platz_wahrscheinlichkeiten` / `meister` / `erwarteter_platz` | `teams` / `current_place` / `place_probabilities` / `champion` / `expected_place` |
+| Auf-/Abstieg: `aufstiegsplaetze` / `abstiegsplaetze` (Veranstaltung) | `promotion_places` / `relegation_places` |
 | Query: `veranstaltung_id` / `liga_id` / `mannschaft_id` / `wettkampftag_id` / `nur_unterste` | `event_id` / `league_id` / `team_id` / `match_day_id` / `leaf_only` |

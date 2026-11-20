@@ -602,6 +602,9 @@ class ExternController:
             _calc_und_speichere_punkte(heim, gast)
             match.refresh_from_db()
 
+            from .tasks import plane_saison_simulation  # Issue #196: entprellte Saison-Prognose
+            plane_saison_simulation(wt_token.wettkampftag.veranstaltung_id)
+
             # satzpunkte/matchpunkte sind jetzt persistiert (auch im Pending-Fall unten) —
             # daher kann der Fehler erst NACH dem Speichern geworfen werden, sonst bliebe
             # stechen_ausstehend für die externe App über GET unsichtbar.

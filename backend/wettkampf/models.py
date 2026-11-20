@@ -104,6 +104,26 @@ class Veranstaltung(models.Model):
         return f'{self.name} ({self.sportjahr})'
 
 
+class SaisonSimulation(models.Model):
+    """Gespeichertes Ergebnis des Saison-Simulators (Issue #196).
+
+    Wird vom Huey-Job `wettkampf.tasks.simuliere_saison` geschrieben, der öffentliche Endpoint liest
+    nur diese Zeile. `ergebnis` ist ein JSON-Objekt: entweder ``{"reason": "not_enough_data"}``
+    oder ``{"promotion_places", "relegation_places", "teams": [...]}`` (siehe
+    `saison_simulation.berechne_saison_simulation`). Keine Zeile = noch nicht berechnet.
+    """
+    veranstaltung = models.OneToOneField(
+        Veranstaltung, on_delete=models.CASCADE, related_name='saison_simulation'
+    )
+    berechnet_am = models.DateTimeField()
+    datenstand_tag = models.PositiveIntegerField(null=True, blank=True)
+    anzahl_laeufe = models.PositiveIntegerField(default=0)
+    ergebnis = models.JSONField(default=dict)
+
+    def __str__(self):
+        return f'Saison-Simulation {self.veranstaltung_id}'
+
+
 class Wettkampftag(models.Model):
     veranstaltung = models.ForeignKey(
         Veranstaltung, on_delete=models.CASCADE, related_name='wettkampftage'

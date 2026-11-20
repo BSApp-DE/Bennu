@@ -23,6 +23,7 @@ Einfachrunde (28 Begegnungen je Tag), 2000 Läufe ≈ 0,4 s CPU, ohne DB-Abfrage
 Deshalb nie im Request rechnen, sondern im Hintergrund bzw. mit gespeichertem Ergebnis/Cache.
 """
 import functools
+import logging
 import random
 import statistics
 import zlib
@@ -30,12 +31,14 @@ from bisect import bisect_left
 from dataclasses import dataclass, field
 from itertools import accumulate
 
+from django.utils import timezone
+
 from .api._constants import _SPIELPLAENE
 from .api.scoring import (
     _berechne_tabelle, _lade_tabellen_daten, _tabellen_stats, _tabellen_vergleich,
 )
 from .match_model import match_outcome, ring_distribution_from_moments, team_set_sums
-from .models import Liga, Veranstaltung, Wettkampftag
+from .models import Liga, SaisonSimulation, Veranstaltung, Wettkampftag
 
 SIM_LAEUFE = 2000
 SIM_MIN_SAETZE = 10  # Sätze je Mannschaft, sonst „zu wenig Daten“
@@ -67,6 +70,7 @@ class SimInput:
     current_order: list[int] = field(default_factory=list)  # echte Tabelle (Team-IDs, Platz 1 zuerst)
     promotion_places: int = 0
     relegation_places: int = 0
+    last_played_day: int | None = None  # letzter Wettkampftag mit gewerteten Matches
 
 
 @dataclass
@@ -221,6 +225,7 @@ def load_simulation_input(veranstaltung: Veranstaltung) -> SimInput:
         head_to_head=dict(head_to_head), current_order=current_order,
         promotion_places=veranstaltung.aufstiegsplaetze,
         relegation_places=veranstaltung.abstiegsplaetze,
+        last_played_day=max(played) if played else None,
     )
 
 
@@ -237,3 +242,59 @@ def simulation_seed(veranstaltung: Veranstaltung, data: SimInput) -> int:
 def simulate_veranstaltung(veranstaltung: Veranstaltung, runs: int = SIM_LAEUFE) -> SimulationResult:
     data = load_simulation_input(veranstaltung)
     return simulate_season(data, runs=runs, seed=simulation_seed(veranstaltung, data))
+
+
+logger = logging.getLogger(__name__)
+
+
+def berechne_saison_simulation(veranstaltung_id: int) -> SaisonSimulation | None:
+    """Fachlogik des Huey-Jobs (Issue #196): rechnet und speichert die Saison-Prognose.
+
+    * Veranstaltung weg, nicht in Phase Laufend oder K.-o.-Liga → gespeicherte Zeile löschen.
+    * Zu wenig Daten → Zeile mit ``{"reason": "not_enough_data"}`` (kein Ergebnis).
+    * Sonst Ergebnis speichern (Prozentwerte auf 1 Nachkommastelle).
+    """
+    v = Veranstaltung.objects.select_related('liga').filter(id=veranstaltung_id).first()
+    if v is None:
+        return None
+    if v.phase != Veranstaltung.Phase.LAUFEND or v.liga.modus != Liga.Modus.SATZSYSTEM:
+        SaisonSimulation.objects.filter(veranstaltung_id=veranstaltung_id).delete()
+        return None
+    try:
+        data = load_simulation_input(v)
+    except SimulationError as exc:
+        logger.info('Saison-Simulation für Veranstaltung %s nicht möglich: %s', veranstaltung_id, exc)
+        SaisonSimulation.objects.filter(veranstaltung_id=veranstaltung_id).delete()
+        return None
+
+    result = simulate_season(data, runs=SIM_LAEUFE, seed=simulation_seed(v, data))
+    if not result.enough_data:
+        ergebnis = {'reason': 'not_enough_data'}
+    else:
+        place = {tid: i for i, tid in enumerate(data.current_order, 1)}
+        ergebnis = {
+            'promotion_places': data.promotion_places,
+            'relegation_places': data.relegation_places,
+            'teams': [
+                {
+                    'team_id': t.id,
+                    'current_place': place.get(t.id),
+                    'place_probabilities': [round(p, 1) for p in result.place_probabilities[t.id]],
+                    'champion': round(result.place_probabilities[t.id][0], 1),
+                    'expected_place': round(result.expected_place[t.id], 1),
+                    'promotion_probability': round(result.promotion_probability[t.id], 1),
+                    'relegation_probability': round(result.relegation_probability[t.id], 1),
+                }
+                for t in data.teams
+            ],
+        }
+    row, _ = SaisonSimulation.objects.update_or_create(
+        veranstaltung=v,
+        defaults={
+            'berechnet_am': timezone.now(),
+            'datenstand_tag': data.last_played_day,
+            'anzahl_laeufe': result.runs if result.enough_data else 0,
+            'ergebnis': ergebnis,
+        },
+    )
+    return row

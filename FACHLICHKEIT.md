@@ -579,6 +579,17 @@ Wer Ligaleiter sein soll, aber noch kein Konto hat, erreicht die Administratoren
 
 Mails laufen über die zentrale Ratenbegrenzung (siehe CLAUDE.md „Mail-Versand & Rate-Limiting").
 
+## Saison-Simulator (Issues #195, #196)
+
+Schätzt am laufenden Satzsystem-Wettkampfbetrieb, mit welcher Wahrscheinlichkeit jede Mannschaft welchen Endplatz erreicht (inkl. Meister-, Aufstiegs- und Abstiegswahrscheinlichkeit). **Immer eine Schätzung**, nie ein Ergebnis.
+
+- **Auf-/Abstiegsplätze:** je Veranstaltung vom Ligaleiter/Admin unter `/verwaltung/veranstaltungen/[id]` gepflegt (`aufstiegsplaetze`/`abstiegsplaetze`, Summe ≤ Ligagröße; nicht vom Besucher). Aufsteiger sind die ersten, Absteiger die letzten Tabellenplätze.
+- **Modell:** Matchmodell der Matchprognose (`wettkampf/match_model.py`: Satzsumme je Mannschaft als diskrete Normalverteilung aus Mittel/Std der bisherigen Teamsätze, Zustands-DP bis 6 Satzpunkte bzw. 5:5). Je Resttag werden die Paarungen nach dem Spielplan-Template (`custom_spielplan` oder `_SPIELPLAENE[groesse]`) aus der simulierten Tabelle gebildet (`ranked[home_pos-1]`, `0` = Freilos); Sortierregeln wie die echte Tabelle (Matchpunkte, Satzdifferenz, Direktvergleich, Startposition). 2000 Läufe, deterministischer Seed aus Veranstaltung + Datenstand (`wettkampf/saison_simulation.py`).
+- **Nicht simuliert:** der manuelle **Vorteil (Stern)**; ein Wettkampftag mit mindestens einem gewerteten Match gilt als gespielt (nur Tage ganz ohne Ergebnisse sind Resttage). Nur Satzsystem-Ligen (K.-o. → `knockout_mode`); mindestens 10 Sätze je Mannschaft, sonst `not_enough_data`. Ohne Resttage gilt die echte Tabelle (100 %).
+- **Bereitstellung:** keine Berechnung im Request. Das Ergebnis liegt in `SaisonSimulation` (eine Zeile je Veranstaltung). Der Huey-Job `wettkampf.tasks.simuliere_saison` (Worker-Service) rechnet es; die Zeile wird gelöscht, wenn die Veranstaltung nicht mehr „Laufend“ oder K.-o. ist.
+- **Auslöser (entprellt):** nach `save_schusszettel`, Extern-`PATCH /matches/{id}` und Phasenwechsel ruft `plane_saison_simulation` den Job mit 60 s Verzögerung auf; ein Cache-Lock (`saisonsim:{id}`, 60 s, geteilter Cache über alle Gunicorn-Worker) erlaubt höchstens einen Lauf je Veranstaltung und Minute. Fehler beim Planen brechen den Request nie ab (Log ohne personenbezogene Daten). Im Huey-Immediate-Modus (Dev) läuft der Job synchron und ohne Debounce; in der Test-Suite sind die Auslöser standardmäßig aus (`SAISON_SIMULATION_TRIGGERS`). Ohne laufenden Worker bleibt der Zustand `not_calculated`.
+- **Endpoint:** `GET /api/public/veranstaltungen/{id}/saison-simulation` (öffentlich, Phase Laufend/Abgeschlossen sonst 404) liest nur die gespeicherte Zeile. Zustände (`reason`): `not_calculated`, `not_enough_data`, `not_running` (abgeschlossen), `knockout_mode`.
+
 ## Offene Features
 
 | Feature | Status | Hinweis |

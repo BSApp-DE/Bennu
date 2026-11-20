@@ -371,6 +371,9 @@ class VeranstaltungController:
             v.abstiegsplaetze = data.relegation_places
         _check_auf_abstieg(v.groesse, v.aufstiegsplaetze, v.abstiegsplaetze)
         v.save()
+        if phase_aendert:
+            from ..tasks import plane_saison_simulation  # Issue #196: Prognose bei Phasenwechsel
+            plane_saison_simulation(v.id)
         if data.default_templates is not None:
             _apply_standard_vorlagen(v, request.user, data.default_templates)
         return _veranstaltung_out(

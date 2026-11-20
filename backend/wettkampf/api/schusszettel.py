@@ -76,6 +76,9 @@ class SchusszettelController:
         with transaction.atomic():
             self._speichere(match_home, match_away, data)
 
+        from ..tasks import plane_saison_simulation  # Issue #196: entprellte Saison-Prognose
+        plane_saison_simulation(veranstaltung.id)
+
         pair = list(
             Match.objects.filter(
                 wettkampftag=match_home.wettkampftag,
