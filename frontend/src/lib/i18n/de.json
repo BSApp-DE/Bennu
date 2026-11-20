@@ -1556,5 +1556,33 @@
 		"platzhalter_typ_text": "Text",
 		"platzhalter_typ_image": "Bild",
 		"platzhalter_typ_table": "Tabelle"
+	},
+	"lineup": {
+		"title": "Aufstellung planen",
+		"intro": "Stelle bis zu drei Varianten aus je drei Schützen deines Kaders zusammen und vergleiche sie – optional gegen einen Gegner.",
+		"variant": "Variante {n}",
+		"shooter": "Schütze {n}",
+		"choose": "– wählen –",
+		"opponent": "Gegner (optional)",
+		"no_opponent": "Kein Gegner",
+		"add_variant": "Variante hinzufügen",
+		"remove_variant": "Variante entfernen",
+		"compare": "Vergleichen",
+		"need_complete": "Wähle in jeder Variante drei verschiedene Schützen.",
+		"estimate_note": "Schätzung aus den bisherigen Pfeilwerten, keine Garantie. Verfügbarkeit der Schützen ist nicht berücksichtigt.",
+		"best": "Beste Variante",
+		"set_sum": "Erwartete Satzsumme (Schätzung)",
+		"set_sum_value": "{mean} ± {std} Ringe",
+		"chances_label": "Chancen (Schätzung)",
+		"win": "Sieg",
+		"draw": "Unentschieden",
+		"loss": "Niederlage",
+		"expected_points": "Erwartete Satzpunkte (Schätzung)",
+		"basis_shooters": "Basis: Pfeilwerte der Schützen",
+		"basis_season": "Basis: Durchschnitt der Veranstaltung",
+		"basis_mixed": "Basis: teils Schützen, teils Veranstaltungsdurchschnitt",
+		"opponent_no_data": "Für den gewählten Gegner liegen noch zu wenige Sätze vor (mindestens 10) – es wird nur die erwartete Satzsumme angezeigt.",
+		"chart_label": "Sieg {win} %, Unentschieden {draw} %, Niederlage {loss} %",
+		"not_enough_data": "Für diese Schützen liegen noch nicht genug Pfeilwerte vor."
 	}
 }

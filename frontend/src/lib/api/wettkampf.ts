@@ -291,6 +291,29 @@ export interface Mannschaftsmitglied {
 	back_number: number | null;
 }
 
+/** Aufstellungsvergleich (#198/#199): 1..3 Varianten à 3 Mannschaftsmitglied-IDs, nur lesend */
+export interface LineupCompareIn {
+	opponent_id?: number | null;
+	variants: number[][];
+}
+
+export interface LineupVariantOut {
+	member_ids: number[];
+	set_average: number;
+	set_std_dev: number;
+	data_basis: 'shooters' | 'season' | 'mixed';
+	chances: { win: number; draw: number; loss: number } | null;
+	expected_set_points: { team: number; opponent: number } | null;
+}
+
+export interface LineupCompareOut {
+	team_id: number;
+	opponent_id: number | null;
+	variants: LineupVariantOut[];
+	best_variant: number | null;
+	opponent_enough_data: boolean | null;
+}
+
 export interface CreateMannschaftsmitgliedData {
 	member_id: number;
 	back_number?: number | null;
@@ -521,6 +544,12 @@ export const wettkampfApi = {
 	// Mannschaftsmitglieder
 	listMitglieder: (token: string, mannschaftId: number) =>
 		client.get<Mannschaftsmitglied[]>(`/mannschaften/${mannschaftId}/mitglieder`, token),
+	compareLineups: (token: string, mannschaftId: number, data: LineupCompareIn) =>
+		client.post<LineupCompareOut>(
+			`/mannschaften/${mannschaftId}/aufstellungsvergleich`,
+			data,
+			token
+		),
 	addMitglied: (token: string, mannschaftId: number, data: CreateMannschaftsmitgliedData) =>
 		client.post<Mannschaftsmitglied>(`/mannschaften/${mannschaftId}/mitglieder`, data, token),
 	updateMitglied: (token: string, id: number, data: { back_number?: number | null }) =>

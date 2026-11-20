@@ -1555,5 +1555,33 @@
 		"platzhalter_typ_text": "Text",
 		"platzhalter_typ_image": "Image",
 		"platzhalter_typ_table": "Table"
+	},
+	"lineup": {
+		"title": "Plan lineup",
+		"intro": "Put together up to three variants of three shooters each from your roster and compare them – optionally against an opponent.",
+		"variant": "Variant {n}",
+		"shooter": "Shooter {n}",
+		"choose": "– choose –",
+		"opponent": "Opponent (optional)",
+		"no_opponent": "No opponent",
+		"add_variant": "Add variant",
+		"remove_variant": "Remove variant",
+		"compare": "Compare",
+		"need_complete": "Choose three different shooters in every variant.",
+		"estimate_note": "Estimate based on past arrow values, no guarantee. Shooter availability is not taken into account.",
+		"best": "Best variant",
+		"set_sum": "Expected set total (estimate)",
+		"set_sum_value": "{mean} ± {std} rings",
+		"chances_label": "Chances (estimate)",
+		"win": "Win",
+		"draw": "Draw",
+		"loss": "Loss",
+		"expected_points": "Expected set points (estimate)",
+		"basis_shooters": "Basis: the shooters' arrow values",
+		"basis_season": "Basis: event average",
+		"basis_mixed": "Basis: partly shooters, partly event average",
+		"opponent_no_data": "The chosen opponent has too few sets so far (at least 10) – only the expected set total is shown.",
+		"chart_label": "Win {win} %, draw {draw} %, loss {loss} %",
+		"not_enough_data": "There are not enough arrow values for these shooters yet."
 	}
 }

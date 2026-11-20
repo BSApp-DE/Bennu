@@ -29,6 +29,7 @@
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
 	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
+	import AufstellungsVergleich from '$lib/components/AufstellungsVergleich.svelte';
 
 	const mannschaftId = $derived(Number($page.params.id));
 
@@ -364,6 +365,21 @@
 				{/if}
 			</CardBody>
 		</Card>
+
+		{#if mitglieder.length >= 3}
+			<Card class="mt-4 shadow-sm border-0">
+				<CardHeader class="bg-transparent fw-semibold">
+					<Icon name="bar-chart" class="me-1" />{$_('lineup.title')}
+				</CardHeader>
+				<CardBody>
+					<AufstellungsVergleich
+						teamId={mannschaftId}
+						eventId={mannschaft.event_id}
+						members={mitglieder}
+					/>
+				</CardBody>
+			</Card>
+		{/if}
 
 		{#if canEdit}
 			<!-- ── Beschreibung ─────────────────────────────────────────────────── -->
