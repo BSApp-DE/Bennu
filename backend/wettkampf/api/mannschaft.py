@@ -21,7 +21,7 @@ from ._helpers import _can, _verify_raster_image
 from .druckvorlage import _lizenzen_druckdaten, _rueckennummern_druckdaten
 from ..models import Disziplin, Liga, Mannschaft, Mannschaftsmitglied, Veranstaltung, Wettkampftag
 from ..schemas import (
-    AssignMannschaftSchema, CreateMannschaftSchema, CreateMannschaftsmitgliedSchema,
+    AssignMannschaftSchema, LineupCompareIn, LineupCompareOut, CreateMannschaftSchema, CreateMannschaftsmitgliedSchema,
     MannschaftSchema, MannschaftsmitgliedSchema, UebernehmeSchuetzenSchema, UpdateMannschaftSchema,
     UpdateMannschaftsmitgliedSchema,
 )
@@ -308,6 +308,110 @@ class MannschaftController:
                 mitglieder_count=Count('mitglieder')
             ).get(id=m.id)
         )
+
+    @route.post('/{mannschaft_id}/aufstellungsvergleich', response=LineupCompareOut)
+    def compare_lineups(self, request, mannschaft_id: int, data: LineupCompareIn):
+        """Aufstellungsvergleich (#198): rein lesend, nichts wird gespeichert. Exakte Faltung der
+        Pfeilverteilungen (kein Zufall) + Matchmodell #191."""
+        from ..match_model import match_outcome, ring_distribution, team_set_sums
+        from ..public_api import FORECAST_MIN_SETS, _convolve, _satzchance_distributions
+
+        team = get_object_or_404(Mannschaft.objects.select_related('verein'), id=mannschaft_id)
+        user = request.user
+        if not (user.is_staff or (
+            is_sportleiter(user) and team.verein_id in sportleiter_verein_ids(user)
+        )):
+            raise HttpError(403, 'Forbidden')
+
+        wanted = {mid for variant in data.variants for mid in variant}
+        kader = {
+            mm.id: mm.vereinsmitglied_id
+            for mm in Mannschaftsmitglied.objects.filter(mannschaft=team, id__in=wanted)
+        }
+        if set(kader) != wanted:
+            raise HttpError(400, 'Alle Schützen müssen zum Kader dieser Mannschaft gehören.')
+
+        opponent = None
+        if data.opponent_id is not None:
+            if data.opponent_id == team.id:
+                raise HttpError(400, 'Die Mannschaft kann nicht gegen sich selbst antreten.')
+            if not team.veranstaltung_id:
+                raise HttpError(400, 'Gegner nur innerhalb derselben Veranstaltung möglich.')
+            opponent = get_object_or_404(
+                Mannschaft, id=data.opponent_id, veranstaltung_id=team.veranstaltung_id,
+            )
+
+        members = set(kader.values())
+        if team.veranstaltung_id:
+            per_member, pool_loader = _satzchance_distributions(team.veranstaltung_id, members)
+        else:
+            per_member, pool_loader = {m: None for m in members}, (lambda: None)
+        pool_cell: list = []
+
+        def pool():
+            if not pool_cell:
+                pool_cell.append(pool_loader())
+            return pool_cell[0]
+
+        opp_dist = None
+        opp_enough = None
+        if opponent is not None:
+            opp_sums = team_set_sums([opponent.id])[opponent.id]
+            opp_enough = len(opp_sums) >= FORECAST_MIN_SETS
+            if opp_enough:
+                opp_dist = ring_distribution(opp_sums)
+
+        variants = []
+        for variant in data.variants:
+            dist = [1.0]
+            kinds: set[str] = set()
+            for mid in variant:
+                pmf = per_member[kader[mid]]
+                if pmf is None:
+                    pmf = pool()
+                    kinds.add('season')
+                else:
+                    kinds.add('shooters')
+                if pmf is None:
+                    raise HttpError(409, 'Nicht genug Ringdaten für diese Schützen.')
+                dist = _convolve(_convolve(dist, pmf), pmf)
+            mean = sum(x * p for x, p in enumerate(dist))
+            std = sum((x - mean) ** 2 * p for x, p in enumerate(dist)) ** 0.5
+            entry = {
+                'member_ids': list(variant),
+                'set_average': round(mean, 2),
+                'set_std_dev': round(std, 2),
+                'data_basis': 'mixed' if len(kinds) > 1 else kinds.pop(),
+                'chances': None,
+                'expected_set_points': None,
+            }
+            if opp_dist is not None:
+                res = match_outcome(dist, opp_dist)
+                win_p, loss_p = round(res['win'] * 100, 1), round(res['loss'] * 100, 1)
+                entry['chances'] = {
+                    'win': win_p, 'loss': loss_p,
+                    'draw': max(0.0, round(100 - win_p - loss_p, 1)),
+                }
+                entry['expected_set_points'] = {
+                    'team': round(sum(a * p for (a, _), p in res['finals'].items()), 2),
+                    'opponent': round(sum(b * p for (_, b), p in res['finals'].items()), 2),
+                }
+            variants.append(entry)
+
+        def score(i):
+            v = variants[i]
+            if v['chances'] is not None:
+                return (v['chances']['win'], v['chances']['draw'], v['set_average'])
+            return (v['set_average'],)
+
+        best = max(range(len(variants)), key=lambda i: (score(i), -i))
+        return {
+            'team_id': team.id,
+            'opponent_id': opponent.id if opponent else None,
+            'variants': variants,
+            'best_variant': best,
+            'opponent_enough_data': opp_enough,
+        }
 
     @route.get('/{mannschaft_id}/druckdaten/{dokument_typ}', response=list[dict])
     def get_mannschaft_druckdaten(self, request, mannschaft_id: int, dokument_typ: str):

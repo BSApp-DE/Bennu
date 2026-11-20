@@ -242,6 +242,8 @@ Ein Begriff wird überall gleich übersetzt. Fehlt ein Begriff, wird er in **der
 | Statistik: `sportjahre` / `schuetzen` / `serien` / `punkte` / `platz` | `sport_years` / `shooters` / `series` / `points` / `rank` |
 | Satzchance (#193): `laeuft` / `satz_nr` / `summe` / `verbleibende_pfeile` / `datenbasis` | `running` / `set_number` / `total` / `remaining_arrows` / `data_basis` |
 | Satzchance: `chancen.heim_satzsieg` / `unentschieden` / `gast_satzsieg` | `chances.home_win` / `draw` / `away_win` |
+| Aufstellungsvergleich (#198): `gegner_id` / `varianten` / `mitglieder` / `satz_schnitt` / `satz_std_abw` / `beste_variante` / `gegner_genuegend_daten` | `opponent_id` / `variants` / `member_ids` / `set_average` / `set_std_dev` / `best_variant` / `opponent_enough_data` |
+| Aufstellungsvergleich: `chancen.sieg` / `unentschieden` / `niederlage`, `erwartete_satzpunkte.mannschaft` / `gegner` | `chances.win` / `draw` / `loss`, `expected_set_points.team` / `opponent` |
 | Saison-Simulation (#196): `verfuegbar` / `grund` / `berechnet_am` / `datenstand_tag` / `anzahl_laeufe` | `available` / `reason` / `calculated_at` / `data_day` / `runs` |
 | Saison-Simulation: `mannschaften` / `aktueller_platz` / `platz_wahrscheinlichkeiten` / `meister` / `erwarteter_platz` | `teams` / `current_place` / `place_probabilities` / `champion` / `expected_place` |
 | Auf-/Abstieg: `aufstiegsplaetze` / `abstiegsplaetze` (Veranstaltung) | `promotion_places` / `relegation_places` |

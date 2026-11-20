@@ -257,6 +257,48 @@ class CreateMannschaftSchema(Schema):
     discipline_id: int
 
 
+class LineupCompareIn(Schema):
+    """Aufstellungsvergleich (#198): 1..3 Varianten à genau 3 verschiedene Mannschaftsmitglied-IDs."""
+    opponent_id: Optional[int] = None
+    variants: list[list[int]] = Field(min_length=1, max_length=3)
+
+    @field_validator('variants')
+    @classmethod
+    def _three_distinct_each(cls, v):
+        for variant in v:
+            if len(variant) != 3 or len(set(variant)) != 3:
+                raise ValueError('Jede Variante braucht genau 3 verschiedene Schützen.')
+        return v
+
+
+class LineupChancesSchema(Schema):
+    win: float
+    draw: float
+    loss: float
+
+
+class LineupSetPointsSchema(Schema):
+    team: float
+    opponent: float
+
+
+class LineupVariantOut(Schema):
+    member_ids: list[int]
+    set_average: float
+    set_std_dev: float
+    data_basis: str  # shooters | season | mixed
+    chances: Optional[LineupChancesSchema] = None
+    expected_set_points: Optional[LineupSetPointsSchema] = None
+
+
+class LineupCompareOut(Schema):
+    team_id: int
+    opponent_id: Optional[int] = None
+    variants: list[LineupVariantOut]
+    best_variant: Optional[int] = None
+    opponent_enough_data: Optional[bool] = None
+
+
 class AssignMannschaftSchema(Schema):
     event_id: int
 
