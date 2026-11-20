@@ -24,6 +24,7 @@
 		Alert
 	} from '@sveltestrap/sveltestrap';
 	import FormField from '$lib/components/FormField.svelte';
+	import ProfileChannelsCard from '$lib/components/ProfileChannelsCard.svelte';
 
 	let email = $state(auth.user?.email ?? '');
 	let emailSaving = $state(false);
@@ -523,6 +524,13 @@
 					</Button>
 				</CardBody>
 			</Card>
+		</Col>
+	</Row>
+
+	<!-- ── Kanäle (E-Mail / Telegram, Issue #215) ─────────────────────── -->
+	<Row>
+		<Col lg={6} class="mb-4">
+			<ProfileChannelsCard />
 		</Col>
 	</Row>
 </Container>

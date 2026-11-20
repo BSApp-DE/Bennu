@@ -1594,5 +1594,27 @@
 		"opponent_no_data": "The chosen opponent has too few sets so far (at least 10) – only the expected set total is shown.",
 		"chart_label": "Win {win} %, draw {draw} %, loss {loss} %",
 		"not_enough_data": "There are not enough arrow values for these shooters yet."
+	},
+	"profile_telegram": {
+		"title": "Notification channels",
+		"hint": "Choose how you are notified about new messages. At least one channel stays active.",
+		"mail": "Notify by e-mail",
+		"telegram": "Notify via Telegram",
+		"status_linked": "Telegram is connected.",
+		"status_unlinked": "Telegram is not connected yet.",
+		"connect": "Connect with Telegram",
+		"open_link": "Open Telegram",
+		"expires_hint": "The link is valid for 10 minutes. Open it in Telegram and tap “Start” – this page then updates automatically.",
+		"waiting": "Waiting for confirmation in Telegram …",
+		"disconnect": "Disconnect",
+		"disconnect_title": "Disconnect Telegram?",
+		"disconnect_message": "The connection is removed, you will no longer receive Telegram messages and the e-mail channel becomes active again.",
+		"disconnect_confirm": "Disconnect",
+		"connected": "Telegram connected.",
+		"disconnected": "Telegram disconnected.",
+		"channels_saved": "Notification channels saved.",
+		"last_channel": "At least one channel must stay active.",
+		"need_link": "Connect Telegram first to use this channel.",
+		"privacy": "Privacy: Telegram only receives a notice with a link – never the content of your messages. Only the chat ID is stored, no phone number or e-mail address."
 	}
 }

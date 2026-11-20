@@ -14,6 +14,8 @@ export interface RollenResponse {
 	last_role: RolleKey | null;
 }
 
+export type NotificationChannel = 'MAIL' | 'TELEGRAM';
+
 export interface User {
 	id: number;
 	username: string;
@@ -26,6 +28,8 @@ export interface User {
 	notification_interval?: BenachrichtigungsIntervall;
 	// Optional aus demselben Grund (Issue #37) — Backend liefert es real immer (Default false).
 	only_new_messages?: boolean;
+	// Issue #215 — optional wegen schreibgeschützter Test-Fixtures; Backend liefert es real immer.
+	notification_channels?: NotificationChannel[];
 	// Issue #112 — optional wegen schreibgeschützter Test-Fixtures; Backend liefert beides real immer.
 	roles?: RolleKey[];
 	last_role?: RolleKey | null;

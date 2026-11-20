@@ -40,3 +40,18 @@ aktuelles Passwort.
 
 Legt fest, wie oft du per E-Mail über neue Nachrichten informiert wirst: Sofort, Stündlich,
 Täglich oder Wöchentlich.
+
+## Benachrichtigungskanäle (E-Mail und Telegram)
+
+Ist der Telegram-Kanal eingerichtet, erscheint auf der Profilseite die Karte „Benachrichtigungskanäle“.
+Dort schaltest Du mit je einem Schiebeschalter **E-Mail** und **Telegram** unabhängig voneinander
+an oder aus – mindestens ein Kanal bleibt immer aktiv. Die Änderung wird sofort gespeichert.
+
+- **Mit Telegram verbinden:** Der Button erzeugt einen Link, der 10 Minuten gültig ist. Öffne ihn in
+  Telegram und tippe auf „Start“; die Seite erkennt die Verbindung automatisch. Erst danach lässt sich
+  der Telegram-Schalter nutzen.
+- **Verbindung trennen:** Nach einer Rückfrage wird Telegram getrennt, der Kanal E-Mail ist danach wieder aktiv.
+- **Datenschutz:** Telegram erhält nur einen Hinweis samt Link, nie den Inhalt Deiner Nachrichten.
+  Gespeichert wird lediglich die Chat-Kennung.
+
+Das Intervall für E-Mails stellst Du weiterhin im Abschnitt „Benachrichtigungen“ ein.

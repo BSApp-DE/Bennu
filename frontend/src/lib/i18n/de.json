@@ -1595,5 +1595,27 @@
 		"opponent_no_data": "Für den gewählten Gegner liegen noch zu wenige Sätze vor (mindestens 10) – es wird nur die erwartete Satzsumme angezeigt.",
 		"chart_label": "Sieg {win} %, Unentschieden {draw} %, Niederlage {loss} %",
 		"not_enough_data": "Für diese Schützen liegen noch nicht genug Pfeilwerte vor."
+	},
+	"profile_telegram": {
+		"title": "Benachrichtigungskanäle",
+		"hint": "Lege fest, auf welchen Wegen Du über neue Nachrichten informiert wirst. Mindestens ein Kanal bleibt aktiv.",
+		"mail": "Per E-Mail benachrichtigen",
+		"telegram": "Per Telegram benachrichtigen",
+		"status_linked": "Telegram ist verbunden.",
+		"status_unlinked": "Telegram ist noch nicht verbunden.",
+		"connect": "Mit Telegram verbinden",
+		"open_link": "Telegram öffnen",
+		"expires_hint": "Der Link ist 10 Minuten gültig. Öffne ihn in Telegram und tippe dort auf „Start“ – danach wird diese Seite automatisch aktualisiert.",
+		"waiting": "Warte auf Bestätigung in Telegram …",
+		"disconnect": "Verbindung trennen",
+		"disconnect_title": "Telegram trennen?",
+		"disconnect_message": "Die Verbindung wird aufgehoben, Du erhältst keine Telegram-Nachrichten mehr und der Kanal E-Mail wird wieder aktiv.",
+		"disconnect_confirm": "Trennen",
+		"connected": "Telegram wurde verbunden.",
+		"disconnected": "Telegram wurde getrennt.",
+		"channels_saved": "Benachrichtigungskanäle gespeichert.",
+		"last_channel": "Mindestens ein Kanal muss aktiv bleiben.",
+		"need_link": "Verbinde zuerst Telegram, um diesen Kanal zu nutzen.",
+		"privacy": "Datenschutz: Telegram erhält nur einen Hinweis mit Link – nie den Inhalt Deiner Nachrichten. Gespeichert wird lediglich die Chat-Kennung, keine Telefonnummer oder E-Mail-Adresse."
 	}
 }
