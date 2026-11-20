@@ -453,10 +453,7 @@
 				</CardBody>
 			</Card>
 		</Col>
-	</Row>
 
-	<!-- ── Benachrichtigungen ─────────────────────────────────────────── -->
-	<Row>
 		<Col lg={6} class="mb-4">
 			<Card class="shadow-sm">
 				<CardHeader class="bg-transparent fw-semibold d-flex align-items-center gap-2">
@@ -525,8 +522,10 @@
 				</CardBody>
 			</Card>
 		</Col>
+	</Row>
 
-		<!-- ── Kanäle (E-Mail / Telegram, Issue #215) ─────────────────── -->
+	<!-- ── Kanäle (E-Mail / Telegram, Issue #215) ─────────────────────── -->
+	<Row>
 		<Col lg={6} class="mb-4">
 			<ProfileChannelsCard />
 		</Col>
