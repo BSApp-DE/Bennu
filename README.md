@@ -208,6 +208,9 @@ Rollen werden per `python manage.py seed_roles` angelegt (idempotent).
 | `MAIL_RATE_LIMIT` / `MAIL_RATE_LIMIT_WINDOW_SECONDS` | nein | kein Limit | Drosselung für nicht-zeitkritische Mails (MFA-Codes bleiben ungedrosselt) |
 | `IMPRESSUM_URL` / `DATENSCHUTZ_URL` | nein | — | Footer-Links (leer = kein Link) |
 | `SECURE_SSL_REDIRECT` | nein | — | Nur aktivieren, wenn Django HTTPS direkt terminiert (nicht hinter Reverse-Proxy) |
+| `TELEGRAM_BOT_TOKEN` | nein | — | Bot-Token von @BotFather; ohne ihn ist der Telegram-Kanal vollständig deaktiviert. Wird nie geloggt |
+| `TELEGRAM_WEBHOOK_SECRET` | bei Telegram | — | Geheimes Token, das Telegram im Header `X-Telegram-Bot-Api-Secret-Token` mitschickt (sonst 403) |
+| `TELEGRAM_BOT_USERNAME` | bei Telegram | — | Öffentlicher Bot-Name (ohne `@`) für die Abo-Links; über `GET /api/config` ans Frontend geliefert |
 | `BACKUP_STORAGE_BACKEND` | nein | `local` | `local` oder `s3` |
 | `BACKUP_DIR` | nein | — | Backup-Zielverzeichnis (nur `local`) |
 | `BACKUP_DB_DUMP_METHOD` | nein | `dumpdata` | `dumpdata` (DB-agnostisch) oder `pg_dump` (nur Postgres) |
@@ -215,5 +218,7 @@ Rollen werden per `python manage.py seed_roles` angelegt (idempotent).
 | `BACKUP_RETENTION_COUNT` / `BACKUP_RETENTION_DAYS` | nein | — | Aufbewahrungsregeln für alte Backups |
 | `BACKUP_CRON` | nein | — | Zeitplan für den `worker`-Service (Cron-Syntax) |
 | `BACKUP_S3_*` | nein | — | Nur bei `BACKUP_STORAGE_BACKEND=s3` (zusätzlich `boto3` nötig) |
+
+Telegram: Webhook registrieren mit `python manage.py telegram_set_webhook`; lokal ohne öffentliche URL (nur `DEBUG=True`) `python manage.py telegram_poll`. Vor dem Produktivbetrieb die [Datenschutz-Checkliste](docs/datenschutz-telegram.md) abarbeiten.
 
 Details siehe `.env.example` (vollständig kommentiert) und `CLAUDE.md`.
