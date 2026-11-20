@@ -51,6 +51,9 @@ class Benachrichtigungseinstellung(models.Model):
     # Telegram-Konto verknüpft ist (API-seitig erzwungen).
     kanal_mail = models.BooleanField(default=True)
     kanal_telegram = models.BooleanField(default=False)
+    # Zustellweg des Login-Codes (Zwei-Faktor) für Benutzer ohne TOTP (Issue #215): 'MAIL' oder
+    # 'TELEGRAM'. Unabhängig von den Benachrichtigungskanälen oben.
+    mfa_kanal = models.CharField(max_length=10, default='MAIL')
 
     def __str__(self):
         return f'{self.user} ({self.intervall})'

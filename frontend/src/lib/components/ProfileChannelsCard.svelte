@@ -27,6 +27,9 @@
 	let linkToken = $state<TelegramLinkToken | null>(null);
 	let confirmOpen = $state(false);
 	let disconnecting = $state(false);
+	let mfaChoice = $state<NotificationChannel>(auth.user?.mfa_channel ?? 'MAIL');
+	let mfaPassword = $state('');
+	let mfaSaving = $state(false);
 	let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 	const channels = $derived<NotificationChannel[]>(auth.user?.notification_channels ?? ['MAIL']);
@@ -75,6 +78,22 @@
 		setChannels([...next]);
 	}
 
+	async function saveMfaChannel() {
+		mfaSaving = true;
+		try {
+			auth.user = await profileApi.update(auth.accessToken!, {
+				mfa_channel: mfaChoice,
+				current_password: mfaPassword
+			});
+			mfaPassword = '';
+			toasts.success($_('profile_telegram.mfa_saved'));
+		} catch (err) {
+			toastFromError(err);
+		} finally {
+			mfaSaving = false;
+		}
+	}
+
 	async function connect() {
 		connecting = true;
 		try {
@@ -107,7 +126,8 @@
 			stopPolling();
 			// Backend schaltet Telegram ab und Mail an — aktuellen Stand nachladen
 			const mine = auth.user;
-			if (mine) auth.user = { ...mine, notification_channels: ['MAIL'] };
+			if (mine) auth.user = { ...mine, notification_channels: ['MAIL'], mfa_channel: 'MAIL' };
+			mfaChoice = 'MAIL';
 			toasts.success($_('profile_telegram.disconnected'));
 			confirmOpen = false;
 		} catch (err) {
@@ -195,6 +215,54 @@
 					</Button>
 				{/if}
 			{/if}
+
+			<hr />
+
+			<h6>{$_('profile_telegram.mfa_title')}</h6>
+			<p class="small text-muted">{$_('profile_telegram.mfa_hint')}</p>
+			<FormGroup class="form-check">
+				<input
+					type="radio"
+					id="mfa-mail"
+					name="mfa-channel"
+					class="form-check-input"
+					checked={mfaChoice === 'MAIL'}
+					onchange={() => (mfaChoice = 'MAIL')}
+				/>
+				<label for="mfa-mail" class="form-check-label">{$_('profile_telegram.mfa_mail')}</label>
+			</FormGroup>
+			<FormGroup class="form-check">
+				<input
+					type="radio"
+					id="mfa-telegram"
+					name="mfa-channel"
+					class="form-check-input"
+					checked={mfaChoice === 'TELEGRAM'}
+					disabled={!linked}
+					onchange={() => (mfaChoice = 'TELEGRAM')}
+				/>
+				<label for="mfa-telegram" class="form-check-label">
+					{$_('profile_telegram.mfa_telegram')}
+				</label>
+			</FormGroup>
+			<FormGroup>
+				<label for="mfa-password" class="form-label">{$_('profile_telegram.mfa_password')}</label>
+				<input
+					type="password"
+					id="mfa-password"
+					class="form-control"
+					autocomplete="current-password"
+					bind:value={mfaPassword}
+				/>
+			</FormGroup>
+			<Button
+				color="success"
+				onclick={saveMfaChannel}
+				disabled={mfaSaving || !mfaPassword || mfaChoice === (auth.user?.mfa_channel ?? 'MAIL')}
+			>
+				{#if mfaSaving}<Spinner size="sm" class="me-1" />{/if}
+				{$_('profile_telegram.mfa_apply')}
+			</Button>
 
 			<p class="small text-muted mt-3 mb-0">{$_('profile_telegram.privacy')}</p>
 		</CardBody>

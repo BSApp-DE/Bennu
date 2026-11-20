@@ -55,3 +55,11 @@ an oder aus – mindestens ein Kanal bleibt immer aktiv. Die Änderung wird sofo
   Gespeichert wird lediglich die Chat-Kennung.
 
 Das Intervall für E-Mails stellst Du weiterhin im Abschnitt „Benachrichtigungen“ ein.
+
+### Login-Code per E-Mail oder Telegram
+
+In derselben Karte wählst Du, wohin der Code beim Anmelden geschickt wird (sofern Du keine
+Authenticator-App eingerichtet hast – sie hat Vorrang). „Per Telegram“ ist nur wählbar, wenn Telegram
+verbunden ist. Zur Bestätigung gibst Du Dein aktuelles Passwort ein, damit niemand mit einer fremden
+Sitzung den Code umleiten kann. Beim Trennen von Telegram wird der Login-Code wieder per E-Mail geschickt.
+Kommt der Telegram-Code nicht an, sendest Du ihn beim Anmelden per Klick auf „Code per E-Mail senden“.

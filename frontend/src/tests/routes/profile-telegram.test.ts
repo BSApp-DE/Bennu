@@ -130,4 +130,30 @@ describe('Profile — Kanäle E-Mail/Telegram (Issue #215)', () => {
 		await waitFor(() => expect(telegramApi.unlink).toHaveBeenCalledWith('token123'));
 		await screen.findByRole('button', { name: /mit telegram verbinden/i });
 	});
+
+	it('speichert den Login-Code-Kanal nur mit Passwort', async () => {
+		const user = userEvent.setup();
+		fn(telegramApi.getStatus).mockResolvedValue({ linked: true, bot_username: 'liga_bot' });
+		fn(profileApi.update).mockResolvedValue({ ...mockUser, mfa_channel: 'TELEGRAM' });
+		render(ProfilePage);
+		const radio = (await screen.findByLabelText(/per telegram$/i)) as HTMLInputElement;
+		await waitFor(() => expect(radio.disabled).toBe(false));
+		await user.click(radio);
+		const apply = screen.getByRole('button', { name: /login-code-kanal übernehmen/i });
+		expect((apply as HTMLButtonElement).disabled).toBe(true);
+		await user.type(screen.getByLabelText(/aktuelles passwort \(zur bestätigung\)/i), 'geheim');
+		await user.click(apply);
+		await waitFor(() =>
+			expect(profileApi.update).toHaveBeenCalledWith('token123', {
+				mfa_channel: 'TELEGRAM',
+				current_password: 'geheim'
+			})
+		);
+	});
+
+	it('Login-Code per Telegram ist ohne Verknüpfung gesperrt', async () => {
+		render(ProfilePage);
+		await screen.findByRole('button', { name: /mit telegram verbinden/i });
+		expect((screen.getByLabelText(/per telegram$/i) as HTMLInputElement).disabled).toBe(true);
+	});
 });

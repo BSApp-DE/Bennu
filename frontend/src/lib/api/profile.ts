@@ -6,6 +6,7 @@ export interface UpdateProfileData {
 	notification_interval?: BenachrichtigungsIntervall;
 	only_new_messages?: boolean;
 	notification_channels?: NotificationChannel[];
+	mfa_channel?: NotificationChannel;
 	current_password?: string;
 }
 

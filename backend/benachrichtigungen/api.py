@@ -109,5 +109,7 @@ class TelegramLinkController:
             else:
                 account.delete()
         TelegramLinkToken.objects.filter(user=user).delete()
-        Benachrichtigungseinstellung.objects.filter(user=user).update(kanal_telegram=False, kanal_mail=True)
+        Benachrichtigungseinstellung.objects.filter(user=user).update(
+            kanal_telegram=False, kanal_mail=True, mfa_kanal='MAIL',
+        )
         return 204, None

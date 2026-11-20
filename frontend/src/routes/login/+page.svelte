@@ -15,7 +15,7 @@
 
 	// MFA-Zustand
 	let mfaToken = $state<string | null>(null);
-	let mfaMethod = $state<'totp' | 'mail' | null>(null);
+	let mfaMethod = $state<'totp' | 'mail' | 'telegram' | null>(null);
 	let mfaCode = $state('');
 	let mfaResending = $state(false);
 
@@ -35,7 +35,7 @@
 			const mfa = await auth.login(username, password);
 			if (mfa) {
 				mfaToken = mfa.mfa_token;
-				mfaMethod = mfa.method as 'totp' | 'mail';
+				mfaMethod = mfa.method as 'totp' | 'mail' | 'telegram';
 			} else {
 				goto('/');
 			}
@@ -65,11 +65,17 @@
 		}
 	}
 
-	async function resendMailOtp() {
+	async function resendMailOtp(viaMail = false) {
 		if (!mfaToken) return;
 		mfaResending = true;
 		try {
-			await authApi.mfaResend(mfaToken);
+			// Fallback (Issue #215): Code stattdessen per E-Mail, z. B. wenn Telegram nicht mehr da ist
+			if (viaMail) {
+				await authApi.mfaResend(mfaToken, 'MAIL');
+				mfaMethod = 'mail';
+			} else {
+				await authApi.mfaResend(mfaToken);
+			}
 			toasts.success($_('login.mfa_resent'));
 		} catch {
 			toasts.error($_('login.error_failed'));
@@ -93,6 +99,11 @@
 			<Alert color="info" class="d-flex align-items-center gap-2 py-2">
 				<Icon name="envelope" />
 				<span class="small">{$_('login.mfa_mail_hint')}</span>
+			</Alert>
+		{:else if mfaMethod === 'telegram'}
+			<Alert color="info" class="d-flex align-items-center gap-2 py-2">
+				<Icon name="telegram" />
+				<span class="small">{$_('login.mfa_telegram_hint')}</span>
 			</Alert>
 		{:else}
 			<Alert color="info" class="d-flex align-items-center gap-2 py-2">
@@ -129,13 +140,28 @@
 			<button class="btn btn-link btn-sm text-muted p-0" onclick={backToLogin}>
 				<Icon name="arrow-left" class="me-1" />{$_('login.mfa_back')}
 			</button>
-			{#if mfaMethod === 'mail'}
-				<button class="btn btn-link btn-sm p-0" onclick={resendMailOtp} disabled={mfaResending}>
+			{#if mfaMethod === 'mail' || mfaMethod === 'telegram'}
+				<button
+					class="btn btn-link btn-sm p-0"
+					onclick={() => resendMailOtp()}
+					disabled={mfaResending}
+				>
 					{#if mfaResending}<Spinner size="sm" class="me-1" />{/if}
 					{$_('login.mfa_resend')}
 				</button>
 			{/if}
 		</div>
+		{#if mfaMethod === 'telegram'}
+			<div class="mt-2">
+				<button
+					class="btn btn-link btn-sm p-0"
+					onclick={() => resendMailOtp(true)}
+					disabled={mfaResending}
+				>
+					<Icon name="envelope" class="me-1" />{$_('login.mfa_use_mail')}
+				</button>
+			</div>
+		{/if}
 	{:else}
 		<!-- ── Login-Schritt ────────────────────────────────────────────────── -->
 		<Form onsubmit={handleSubmit}>

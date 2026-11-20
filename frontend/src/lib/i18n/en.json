@@ -254,7 +254,9 @@
 		"mfa_back": "Back to login",
 		"mfa_resend": "Resend code",
 		"mfa_resent": "Code sent again.",
-		"mfa_error_invalid": "Invalid or expired code."
+		"mfa_error_invalid": "Invalid or expired code.",
+		"mfa_telegram_hint": "A 6-digit code has been sent to your Telegram.",
+		"mfa_use_mail": "No access to Telegram? Send the code by e-mail"
 	},
 	"zugang": {
 		"title": "Request access as league manager",
@@ -1615,6 +1617,13 @@
 		"channels_saved": "Notification channels saved.",
 		"last_channel": "At least one channel must stay active.",
 		"need_link": "Connect Telegram first to use this channel.",
-		"privacy": "Privacy: Telegram only receives a notice with a link – never the content of your messages. Only the chat ID is stored, no phone number or e-mail address."
+		"privacy": "Privacy: Telegram only receives a notice with a link – never the content of your messages. Only the chat ID is stored, no phone number or e-mail address.",
+		"mfa_title": "Login code (two-factor)",
+		"mfa_hint": "Choose where your sign-in code is sent. An authenticator app takes precedence if you set one up. Without Telegram access you can always request the code by e-mail at login.",
+		"mfa_mail": "By e-mail",
+		"mfa_telegram": "By Telegram",
+		"mfa_password": "Current password (for confirmation)",
+		"mfa_apply": "Apply login code channel",
+		"mfa_saved": "Login code channel saved."
 	}
 }
