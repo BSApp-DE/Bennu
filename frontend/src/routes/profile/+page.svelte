@@ -525,10 +525,8 @@
 				</CardBody>
 			</Card>
 		</Col>
-	</Row>
 
-	<!-- ── Kanäle (E-Mail / Telegram, Issue #215) ─────────────────────── -->
-	<Row>
+		<!-- ── Kanäle (E-Mail / Telegram, Issue #215) ─────────────────── -->
 		<Col lg={6} class="mb-4">
 			<ProfileChannelsCard />
 		</Col>
