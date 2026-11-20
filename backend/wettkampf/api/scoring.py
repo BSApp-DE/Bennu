@@ -448,14 +448,14 @@ def _lade_tabellen_daten(
     return _TabellenDaten(mannschaften, vorteil_je_tag, matches, passen_by_match, vorteil_fix, before_tag)
 
 
-def _berechne_tabelle(daten: _TabellenDaten, before_tag: int | None = None) -> list[dict]:
-    """Tabelle aus bereits geladenen Daten berechnen (reine Berechnung, keine Queries).
+def _tabellen_stats(daten: _TabellenDaten, before_tag: int | None = None):
+    """Statistik je Mannschaft aus bereits geladenen Daten (reine Berechnung, keine Queries).
 
-    `before_tag` berücksichtigt nur Matches von Wettkampftagen mit `tag < before_tag` (Filter im
-    Speicher; bereits mit `before_tag` geladene Daten bleiben davon unberührt) und wählt den
-    dazu passenden Stern (siehe `_vorteil_ids`).
+    Liefert `(mannschaften, stats, head_to_head, vorteil_ids)`; `mannschaften` ist noch unsortiert.
+    Vom Saison-Simulator (Issue #195) mitverwendet, damit Tabelle und Simulation dieselben
+    Zahlen und Sortierregeln (`_tabellen_vergleich`) nutzen.
     """
-    # Kopie: die Sortierung unten arbeitet in place und darf die geladenen Daten nicht verändern,
+    # Kopie: die Sortierung arbeitet in place und darf die geladenen Daten nicht verändern,
     # sonst hinge das Ergebnis bei Gleichstand von der Reihenfolge früherer Aufrufe ab.
     mannschaften = list(daten.mannschaften)
     passen_by_match = daten.passen_by_match
@@ -508,23 +508,42 @@ def _berechne_tabelle(daten: _TabellenDaten, before_tag: int | None = None) -> l
             head_to_head[k12] = (prev[0] + (m1.matchpunkte or 0), prev[1] + (m2.matchpunkte or 0))
             head_to_head[k21] = (head_to_head[k12][1], head_to_head[k12][0])
 
-    def _cmp(m1: Mannschaft, m2: Mannschaft) -> int:
-        s1, s2 = stats[m1.id], stats[m2.id]
+    return mannschaften, stats, head_to_head, vorteil_ids
+
+
+def _tabellen_vergleich(stats: dict, vorteil_ids: set, head_to_head: dict):
+    """Vergleichsfunktion `cmp(id1, id2)` der Tabellenregeln: Matchpunkte, Satzdifferenz, Stern,
+    Direktvergleich (Matchpunkte), Startposition. Arbeitet auf Mannschafts-IDs."""
+
+    def _cmp(id1: int, id2: int) -> int:
+        s1, s2 = stats[id1], stats[id2]
         if s1['mp'] != s2['mp']:
             return -1 if s1['mp'] > s2['mp'] else 1
         if s1['sp_net'] != s2['sp_net']:
             return -1 if s1['sp_net'] > s2['sp_net'] else 1
-        v1, v2 = m1.id in vorteil_ids, m2.id in vorteil_ids
+        v1, v2 = id1 in vorteil_ids, id2 in vorteil_ids
         if v1 != v2:
             return -1 if v1 else 1
-        h2h = head_to_head.get((m1.id, m2.id), (0, 0))
+        h2h = head_to_head.get((id1, id2), (0, 0))
         if h2h[0] != h2h[1]:
             return -1 if h2h[0] > h2h[1] else 1
         sp1 = s1.get('startposition') or 999
         sp2 = s2.get('startposition') or 999
         return -1 if sp1 < sp2 else (1 if sp1 > sp2 else 0)
 
-    mannschaften.sort(key=functools.cmp_to_key(_cmp))
+    return _cmp
+
+
+def _berechne_tabelle(daten: _TabellenDaten, before_tag: int | None = None) -> list[dict]:
+    """Tabelle aus bereits geladenen Daten berechnen (reine Berechnung, keine Queries).
+
+    `before_tag` berücksichtigt nur Matches von Wettkampftagen mit `tag < before_tag` (Filter im
+    Speicher; bereits mit `before_tag` geladene Daten bleiben davon unberührt) und wählt den
+    dazu passenden Stern (siehe `_vorteil_ids`).
+    """
+    mannschaften, stats, head_to_head, vorteil_ids = _tabellen_stats(daten, before_tag)
+    cmp = _tabellen_vergleich(stats, vorteil_ids, head_to_head)
+    mannschaften.sort(key=functools.cmp_to_key(lambda m1, m2: cmp(m1.id, m2.id)))
 
     def _avg_satz(mid: int) -> float | None:
         summen = stats[mid]['satz_summen']
