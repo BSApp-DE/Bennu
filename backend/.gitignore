@@ -272,3 +272,7 @@ pyvenv.cfg
 pip-selfcheck.json
 
 # End of https://www.toptal.com/developers/gitignore/api/venv,pycharm+all,django
+
+# Lokale DB-Kopien (ggf. Produktivdaten)
+*.sqlite3
+

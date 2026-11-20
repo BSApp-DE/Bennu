@@ -103,3 +103,10 @@ OLD/*
 *.sqlite3
 *.bak
 .playwright-mcp/
+
+# Produktiv-Backups (enthalten Echtdaten, dürfen NIE ins Repo)
+backup_*.zip
+*.sqlite3.bak
+docs/backup_*
+docs/*.zip
+.local-data/
