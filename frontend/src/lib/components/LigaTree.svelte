@@ -99,11 +99,11 @@
 
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<a
-				href="/ligen/{liga.id}?tab=tabelle"
-				class="btn btn-sm btn-link text-nowrap flex-shrink-0 tabelle-link"
-				aria-label="{$_('ligen_uebersicht.zur_tabelle')}: {liga.name}"
+				href="/ligen/{liga.id}"
+				class="btn btn-sm btn-link text-nowrap flex-shrink-0 details-link"
+				aria-label="{$_('ligen_uebersicht.details')}: {liga.name}"
 			>
-				{$_('ligen_uebersicht.zur_tabelle')}<Icon name="chevron-right" class="ms-1" />
+				{$_('ligen_uebersicht.details')}<Icon name="chevron-right" class="ms-1" />
 			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</li>

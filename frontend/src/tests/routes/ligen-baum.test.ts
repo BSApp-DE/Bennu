@@ -109,12 +109,12 @@ describe('Ligen Page – Baum & Split-View', () => {
 			expect(publicApi.getLiga).not.toHaveBeenCalled();
 		});
 
-		it('hat einen Baum mit ARIA-Rollen und je Zeile einen Tabelle-Link', async () => {
+		it('hat einen Baum mit ARIA-Rollen und je Zeile einen Details-Link', async () => {
 			await load();
 			const tree = screen.getByRole('tree');
 			expect(within(tree).getAllByRole('treeitem')).toHaveLength(2);
-			const link = screen.getByRole('link', { name: /Tabelle: Badenliga/ });
-			expect(link).toHaveAttribute('href', '/ligen/1?tab=tabelle');
+			const link = screen.getByRole('link', { name: /Details: Badenliga/ });
+			expect(link).toHaveAttribute('href', '/ligen/1');
 		});
 
 		it('Chevron klappt auf/zu und setzt aria-expanded', async () => {

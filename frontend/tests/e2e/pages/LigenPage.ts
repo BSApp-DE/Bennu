@@ -18,13 +18,13 @@ export class LigenPage extends BasePage {
 
 	/**
 	 * Öffnet eine Liga über die Suche. Auf Desktop würde ein Klick auf die Zeile die Liga nur im
-	 * Detailpanel anzeigen (Split-View, Issue #218); der Link „Tabelle" der Zeile öffnet dagegen
-	 * immer die eigenständige Detailseite `/ligen/{id}?tab=tabelle` (Seiten-Überschrift h1).
+	 * Detailpanel anzeigen (Split-View, Issue #218); der Link „Details" der Zeile öffnet dagegen
+	 * immer die eigenständige Detailseite `/ligen/{id}` (Seiten-Überschrift h1).
 	 */
 	async openLigaViaSuche(name: string) {
 		await this.searchInput.fill(name);
 		await this.page
-			.getByRole('link', { name: new RegExp(`Tabelle: .*${escapeRegExp(name)}`) })
+			.getByRole('link', { name: new RegExp(`Details: .*${escapeRegExp(name)}`) })
 			.first()
 			.click();
 	}
