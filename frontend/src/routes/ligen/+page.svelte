@@ -117,17 +117,6 @@
 		);
 	});
 
-	let disziplinNav = $state<HTMLElement | null>(null);
-
-	// Aktiven Reiter ins Sichtfeld scrollen (Mobile, horizontal scrollbare Leiste)
-	$effect(() => {
-		void selectedDisziplin;
-		if (!disziplinNav) return;
-		disziplinNav
-			.querySelector<HTMLElement>('.nav-link.active')
-			?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-	});
-
 	function updateUrl(mutate: (params: URLSearchParams) => void) {
 		const url = new URL($page.url);
 		mutate(url.searchParams);
@@ -291,9 +280,8 @@
 
 					{#if !isSearching && disziplinen.length > 1}
 						<ul
-							class="nav nav-tabs tab-scroll mb-3"
+							class="nav nav-pills nav-pills-sm flex-wrap gap-1 mb-3"
 							aria-label={$_('ligen_uebersicht.disziplin_tabs')}
-							bind:this={disziplinNav}
 						>
 							{#each disziplinen as d (d)}
 								<li class="nav-item">
@@ -387,18 +375,9 @@
 </Container>
 
 <style>
-	/* Horizontal scrollbare Reiter-Leiste — kein Umbruch auf Mobile */
-	.tab-scroll {
-		flex-wrap: nowrap;
-		overflow-x: auto;
-		-webkit-overflow-scrolling: touch;
-		scrollbar-width: none;
-	}
-	.tab-scroll::-webkit-scrollbar {
-		display: none;
-	}
-	.tab-scroll :global(.nav-link) {
-		white-space: nowrap;
+	.nav-pills-sm :global(.nav-link) {
+		padding: 0.25rem 0.75rem;
+		font-size: 0.9rem;
 	}
 	.min-w-0 {
 		min-width: 0;
