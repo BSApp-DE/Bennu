@@ -75,7 +75,9 @@ describe('Ligen Page', () => {
 		await user.click(screen.getByRole('button', { name: /bundesliga/i }));
 		await user.click(screen.getByRole('button', { name: /landesliga/i }));
 		await user.click(screen.getByRole('button', { name: /kreisliga/i }));
-		expect(goto).toHaveBeenCalledWith('/ligen/3');
+		// Desktop (Split-View, Issue #218): Klick wählt die Liga fürs Detailpanel (?liga=3)
+		const [url] = (goto as ReturnType<typeof vi.fn>).mock.calls.at(-1) as [URL];
+		expect(url.searchParams.get('liga')).toBe('3');
 	});
 
 	it('shows empty state when no ligen available', async () => {

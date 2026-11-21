@@ -54,7 +54,12 @@
 		"no_results": "Keine Ergebnisse.",
 		"zurueck": "Zurück",
 		"alle_ligen": "Alle Ligen",
-		"disziplin_tabs": "Disziplin wählen"
+		"disziplin_tabs": "Disziplin wählen",
+		"tree_aria": "Ligen-Hierarchie",
+		"sidebar_ausblenden": "Navigation einklappen",
+		"sidebar_einblenden": "Navigation ausklappen",
+		"placeholder_titel": "Liga auswählen",
+		"placeholder_text": "Wähle links eine Liga aus, um Tabelle, Ergebnisse und Statistiken zu sehen."
 	},
 	"liga_detail": {
 		"error_load": "Fehler beim Laden der Liga.",

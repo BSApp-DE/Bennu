@@ -1,38 +1,78 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { publicApi, type PublicLiga } from '$lib/api/public';
-	import { Container, Spinner, Icon, Button } from '@sveltestrap/sveltestrap';
+	import { Container, Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
+	import LigaTree from '$lib/components/LigaTree.svelte';
+	import LigaDetail from '$lib/components/LigaDetail.svelte';
+	import {
+		ancestorChain,
+		buildChildrenIndex,
+		flattenTree,
+		normalizeName,
+		type TreeRow
+	} from '$lib/ligen/tree';
+
+	const DESKTOP_QUERY = '(min-width: 992px)';
+	const SIDEBAR_KEY = 'ligen.sidebarCollapsed';
 
 	// ── State ─────────────────────────────────────────────────────────────────
 	let allLigen = $state<PublicLiga[]>([]);
 	let loading = $state(true);
-
-	// Navigationspfad durch die Liga-Hierarchie (selectedPath)
-	let ligaPath = $state<PublicLiga[]>([]);
-
-	// Suchbegriff (nur aktiv wenn kein Pfad gewählt)
 	let searchQuery = $state('');
+	const expanded = new SvelteSet<number>();
+	let isDesktop = $state(false);
+	let sidebarCollapsed = $state(false);
 
-	// ── Laden ────────────────────────────────────────────────────────────────
-	onMount(async () => {
+	onMount(() => {
 		try {
-			allLigen = await publicApi.listLigen();
-		} catch (e) {
-			toastFromError(e);
-		} finally {
-			loading = false;
+			sidebarCollapsed = localStorage.getItem(SIDEBAR_KEY) === '1';
+		} catch {
+			/* localStorage nicht verfügbar → Standard (ausgeklappt) */
 		}
+
+		let cleanup: (() => void) | undefined;
+		if (typeof window.matchMedia === 'function') {
+			const mql = window.matchMedia(DESKTOP_QUERY);
+			isDesktop = mql.matches;
+			const onChange = (e: MediaQueryListEvent) => (isDesktop = e.matches);
+			mql.addEventListener?.('change', onChange);
+			cleanup = () => mql.removeEventListener?.('change', onChange);
+		}
+
+		(async () => {
+			try {
+				allLigen = await publicApi.listLigen();
+			} catch (e) {
+				toastFromError(e);
+			} finally {
+				loading = false;
+			}
+		})();
+
+		return cleanup;
 	});
 
-	// ── Hilfsfunktionen ──────────────────────────────────────────────────────
-
-	function normalize(name: string): string {
-		return name.trim().toLowerCase();
+	function toggleSidebar() {
+		sidebarCollapsed = !sidebarCollapsed;
+		try {
+			localStorage.setItem(SIDEBAR_KEY, sidebarCollapsed ? '1' : '0');
+		} catch {
+			/* ignorieren */
+		}
 	}
+
+	// ── URL-State: ?liga= &tab= &disziplin= ───────────────────────────────────
+	const selectedId = $derived.by(() => {
+		const raw = $page.url.searchParams.get('liga');
+		const id = raw === null ? NaN : Number(raw);
+		return Number.isInteger(id) && allLigen.some((l) => l.id === id) ? id : null;
+	});
+	const activeTab = $derived($page.url.searchParams.get('tab') ?? 'uebersicht');
 
 	const DEFAULT_DISZIPLIN = 'recurve';
 
@@ -40,16 +80,18 @@
 	const DISZIPLIN_REIHENFOLGE = ['recurve', 'compound', 'blankbogen', 'recurve sommer'];
 
 	function disziplinRang(name: string): number {
-		const idx = DISZIPLIN_REIHENFOLGE.indexOf(normalize(name));
+		const idx = DISZIPLIN_REIHENFOLGE.indexOf(normalizeName(name));
 		return idx === -1 ? DISZIPLIN_REIHENFOLGE.length : idx;
 	}
 
-	// Disziplin-Tabs: distinkte Disziplinen der Root-Ligen (Originalschreibweise, alphabetisch)
+	const childrenIndex = $derived(buildChildrenIndex(allLigen));
+
+	// Disziplin-Tabs: distinkte Disziplinen der Root-Ligen (Originalschreibweise)
 	const disziplinen = $derived.by(() => {
-		const byKey = new Map<string, string>();
+		const byKey = new SvelteMap<string, string>();
 		for (const l of allLigen) {
 			if (l.parent_league_id !== null) continue;
-			const key = normalize(l.discipline_name);
+			const key = normalizeName(l.discipline_name);
 			if (!byKey.has(key)) byKey.set(key, l.discipline_name.trim());
 		}
 		return [...byKey.values()].sort(
@@ -57,14 +99,22 @@
 		);
 	});
 
-	// Aktive Disziplin: ?disziplin= (case-insensitive) → Recurve → erster Tab
+	// Aktive Disziplin: ?disziplin= → Disziplin der gewählten Liga → Recurve → erster Tab
 	const selectedDisziplin = $derived.by(() => {
 		const param = $page.url.searchParams.get('disziplin');
 		if (param) {
-			const match = disziplinen.find((d) => normalize(d) === normalize(param));
+			const match = disziplinen.find((d) => normalizeName(d) === normalizeName(param));
 			if (match) return match;
 		}
-		return disziplinen.find((d) => normalize(d) === DEFAULT_DISZIPLIN) ?? disziplinen[0] ?? null;
+		if (selectedId !== null) {
+			const root = ancestorChain(allLigen, selectedId)[0];
+			const match =
+				root && disziplinen.find((d) => normalizeName(d) === normalizeName(root.discipline_name));
+			if (match) return match;
+		}
+		return (
+			disziplinen.find((d) => normalizeName(d) === DEFAULT_DISZIPLIN) ?? disziplinen[0] ?? null
+		);
 	});
 
 	let disziplinNav = $state<HTMLElement | null>(null);
@@ -78,345 +128,245 @@
 			?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
 	});
 
-	function selectDisziplin(name: string) {
-		ligaPath = [];
+	function updateUrl(mutate: (params: URLSearchParams) => void) {
 		const url = new URL($page.url);
-		url.searchParams.set('disziplin', name);
+		mutate(url.searchParams);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- Query-Update auf aktueller Route
 		goto(url, { replaceState: true, keepFocus: true, noScroll: true });
 	}
 
-	function childrenOf(parentId: number | null): PublicLiga[] {
-		const children = allLigen.filter((l) => l.parent_league_id === parentId);
-		if (parentId !== null || selectedDisziplin === null) return children;
-		const key = normalize(selectedDisziplin);
-		return children.filter((l) => normalize(l.discipline_name) === key);
-	}
-
-	function hasChildren(ligaId: number): boolean {
-		return allLigen.some((l) => l.parent_league_id === ligaId);
-	}
-
-	// ── Navigation ───────────────────────────────────────────────────────────
-
-	function selectLiga(liga: PublicLiga, depth: number = 0) {
-		searchQuery = '';
-		if (hasChildren(liga.id)) {
-			if (ligaPath[depth]?.id === liga.id) {
-				// Bereits aufgeklappt → zweiter Klick öffnet die Detailseite
-				goto(`/ligen/${liga.id}`);
-			} else {
-				ligaPath = [...ligaPath.slice(0, depth), liga];
-			}
-		} else {
-			goto(`/ligen/${liga.id}`);
-		}
-	}
-
-	function goBack() {
-		ligaPath = ligaPath.slice(0, -1);
-		searchQuery = '';
-	}
-
-	function goToBreadcrumb(index: number) {
-		ligaPath = ligaPath.slice(0, index + 1);
-		searchQuery = '';
-	}
-
-	// ── Sichtbare Karten je Ebene ────────────────────────────────────────────
-
-	// Ebene 0: Roots (oder Kinder von ligaPath[0])
-	// Ebene 1: Kinder von ligaPath[0] (wenn vorhanden)
-	// Ebene 2: Kinder von ligaPath[1]
-	// Ebene 3: Kinder von ligaPath[2]  ← nur wenn tief genug navigiert
-
-	// Immer 3 Ebenen anzeigen:
-	// section[0] = children of ligaPath[-3] (oder roots)
-	// section[1] = children of ligaPath[-2] (wenn ligaPath.length >= 1)
-	// section[2] = children of ligaPath[-1] (wenn ligaPath.length >= 2)
-	// section[3] = active children (wenn ligaPath.length >= 3)
-
-	// Einfacher: zeige immer Ebene 0..max(2, ligaPath.length)
-	// mit Highlight auf dem jeweils ausgewählten Element
-
-	const sections = $derived(() => {
-		const q = searchQuery.trim().toLowerCase();
-		if (q) {
-			return []; // Suche hat eigene Darstellung
-		}
-		// Aufbau: immer Ebene 0 bis min(max-depth-with-content, max(ligaPath.length, 2))
-		const result: {
-			label: string;
-			parent: PublicLiga | null;
-			items: PublicLiga[];
-			selectedId: number | null;
-		}[] = [];
-
-		// Ebene 0 immer
-		result.push({
-			label: $_('ligen_uebersicht.title'),
-			parent: null,
-			items: childrenOf(null),
-			selectedId: ligaPath.length > 0 ? ligaPath[0].id : null
+	function selectDisziplin(name: string) {
+		expanded.clear();
+		updateUrl((p) => {
+			p.set('disziplin', name);
+			p.delete('liga');
+			p.delete('tab');
 		});
+	}
 
-		// Weitere Ebenen: so viele wie nötig um ligaPath abzubilden + 2 vorgezeigte Ebenen
-		const showUpTo = Math.max(ligaPath.length, 2);
-		for (let i = 0; i < showUpTo; i++) {
-			const parent = ligaPath[i] ?? null;
-			if (!parent) break;
-			const children = childrenOf(parent.id);
-			if (children.length === 0) break;
-			result.push({
-				label: parent.name,
-				parent,
-				items: children,
-				selectedId: ligaPath.length > i + 1 ? ligaPath[i + 1].id : null
-			});
-		}
-
-		return result.filter((s) => s.items.length > 0);
+	// Deep-Link / Auswahl: Elternkette der gewählten Liga aufklappen
+	$effect(() => {
+		if (selectedId === null) return;
+		const parents = ancestorChain(allLigen, selectedId).slice(0, -1);
+		for (const p of parents) if (!expanded.has(p.id)) expanded.add(p.id);
 	});
 
-	// Suchergebnisse
-	const searchResults = $derived(() => {
+	// ── Baum ──────────────────────────────────────────────────────────────────
+	const roots = $derived.by(() => {
+		const list = childrenIndex.get(null) ?? [];
+		if (selectedDisziplin === null) return list;
+		const key = normalizeName(selectedDisziplin);
+		return list.filter((l) => normalizeName(l.discipline_name) === key);
+	});
+
+	const rows = $derived(flattenTree(roots, childrenIndex, expanded));
+
+	const searchResults = $derived.by(() => {
 		const q = searchQuery.trim().toLowerCase();
 		if (!q) return [];
 		return allLigen
 			.filter((l) => l.name.toLowerCase().includes(q) || l.region_name.toLowerCase().includes(q))
 			.sort((a, b) => a.name.localeCompare(b.name));
 	});
+	const isSearching = $derived(searchQuery.trim().length > 0);
 
-	const isSearching = $derived(() => searchQuery.trim().length > 0);
+	const searchRows = $derived<TreeRow[]>(
+		searchResults.map((liga) => ({ liga, depth: 0, hasChildren: false, expanded: false }))
+	);
+
+	function toggle(id: number) {
+		if (expanded.has(id)) expanded.delete(id);
+		else expanded.add(id);
+	}
+
+	function selectLiga(id: number) {
+		updateUrl((p) => p.set('liga', String(id)));
+	}
+
+	function activate(row: TreeRow) {
+		const liga = row.liga;
+		if (isDesktop) {
+			if (isSearching) searchQuery = '';
+			selectLiga(liga.id);
+			if (row.hasChildren) toggle(liga.id);
+		} else if (row.hasChildren) {
+			toggle(liga.id);
+		} else {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			goto(`/ligen/${liga.id}`);
+		}
+	}
+
+	function setTab(tab: string) {
+		updateUrl((p) => p.set('tab', tab));
+	}
+
+	function clearSelection() {
+		updateUrl((p) => {
+			p.delete('liga');
+			p.delete('tab');
+		});
+	}
+
+	const crumbs = $derived(selectedId === null ? [] : ancestorChain(allLigen, selectedId));
 </script>
 
 <svelte:head>
 	<title>{$_('ligen_uebersicht.title')} – BSApp - Bennu</title>
 </svelte:head>
 
-<Container xl class="py-4">
+<Container fluid class="py-4 px-lg-4">
 	<h1 class="mb-1">{$_('ligen_uebersicht.title')}</h1>
 	<p class="text-muted mb-4">{$_('ligen_uebersicht.subtitle')}</p>
 
 	{#if loading}
 		<div class="text-center py-5"><Spinner /></div>
 	{:else}
-		<!-- ── Suche ─────────────────────────────────────────────────────── -->
-		<div class="mb-4" style="max-width: 420px;">
-			<div class="input-group">
-				<span class="input-group-text"><Icon name="search" /></span>
-				<input
-					type="search"
-					class="form-control"
-					placeholder={$_('ligen_uebersicht.search_placeholder')}
-					bind:value={searchQuery}
-				/>
-			</div>
-		</div>
-
-		{#if !isSearching() && disziplinen.length > 1}
-			<!-- ── Disziplin-Tabs ────────────────────────────────────────────── -->
-			<ul
-				class="nav nav-tabs tab-scroll mb-4"
-				aria-label={$_('ligen_uebersicht.disziplin_tabs')}
-				bind:this={disziplinNav}
-			>
-				{#each disziplinen as d (d)}
-					<li class="nav-item">
+		<div class="ligen-layout d-lg-flex align-items-start gap-4">
+			<!-- ── Seitennavigation (Baum) ──────────────────────────────── -->
+			<aside class="sidebar" class:collapsed={isDesktop && sidebarCollapsed}>
+				{#if isDesktop}
+					<div class="d-flex justify-content-end mb-2">
 						<button
 							type="button"
-							class="nav-link"
-							class:active={d === selectedDisziplin}
-							onclick={() => selectDisziplin(d)}
+							class="btn btn-outline-secondary btn-sm"
+							aria-expanded={!sidebarCollapsed}
+							aria-label={sidebarCollapsed
+								? $_('ligen_uebersicht.sidebar_einblenden')
+								: $_('ligen_uebersicht.sidebar_ausblenden')}
+							title={sidebarCollapsed
+								? $_('ligen_uebersicht.sidebar_einblenden')
+								: $_('ligen_uebersicht.sidebar_ausblenden')}
+							onclick={toggleSidebar}
 						>
-							{d}
+							<Icon name="layout-sidebar-inset" />
 						</button>
-					</li>
-				{/each}
-			</ul>
-		{/if}
+					</div>
+				{/if}
 
-		{#if isSearching()}
-			<!-- ── Suchergebnisse ────────────────────────────────────────── -->
-			{#if searchResults().length === 0}
-				<p class="text-muted text-center py-4">{$_('ligen_uebersicht.no_results')}</p>
-			{:else}
-				<div class="row g-3">
-					{#each searchResults() as liga (liga.id)}
-						<div class="col-6 col-sm-4 col-md-3 col-xl-2">
+				{#if isDesktop && sidebarCollapsed}
+					<div class="d-flex flex-column align-items-center gap-2 rail">
+						{#each roots as liga (liga.id)}
 							<button
 								type="button"
-								class="wizard-card card border-0 shadow-sm w-100 p-0"
-								title={$_('ligen_uebersicht.details_anzeigen')}
-								onclick={() => goto(`/ligen/${liga.id}`)}
+								class="btn btn-link p-1"
+								title={liga.name}
+								aria-label={liga.name}
+								onclick={toggleSidebar}
 							>
-								<div
-									class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2"
-								>
-									{#if liga.logo_url}
-										<img src={liga.logo_url} alt={liga.name} class="entity-logo logo-surface" />
-									{:else}
-										<div class="entity-logo-placeholder text-secondary">
-											<Icon name="trophy" style="font-size: 2.2rem;" />
-										</div>
-									{/if}
-									<span class="fw-semibold small text-center lh-sm">{liga.name}</span>
-									<span class="badge bg-secondary-subtle text-secondary-emphasis small"
-										>{liga.region_name}</span
-									>
-								</div>
+								{#if liga.logo_url}
+									<img src={liga.logo_url} alt="" class="rail-logo logo-surface" />
+								{:else}
+									<Icon name="trophy" class="text-secondary" />
+								{/if}
 							</button>
-						</div>
-					{/each}
-				</div>
-			{/if}
-		{:else}
-			<!-- ── Breadcrumb ────────────────────────────────────────────── -->
-			{#if ligaPath.length > 0}
-				<div class="d-flex align-items-center gap-2 mb-4 flex-wrap">
-					<Button color="outline-secondary" size="sm" onclick={goBack}>
-						<Icon name="arrow-left" class="me-1" />{$_('ligen_uebersicht.zurueck')}
-					</Button>
-
-					<!-- Breadcrumb als Logo-Karten -->
-					<div class="d-flex align-items-center gap-1 flex-wrap">
-						<button
-							type="button"
-							class="breadcrumb-card btn p-0 border-0"
-							onclick={() => {
-								ligaPath = [];
-							}}
-						>
-							<span
-								class="breadcrumb-chip bg-secondary-subtle text-secondary rounded-2 px-2 py-1 small d-flex align-items-center gap-1"
-							>
-								<Icon name="house" />
-								{$_('ligen_uebersicht.alle_ligen')}
-							</span>
-						</button>
-						{#each ligaPath as crumb, i (crumb.id)}
-							<Icon name="chevron-right" class="text-muted" style="font-size: 0.75rem;" />
-							{#if i < ligaPath.length - 1}
-								<button
-									type="button"
-									class="breadcrumb-card btn p-0 border-0"
-									onclick={() => goToBreadcrumb(i)}
-								>
-									<span
-										class="breadcrumb-chip bg-secondary-subtle text-secondary rounded-2 px-2 py-1 small d-flex align-items-center gap-1"
-									>
-										{#if crumb.logo_url}
-											<img
-												src={crumb.logo_url}
-												alt={crumb.name}
-												class="breadcrumb-logo logo-surface logo-surface-xs"
-											/>
-										{:else}
-											<Icon name="trophy" style="font-size: 0.8rem;" />
-										{/if}
-										{crumb.name}
-									</span>
-								</button>
-							{:else}
-								<span
-									class="breadcrumb-chip bg-primary-subtle text-primary-emphasis rounded-2 px-2 py-1 small d-flex align-items-center gap-1 fw-semibold"
-								>
-									{#if crumb.logo_url}
-										<img
-											src={crumb.logo_url}
-											alt={crumb.name}
-											class="breadcrumb-logo logo-surface logo-surface-xs"
-										/>
-									{:else}
-										<Icon name="trophy" style="font-size: 0.8rem;" />
-									{/if}
-									{crumb.name}
-								</span>
-							{/if}
 						{/each}
 					</div>
-				</div>
-			{/if}
+				{:else}
+					<div class="input-group mb-3">
+						<span class="input-group-text"><Icon name="search" /></span>
+						<input
+							type="search"
+							class="form-control"
+							placeholder={$_('ligen_uebersicht.search_placeholder')}
+							bind:value={searchQuery}
+						/>
+					</div>
 
-			<!-- ── Kaskadierendes Ebenen-Layout ──────────────────────────── -->
-			{#each sections() as section, sIdx (section.label + sIdx)}
-				<div class="mb-5">
-					<!-- Abschnitts-Header -->
-					{#if sIdx > 0}
-						<div class="d-flex align-items-center gap-2 mb-3">
-							{#if section.parent?.logo_url}
-								<img
-									src={section.parent.logo_url}
-									alt={section.parent.name}
-									class="section-logo logo-surface logo-surface-xs"
-								/>
-							{:else}
-								<Icon name="chevron-right" class="text-muted" />
-							{/if}
-							<h6 class="mb-0 text-muted fw-semibold small text-uppercase">
-								{section.label}
-							</h6>
-							<hr class="flex-grow-1 my-0 opacity-25" />
-						</div>
-					{:else}
-						<div class="d-flex align-items-center gap-2 mb-3">
-							<h6 class="mb-0 text-muted fw-semibold small text-uppercase">{section.label}</h6>
-							<hr class="flex-grow-1 my-0 opacity-25" />
-						</div>
+					{#if !isSearching && disziplinen.length > 1}
+						<ul
+							class="nav nav-tabs tab-scroll mb-3"
+							aria-label={$_('ligen_uebersicht.disziplin_tabs')}
+							bind:this={disziplinNav}
+						>
+							{#each disziplinen as d (d)}
+								<li class="nav-item">
+									<button
+										type="button"
+										class="nav-link"
+										class:active={d === selectedDisziplin}
+										onclick={() => selectDisziplin(d)}
+									>
+										{d}
+									</button>
+								</li>
+							{/each}
+						</ul>
 					{/if}
 
-					<div class="row g-3">
-						{#each section.items as liga (liga.id)}
-							{@const isSelected = section.selectedId === liga.id}
-							{@const ligaHasChildren = hasChildren(liga.id)}
-							{@const willOpenDetail = !ligaHasChildren || isSelected}
-							<div class="col-6 col-sm-4 col-md-3 col-xl-2">
-								<button
-									type="button"
-									class="wizard-card card border-0 shadow-sm w-100 p-0"
-									class:selected={isSelected}
-									title={willOpenDetail
-										? $_('ligen_uebersicht.details_anzeigen')
-										: $_('ligen_uebersicht.unterligen_anzeigen')}
-									onclick={() => selectLiga(liga, sIdx)}
-								>
-									<div
-										class="card-body d-flex flex-column align-items-center justify-content-center gap-2 py-3 px-2"
-									>
-										{#if liga.logo_url}
-											<img src={liga.logo_url} alt={liga.name} class="entity-logo logo-surface" />
-										{:else}
-											<div class="entity-logo-placeholder text-secondary">
-												<Icon name="trophy" style="font-size: 2.2rem;" />
-											</div>
-										{/if}
-										<span class="fw-semibold small text-center lh-sm">{liga.name}</span>
-										{#if ligaHasChildren}
-											{#if isSelected}
-												<span class="badge bg-primary-subtle text-primary-emphasis small">
-													<Icon name="arrow-right-circle" />
-												</span>
-											{:else}
-												<span class="badge bg-secondary-subtle text-secondary-emphasis small">
-													<Icon name="diagram-3" />
-												</span>
-											{/if}
-										{:else}
-											<span class="badge bg-secondary-subtle text-secondary-emphasis small">
-												<Icon name="bar-chart-line" />
-											</span>
-										{/if}
-									</div>
-								</button>
-							</div>
-						{/each}
+					<div class="tree-scroll card shadow-sm border-0">
+						{#if isSearching}
+							{#if searchRows.length === 0}
+								<p class="text-muted text-center py-4 mb-0">{$_('ligen_uebersicht.no_results')}</p>
+							{:else}
+								<LigaTree
+									rows={searchRows}
+									{selectedId}
+									showRegion
+									onToggle={toggle}
+									onActivate={activate}
+								/>
+							{/if}
+						{:else if rows.length === 0}
+							<p class="text-muted text-center py-5 mb-0">{$_('ligen_uebersicht.empty')}</p>
+						{:else}
+							<LigaTree {rows} {selectedId} onToggle={toggle} onActivate={activate} />
+						{/if}
 					</div>
-				</div>
-			{/each}
+				{/if}
+			</aside>
 
-			{#if sections().length === 0 && !loading}
-				<p class="text-muted text-center py-5">{$_('ligen_uebersicht.empty')}</p>
+			<!-- ── Detailpanel (nur Desktop) ───────────────────────────── -->
+			{#if isDesktop}
+				<section class="detail-panel flex-grow-1 min-w-0">
+					{#if selectedId === null}
+						<div class="card shadow-sm border-0">
+							<div class="card-body text-center text-muted py-5">
+								<Icon name="list-ul" class="d-block mx-auto mb-3" style="font-size: 3rem;" />
+								<h2 class="h5">{$_('ligen_uebersicht.placeholder_titel')}</h2>
+								<p class="mb-0">{$_('ligen_uebersicht.placeholder_text')}</p>
+							</div>
+						</div>
+					{:else}
+						<nav aria-label="breadcrumb" class="mb-3">
+							<ol class="breadcrumb mb-0">
+								<li class="breadcrumb-item">
+									<button type="button" class="btn btn-link p-0" onclick={clearSelection}>
+										<Icon name="house" class="me-1" />{$_('ligen_uebersicht.alle_ligen')}
+									</button>
+								</li>
+								{#each crumbs as crumb, i (crumb.id)}
+									{#if i === crumbs.length - 1}
+										<li class="breadcrumb-item active" aria-current="page">{crumb.name}</li>
+									{:else}
+										<li class="breadcrumb-item">
+											<button
+												type="button"
+												class="btn btn-link p-0"
+												onclick={() => selectLiga(crumb.id)}
+											>
+												{crumb.name}
+											</button>
+										</li>
+									{/if}
+								{/each}
+							</ol>
+						</nav>
+						<div class="card shadow-sm border-0">
+							<div class="card-body">
+								<LigaDetail
+									ligaId={selectedId}
+									tab={activeTab}
+									onTabChange={setTab}
+									onSelectLiga={selectLiga}
+									embedded
+								/>
+							</div>
+						</div>
+					{/if}
+				</section>
 			{/if}
-		{/if}
+		</div>
 	{/if}
 </Container>
 
@@ -434,53 +384,28 @@
 	.tab-scroll :global(.nav-link) {
 		white-space: nowrap;
 	}
-	.wizard-card {
-		cursor: pointer;
-		transition:
-			box-shadow 0.15s,
-			transform 0.1s;
-		background: var(--bs-body-bg);
-		min-height: 120px;
-		text-align: center;
+	.min-w-0 {
+		min-width: 0;
 	}
-	.wizard-card:hover {
-		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;
-		transform: translateY(-1px);
-	}
-	.wizard-card.selected {
-		border: 2px solid var(--bs-primary) !important;
-		box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.15) !important;
-	}
-	.entity-logo {
-		width: 64px;
-		height: 64px;
+	.rail-logo {
+		width: 32px;
+		height: 32px;
 		object-fit: contain;
 	}
-	.entity-logo-placeholder {
-		width: 64px;
-		height: 64px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-	.breadcrumb-chip {
-		font-size: 0.78rem;
-		line-height: 1.4;
-		cursor: pointer;
-		transition: opacity 0.12s;
-		white-space: nowrap;
-	}
-	.breadcrumb-card:hover .breadcrumb-chip {
-		opacity: 0.75;
-	}
-	.breadcrumb-logo {
-		width: 16px;
-		height: 16px;
-		object-fit: contain;
-	}
-	.section-logo {
-		width: 20px;
-		height: 20px;
-		object-fit: contain;
+	@media (min-width: 992px) {
+		.sidebar {
+			width: 360px;
+			flex: none;
+			position: sticky;
+			top: 1rem;
+			transition: width 0.15s;
+		}
+		.sidebar.collapsed {
+			width: 56px;
+		}
+		.tree-scroll {
+			max-height: calc(100vh - 14rem);
+			overflow-y: auto;
+		}
 	}
 </style>
