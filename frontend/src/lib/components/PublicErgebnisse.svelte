@@ -2,6 +2,7 @@
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/stores';
 	import {
 		publicApi,
 		type BegegnungErgebnis,
@@ -31,16 +32,38 @@
 		[...new Set(veranstaltungen.map((v) => v.sport_year))].sort((a, b) => b - a)
 	);
 
+	// Gewählte Saison/Wettkampftag stehen in der URL (?va=&tag=, replaceState) — so kommt man per
+	// „Zurück" von einer Begegnung genau an dieselbe Stelle zurück.
+	function rememberSelection(vaId: number | null, tagId: number | null) {
+		const url = new URL($page.url);
+		if (vaId === null || tagId === null) {
+			url.searchParams.delete('va');
+			url.searchParams.delete('tag');
+		} else {
+			url.searchParams.set('va', String(vaId));
+			url.searchParams.set('tag', String(tagId));
+		}
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- Query-Update auf aktueller Route
+		goto(url, { replaceState: true, keepFocus: true, noScroll: true });
+	}
+
+	function paramId(name: string): number | null {
+		const raw = $page.url.searchParams.get(name);
+		const id = raw === null ? NaN : Number(raw);
+		return Number.isInteger(id) ? id : null;
+	}
+
 	onMount(async () => {
 		loadingVa = true;
 		try {
 			const va = await publicApi.listVeranstaltungen(ligaId);
 			veranstaltungen = va;
 			if (!va.length) return;
+			const remembered = va.find((v) => v.id === paramId('va'));
 			const laufend = va.find((v) => v.phase === 2);
-			const startVa = laufend ?? va[0];
+			const startVa = remembered ?? laufend ?? va[0];
 			selectedVaId = startVa.id;
-			await loadForVeranstaltung(startVa.id);
+			await loadForVeranstaltung(startVa.id, remembered ? paramId('tag') : null);
 		} catch (e) {
 			toastFromError(e);
 		} finally {
@@ -48,12 +71,13 @@
 		}
 	});
 
-	async function loadForVeranstaltung(vaId: number) {
+	async function loadForVeranstaltung(vaId: number, preferredTagId: number | null = null) {
 		const wt = await publicApi.listWettkampftage(vaId);
 		wettkampftage = wt;
 		if (wt.length > 0) {
-			selectedTagId = wt[0].id;
-			await loadErgebnisse(wt[0].id);
+			const start = wt.find((w) => w.id === preferredTagId) ?? wt[0];
+			selectedTagId = start.id;
+			await loadErgebnisse(start.id);
 		} else {
 			selectedTagId = null;
 			ergebnisse = [];
@@ -79,6 +103,7 @@
 		loadingVa = true;
 		try {
 			await loadForVeranstaltung(va.id);
+			rememberSelection(selectedVaId, selectedTagId);
 		} catch (e) {
 			toastFromError(e);
 		} finally {
@@ -89,6 +114,7 @@
 	async function selectTag(tagId: number) {
 		if (tagId === selectedTagId) return;
 		selectedTagId = tagId;
+		rememberSelection(selectedVaId, tagId);
 		await loadErgebnisse(tagId);
 	}
 

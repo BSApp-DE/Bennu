@@ -12,7 +12,6 @@
 	} from '$lib/api/public';
 	import MatchSatzchance from '$lib/components/MatchSatzchance.svelte';
 	import TeamForecast from '$lib/components/TeamForecast.svelte';
-	import Breadcrumb from '$lib/components/Breadcrumb.svelte';
 	import { Container, Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
@@ -122,14 +121,6 @@
 		<button type="button" class="btn btn-outline-secondary btn-sm mb-3" onclick={goBack}>
 			<Icon name="arrow-left" class="me-1" />{$_('match_detail.zurueck')}
 		</button>
-		<Breadcrumb
-			items={[
-				{ label: $_('ligen_uebersicht.title'), href: '/ligen' },
-				{ label: match.league_name, href: `/ligen/${ligaId}` },
-				{ label: $_('match_detail.title', { values: { nr: match.round, beg: match.pairing } }) }
-			]}
-		/>
-
 		<!-- Header -->
 		<h2 class="mb-1 fw-semibold">
 			{$_('match_detail.title', { values: { nr: match.round, beg: match.pairing } })}

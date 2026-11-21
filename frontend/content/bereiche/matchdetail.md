@@ -5,7 +5,7 @@ rollen: ['besucher', 'sportleiter', 'ligaleiter']
 
 Die Detailseite einer Begegnung erreichst Du über die [Detailansicht einer Liga](/hilfe/ligadetailansicht)
 (Reiter „Ergebnisse“) oder über „Details“ im Reiter „Direkter Vergleich“ auf der
-[Mannschaftsseite](/hilfe/mannschaft). Sie ist öffentlich und ohne Anmeldung sichtbar. Der Button „Zurück“ oben führt Dich dorthin zurück, wo Du hergekommen bist (z. B. in die Ligaübersicht mit dem passenden Reiter); rufst Du die Seite direkt über einen Link auf, landest Du im Reiter „Ergebnisse“ der Liga.
+[Mannschaftsseite](/hilfe/mannschaft). Sie ist öffentlich und ohne Anmeldung sichtbar. Der Button „Zurück“ oben führt Dich dorthin zurück, wo Du hergekommen bist (z. B. in die Ligaübersicht mit dem passenden Reiter); rufst Du die Seite direkt über einen Link auf, landest Du im Reiter „Ergebnisse“ der Liga. Die Ergebnisse merken sich dabei die gewählte Saison und den Wettkampftag (sie stehen in der Adresszeile als `va` und `tag`), du kommst also an derselben Stelle wieder an.
 
 Oben stehen Liga, Datum und Wettkampftag. Die Ergebnis-Karte zeigt beide Mannschaften mit ihrer
 Scheibennummer, die Ringsumme jedes der fünf Sätze, die Satzpunkte und die Matchpunkte. Da Fans
