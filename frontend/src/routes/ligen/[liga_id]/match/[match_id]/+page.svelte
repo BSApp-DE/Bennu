@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { startPolling, withTimeout } from '$lib/utils/polling';
 	import { page } from '$app/stores';
+	import { goto, afterNavigate } from '$app/navigation';
 	import {
 		publicApi,
 		type PublicMatchDetail,
@@ -24,6 +25,19 @@
 	let match = $state<PublicMatchDetail | null>(null);
 	let satzchance = $state<PublicMatchSatzchance | null>(null);
 	let loading = $state(true);
+
+	// Kam der Nutzer aus der App (z. B. Ligaübersicht mit Reiter Ergebnisse), führt „Zurück" per
+	// Browser-Verlauf exakt dorthin. Bei Direktaufruf/Link von außen: Ergebnisse-Reiter der Liga.
+	let cameFromApp = $state(false);
+	afterNavigate((nav) => {
+		cameFromApp = nav.from !== null && nav.from !== undefined;
+	});
+
+	function goBack() {
+		if (cameFromApp) history.back();
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		else goto(`/ligen/${ligaId}?tab=ergebnisse`);
+	}
 
 	// Ergebnisse, Pfeilwerte und Satzchance werden immer gemeinsam geladen, damit die Seite
 	// zu jedem Zeitpunkt einen konsistenten Stand zeigt. Gibt zurück, ob weiter gepollt wird.
@@ -105,6 +119,9 @@
 	{:else if !match}
 		<p class="text-muted text-center py-4">{$_('match_detail.not_found')}</p>
 	{:else}
+		<button type="button" class="btn btn-outline-secondary btn-sm mb-3" onclick={goBack}>
+			<Icon name="arrow-left" class="me-1" />{$_('match_detail.zurueck')}
+		</button>
 		<Breadcrumb
 			items={[
 				{ label: $_('ligen_uebersicht.title'), href: '/ligen' },

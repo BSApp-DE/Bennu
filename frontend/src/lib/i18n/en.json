@@ -138,6 +138,7 @@
 		"error_download": "Failed to generate PDF."
 	},
 	"match_detail": {
+		"zurueck": "Back",
 		"satzchance_titel_naechster": "Next set {n}",
 		"satzchance_titel": "Current set {n}",
 		"satzchance_zwischenstand": "{team}: {total} rings, {remaining} arrows to go",
