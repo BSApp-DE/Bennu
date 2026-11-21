@@ -14,6 +14,7 @@
 	import { page } from '$app/stores';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import PullToRefresh from '$lib/components/PullToRefresh.svelte';
 	import {
 		Navbar,
 		NavbarBrand,
@@ -295,6 +296,8 @@
 		</Nav>
 	</div>
 </Navbar>
+
+<PullToRefresh />
 
 <HelpModal open={helpModalOpen} slug={helpSlug} onClose={closeHelp} />
 

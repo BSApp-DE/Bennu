@@ -17,6 +17,10 @@
 		"SPORTLEITER": "Sports manager",
 		"AUSRICHTER": "Host"
 	},
+	"ptr": {
+		"ziehen": "Pull down to refresh",
+		"aktualisiere": "Refreshing …"
+	},
 	"theme": {
 		"title": "Color scheme",
 		"light": "Light",

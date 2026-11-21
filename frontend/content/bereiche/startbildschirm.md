@@ -108,4 +108,6 @@ Sie öffnet sich dann im Vollbild ohne Browserleiste und trägt das Bennu-Logo.
 - **Android (Chrome)** — Öffne das Menü (drei Punkte) und wähle „App installieren" bzw. „Zum Startbildschirm hinzufügen".
 - **Computer (Chrome / Edge)** — Klicke in der Adressleiste auf das Installieren-Symbol.
 
+Die installierte App hat keine Browserleiste und keinen Neu-laden-Button. Zum **Aktualisieren** ziehst Du am Seitenanfang mit dem Finger nach unten (Pull-to-Refresh) und lässt los, sobald das Aktualisieren-Symbol sich vollständig gedreht hat.
+
 Die App braucht weiterhin eine Internetverbindung; Offline-Betrieb gibt es nicht.

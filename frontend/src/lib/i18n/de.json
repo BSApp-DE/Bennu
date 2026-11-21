@@ -17,6 +17,10 @@
 		"SPORTLEITER": "Sportleiter",
 		"AUSRICHTER": "Ausrichter"
 	},
+	"ptr": {
+		"ziehen": "Zum Aktualisieren nach unten ziehen",
+		"aktualisiere": "Aktualisiere …"
+	},
 	"theme": {
 		"title": "Farbschema",
 		"light": "Hell",
