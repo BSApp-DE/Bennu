@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
@@ -144,12 +144,19 @@
 		});
 	}
 
-	// Deep-Link / Auswahl: Elternkette der gewählten Liga aufklappen
+	// Deep-Link / Auswahl: nur den Zweig der gewählten Liga offen halten (alle anderen zu).
+	// Hängt bewusst nur an selectedId/allLigen — manuelles Auf-/Zuklappen bleibt unberührt.
 	$effect(() => {
-		if (selectedId === null) return;
-		const parents = ancestorChain(allLigen, selectedId).slice(0, -1);
-		for (const p of parents) if (!expanded.has(p.id)) expanded.add(p.id);
+		const id = selectedId;
+		if (id === null) return;
+		const chain = ancestorChain(allLigen, id);
+		untrack(() => openBranch(chain.map((l) => l.id)));
 	});
+
+	function openBranch(ids: number[]) {
+		expanded.clear();
+		for (const id of ids) expanded.add(id);
+	}
 
 	// ── Baum ──────────────────────────────────────────────────────────────────
 	const roots = $derived.by(() => {
@@ -174,9 +181,18 @@
 		searchResults.map((liga) => ({ liga, depth: 0, hasChildren: false, expanded: false }))
 	);
 
+	// Akkordeon: Aufklappen schließt alle anderen Zweige, Zuklappen schließt auch die Unterligen.
 	function toggle(id: number) {
-		if (expanded.has(id)) expanded.delete(id);
-		else expanded.add(id);
+		if (expanded.has(id)) {
+			const stack = [id];
+			while (stack.length) {
+				const cur = stack.pop()!;
+				expanded.delete(cur);
+				for (const kid of childrenIndex.get(cur) ?? []) stack.push(kid.id);
+			}
+		} else {
+			openBranch(ancestorChain(allLigen, id).map((l) => l.id));
+		}
 	}
 
 	function selectLiga(id: number) {
@@ -215,7 +231,7 @@
 	<title>{$_('ligen_uebersicht.title')} – BSApp - Bennu</title>
 </svelte:head>
 
-<Container fluid class="py-4 px-lg-4">
+<Container xl class="py-4">
 	<h1 class="mb-1">{$_('ligen_uebersicht.title')}</h1>
 	<p class="text-muted mb-4">{$_('ligen_uebersicht.subtitle')}</p>
 

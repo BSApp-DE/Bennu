@@ -54,7 +54,8 @@ const ligen = [
 	liga(1, 'Badenliga'),
 	liga(2, 'Württembergliga'),
 	liga(3, 'Landesoberliga Nord', 2),
-	liga(4, 'Landesliga A', 3)
+	liga(4, 'Landesliga A', 3),
+	liga(5, 'Badenliga Süd', 1)
 ];
 
 function setDesktop(matches: boolean) {
@@ -67,6 +68,13 @@ function setDesktop(matches: boolean) {
 }
 
 const originalMatchMedia = window.matchMedia;
+
+function chevron(name: string): HTMLElement {
+	const item = screen
+		.getAllByRole('treeitem')
+		.find((el) => el.querySelector('[data-tree-main]')?.textContent?.trim() === name);
+	return item!.querySelector('button.chevron')!;
+}
 
 async function load() {
 	render(LigenPage);
@@ -127,6 +135,32 @@ describe('Ligen Page – Baum & Split-View', () => {
 			expect(item()).toHaveAttribute('aria-expanded', 'true');
 			await user.click(within(item()).getByRole('button', { name: 'Zuklappen' }));
 			expect(screen.queryByText('Landesoberliga Nord')).not.toBeInTheDocument();
+		});
+
+		it('Akkordeon: Aufklappen eines anderen Zweigs schließt den alten', async () => {
+			const user = userEvent.setup();
+			await load();
+			await user.click(chevron('Württembergliga'));
+			await user.click(chevron('Landesoberliga Nord'));
+			expect(screen.getByText('Landesliga A')).toBeInTheDocument();
+			await user.click(chevron('Badenliga'));
+			expect(screen.getByText('Badenliga Süd')).toBeInTheDocument();
+			expect(screen.queryByText('Landesoberliga Nord')).not.toBeInTheDocument();
+			expect(screen.queryByText('Landesliga A')).not.toBeInTheDocument();
+		});
+
+		it('Zuklappen schließt auch die Unterligen', async () => {
+			const user = userEvent.setup();
+			pageStore.setUrl('http://localhost/ligen?liga=4');
+			await load();
+			expect(screen.getByRole('treeitem', { name: /Landesliga A/ })).toBeInTheDocument();
+			await user.click(chevron('Württembergliga'));
+			expect(
+				screen.queryByRole('treeitem', { name: /Landesoberliga Nord/ })
+			).not.toBeInTheDocument();
+			await user.click(chevron('Württembergliga'));
+			expect(screen.getByRole('treeitem', { name: /Landesoberliga Nord/ })).toBeInTheDocument();
+			expect(screen.queryByRole('treeitem', { name: /Landesliga A/ })).not.toBeInTheDocument();
 		});
 
 		it('Zeilenklick wählt die Liga (?liga=) und klappt Unterligen auf', async () => {
