@@ -11,8 +11,8 @@ rollen: ['besucher', 'sportleiter', 'ausrichter', 'ligaleiter', 'admin']
 
 Oben auf jeder Seite findest du die Navigation:
 
-- **Ligaübersicht** — führt dich zur hierarchischen Übersicht aller Ligen (Region → Liga →
-  ggf. Unterligen). Von dort aus erreichst du für jede Liga Tabelle, Ergebnisse und
+- **Ligaübersicht** — führt dich zur Übersicht aller Ligen als aufklappbarer Baum (Liga →
+  Unterligen). Von dort aus erreichst du für jede Liga Tabelle, Ergebnisse und
   Statistiken — mehr dazu unter [Die Ligaübersicht](/hilfe/ligauebersicht).
 - **Vereine** — führt dich zu einem Auswahl-Assistenten: erst die Region wählen, dann den
   Verein aus der Liste. Auf der Vereinsseite siehst du die Schützen des Vereins mit ihrem

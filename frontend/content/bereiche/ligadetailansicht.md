@@ -7,7 +7,7 @@ rollen: ['besucher', 'sportleiter', 'ligaleiter']
 	import { Icon } from '@sveltestrap/sveltestrap';
 </script>
 
-Die Detailansicht einer Liga (aufrufbar über die [Ligaübersicht](/hilfe/ligauebersicht))
+Die Detailansicht einer Liga (aufrufbar über die [Ligaübersicht](/hilfe/ligauebersicht); am Computer erscheint dieselbe Ansicht dort direkt neben der Ligaliste)
 gliedert sich in fünf Reiter (ist der Telegram-Kanal eingerichtet, kannst Du die Liga über die Schaltfläche „Per Telegram abonnieren“ im Kopfbereich ohne Konto abonnieren – vorher erscheint ein Datenschutzhinweis):
 
 - **Überblick** <Icon name="house" /> — aktuelle Saison, kommende Wettkampftage mit
