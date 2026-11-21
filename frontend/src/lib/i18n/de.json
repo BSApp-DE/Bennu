@@ -138,6 +138,8 @@
 		"error_download": "PDF konnte nicht erstellt werden."
 	},
 	"match_detail": {
+		"vorheriges": "Vorheriges Match",
+		"naechstes": "Nächstes Match",
 		"zurueck": "Zurück",
 		"satzchance_titel_naechster": "Nächster Satz {n}",
 		"satzchance_titel": "Aktueller Satz {n}",

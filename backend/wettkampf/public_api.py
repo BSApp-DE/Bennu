@@ -623,6 +623,10 @@ class PublicMatchDetailSchema(Schema):
     date: datetime.date
     league_id: int
     league_name: str
+    # Neighbouring pairings of the same match day (ordered by round, pairing), as home match ids;
+    # null at the first / last pairing.
+    previous_match_id: Optional[int] = None
+    next_match_id: Optional[int] = None
     home: MatchTeamSchema
     away: MatchTeamSchema
 
@@ -1360,10 +1364,27 @@ class PublicController:
                 'shooters': schuetzen,
             }
 
+        # Neighbouring pairings: one home match (odd target number) per pairing, ordered by
+        # (round, pairing) — same order as the results list.
+        pairings = sorted(
+            (nr, begegnung, match_id)
+            for match_id, nr, begegnung, scheibe in Match.objects
+            .filter(wettkampftag=wt)
+            .values_list('id', 'nr', 'begegnung', 'scheibennummer')
+            if scheibe % 2 == 1
+        )
+        position = next((i for i, p in enumerate(pairings) if p[2] == heim.id), None)
+        previous_match_id = pairings[position - 1][2] if position else None
+        next_match_id = (
+            pairings[position + 1][2] if position is not None and position + 1 < len(pairings) else None
+        )
+
         return {
             'match_id': heim.id,
             'round': heim.nr,
             'pairing': heim.begegnung,
+            'previous_match_id': previous_match_id,
+            'next_match_id': next_match_id,
             'match_day_id': wt.id,
             'match_day_number': wt.tag,
             'date': wt.datum,

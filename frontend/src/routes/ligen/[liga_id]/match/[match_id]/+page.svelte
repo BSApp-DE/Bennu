@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { onMount } from 'svelte';
 	import { startPolling, withTimeout } from '$lib/utils/polling';
 	import { page } from '$app/stores';
 	import { goto, afterNavigate } from '$app/navigation';
@@ -38,41 +37,56 @@
 		else goto(`/ligen/${ligaId}?tab=ergebnisse`);
 	}
 
+	// Zur vorherigen/nächsten Begegnung des Wettkampftags. replaceState: der Verlaufseintrag der
+	// Begegnung wird ersetzt, damit „Zurück" weiterhin zur Ergebnisliste führt (nicht zur Vorgängerin).
+	function goToMatch(id: number | null | undefined) {
+		if (id === null || id === undefined) return;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(`/ligen/${ligaId}/match/${id}`, { replaceState: true });
+	}
+
 	// Ergebnisse, Pfeilwerte und Satzchance werden immer gemeinsam geladen, damit die Seite
 	// zu jedem Zeitpunkt einen konsistenten Stand zeigt. Gibt zurück, ob weiter gepollt wird.
-	async function refresh(): Promise<boolean> {
+	async function refresh(id: number, isStale: () => boolean): Promise<boolean> {
 		const [detail, chance] = await withTimeout(
 			Promise.all([
-				publicApi.getMatchDetail(matchId),
-				publicApi.getMatchSatzchance(matchId).catch(() => undefined)
+				publicApi.getMatchDetail(id),
+				publicApi.getMatchSatzchance(id).catch(() => undefined)
 			]),
 			REQUEST_TIMEOUT_MS
 		);
+		if (isStale()) return false;
 		match = detail;
 		if (chance !== undefined) satzchance = chance; // Fehler der Schätzung: letzter Stand bleibt
 		return satzchance?.running === true;
 	}
 
-	onMount(() => {
+	// Lädt bei jedem Wechsel der Begegnung neu (Vor/Zurück bleibt auf derselben Route, die Seite
+	// wird nicht neu gemountet → State zuerst zurücksetzen, Polling neu starten).
+	$effect(() => {
+		const id = matchId;
 		let stopPolling: (() => void) | null = null;
 		let destroyed = false;
+		match = null;
+		satzchance = null;
+		loading = true;
 		(async () => {
 			try {
-				const running = await refresh();
+				const running = await refresh(id, () => destroyed);
 				if (running && !destroyed) {
 					// Folge-Aufrufe: Fehler/Timeouts lassen den letzten Stand still stehen
 					stopPolling = startPolling(async () => {
 						try {
-							return await refresh();
+							return await refresh(id, () => destroyed);
 						} catch {
 							return true;
 						}
 					}, POLL_INTERVAL_MS);
 				}
 			} catch (e: unknown) {
-				toastFromError(e);
+				if (!destroyed) toastFromError(e);
 			} finally {
-				loading = false;
+				if (!destroyed) loading = false;
 			}
 		})();
 		return () => {
@@ -118,9 +132,29 @@
 	{:else if !match}
 		<p class="text-muted text-center py-4">{$_('match_detail.not_found')}</p>
 	{:else}
-		<button type="button" class="btn btn-outline-secondary btn-sm mb-3" onclick={goBack}>
-			<Icon name="arrow-left" class="me-1" />{$_('match_detail.zurueck')}
-		</button>
+		<div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+			<button type="button" class="btn btn-outline-secondary btn-sm" onclick={goBack}>
+				<Icon name="arrow-left" class="me-1" />{$_('match_detail.zurueck')}
+			</button>
+			<div class="btn-group btn-group-sm">
+				<button
+					type="button"
+					class="btn btn-outline-secondary"
+					disabled={match.previous_match_id == null}
+					onclick={() => goToMatch(match?.previous_match_id)}
+				>
+					<Icon name="chevron-left" class="me-1" />{$_('match_detail.vorheriges')}
+				</button>
+				<button
+					type="button"
+					class="btn btn-outline-secondary"
+					disabled={match.next_match_id == null}
+					onclick={() => goToMatch(match?.next_match_id)}
+				>
+					{$_('match_detail.naechstes')}<Icon name="chevron-right" class="ms-1" />
+				</button>
+			</div>
+		</div>
 		<!-- Header -->
 		<h2 class="mb-1 fw-semibold">
 			{$_('match_detail.title', { values: { nr: match.round, beg: match.pairing } })}

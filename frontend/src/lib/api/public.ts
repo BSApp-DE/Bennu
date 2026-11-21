@@ -187,6 +187,9 @@ export interface PublicMatchDetail {
 	date: string;
 	league_id: number;
 	league_name: string;
+	/** Nachbar-Begegnungen desselben Wettkampftags (Heim-Match-IDs), null an Anfang/Ende. */
+	previous_match_id?: number | null;
+	next_match_id?: number | null;
 	home: MatchTeam;
 	away: MatchTeam;
 }

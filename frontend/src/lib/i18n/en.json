@@ -138,6 +138,8 @@
 		"error_download": "Failed to generate PDF."
 	},
 	"match_detail": {
+		"vorheriges": "Previous match",
+		"naechstes": "Next match",
 		"zurueck": "Back",
 		"satzchance_titel_naechster": "Next set {n}",
 		"satzchance_titel": "Current set {n}",
