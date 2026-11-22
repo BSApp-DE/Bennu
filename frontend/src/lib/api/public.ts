@@ -611,7 +611,20 @@ export interface ZugangAnfragePayload {
 	website: string;
 }
 
+// Issue #220/#221 — About-Zeitstrahl (spiegelt AboutEntrySchema)
+export interface PublicAboutEntry {
+	id: number;
+	date: string; // ISO-Datum
+	title: string;
+	/** HTML aus dem Editor (serverseitig bereinigt) */
+	text: string;
+	/** Anzeige-Granularität, vom Backend berechnet */
+	display: 'year' | 'month' | 'day';
+}
+
 export const publicApi = {
+	getAbout: () => apiClient.get<PublicAboutEntry[]>('/homepage/about'),
+
 	// Kein `/public`-Prefix — liegt unter `/api/version` (Issue #53), gleicher
 	// Trust-Level wie `/api/config`, daher hier bei den anderen No-Auth-Wrappern.
 	getVersion: () => apiClient.get<PublicVersion>('/version'),

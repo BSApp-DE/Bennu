@@ -1510,7 +1510,14 @@
 	},
 	"footer": {
 		"impressum": "Impressum",
-		"datenschutz": "Datenschutz"
+		"datenschutz": "Datenschutz",
+		"about": "Über uns"
+	},
+	"about": {
+		"title": "Über uns",
+		"startseite": "Startseite",
+		"intro": "Woher wir kommen und was wir bisher gemacht haben.",
+		"leer": "Aktuell gibt es keine Einträge."
 	},
 	"hilfe": {
 		"titel": "Hilfe",

@@ -1509,7 +1509,14 @@
 	},
 	"footer": {
 		"impressum": "Imprint",
-		"datenschutz": "Privacy Policy"
+		"datenschutz": "Privacy Policy",
+		"about": "About us"
+	},
+	"about": {
+		"title": "About us",
+		"startseite": "Home",
+		"intro": "Where we come from and what we have done so far.",
+		"leer": "There are no entries yet."
 	},
 	"hilfe": {
 		"titel": "Help",
