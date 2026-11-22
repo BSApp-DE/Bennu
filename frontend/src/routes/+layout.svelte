@@ -301,7 +301,7 @@
 
 <HelpModal open={helpModalOpen} slug={helpSlug} onClose={closeHelp} />
 
-<main>
+<main class="flex-grow-1">
 	{@render children()}
 </main>
 
