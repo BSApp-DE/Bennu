@@ -73,31 +73,47 @@
 		flex: 0 0 11rem;
 	}
 	@media (min-width: 768px) {
+		/* Die Linie läuft vom ältesten Eintrag (Endpunkt, unten) nach oben und verläuft über dem
+		   neuesten Eintrag ins Offene — die Geschichte geht weiter, sie endet nicht oben. */
 		.timeline {
 			position: relative;
+			padding-top: 1.5rem;
+			--dot-center: calc(0.4rem + 6px);
+			--line-x: calc(11rem + 0.75rem);
 		}
-		/* senkrechte Linie zwischen Datum und Karte */
 		.timeline::before {
 			content: '';
 			position: absolute;
-			top: 0.5rem;
-			bottom: 0.5rem;
-			left: calc(11rem + 0.75rem);
+			top: 0;
+			left: var(--line-x);
 			width: 2px;
-			background: var(--bs-border-color);
+			height: calc(1.5rem + var(--dot-center));
+			background: linear-gradient(to top, var(--bs-border-color), transparent);
 		}
 		.timeline-item {
 			position: relative;
 		}
+		/* Punkt je Eintrag */
 		.timeline-item::before {
 			content: '';
 			position: absolute;
 			top: 0.4rem;
-			left: calc(11rem + 0.75rem - 5px);
+			left: calc(var(--line-x) - 5px);
 			width: 12px;
 			height: 12px;
 			border-radius: 50%;
 			background: var(--bs-primary);
+			z-index: 1;
+		}
+		/* Linienstück vom Punkt bis zum Punkt des nächsten (älteren) Eintrags */
+		.timeline-item:not(:last-child)::after {
+			content: '';
+			position: absolute;
+			top: var(--dot-center);
+			bottom: calc(-1 * var(--dot-center));
+			left: var(--line-x);
+			width: 2px;
+			background: var(--bs-border-color);
 		}
 		:global(.timeline-card) {
 			margin-left: 1rem;
