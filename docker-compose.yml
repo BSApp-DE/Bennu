@@ -68,6 +68,8 @@ services:
       CACHE_LOCATION: django_cache
       # Eigene Cache-Tabelle für die Besucherzähler des Public-Rate-Limits (Issue #123)
       RATELIMIT_CACHE_LOCATION: django_cache_ratelimit
+      # Eigene Cache-Tabelle für öffentliche Berechnungen (Satzchance, Prognose), getrennt von MFA-/Brute-Force-State
+      PUBLIC_CACHE_LOCATION: django_cache_public
 
       # CORS — Frontend-Ursprung wenn App und Frontend auf unterschiedlichen Domains laufen
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}

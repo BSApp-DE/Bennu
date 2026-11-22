@@ -189,7 +189,19 @@ CACHES = {
         'LOCATION': os.getenv('RATELIMIT_CACHE_LOCATION', 'bsapp_ratelimit'),
         'OPTIONS': {'MAX_ENTRIES': int(os.getenv('RATELIMIT_CACHE_MAX_ENTRIES', '100000'))},
     },
+    # Eigener Cache für öffentliche Berechnungen (Satzchance, Team-Prognose; Security-Review-Härtung):
+    # viele öffentlich auslösbare Einträge dürfen per Culling nie MFA-Tokens oder Brute-Force-Zähler
+    # des default-Caches verdrängen. Bei DatabaseCache legt `createcachetable` die Tabelle an.
+    'public': {
+        'BACKEND': os.getenv('PUBLIC_CACHE_BACKEND', CACHE_BACKEND),
+        'LOCATION': os.getenv('PUBLIC_CACHE_LOCATION', 'bsapp_public'),
+        'OPTIONS': {'MAX_ENTRIES': int(os.getenv('PUBLIC_CACHE_MAX_ENTRIES', '100000'))},
+    },
 }
+if 'test' in sys.argv:
+    # Tests leeren den default-Cache (`cache.clear()`): gleicher Speicher, damit das auch den
+    # public-Alias leert.
+    CACHES['public'] = dict(CACHES['default'])
 
 # CORS
 CORS_ALLOWED_ORIGINS = [

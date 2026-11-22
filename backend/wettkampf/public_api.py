@@ -877,7 +877,9 @@ def _side_final_pmf(current: int, penalty: int, arrow_pmfs: list[list[float]]) -
 def _satzchance_distributions(event_id: int, member_ids: set[int]):
     """Ring distributions: per shooter (None if fewer than SATZCHANCE_MIN_PFEILE published arrows)
     and pooled over the event (None if there is no data at all). Cached; at most 4 queries."""
-    from django.core.cache import cache
+    from django.core.cache import caches
+
+    cache = caches['public']
 
     published = [Veranstaltung.Phase.LAUFEND, Veranstaltung.Phase.ABGESCHLOSSEN]
     base = Passe.objects.filter(
@@ -906,7 +908,9 @@ def _satzchance_distributions(event_id: int, member_ids: set[int]):
 
 
 def _satzchance_pool(event_id: int, base) -> Optional[list[float]]:
-    from django.core.cache import cache
+    from django.core.cache import caches
+
+    cache = caches['public']
 
     key = f'satzchance:pool:{event_id}'
     if key in cache:
@@ -2551,8 +2555,10 @@ class PublicController:
     def get_match_satzchance(self, request, match_id: int):
         """Chance for the current (still open) set of a running match (#193): exact convolution of
         the missing arrows' ring distributions, no random numbers."""
-        from django.core.cache import cache
+        from django.core.cache import caches
         from ninja.errors import HttpError
+
+        cache = caches['public']
 
         key = f'satzchance:{match_id}'
         cached = cache.get(key)
@@ -2721,9 +2727,11 @@ class PublicController:
 
     @route.get('/teams/{team_id}/forecast', response=PublicTeamForecastSchema, auth=None)
     def get_team_forecast(self, request, team_id: int, opponent_id: int):
-        from django.core.cache import cache
+        from django.core.cache import caches
         from django.db.models import Count, Max
         from ninja.errors import HttpError
+
+        cache = caches['public']
 
         if opponent_id == team_id:
             raise HttpError(400, 'A team cannot be compared with itself.')
