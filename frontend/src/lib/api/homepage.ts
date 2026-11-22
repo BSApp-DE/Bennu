@@ -72,6 +72,21 @@ export interface NewsBeitragPayload {
 	published_on?: string;
 }
 
+// Issue #220/#222 — About-Zeitstrahl (Verwaltung, spiegelt AboutEntrySchema)
+export interface AboutEntryAdmin {
+	id: number;
+	date: string;
+	title: string;
+	text: string;
+	display: 'year' | 'month' | 'day';
+}
+
+export interface AboutEntryPayload {
+	date: string;
+	title: string;
+	text: string;
+}
+
 export interface NewsBild {
 	image_url: string;
 }
@@ -125,6 +140,24 @@ export interface LigaBerichtPayload {
 }
 
 export const homepageApi = {
+	getAboutVerwaltung: (token: string): Promise<AboutEntryAdmin[]> =>
+		apiClient.get('/homepage/about/verwaltung', token),
+
+	getAboutEntry: (token: string, id: number): Promise<AboutEntryAdmin> =>
+		apiClient.get(`/homepage/about/verwaltung/${id}`, token),
+
+	createAbout: (token: string, data: AboutEntryPayload): Promise<AboutEntryAdmin> =>
+		apiClient.post('/homepage/about', data, token),
+
+	updateAbout: (
+		token: string,
+		id: number,
+		data: Partial<AboutEntryPayload>
+	): Promise<AboutEntryAdmin> => apiClient.patch(`/homepage/about/${id}`, data, token),
+
+	deleteAbout: (token: string, id: number): Promise<void> =>
+		apiClient.delete(`/homepage/about/${id}`, token),
+
 	getConfig: (): Promise<HomepageConfig> => apiClient.get('/homepage/config'),
 
 	updateConfig: (token: string, config: HomepageConfig): Promise<HomepageConfig> =>

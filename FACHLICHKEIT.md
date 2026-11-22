@@ -10,6 +10,7 @@
 Nicht jede Route bekommt einen eigenen Hilfe-Artikel. Bewusst **ohne** Eintrag in `frontend/src/lib/help/routeHelp.ts` (Klick auf das Hilfe-Icon fällt dort auf die `/hilfe`-Übersicht zurück):
 
 - `/verwaltung/benutzer`, `/verwaltung/einstellungen`, `/verwaltung/homepage`, `/verwaltung/news`, `/verwaltung/news/[id]` — reine Admin-Verwaltungsseiten, als selbsterklärend eingestuft (die News-Beiträge selbst sind unter `content/bereiche/news.md` aus Leser-Sicht und das Widget im Startbildschirm-Artikel erklärt)
+- `/verwaltung/about`, `/verwaltung/about/[id]` — reine Admin-Verwaltung der Zeitstrahl-Einträge (Issue #222), selbsterklärend wie News; der Leser-Artikel `content/bereiche/about.md` erklärt, dass Administratoren die Einträge pflegen
 - `/nachrichten`, `/nachrichten/[id]`, `/nachrichten/neu` — Nachrichtenfunktion gilt als selbsterklärend
 - `/news/[id]` — öffentliche News-Detailseite (Artikel mit Bild), selbsterklärend, vergleichbar mit der Match-Detailseite; `/news` **hat** einen Artikel (`content/bereiche/news.md`)
 - `/login`, `/register`, `/passwort-vergessen`, `/zugang-anfragen` — **Ausnahme von der „ein Artikel pro Route"-Regel** (siehe `CLAUDE.md`): bekommen bewusst **einen gemeinsamen** Artikel (`content/bereiche/anmeldung.md`), da es sich um einen einzigen zusammenhängenden Auth-Flow mit trivialen Formularen handelt
@@ -295,7 +296,7 @@ Das Widget `naechste_wettkampftage` zeigt die nächsten Termine **nach Datum gru
 
 ### About-Zeitstrahl (Issue #220)
 
-Öffentliche About-Seite mit Zeitstrahl der Projektgeschichte (Frontend: Issues #221 `/about`, #222 Verwaltung). Eigenes Modell `homepage.AboutEintrag` (Datum, Titel, Text als WYSIWYG-HTML, serverseitig mit `nh3` bereinigt).
+Öffentliche About-Seite mit Zeitstrahl der Projektgeschichte (Frontend: Issue #221 öffentliche Seite `/about`; Issue #222 Verwaltung `/verwaltung/about` mit Liste und Formular `/verwaltung/about/[id]`, nur Admin, Kachel „Über uns“ unter „System“). Eigenes Modell `homepage.AboutEintrag` (Datum, Titel, Text als WYSIWYG-HTML, serverseitig mit `nh3` bereinigt).
 
 - **API:** `GET /api/homepage/about` (öffentlich, neueste zuerst); Pflege nur Admin (`is_staff`) über `/api/homepage/about/verwaltung` (Liste/Detail) sowie `POST /about`, `PATCH`/`DELETE /about/{id}`.
 - **Anzeige-Regel (`display`, im Backend je Eintrag über die Gesamtmenge berechnet):** einziger Eintrag im Jahr → `year` (nur Jahreszahl); mehrere im Jahr, aber einziger in diesem Monat → `month` (Monat + Jahr); mehrere im selben Jahr **und** Monat → `day` (genaues Datum). Der Monat zählt nur innerhalb desselben Jahres.

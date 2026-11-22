@@ -19,6 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Administratoren pflegen die Einträge des Zeitstrahls auf der Seite „Über uns“ jetzt selbst: Unter Verwaltung → „Über uns“ legst Du Einträge mit Datum, Titel und formatiertem Text an, bearbeitest oder löschst sie (mit Rückfrage). Wie genau das Datum im Zeitstrahl erscheint, ergibt sich automatisch aus den anderen Einträgen.
 - Neue Seite „Über uns“, erreichbar über den Link im Fußbereich jeder Seite: Ein Zeitstrahl zeigt, woher wir kommen und was bisher passiert ist. Je nach Dichte der Einträge steht dort nur das Jahr, Monat und Jahr oder das genaue Datum. Der Fußbereich ist jetzt immer sichtbar.
 - In der auf dem Handy installierten App (z. B. iPhone-Homescreen) kannst Du die aktuelle Seite jetzt aktualisieren, indem Du am Seitenanfang nach unten ziehst und loslässt – bisher gab es dort keine Möglichkeit, neu zu laden.
 - Auf der Seite einer Begegnung bringt Dich der neue Button „Zurück“ oben genau dorthin zurück, wo Du hergekommen bist – zum Beispiel in die Ligaübersicht mit dem passenden Reiter. Rufst Du die Begegnung direkt über einen Link auf, führt er Dich zu den Ergebnissen der Liga. Dabei merkt sich die Liste der Ergebnisse die gewählte Saison und den Wettkampftag, sodass Du nach dem Zurückgehen am selben Tag weiterliest. Oben rechts springst Du außerdem mit „Vorheriges Match“ und „Nächstes Match“ durch die Begegnungen desselben Wettkampftags.
