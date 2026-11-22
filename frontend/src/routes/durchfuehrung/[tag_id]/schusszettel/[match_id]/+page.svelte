@@ -262,6 +262,7 @@
 			heimMitglieder = hm;
 			gastMitglieder = gm;
 
+			lastSnapshot = JSON.stringify([beg.match_home, beg.match_away]);
 			initTeamState(beg.match_home, hm, 'heim');
 			initTeamState(beg.match_away, gm, 'gast');
 			origHeimSel = [...heimSel];
@@ -276,6 +277,47 @@
 			loading = false;
 		}
 	}
+
+	// Ergebnisse können extern (SiaScore) korrigiert werden, während die Seite offen ist.
+	// Stilles Nachladen bei Fokus-Rückkehr und im Intervall — nur wenn lokal nichts ungespeichert ist.
+	let lastSnapshot = '';
+	let refreshing = false;
+	async function silentRefresh() {
+		if (loading || saving || refreshing || isDirty || phase !== 'eingabe' || !auth.accessToken)
+			return;
+		refreshing = true;
+		const idAtStart = matchId;
+		try {
+			const beg = await wettkampfApi.getSchusszettel(auth.accessToken, idAtStart);
+			// Abbruch bei Seitenwechsel, zwischenzeitlicher Eingabe oder Speichern
+			if (idAtStart !== matchId || isDirty || saving || loading) return;
+			const snapshot = JSON.stringify([beg.match_home, beg.match_away]);
+			if (snapshot === lastSnapshot) return;
+			lastSnapshot = snapshot;
+			initTeamState(beg.match_home, heimMitglieder, 'heim');
+			initTeamState(beg.match_away, gastMitglieder, 'gast');
+			vorteilHeim = beg.match_home.advantage_home;
+			stechenAusstehend = beg.match_home.shoot_off_pending;
+		} catch {
+			// stilles Nachladen: Fehler ignorieren
+		} finally {
+			refreshing = false;
+		}
+	}
+
+	onMount(() => {
+		const onVisible = () => {
+			if (document.visibilityState === 'visible') silentRefresh();
+		};
+		window.addEventListener('focus', onVisible);
+		document.addEventListener('visibilitychange', onVisible);
+		const timer = setInterval(silentRefresh, 10000);
+		return () => {
+			window.removeEventListener('focus', onVisible);
+			document.removeEventListener('visibilitychange', onVisible);
+			clearInterval(timer);
+		};
+	});
 
 	function initTeamState(
 		matchData: WettkampfMatch,
