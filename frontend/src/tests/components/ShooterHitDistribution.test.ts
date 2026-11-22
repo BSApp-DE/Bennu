@@ -49,10 +49,13 @@ describe('ShooterHitDistribution', () => {
 			screen.getByRole('img', { name: 'Trefferverteilung nach Ringzahl' })
 		).toBeInTheDocument();
 		expect(screen.getByText('4 Pfeile gewertet')).toBeInTheDocument();
-		// Legende: ein Eintrag je Ring (0..10) mit Prozentanteil
-		expect(screen.getAllByRole('listitem')).toHaveLength(11);
-		expect(screen.getAllByText('50.0 %')).toHaveLength(2);
+		// Liniendiagramm von Ring 10 bis 0, monotone Interpolation, keine Legende
+		expect(screen.queryAllByRole('listitem')).toHaveLength(0);
 		expect(chartMock.ctor).toHaveBeenCalled();
+		const cfg = chartMock.ctor.mock.calls[0][1];
+		expect(cfg.type).toBe('line');
+		expect(cfg.data.labels).toEqual(['10', '9', '8', '7', '6', '5', '4', '3', '2', '1', '0']);
+		expect(cfg.data.datasets[0].cubicInterpolationMode).toBe('monotone');
 	});
 
 	it('shows empty state without arrows', async () => {

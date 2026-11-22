@@ -59,18 +59,23 @@
 		const textColor = css.getPropertyValue('--bs-body-color').trim() || '#212529';
 		const gridColor = css.getPropertyValue('--bs-border-color').trim() || 'rgba(0, 0, 0, 0.1)';
 		const accent = '#6c757d';
+		// Ringe von 10 (links) bis 0 (rechts)
+		const rings = [...d.distribution].sort((x, y) => y.ring - x.ring);
 		return {
-			type: 'radar',
+			type: 'line',
 			data: {
-				labels: d.distribution.map((b) => String(b.ring)),
+				labels: rings.map((b) => String(b.ring)),
 				datasets: [
 					{
 						label: $_('schuetze.treffer_anteil'),
-						data: d.distribution.map((b) => b.share),
+						data: rings.map((b) => b.share),
 						borderColor: accent,
 						backgroundColor: accent + '33',
 						borderWidth: 2,
-						pointBackgroundColor: d.distribution.map((b) => RING_COLORS[b.ring].bg),
+						fill: true,
+						cubicInterpolationMode: 'monotone',
+						tension: 0.4,
+						pointBackgroundColor: rings.map((b) => RING_COLORS[b.ring].bg),
 						pointBorderColor: accent,
 						pointBorderWidth: 1.5,
 						pointRadius: 5,
@@ -81,13 +86,16 @@
 			options: {
 				responsive: true,
 				maintainAspectRatio: true,
+				aspectRatio: 1.6,
 				scales: {
-					r: {
+					x: {
+						ticks: { color: textColor, font: { weight: 'bold' } },
+						grid: { color: gridColor }
+					},
+					y: {
 						beginAtZero: true,
-						ticks: { display: false, backdropColor: 'transparent' },
-						grid: { color: gridColor },
-						angleLines: { color: gridColor },
-						pointLabels: { color: textColor, font: { weight: 'bold' } }
+						ticks: { color: textColor, callback: (v) => `${v} %` },
+						grid: { color: gridColor }
 					}
 				},
 				plugins: {
@@ -96,7 +104,7 @@
 						callbacks: {
 							title: (items) => `${$_('schuetze.treffer_ring')} ${items[0].label}`,
 							label: (ctx) => {
-								const b = d.distribution[ctx.dataIndex];
+								const b = rings[ctx.dataIndex];
 								return `${b.count} (${b.share.toFixed(1)} %)`;
 							}
 						}
@@ -120,26 +128,14 @@
 {:else if !data || data.arrow_count === 0}
 	<p class="text-muted mb-0">{$_('schuetze.treffer_keine')}</p>
 {:else}
-	<div class="d-flex flex-wrap align-items-center justify-content-center gap-3">
+	<div class="d-flex justify-content-center">
 		<div
 			role="img"
 			aria-label={$_('schuetze.treffer_chart_label')}
-			style="width: 230px; max-width: 100%;"
+			style="width: 420px; max-width: 100%;"
 		>
 			<canvas bind:this={canvas}></canvas>
 		</div>
-		<ul class="list-unstyled d-flex flex-wrap gap-1 mb-0" style="max-width: 260px;">
-			{#each [...data.distribution].reverse() as b (b.ring)}
-				<li
-					class="badge border d-inline-flex gap-1 fw-normal"
-					style="background-color: {RING_COLORS[b.ring].bg}; color: {RING_COLORS[b.ring].fg};"
-					title="{$_('schuetze.treffer_ring')} {b.ring}: {b.count}"
-				>
-					<span class="fw-bold">{b.ring}</span>
-					<span>{b.share.toFixed(1)} %</span>
-				</li>
-			{/each}
-		</ul>
 	</div>
 	<p class="text-muted small text-center mt-2 mb-0">
 		{$_('schuetze.treffer_pfeile', { values: { n: data.arrow_count } })}
