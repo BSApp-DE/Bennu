@@ -145,7 +145,7 @@
 
 			<FormGroup class="mb-4">
 				<div class="form-label">{$_('aboutadmin.text')}</div>
-				<RichTextEditor bind:value={text} />
+				<RichTextEditor bind:value={text} links />
 			</FormGroup>
 
 			<FormFooter

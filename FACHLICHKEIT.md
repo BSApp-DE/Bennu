@@ -300,6 +300,7 @@ Das Widget `naechste_wettkampftage` zeigt die nächsten Termine **nach Datum gru
 
 - **API:** `GET /api/homepage/about` (öffentlich, neueste zuerst); Pflege nur Admin (`is_staff`) über `/api/homepage/about/verwaltung` (Liste/Detail) sowie `POST /about`, `PATCH`/`DELETE /about/{id}`.
 - **Anzeige-Regel (`display`, im Backend je Eintrag über die Gesamtmenge berechnet):** einziger Eintrag im Jahr → `year` (nur Jahreszahl); mehrere im Jahr, aber einziger in diesem Monat → `month` (Monat + Jahr); mehrere im selben Jahr **und** Monat → `day` (genaues Datum). Der Monat zählt nur innerhalb desselben Jahres.
+- **Links im Text:** Im Gegensatz zu News/Berichten erlaubt der Text der About-Einträge zusätzlich `<a href>` (nur `http`/`https`/`mailto`, `rel="noopener noreferrer"`, keine weiteren Attribute). Der `RichTextEditor` zeigt die Link-Schaltfläche nur mit dem Prop `links` — aktuell nur im About-Formular, da die übrigen Backends Links entfernen würden.
 
 ### Startseiten-Modul News (Issue #97)
 

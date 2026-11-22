@@ -3,7 +3,8 @@
 	import { Editor } from '@tiptap/core';
 	import StarterKit from '@tiptap/starter-kit';
 
-	let { value = $bindable(''), readonly = false } = $props();
+	// links: Link-Schaltfläche anzeigen — nur aktivieren, wo das Backend Links auch speichert
+	let { value = $bindable(''), readonly = false, links = false } = $props();
 
 	let editorEl: HTMLDivElement;
 	let editor: Editor | null = $state(null);
@@ -11,7 +12,13 @@
 	onMount(() => {
 		editor = new Editor({
 			element: editorEl,
-			extensions: [StarterKit],
+			extensions: [
+				StarterKit.configure({
+					link: links
+						? { openOnClick: false, autolink: false, HTMLAttributes: { rel: 'noopener noreferrer' } }
+						: false
+				})
+			],
 			content: value || '',
 			editable: !readonly,
 			onUpdate({ editor: e }) {
@@ -32,6 +39,44 @@
 	function cmd(command: () => boolean) {
 		editor?.chain().focus().run();
 		command();
+	}
+
+	let linkOpen = $state(false);
+	let linkUrl = $state('');
+	let linkError = $state(false);
+
+	function openLink() {
+		linkUrl = (editor?.getAttributes('link').href as string | undefined) ?? '';
+		linkError = false;
+		linkOpen = true;
+	}
+
+	// Nur http(s) und mailto; ohne Schema wird https:// ergänzt. Alles andere (z. B. javascript:) wird abgelehnt.
+	function normalizeUrl(raw: string): string | null {
+		const u = raw.trim();
+		if (!u) return null;
+		if (/^(https?:\/\/|mailto:)/i.test(u)) return u;
+		if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return null;
+		return `https://${u}`;
+	}
+
+	function applyLink() {
+		if (!linkUrl.trim()) {
+			removeLink();
+			return;
+		}
+		const href = normalizeUrl(linkUrl);
+		if (!href) {
+			linkError = true;
+			return;
+		}
+		editor?.chain().focus().extendMarkRange('link').setLink({ href }).run();
+		linkOpen = false;
+	}
+
+	function removeLink() {
+		editor?.chain().focus().extendMarkRange('link').unsetLink().run();
+		linkOpen = false;
 	}
 
 	function isActive(name: string, attrs?: Record<string, unknown>): boolean {
@@ -88,6 +133,18 @@
 				title="Nummerierung"
 			>1.&nbsp;—</button>
 
+			{#if links}
+				<div class="vr mx-1"></div>
+
+				<button
+					type="button"
+					class="btn btn-sm {isActive('link') ? 'btn-secondary' : 'btn-outline-secondary'}"
+					onclick={openLink}
+					title="Link einfügen"
+					aria-label="Link einfügen"
+				><i class="bi bi-link-45deg"></i></button>
+			{/if}
+
 			<div class="vr mx-1"></div>
 
 			<button
@@ -103,6 +160,33 @@
 				onclick={() => editor?.chain().focus().redo().run()}
 				title="Wiederholen"
 			>↪</button>
+		</div>
+	{/if}
+
+	{#if links && linkOpen && !readonly}
+		<div class="border-bottom d-flex flex-wrap gap-2 align-items-center p-2 bg-body-tertiary">
+			<input
+				type="text"
+				class="form-control form-control-sm w-auto flex-grow-1 {linkError ? 'is-invalid' : ''}"
+				placeholder="https://…"
+				aria-label="Link-Adresse"
+				bind:value={linkUrl}
+				oninput={() => (linkError = false)}
+				onkeydown={(e) => {
+					if (e.key === 'Enter') {
+						e.preventDefault();
+						applyLink();
+					}
+				}}
+			/>
+			<button type="button" class="btn btn-sm btn-success" onclick={applyLink}>Übernehmen</button>
+			{#if isActive('link')}
+				<button type="button" class="btn btn-sm btn-danger" onclick={removeLink}>Link entfernen</button>
+			{/if}
+			<button type="button" class="btn btn-sm btn-secondary" onclick={() => (linkOpen = false)}>Abbrechen</button>
+			{#if linkError}
+				<div class="text-danger small w-100">Bitte eine Adresse mit http(s):// oder mailto: angeben.</div>
+			{/if}
 		</div>
 	{/if}
 
@@ -146,6 +230,12 @@
 		font-weight: 600;
 		margin-top: 0.75rem;
 		margin-bottom: 0.25rem;
+	}
+
+	.editor-content :global(.ProseMirror a) {
+		color: var(--bs-link-color);
+		text-decoration: underline;
+		cursor: text;
 	}
 
 	.editor-content :global(.ProseMirror ul),

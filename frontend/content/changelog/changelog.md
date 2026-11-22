@@ -19,6 +19,7 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Im Text der Einträge für „Über uns“ kannst Du jetzt Links einfügen: Text markieren, auf die Link-Schaltfläche in der Werkzeugleiste klicken und die Adresse eingeben (ohne „https://“ wird es automatisch ergänzt; erlaubt sind Web-Adressen und E-Mail-Adressen). Die Links erscheinen im Zeitstrahl anklickbar.
 - Administratoren pflegen die Einträge des Zeitstrahls auf der Seite „Über uns“ jetzt selbst: Unter Verwaltung → „Über uns“ legst Du Einträge mit Datum, Titel und formatiertem Text an, bearbeitest oder löschst sie (mit Rückfrage). Wie genau das Datum im Zeitstrahl erscheint, ergibt sich automatisch aus den anderen Einträgen.
 - Neue Seite „Über uns“, erreichbar über den Link im Fußbereich jeder Seite: Ein Zeitstrahl zeigt, woher wir kommen und was bisher passiert ist. Je nach Dichte der Einträge steht dort nur das Jahr, Monat und Jahr oder das genaue Datum. Der Fußbereich ist jetzt immer sichtbar.
 - In der auf dem Handy installierten App (z. B. iPhone-Homescreen) kannst Du die aktuelle Seite jetzt aktualisieren, indem Du am Seitenanfang nach unten ziehst und loslässt – bisher gab es dort keine Möglichkeit, neu zu laden.

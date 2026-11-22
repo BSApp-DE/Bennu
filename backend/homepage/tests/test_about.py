@@ -76,6 +76,24 @@ class AboutAdminTests(BaseAPITestCase):
         self.assertEqual(body['display'], 'year')
         self.assertEqual(AboutEintrag.objects.get().erstellt_von, self.admin)
 
+    def test_links_bleiben_erhalten_gefaehrliche_nicht(self):
+        text = (
+            '<p><a href="https://example.org/x" onclick="x()">ok</a> '
+            '<a href="javascript:alert(1)">bad</a> <a href="mailto:a@b.de">mail</a></p>'
+        )
+        res = self.post_json(BASE, {'date': '2020-02-03', 'title': 'L', 'text': text}, user=self.admin)
+        self.assertEqual(res.status_code, 201)
+        out = res.json()['text']
+        self.assertIn('href="https://example.org/x"', out)
+        self.assertIn('rel="noopener noreferrer"', out)
+        self.assertIn('href="mailto:a@b.de"', out)
+        self.assertNotIn('javascript', out)
+        self.assertNotIn('onclick', out)
+        # Auch beim Bearbeiten
+        eid = res.json()['id']
+        res = self.patch_json(f'{BASE}/{eid}', {'text': '<p><a href="javascript:x">y</a></p>'}, user=self.admin)
+        self.assertNotIn('javascript', res.json()['text'])
+
     def test_create_validierung(self):
         for data in [
             {'date': '2020-02-03', 'title': '', 'text': '<p>a</p>'},

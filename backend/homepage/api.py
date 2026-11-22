@@ -90,6 +90,23 @@ def _auszug(text_html: str) -> str:
     return plain[:_NEWS_AUSZUG_LAENGE].rstrip() + '…'
 
 
+# About-Zeitstrahl: zusätzlich Links, nur mit http/https/mailto (kein javascript:).
+_ABOUT_HTML_TAGS = _ALLOWED_HTML_TAGS | {'a'}
+
+
+def _clean_about_text(text_html: str) -> str:
+    cleaned = nh3.clean(
+        text_html,
+        tags=_ABOUT_HTML_TAGS,
+        attributes={'a': {'href'}},
+        url_schemes={'http', 'https', 'mailto'},
+        link_rel='noopener noreferrer',
+    ).strip()
+    if not _auszug(cleaned):
+        raise HttpError(422, 'Der Text darf nicht leer sein.')
+    return cleaned
+
+
 def _clean_news_text(text_html: str) -> str:
     cleaned = nh3.clean(text_html, tags=_ALLOWED_HTML_TAGS).strip()
     if not _auszug(cleaned):
@@ -411,7 +428,7 @@ class HomepageController:
         _require_about_staff(request)
         e = AboutEintrag.objects.create(
             datum=data.date, titel=data.title,
-            text=_clean_news_text(data.text), erstellt_von=request.user,
+            text=_clean_about_text(data.text), erstellt_von=request.user,
         )
         return 201, _about_one(e)
 
@@ -424,7 +441,7 @@ class HomepageController:
         if data.title is not None:
             e.titel = data.title
         if data.text is not None:
-            e.text = _clean_news_text(data.text)
+            e.text = _clean_about_text(data.text)
         e.save()
         return _about_one(e)
 
