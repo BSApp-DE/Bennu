@@ -12,8 +12,11 @@ from accounts.auth import RollenJWTAuth
 
 from wettkampf.api import _svg_to_png
 from wettkampf.api._helpers import _verify_raster_image
-from .models import HomepageConfig, HomepageWidgetBild, NewsBeitrag
+from .models import AboutEintrag, HomepageConfig, HomepageWidgetBild, NewsBeitrag
 from .schemas import (
+    AboutEntryIn,
+    AboutEntryPatch,
+    AboutEntrySchema,
     HomepageConfigIn,
     HomepageConfigOut,
     NaechsterTerminTagSchema,
@@ -125,6 +128,41 @@ def _require_news_staff(request) -> None:
 def _require_staff(request) -> None:
     if not request.user.is_staff:
         raise HttpError(403, 'Nur Administratoren können die Startseite bearbeiten.')
+
+
+def _require_about_staff(request) -> None:
+    if not request.user.is_staff:
+        raise HttpError(403, 'Nur Administratoren können About-Einträge verwalten.')
+
+
+def _about_entries(items: list[AboutEintrag]) -> list[AboutEntrySchema]:
+    """Granularität je Eintrag aus der Gesamtmenge: einziger im Jahr → Jahr, einziger im Monat
+    (bei mehreren im Jahr) → Monat, sonst Tag."""
+    je_jahr: dict[int, int] = {}
+    je_monat: dict[tuple[int, int], int] = {}
+    for e in items:
+        je_jahr[e.datum.year] = je_jahr.get(e.datum.year, 0) + 1
+        key = (e.datum.year, e.datum.month)
+        je_monat[key] = je_monat.get(key, 0) + 1
+    result = []
+    for e in items:
+        if je_jahr[e.datum.year] == 1:
+            display = 'year'
+        elif je_monat[(e.datum.year, e.datum.month)] == 1:
+            display = 'month'
+        else:
+            display = 'day'
+        result.append(AboutEntrySchema(
+            id=e.id, date=e.datum, title=e.titel, text=e.text, display=display,
+        ))
+    return result
+
+
+def _about_one(e: AboutEintrag) -> AboutEntrySchema:
+    for item in _about_entries(list(AboutEintrag.objects.all())):
+        if item.id == e.id:
+            return item
+    raise HttpError(404, 'Eintrag nicht gefunden.')
 
 
 @api_controller('/homepage', tags=['Homepage'], auth=None)
@@ -349,4 +387,49 @@ class HomepageController:
             n.bild.delete(save=False)
             n.bild = None
             n.save()
+        return 204, None
+
+    # ── About-Zeitstrahl (Issue #220) ─────────────────────────────────────────
+    # Statischer Pfad /about/verwaltung vor /about/{id}.
+
+    @route.get('/about', response=list[AboutEntrySchema])
+    def about_list(self, request):
+        return _about_entries(list(AboutEintrag.objects.all()))
+
+    @route.get('/about/verwaltung', response=list[AboutEntrySchema], auth=RollenJWTAuth())
+    def about_verwaltung(self, request):
+        _require_about_staff(request)
+        return _about_entries(list(AboutEintrag.objects.all()))
+
+    @route.get('/about/verwaltung/{int:about_id}', response=AboutEntrySchema, auth=RollenJWTAuth())
+    def about_detail(self, request, about_id: int):
+        _require_about_staff(request)
+        return _about_one(get_object_or_404(AboutEintrag, pk=about_id))
+
+    @route.post('/about', response={201: AboutEntrySchema}, auth=RollenJWTAuth())
+    def about_create(self, request, data: AboutEntryIn):
+        _require_about_staff(request)
+        e = AboutEintrag.objects.create(
+            datum=data.date, titel=data.title,
+            text=_clean_news_text(data.text), erstellt_von=request.user,
+        )
+        return 201, _about_one(e)
+
+    @route.patch('/about/{int:about_id}', response=AboutEntrySchema, auth=RollenJWTAuth())
+    def about_update(self, request, about_id: int, data: AboutEntryPatch):
+        _require_about_staff(request)
+        e = get_object_or_404(AboutEintrag, pk=about_id)
+        if data.date is not None:
+            e.datum = data.date
+        if data.title is not None:
+            e.titel = data.title
+        if data.text is not None:
+            e.text = _clean_news_text(data.text)
+        e.save()
+        return _about_one(e)
+
+    @route.delete('/about/{int:about_id}', response={204: None}, auth=RollenJWTAuth())
+    def about_delete(self, request, about_id: int):
+        _require_about_staff(request)
+        get_object_or_404(AboutEintrag, pk=about_id).delete()
         return 204, None

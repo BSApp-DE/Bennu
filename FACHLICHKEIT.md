@@ -293,6 +293,13 @@ Das Widget `naechste_wettkampftage` zeigt die nächsten Termine **nach Datum gru
 - **Konfiguration:** Das Widget-Feld `count` (Startseiten-Konfiguration, `/verwaltung/homepage`) bedeutet jetzt **Anzahl Termintage** (Default 5); gespeicherte Konfigurationen funktionieren unverändert weiter.
 - **Darstellung (Frontend, #167):** Eine gemeinsame Tabelle (ein Kopf: Datum, Liga/Veranstaltung, Ort, Beginn, Ausrichter), nach Datum gruppiert: Die Datumsspalte ist je Tag über alle Zeilen des Tages verbunden (`rowspan`, eigener `tbody` je Tag). Je Tag sind sofort die ersten **2 Termine** sichtbar (Liga mit Link, Veranstaltung und Tag, Ort, Beginn, Ausrichter); die Terminzeilen sind durchgehend abwechselnd weiß/grau (über Tagesgrenzen hinweg; Datumszelle und „weitere“-Zeile bleiben neutral); es gibt keine Badges neben dem Datum (Anzahl und Ligen ergeben sich aus den Zeilen und dem „weitere“-Button). Unter der Tabelle lädt der Button „Nächste N Termintage anzeigen“ weitere Tage nach (N = konfigurierte Anzahl; es wird `tage` um N erhöht und neu geladen, höchstens bis zur Backend-Grenze von 50; aufgeklappte Tage bleiben erhalten); er verschwindet, sobald das Backend weniger Tage liefert als angefragt. Gibt es mehr, klappt „N weitere Termine anzeigen“ die übrigen Termine dieses Tages auf („Weniger anzeigen“ wieder zu). Alle Termintage sind sofort sichtbar, es ist kein Klick nötig, um überhaupt Termine zu sehen.
 
+### About-Zeitstrahl (Issue #220)
+
+Öffentliche About-Seite mit Zeitstrahl der Projektgeschichte (Frontend: Issues #221 `/about`, #222 Verwaltung). Eigenes Modell `homepage.AboutEintrag` (Datum, Titel, Text als WYSIWYG-HTML, serverseitig mit `nh3` bereinigt).
+
+- **API:** `GET /api/homepage/about` (öffentlich, neueste zuerst); Pflege nur Admin (`is_staff`) über `/api/homepage/about/verwaltung` (Liste/Detail) sowie `POST /about`, `PATCH`/`DELETE /about/{id}`.
+- **Anzeige-Regel (`display`, im Backend je Eintrag über die Gesamtmenge berechnet):** einziger Eintrag im Jahr → `year` (nur Jahreszahl); mehrere im Jahr, aber einziger in diesem Monat → `month` (Monat + Jahr); mehrere im selben Jahr **und** Monat → `day` (genaues Datum). Der Monat zählt nur innerhalb desselben Jahres.
+
 ### Startseiten-Modul News (Issue #97)
 
 Kleine, datierte Beiträge für die Startseite. Eigenes Modell `homepage.NewsBeitrag` (nicht im JSON-Blob `HomepageConfig.widgets`); die Startseite bindet sie über den Widget-Typ `news` ein.

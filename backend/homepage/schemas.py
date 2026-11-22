@@ -1,5 +1,5 @@
 import datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from ninja import Schema
 from pydantic import Field, field_validator
@@ -176,3 +176,34 @@ class LigaBerichtPatch(Schema):
     @classmethod
     def _url(cls, v):
         return _validate_http_url(v)
+
+
+class AboutEntryIn(Schema):
+    date: datetime.date
+    title: str = Field(min_length=1, max_length=150)
+    text: str
+
+    @field_validator('title', mode='before')
+    @classmethod
+    def _trim_titel(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+
+class AboutEntryPatch(Schema):
+    date: Optional[datetime.date] = None
+    title: Optional[str] = Field(default=None, min_length=1, max_length=150)
+    text: Optional[str] = None
+
+    @field_validator('title', mode='before')
+    @classmethod
+    def _trim_titel(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+
+class AboutEntrySchema(Schema):
+    id: int
+    date: datetime.date
+    title: str
+    text: str
+    # Anzeige-Granularität im Zeitstrahl (Geschäftsregel, im Backend berechnet)
+    display: Literal['year', 'month', 'day']
