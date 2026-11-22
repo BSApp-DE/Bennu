@@ -54,11 +54,20 @@ def _call(method: str, payload: dict, timeout: float = 10) -> dict:
     if resp.status == 429:
         raise TelegramRateLimited(_retry_after(resp))
     if resp.status != 200:
-        raise TelegramError(f'{method}: HTTP {resp.status}')
+        raise TelegramError(f'{method}: HTTP {resp.status}{_description(resp)}')
     try:
         return json.loads(resp.data)
     except ValueError:
         raise TelegramError(f'{method}: ungültige Antwort') from None
+
+
+def _description(resp) -> str:
+    """Telegrams ``description`` (z. B. „Bad Request: bad webhook: …“) — enthält nie den Token."""
+    try:
+        desc = json.loads(resp.data).get('description')
+    except (ValueError, AttributeError):
+        return ''
+    return f' – {str(desc)[:200]}' if desc else ''
 
 
 def _retry_after(resp) -> int:
