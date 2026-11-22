@@ -6,7 +6,7 @@ from accounts.auth import RollenJWTAuth
 from vereinsverwaltung.utils import darf_liga_schreiben, verwaltete_liga_ids
 from ._constants import _KO_SPIELPLAENE, _SPIELPLAENE
 from ._helpers import _can
-from .scoring import _get_ranked_mannschaften, _get_tabelle, _matches_to_begegnungen
+from .scoring import _get_ranked_mannschaften, _get_tabelle, _matches_to_begegnungen, tabelle_api_out
 from ..models import Liga, Mannschaft, Match, Veranstaltung, Wettkampftag
 from ..schemas import BegegnungSchema, StartaufstellungSchema, TabellenEintragSchema
 
@@ -17,16 +17,16 @@ class TabelleController:
     @route.get('', response=list[TabellenEintragSchema])
     def get_tabelle(
             self, request, veranstaltung_id: int, before_tag: int | None = None,
-            wettkampftag_id: int | None = None,
+            match_day_id: int | None = None,
     ):
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
             raise HttpError(403, 'Forbidden')
         v = get_object_or_404(Veranstaltung, id=veranstaltung_id)
         vorteil_wettkampftag = (
-            get_object_or_404(Wettkampftag, id=wettkampftag_id, veranstaltung=v)
-            if wettkampftag_id is not None else None
+            get_object_or_404(Wettkampftag, id=match_day_id, veranstaltung=v)
+            if match_day_id is not None else None
         )
-        return _get_tabelle(v, before_tag=before_tag, vorteil_wettkampftag=vorteil_wettkampftag)
+        return tabelle_api_out(_get_tabelle(v, before_tag=before_tag, vorteil_wettkampftag=vorteil_wettkampftag))
 
     @route.post('/startaufstellung', response=list[TabellenEintragSchema])
     def set_startaufstellung(self, request, veranstaltung_id: int, data: StartaufstellungSchema):
@@ -37,11 +37,11 @@ class TabelleController:
             raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht mehr bearbeitet werden')
         mannschaften = list(Mannschaft.objects.filter(veranstaltung=v))
         id_set = {m.id for m in mannschaften}
-        if set(data.mannschaft_ids) != id_set:
+        if set(data.team_ids) != id_set:
             raise HttpError(400, 'Mannschaft-IDs stimmen nicht mit der Veranstaltung überein')
-        for pos, mid in enumerate(data.mannschaft_ids, 1):
+        for pos, mid in enumerate(data.team_ids, 1):
             Mannschaft.objects.filter(id=mid).update(startposition=pos)
-        return _get_tabelle(v)
+        return tabelle_api_out(_get_tabelle(v))
 
 
 @api_controller('/wettkampftage/{wettkampftag_id}/spielplan', auth=RollenJWTAuth(), tags=['Durchführung'])

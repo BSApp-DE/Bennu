@@ -61,7 +61,7 @@ class DruckvorlageCRUDTests(BaseAPITestCase):
         self._create(name='Rueckennummern', dokument_typ=DruckVorlage.DokumentTyp.RUECKENNUMMERN)
         self._create(name='Urkunde', dokument_typ=DruckVorlage.DokumentTyp.URKUNDE)
 
-        r = self.get(DRUCKVORLAGEN_URL, user=self.ligaleiter, dokument_typ='urkunde')
+        r = self.get(DRUCKVORLAGEN_URL, user=self.ligaleiter, document_type='urkunde')
         self.assertEqual(r.status_code, 200)
         names = {v['name'] for v in r.json()}
         self.assertEqual(names, {'Urkunde'})
@@ -92,20 +92,20 @@ class DruckvorlageCRUDTests(BaseAPITestCase):
 
     def test_create_by_ligaleiter(self):
         r = self.post_json(DRUCKVORLAGEN_URL, {
-            'name': 'Neue Vorlage', 'dokument_typ': 'rueckennummern', 'template_json': _template(),
+            'name': 'Neue Vorlage', 'document_type': 'rueckennummern', 'template_json': _template(),
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
         self.assertTrue(DruckVorlage.objects.filter(name='Neue Vorlage', owner=self.ligaleiter).exists())
 
     def test_create_forbidden_for_ausrichter(self):
         r = self.post_json(DRUCKVORLAGEN_URL, {
-            'name': 'Neue Vorlage', 'dokument_typ': 'rueckennummern', 'template_json': _template(),
+            'name': 'Neue Vorlage', 'document_type': 'rueckennummern', 'template_json': _template(),
         }, user=self.ausrichter)
         self.assertEqual(r.status_code, 403)
 
     def test_create_invalid_dokument_typ(self):
         r = self.post_json(DRUCKVORLAGEN_URL, {
-            'name': 'X', 'dokument_typ': 'unbekannt', 'template_json': _template(),
+            'name': 'X', 'document_type': 'unbekannt', 'template_json': _template(),
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 422)
 
@@ -790,7 +790,7 @@ class StandardVorlageScopeResolutionTests(BaseAPITestCase):
         sportleiter = self._make_sportleiter(self.verein_a)
         r = self.get(
             DRUCKVORLAGEN_URL, user=sportleiter,
-            dokument_typ='rueckennummern', scope_type='mannschaft', scope_id=self.mann_a.id,
+            document_type='rueckennummern', scope_type='mannschaft', scope_id=self.mann_a.id,
         )
         self.assertEqual(r.status_code, 200)
         data = r.json()
@@ -804,7 +804,7 @@ class StandardVorlageScopeResolutionTests(BaseAPITestCase):
         sportleiter = self._make_sportleiter(self.verein_a)
         r = self.get(
             DRUCKVORLAGEN_URL, user=sportleiter,
-            dokument_typ='rueckennummern', scope_type='mannschaft', scope_id=self.mann_a.id,
+            document_type='rueckennummern', scope_type='mannschaft', scope_id=self.mann_a.id,
         )
         self.assertEqual(r.status_code, 200)
         data = r.json()
@@ -815,7 +815,7 @@ class StandardVorlageScopeResolutionTests(BaseAPITestCase):
         sportleiter = self._make_sportleiter(self.verein_b)
         r = self.get(
             DRUCKVORLAGEN_URL, user=sportleiter,
-            dokument_typ='rueckennummern', scope_type='mannschaft', scope_id=self.mann_a.id,
+            document_type='rueckennummern', scope_type='mannschaft', scope_id=self.mann_a.id,
         )
         self.assertEqual(r.status_code, 403)
 
@@ -826,7 +826,7 @@ class StandardVorlageScopeResolutionTests(BaseAPITestCase):
         ausrichter = self._make_ausrichter()
         r = self.get(
             DRUCKVORLAGEN_URL, user=ausrichter,
-            dokument_typ='rueckennummern', scope_type='wettkampftag', scope_id=self.wtag.id,
+            document_type='rueckennummern', scope_type='wettkampftag', scope_id=self.wtag.id,
         )
         self.assertEqual(r.status_code, 200)
         data = r.json()
@@ -839,7 +839,7 @@ class StandardVorlageScopeResolutionTests(BaseAPITestCase):
         )
         r = self.get(
             DRUCKVORLAGEN_URL, user=self.ligaleiter,
-            dokument_typ='rueckennummern', scope_type='wettkampftag', scope_id=self.wtag.id,
+            document_type='rueckennummern', scope_type='wettkampftag', scope_id=self.wtag.id,
         )
         self.assertEqual(r.status_code, 200)
         ids = {v['id'] for v in r.json()}
@@ -850,7 +850,7 @@ class StandardVorlageScopeResolutionTests(BaseAPITestCase):
         sportleiter = self._make_sportleiter(self.verein_a)
         r = self.get(
             DRUCKVORLAGEN_URL, user=sportleiter,
-            dokument_typ='rueckennummern', scope_type='mannschaft', scope_id=self.mann_a.id,
+            document_type='rueckennummern', scope_type='mannschaft', scope_id=self.mann_a.id,
         )
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json(), [])

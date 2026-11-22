@@ -37,12 +37,12 @@ def _passe_out(p: Passe) -> dict:
     return {
         'id': p.id,
         'match_id': p.match_id,
-        'mannschaftsmitglied_id': p.mannschaftsmitglied_id,
-        'vereinsmitglied_name': f'{vm.vorname} {vm.nachname}',
-        'rueckennummer': p.mannschaftsmitglied.rueckennummer,
-        'lfd_nr': p.lfd_nr,
-        'ringzahl_pfeil1': p.ringzahl_pfeil1,
-        'ringzahl_pfeil2': p.ringzahl_pfeil2,
+        'team_member_id': p.mannschaftsmitglied_id,
+        'member_name': f'{vm.vorname} {vm.nachname}',
+        'back_number': p.mannschaftsmitglied.rueckennummer,
+        'sequence_number': p.lfd_nr,
+        'ring_value_arrow1': p.ringzahl_pfeil1,
+        'ring_value_arrow2': p.ringzahl_pfeil2,
     }
 
 
@@ -58,24 +58,24 @@ def _match_out(m: Match) -> dict:
         passen = [_passe_out(p) for p in m.passen.all()]
     return {
         'id': m.id,
-        'wettkampftag_id': m.wettkampftag_id,
-        'nr': m.nr,
-        'begegnung': m.begegnung,
-        'mannschaft_id': m.mannschaft_id,
-        'mannschaft_name': name,
-        'scheibennummer': m.scheibennummer,
-        'satzpunkte': m.satzpunkte,
-        'matchpunkte': m.matchpunkte,
-        'strafpunkte_satz1': m.strafpunkte_satz1,
-        'strafpunkte_satz2': m.strafpunkte_satz2,
-        'strafpunkte_satz3': m.strafpunkte_satz3,
-        'strafpunkte_satz4': m.strafpunkte_satz4,
-        'strafpunkte_satz5': m.strafpunkte_satz5,
-        'passen': passen,
+        'match_day_id': m.wettkampftag_id,
+        'number': m.nr,
+        'pairing': m.begegnung,
+        'team_id': m.mannschaft_id,
+        'team_name': name,
+        'target_number': m.scheibennummer,
+        'set_points': m.satzpunkte,
+        'match_points': m.matchpunkte,
+        'penalty_points_set1': m.strafpunkte_satz1,
+        'penalty_points_set2': m.strafpunkte_satz2,
+        'penalty_points_set3': m.strafpunkte_satz3,
+        'penalty_points_set4': m.strafpunkte_satz4,
+        'penalty_points_set5': m.strafpunkte_satz5,
+        'volleys': passen,
         'bracket_parent_home_id': m.bracket_parent_home_id,
         'bracket_parent_away_id': m.bracket_parent_away_id,
-        'vorteil_heim': m.vorteil_heim,
-        'stechen_ausstehend': m.stechen_ausstehend,
+        'advantage_home': m.vorteil_heim,
+        'shoot_off_pending': m.stechen_ausstehend,
     }
 
 
@@ -88,24 +88,24 @@ def _match_out_with_passen(m: Match) -> dict:
             pass
     return {
         'id': m.id,
-        'wettkampftag_id': m.wettkampftag_id,
-        'nr': m.nr,
-        'begegnung': m.begegnung,
-        'mannschaft_id': m.mannschaft_id,
-        'mannschaft_name': name,
-        'scheibennummer': m.scheibennummer,
-        'satzpunkte': m.satzpunkte,
-        'matchpunkte': m.matchpunkte,
-        'strafpunkte_satz1': m.strafpunkte_satz1,
-        'strafpunkte_satz2': m.strafpunkte_satz2,
-        'strafpunkte_satz3': m.strafpunkte_satz3,
-        'strafpunkte_satz4': m.strafpunkte_satz4,
-        'strafpunkte_satz5': m.strafpunkte_satz5,
-        'passen': [_passe_out(p) for p in m.passen.all()],
+        'match_day_id': m.wettkampftag_id,
+        'number': m.nr,
+        'pairing': m.begegnung,
+        'team_id': m.mannschaft_id,
+        'team_name': name,
+        'target_number': m.scheibennummer,
+        'set_points': m.satzpunkte,
+        'match_points': m.matchpunkte,
+        'penalty_points_set1': m.strafpunkte_satz1,
+        'penalty_points_set2': m.strafpunkte_satz2,
+        'penalty_points_set3': m.strafpunkte_satz3,
+        'penalty_points_set4': m.strafpunkte_satz4,
+        'penalty_points_set5': m.strafpunkte_satz5,
+        'volleys': [_passe_out(p) for p in m.passen.all()],
         'bracket_parent_home_id': m.bracket_parent_home_id,
         'bracket_parent_away_id': m.bracket_parent_away_id,
-        'vorteil_heim': m.vorteil_heim,
-        'stechen_ausstehend': m.stechen_ausstehend,
+        'advantage_home': m.vorteil_heim,
+        'shoot_off_pending': m.stechen_ausstehend,
     }
 
 
@@ -365,8 +365,8 @@ def _matches_to_begegnungen(wtag: Wettkampftag) -> list[dict]:
         home = next((m for m in pair if m.scheibennummer % 2 == 1), pair[0])
         away = next((m for m in pair if m.scheibennummer % 2 == 0), pair[1])
         result.append({
-            'nr': nr,
-            'begegnung': beg,
+            'number': nr,
+            'pairing': beg,
             'match_home': _match_out_with_passen(home),
             'match_away': _match_out_with_passen(away),
         })
@@ -448,14 +448,14 @@ def _lade_tabellen_daten(
     return _TabellenDaten(mannschaften, vorteil_je_tag, matches, passen_by_match, vorteil_fix, before_tag)
 
 
-def _berechne_tabelle(daten: _TabellenDaten, before_tag: int | None = None) -> list[dict]:
-    """Tabelle aus bereits geladenen Daten berechnen (reine Berechnung, keine Queries).
+def _tabellen_stats(daten: _TabellenDaten, before_tag: int | None = None):
+    """Statistik je Mannschaft aus bereits geladenen Daten (reine Berechnung, keine Queries).
 
-    `before_tag` berücksichtigt nur Matches von Wettkampftagen mit `tag < before_tag` (Filter im
-    Speicher; bereits mit `before_tag` geladene Daten bleiben davon unberührt) und wählt den
-    dazu passenden Stern (siehe `_vorteil_ids`).
+    Liefert `(mannschaften, stats, head_to_head, vorteil_ids)`; `mannschaften` ist noch unsortiert.
+    Vom Saison-Simulator (Issue #195) mitverwendet, damit Tabelle und Simulation dieselben
+    Zahlen und Sortierregeln (`_tabellen_vergleich`) nutzen.
     """
-    # Kopie: die Sortierung unten arbeitet in place und darf die geladenen Daten nicht verändern,
+    # Kopie: die Sortierung arbeitet in place und darf die geladenen Daten nicht verändern,
     # sonst hinge das Ergebnis bei Gleichstand von der Reihenfolge früherer Aufrufe ab.
     mannschaften = list(daten.mannschaften)
     passen_by_match = daten.passen_by_match
@@ -508,23 +508,42 @@ def _berechne_tabelle(daten: _TabellenDaten, before_tag: int | None = None) -> l
             head_to_head[k12] = (prev[0] + (m1.matchpunkte or 0), prev[1] + (m2.matchpunkte or 0))
             head_to_head[k21] = (head_to_head[k12][1], head_to_head[k12][0])
 
-    def _cmp(m1: Mannschaft, m2: Mannschaft) -> int:
-        s1, s2 = stats[m1.id], stats[m2.id]
+    return mannschaften, stats, head_to_head, vorteil_ids
+
+
+def _tabellen_vergleich(stats: dict, vorteil_ids: set, head_to_head: dict):
+    """Vergleichsfunktion `cmp(id1, id2)` der Tabellenregeln: Matchpunkte, Satzdifferenz, Stern,
+    Direktvergleich (Matchpunkte), Startposition. Arbeitet auf Mannschafts-IDs."""
+
+    def _cmp(id1: int, id2: int) -> int:
+        s1, s2 = stats[id1], stats[id2]
         if s1['mp'] != s2['mp']:
             return -1 if s1['mp'] > s2['mp'] else 1
         if s1['sp_net'] != s2['sp_net']:
             return -1 if s1['sp_net'] > s2['sp_net'] else 1
-        v1, v2 = m1.id in vorteil_ids, m2.id in vorteil_ids
+        v1, v2 = id1 in vorteil_ids, id2 in vorteil_ids
         if v1 != v2:
             return -1 if v1 else 1
-        h2h = head_to_head.get((m1.id, m2.id), (0, 0))
+        h2h = head_to_head.get((id1, id2), (0, 0))
         if h2h[0] != h2h[1]:
             return -1 if h2h[0] > h2h[1] else 1
         sp1 = s1.get('startposition') or 999
         sp2 = s2.get('startposition') or 999
         return -1 if sp1 < sp2 else (1 if sp1 > sp2 else 0)
 
-    mannschaften.sort(key=functools.cmp_to_key(_cmp))
+    return _cmp
+
+
+def _berechne_tabelle(daten: _TabellenDaten, before_tag: int | None = None) -> list[dict]:
+    """Tabelle aus bereits geladenen Daten berechnen (reine Berechnung, keine Queries).
+
+    `before_tag` berücksichtigt nur Matches von Wettkampftagen mit `tag < before_tag` (Filter im
+    Speicher; bereits mit `before_tag` geladene Daten bleiben davon unberührt) und wählt den
+    dazu passenden Stern (siehe `_vorteil_ids`).
+    """
+    mannschaften, stats, head_to_head, vorteil_ids = _tabellen_stats(daten, before_tag)
+    cmp = _tabellen_vergleich(stats, vorteil_ids, head_to_head)
+    mannschaften.sort(key=functools.cmp_to_key(lambda m1, m2: cmp(m1.id, m2.id)))
 
     def _avg_satz(mid: int) -> float | None:
         summen = stats[mid]['satz_summen']
@@ -582,3 +601,18 @@ def _get_ranked_mannschaften(
         mannschaften.sort(key=lambda m: id_to_pos.get(m.id, 999))
 
     return mannschaften
+
+
+_TABELLE_API_KEYS = {
+    'mannschaft_id': 'team_id', 'mannschaft_name': 'team_name', 'verein_id': 'club_id',
+    'verein_name': 'club_name', 'matchpunkte': 'match_points', 'matchpunkte_neg': 'match_points_neg',
+    'satzpunkte_netto': 'set_points_net', 'satzpunkte_pos': 'set_points_pos',
+    'satzpunkte_neg': 'set_points_neg', 'startposition': 'start_position',
+    'hat_vorteil': 'has_advantage',
+}
+
+
+def tabelle_api_out(rows: list[dict]) -> list[dict]:
+    """Bildet die internen Tabellenzeilen (``_get_tabelle``, auch von Extern-API/Druckdaten genutzt,
+    deshalb unverändert deutsch) auf die englischen Schema-Feldnamen der Web-API ab (Issue #207)."""
+    return [{_TABELLE_API_KEYS.get(k, k): v for k, v in row.items()} for row in rows]

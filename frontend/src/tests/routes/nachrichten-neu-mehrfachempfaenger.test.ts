@@ -63,14 +63,14 @@ const mockVeranstaltungen: Veranstaltung[] = [
 	{
 		id: 10,
 		name: 'Bundesliga 2026',
-		sportjahr: 2026,
-		liga_id: 5,
-		liga_name: 'Bundesliga',
-		ligaleiter: [{ id: 1, email: 'll@test.de' }],
-		meldedeadline: '2026-06-01',
-		groesse: 8,
+		sport_year: 2026,
+		league_id: 5,
+		league_name: 'Bundesliga',
+		league_managers: [{ id: 1, email: 'll@test.de' }],
+		registration_deadline: '2026-06-01',
+		size: 8,
 		phase: 1,
-		has_custom_spielplan: false
+		has_custom_schedule: false
 	}
 ];
 
@@ -190,8 +190,8 @@ describe('Neue Nachricht — Mehrfachempfänger (Ligaleiter/Admin)', () => {
 
 		await waitFor(() =>
 			expect(nachrichtenApi.create).toHaveBeenCalledWith('token', {
-				empfaenger_ids: [3],
-				betreff: 'Info',
+				recipient_ids: [3],
+				subject: 'Info',
 				text: '<p>Hallo alle</p>'
 			})
 		);

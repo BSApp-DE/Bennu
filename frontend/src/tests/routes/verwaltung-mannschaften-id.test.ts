@@ -54,30 +54,30 @@ import { vereineApi } from '$lib/api/vereinsverwaltung';
 function mannschaft(phase: number | null) {
 	return {
 		id: 1,
-		verein_id: 1,
-		verein_name: 'TV Test',
-		sportjahr: 2025,
-		nummer: 1,
-		veranstaltung_id: phase === null ? null : 1,
-		veranstaltung_name: phase === null ? null : 'Testveranstaltung',
-		veranstaltung_phase: phase,
-		liga_id: 1,
-		liga_name: 'Testliga',
-		mitglieder_count: 1,
-		nummer_fixiert: false,
-		nummer_doppelt: false,
-		startposition: null,
-		beschreibung: '',
-		foto_url: null
+		club_id: 1,
+		club_name: 'TV Test',
+		sport_year: 2025,
+		number: 1,
+		event_id: phase === null ? null : 1,
+		event_name: phase === null ? null : 'Testveranstaltung',
+		event_phase: phase,
+		league_id: 1,
+		league_name: 'Testliga',
+		members_count: 1,
+		number_pinned: false,
+		number_duplicate: false,
+		start_position: null,
+		description: '',
+		photo_url: null
 	};
 }
 
 const MITGLIED = {
 	id: 1,
-	mannschaft_id: 1,
-	vereinsmitglied_id: 1,
-	vereinsmitglied_name: 'Max Mustermann',
-	rueckennummer: 1
+	team_id: 1,
+	member_id: 1,
+	member_name: 'Max Mustermann',
+	back_number: 1
 };
 
 describe('Mannschaft-Detailseite — Phase-abhängige Nachmeldung/Entfernen (Issue #35)', () => {

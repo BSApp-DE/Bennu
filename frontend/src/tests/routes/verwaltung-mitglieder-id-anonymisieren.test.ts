@@ -61,32 +61,32 @@ const VEREIN = {
 
 const NORMAL = {
 	id: 7,
-	vorname: 'Hans',
-	nachname: 'Muster',
-	geburtsjahr: 1980,
-	nationalitaet: 'DE',
-	mitgliedsnummer: 'tvtest123',
-	verein_id: 3,
-	verein_name: 'TV Test',
-	beitrittsdatum: '2020-01-01',
+	first_name: 'Hans',
+	last_name: 'Muster',
+	birth_year: 1980,
+	nationality: 'DE',
+	member_number: 'tvtest123',
+	club_id: 3,
+	club_name: 'TV Test',
+	joined_on: '2020-01-01',
 	bio: '',
-	foto_url: null,
+	photo_url: null,
 	user_id: null,
-	dsgvo_geloescht_am: null,
-	vollstaendig_anonymisiert_am: null
+	gdpr_deleted_at: null,
+	fully_anonymized_at: null
 };
 const SCHRITT1 = {
 	...NORMAL,
-	geburtsjahr: 1900,
-	nationalitaet: 'XX',
-	mitgliedsnummer: 'DSGVO-7',
-	dsgvo_geloescht_am: '2026-10-05T10:00:00Z'
+	birth_year: 1900,
+	nationality: 'XX',
+	member_number: 'DSGVO-7',
+	gdpr_deleted_at: '2026-10-05T10:00:00Z'
 };
 const SCHRITT2 = {
 	...SCHRITT1,
-	vorname: 'Anonym',
-	nachname: '[DSGVO-gelöscht]',
-	vollstaendig_anonymisiert_am: '2026-10-05T11:00:00Z'
+	first_name: 'Anonym',
+	last_name: '[DSGVO-gelöscht]',
+	fully_anonymized_at: '2026-10-05T11:00:00Z'
 };
 
 const mocked = (fn: unknown) => fn as ReturnType<typeof vi.fn>;

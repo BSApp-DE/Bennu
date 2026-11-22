@@ -30,8 +30,8 @@ class LigaVerantwortlicherRestrictionTests(BaseAPITestCase):
         r = self.post_json(LIGEN_URL, {
             'name': 'Neue Liga',
             'region_id': self.region.id,
-            'disziplin_id': self.disziplin.id,
-            'verantwortlicher_id': self.anderer_user.id,
+            'discipline_id': self.disziplin.id,
+            'manager_id': self.anderer_user.id,
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 403)
 
@@ -39,9 +39,9 @@ class LigaVerantwortlicherRestrictionTests(BaseAPITestCase):
         r = self.post_json(LIGEN_URL, {
             'name': 'Neue Liga',
             'region_id': self.region.id,
-            'disziplin_id': self.disziplin.id,
-            'verantwortlicher_id': self.ligaleiter.id,
-            'uebergeordnete_liga_id': self.bestandsliga.id,
+            'discipline_id': self.disziplin.id,
+            'manager_id': self.ligaleiter.id,
+            'parent_league_id': self.bestandsliga.id,
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
 
@@ -49,15 +49,15 @@ class LigaVerantwortlicherRestrictionTests(BaseAPITestCase):
         r = self.post_json(LIGEN_URL, {
             'name': 'Neue Liga',
             'region_id': self.region.id,
-            'disziplin_id': self.disziplin.id,
-            'uebergeordnete_liga_id': self.bestandsliga.id,
+            'discipline_id': self.disziplin.id,
+            'parent_league_id': self.bestandsliga.id,
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
 
     def test_update_liga_fremder_verantwortlicher_verboten(self):
         r = self.patch_json(
             f'{LIGEN_URL}/{self.bestandsliga.id}',
-            {'verantwortlicher_id': self.anderer_user.id},
+            {'manager_id': self.anderer_user.id},
             user=self.ligaleiter,
         )
         self.assertEqual(r.status_code, 403)
@@ -65,7 +65,7 @@ class LigaVerantwortlicherRestrictionTests(BaseAPITestCase):
     def test_update_liga_sich_selbst_erlaubt(self):
         r = self.patch_json(
             f'{LIGEN_URL}/{self.bestandsliga.id}',
-            {'verantwortlicher_id': self.ligaleiter.id},
+            {'manager_id': self.ligaleiter.id},
             user=self.ligaleiter,
         )
         self.assertEqual(r.status_code, 200)
@@ -75,8 +75,8 @@ class LigaVerantwortlicherRestrictionTests(BaseAPITestCase):
         r = self.post_json(LIGEN_URL, {
             'name': 'Admin-Liga',
             'region_id': self.region.id,
-            'disziplin_id': self.disziplin.id,
-            'verantwortlicher_id': self.anderer_user.id,
+            'discipline_id': self.disziplin.id,
+            'manager_id': self.anderer_user.id,
         }, user=staff)
         self.assertEqual(r.status_code, 200)
 
@@ -99,20 +99,20 @@ class VeranstaltungLigaScopingTests(BaseAPITestCase):
     def test_create_veranstaltung_fremde_liga_verboten(self):
         r = self.post_json(VERANSTALTUNGEN_URL, {
             'name': 'Neue Veranstaltung',
-            'sportjahr': 2026,
-            'liga_id': self.fremde_liga.id,
-            'meldedeadline': '2026-06-01',
-            'groesse': 4,
+            'sport_year': 2026,
+            'league_id': self.fremde_liga.id,
+            'registration_deadline': '2026-06-01',
+            'size': 4,
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 403)
 
     def test_create_veranstaltung_eigene_liga_erlaubt(self):
         r = self.post_json(VERANSTALTUNGEN_URL, {
             'name': 'Neue Veranstaltung',
-            'sportjahr': 2026,
-            'liga_id': self.liga.id,
-            'meldedeadline': '2026-06-01',
-            'groesse': 4,
+            'sport_year': 2026,
+            'league_id': self.liga.id,
+            'registration_deadline': '2026-06-01',
+            'size': 4,
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
 

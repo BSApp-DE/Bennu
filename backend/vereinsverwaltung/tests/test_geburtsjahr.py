@@ -21,8 +21,8 @@ class GeburtsjahrApiTests(BaseAPITestCase):
 
     def _data(self, nr='GJ0001', **extra):
         data = {
-            'vorname': 'Anna', 'nachname': 'Muster', 'geburtsjahr': 1995, 'nationalitaet': 'DE',
-            'mitgliedsnummer': nr, 'verein_id': self.verein.id, 'beitrittsdatum': '2020-01-01',
+            'first_name': 'Anna', 'last_name': 'Muster', 'birth_year': 1995, 'nationality': 'DE',
+            'member_number': nr, 'club_id': self.verein.id, 'joined_on': '2020-01-01',
         }
         data.update(extra)
         return data
@@ -31,58 +31,58 @@ class GeburtsjahrApiTests(BaseAPITestCase):
         r = self.post_json(MITGLIEDER_URL, self._data(), user=self.staff)
         self.assertEqual(r.status_code, 200)
         body = r.json()
-        self.assertEqual(body['geburtsjahr'], 1995)
+        self.assertEqual(body['birth_year'], 1995)
         self.assertNotIn('geburtsdatum', body)
         self.assertEqual(Vereinsmitglied.objects.get(pk=body['id']).geburtsjahr, 1995)
 
     def test_get_und_liste_enthalten_geburtsjahr(self):
         m = self.make_mitglied(verein=self.verein)
         r = self.get(f'{MITGLIEDER_URL}/{m.id}', user=self.staff)
-        self.assertEqual(r.json()['geburtsjahr'], 1990)
+        self.assertEqual(r.json()['birth_year'], 1990)
         r = self.get(MITGLIEDER_URL, user=self.staff)
-        self.assertTrue(all('geburtsjahr' in x and 'geburtsdatum' not in x for x in r.json()))
+        self.assertTrue(all('birth_year' in x and 'geburtsdatum' not in x for x in r.json()))
 
     def test_create_grenzen_gueltig(self):
         for i, jahr in enumerate((1900, timezone.localdate().year)):
-            r = self.post_json(MITGLIEDER_URL, self._data(nr=f'GJG{i}', geburtsjahr=jahr), user=self.staff)
+            r = self.post_json(MITGLIEDER_URL, self._data(nr=f'GJG{i}', birth_year=jahr), user=self.staff)
             self.assertEqual(r.status_code, 200, jahr)
 
     def test_create_jahr_ausserhalb_des_bereichs_422(self):
         for jahr in (1899, 0, -5, timezone.localdate().year + 1, 99999):
-            r = self.post_json(MITGLIEDER_URL, self._data(nr='GJX', geburtsjahr=jahr), user=self.staff)
+            r = self.post_json(MITGLIEDER_URL, self._data(nr='GJX', birth_year=jahr), user=self.staff)
             self.assertEqual(r.status_code, 422, jahr)
         self.assertFalse(Vereinsmitglied.objects.filter(mitgliedsnummer='GJX').exists())
 
     def test_create_ohne_geburtsjahr_oder_mit_altem_feld_422(self):
         data = self._data(nr='GJ0002')
-        del data['geburtsjahr']
+        del data['birth_year']
         self.assertEqual(self.post_json(MITGLIEDER_URL, data, user=self.staff).status_code, 422)
         data['geburtsdatum'] = '1990-05-17'
         self.assertEqual(self.post_json(MITGLIEDER_URL, data, user=self.staff).status_code, 422)
 
     def test_create_nicht_numerisches_jahr_422(self):
-        r = self.post_json(MITGLIEDER_URL, self._data(nr='GJ0003', geburtsjahr='abcd'), user=self.staff)
+        r = self.post_json(MITGLIEDER_URL, self._data(nr='GJ0003', birth_year='abcd'), user=self.staff)
         self.assertEqual(r.status_code, 422)
 
     def test_update_geburtsjahr(self):
         m = self.make_mitglied(verein=self.verein)
-        r = self.patch_json(f'{MITGLIEDER_URL}/{m.id}', {'geburtsjahr': 1988}, user=self.staff)
+        r = self.patch_json(f'{MITGLIEDER_URL}/{m.id}', {'birth_year': 1988}, user=self.staff)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['geburtsjahr'], 1988)
+        self.assertEqual(r.json()['birth_year'], 1988)
         m.refresh_from_db()
         self.assertEqual(m.geburtsjahr, 1988)
 
     def test_update_ungueltiges_jahr_422_und_nichts_geaendert(self):
         m = self.make_mitglied(verein=self.verein)
         for jahr in (1899, timezone.localdate().year + 1):
-            r = self.patch_json(f'{MITGLIEDER_URL}/{m.id}', {'geburtsjahr': jahr}, user=self.staff)
+            r = self.patch_json(f'{MITGLIEDER_URL}/{m.id}', {'birth_year': jahr}, user=self.staff)
             self.assertEqual(r.status_code, 422, jahr)
         m.refresh_from_db()
         self.assertEqual(m.geburtsjahr, 1990)
 
     def test_update_ohne_geburtsjahr_laesst_wert_unveraendert(self):
         m = self.make_mitglied(verein=self.verein)
-        r = self.patch_json(f'{MITGLIEDER_URL}/{m.id}', {'vorname': 'Neu'}, user=self.staff)
+        r = self.patch_json(f'{MITGLIEDER_URL}/{m.id}', {'first_name': 'Neu'}, user=self.staff)
         self.assertEqual(r.status_code, 200)
         m.refresh_from_db()
         self.assertEqual(m.geburtsjahr, 1990)

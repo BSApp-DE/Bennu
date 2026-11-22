@@ -106,7 +106,7 @@
 							{$_('homepage.type_news')}
 						</CardHeader>
 						<CardBody class="p-0">
-							<WidgetNews anzahl={widget.anzahl ?? 3} />
+							<WidgetNews anzahl={widget.count ?? 3} />
 						</CardBody>
 					</Card>
 				{:else if widget.type === 'liga_berichte'}
@@ -116,7 +116,7 @@
 							{$_('homepage.type_liga_berichte')}
 						</CardHeader>
 						<CardBody class="p-0">
-							<WidgetLigaBerichte anzahl={widget.anzahl ?? 3} />
+							<WidgetLigaBerichte anzahl={widget.count ?? 3} />
 						</CardBody>
 					</Card>
 				{:else if widget.type === 'text_block'}
@@ -125,7 +125,7 @@
 							<WidgetTextBlock
 								title={widget.title}
 								content={widget.content}
-								titelbildUrl={widget.titelbild_url}
+								titelbildUrl={widget.cover_image_url}
 							/>
 						</CardBody>
 					</Card>

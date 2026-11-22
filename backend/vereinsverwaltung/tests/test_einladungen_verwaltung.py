@@ -39,8 +39,8 @@ class ListVereinEinladungenTests(BaseAPITestCase):
         data = r.json()
         self.assertEqual(len(data), 1)
         self.assertEqual(data[0]['email'], 'offen@example.de')
-        self.assertEqual(data[0]['rolle'], 'Sportleiter')
-        self.assertIn('erstellt_am', data[0])
+        self.assertEqual(data[0]['role'], 'Sportleiter')
+        self.assertIn('created_at', data[0])
 
     def test_list_ligaleiter_in_region_ok(self):
         r = self.get(EINLADUNGEN_URL.format(self.verein.id), user=self.ligaleiter)
@@ -127,7 +127,7 @@ class EinladenEmailValidierungTests(BaseAPITestCase):
     def _einladen(self, email, rolle='Sportleiter'):
         return self.post_json(
             EINLADEN_URL.format(self.verein.id),
-            {'email': email, 'rolle': rolle},
+            {'email': email, 'role': rolle},
             user=self.staff,
         )
 

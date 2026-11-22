@@ -21,7 +21,7 @@ from ._helpers import _can, _verify_raster_image
 from .druckvorlage import _lizenzen_druckdaten, _rueckennummern_druckdaten
 from ..models import Disziplin, Liga, Mannschaft, Mannschaftsmitglied, Veranstaltung, Wettkampftag
 from ..schemas import (
-    AssignMannschaftSchema, CreateMannschaftSchema, CreateMannschaftsmitgliedSchema,
+    AssignMannschaftSchema, LineupCompareIn, LineupCompareOut, CreateMannschaftSchema, CreateMannschaftsmitgliedSchema,
     MannschaftSchema, MannschaftsmitgliedSchema, UebernehmeSchuetzenSchema, UpdateMannschaftSchema,
     UpdateMannschaftsmitgliedSchema,
 )
@@ -138,23 +138,23 @@ def _mannschaft_out(m: Mannschaft, doppelt_ids: set[int] | None = None) -> dict:
         doppelt_ids = _nummer_doppelt_ids(m.verein_id, m.sportjahr)
     return {
         'id': m.id,
-        'verein_id': m.verein_id,
-        'verein_name': m.verein.name,
-        'sportjahr': m.sportjahr,
-        'nummer': m.nummer,
-        'veranstaltung_id': m.veranstaltung_id,
-        'veranstaltung_name': m.veranstaltung.name if m.veranstaltung else None,
-        'veranstaltung_phase': m.veranstaltung.phase if m.veranstaltung else None,
-        'liga_id': m.veranstaltung.liga_id if m.veranstaltung else None,
-        'liga_name': m.veranstaltung.liga.name if m.veranstaltung else None,
-        'disziplin_id': m.disziplin_id,
-        'disziplin_name': m.disziplin.name if m.disziplin else None,
-        'mitglieder_count': getattr(m, 'mitglieder_count', None) or m.mitglieder.count(),
-        'startposition': m.startposition,
-        'nummer_fixiert': m.nummer_fixiert,
-        'nummer_doppelt': m.id in doppelt_ids,
-        'beschreibung': m.beschreibung,
-        'foto_url': m.foto.url if m.foto else None,
+        'club_id': m.verein_id,
+        'club_name': m.verein.name,
+        'sport_year': m.sportjahr,
+        'number': m.nummer,
+        'event_id': m.veranstaltung_id,
+        'event_name': m.veranstaltung.name if m.veranstaltung else None,
+        'event_phase': m.veranstaltung.phase if m.veranstaltung else None,
+        'league_id': m.veranstaltung.liga_id if m.veranstaltung else None,
+        'league_name': m.veranstaltung.liga.name if m.veranstaltung else None,
+        'discipline_id': m.disziplin_id,
+        'discipline_name': m.disziplin.name if m.disziplin else None,
+        'members_count': getattr(m, 'mitglieder_count', None) or m.mitglieder.count(),
+        'start_position': m.startposition,
+        'number_pinned': m.nummer_fixiert,
+        'number_duplicate': m.id in doppelt_ids,
+        'description': m.beschreibung,
+        'photo_url': m.foto.url if m.foto else None,
     }
 
 
@@ -162,10 +162,10 @@ def _mitglied_out(mm: Mannschaftsmitglied) -> dict:
     vm = mm.vereinsmitglied
     return {
         'id': mm.id,
-        'mannschaft_id': mm.mannschaft_id,
-        'vereinsmitglied_id': mm.vereinsmitglied_id,
-        'vereinsmitglied_name': f'{vm.vorname} {vm.nachname}',
-        'rueckennummer': mm.rueckennummer,
+        'team_id': mm.mannschaft_id,
+        'member_id': mm.vereinsmitglied_id,
+        'member_name': f'{vm.vorname} {vm.nachname}',
+        'back_number': mm.rueckennummer,
     }
 
 
@@ -175,11 +175,12 @@ class MannschaftController:
     @route.get('', response=list[MannschaftSchema])
     def list_mannschaften(
             self, request,
-            verein_id: int | None = None,
-            sportjahr: int | None = None,
-            veranstaltung_id: int | None = None,
+            club_id: int | None = None,
+            sport_year: int | None = None,
+            event_id: int | None = None,
             pool: bool = False,
     ):
+        verein_id, sportjahr, veranstaltung_id = club_id, sport_year, event_id
         if not _can(request.user, 'wettkampf.view_mannschaft'):
             raise HttpError(403, 'Forbidden')
         qs = Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin').annotate(
@@ -265,21 +266,21 @@ class MannschaftController:
         if is_sportleiter(request.user) and m.verein_id not in sportleiter_verein_ids(request.user):
             raise HttpError(403, 'Forbidden')
         fields = data.model_fields_set
-        setzliste_fields = {'startposition', 'nummer', 'nummer_fixiert'}
+        setzliste_fields = {'start_position', 'number', 'number_pinned'}
         if fields & setzliste_fields and m.veranstaltung and m.veranstaltung.phase != Veranstaltung.Phase.GEPLANT:
             raise HttpError(409, 'Setzliste nur in Phase Geplant änderbar')
-        m.startposition = data.startposition
+        m.startposition = data.start_position
         update_fields = ['startposition']
-        if 'nummer' in fields and data.nummer is not None:
-            m.nummer = data.nummer
+        if 'number' in fields and data.number is not None:
+            m.nummer = data.number
             m.nummer_fixiert = True
             update_fields += ['nummer', 'nummer_fixiert']
-        if 'nummer_fixiert' in fields and data.nummer_fixiert is not None:
-            m.nummer_fixiert = data.nummer_fixiert
+        if 'number_pinned' in fields and data.number_pinned is not None:
+            m.nummer_fixiert = data.number_pinned
             if 'nummer_fixiert' not in update_fields:
                 update_fields.append('nummer_fixiert')
-        if 'beschreibung' in fields and data.beschreibung is not None:
-            m.beschreibung = data.beschreibung
+        if 'description' in fields and data.description is not None:
+            m.beschreibung = data.description
             update_fields.append('beschreibung')
         m.save(update_fields=update_fields)
         _renumber(m.verein_id, m.sportjahr)
@@ -293,20 +294,124 @@ class MannschaftController:
     def create_mannschaft(self, request, data: CreateMannschaftSchema):
         if not _can(request.user, 'wettkampf.add_mannschaft'):
             raise HttpError(403, 'Forbidden')
-        verein = get_object_or_404(Verein, id=data.verein_id)
+        verein = get_object_or_404(Verein, id=data.club_id)
         if not _verein_scope_ok(request.user, verein):
             raise HttpError(403, 'Forbidden')
-        disziplin = get_object_or_404(Disziplin, id=data.disziplin_id)
-        existing = Mannschaft.objects.filter(verein=verein, sportjahr=data.sportjahr).count()
+        disziplin = get_object_or_404(Disziplin, id=data.discipline_id)
+        existing = Mannschaft.objects.filter(verein=verein, sportjahr=data.sport_year).count()
         m = Mannschaft.objects.create(
-            verein=verein, sportjahr=data.sportjahr, nummer=existing + 1, disziplin=disziplin
+            verein=verein, sportjahr=data.sport_year, nummer=existing + 1, disziplin=disziplin
         )
-        _renumber(verein.id, data.sportjahr)
+        _renumber(verein.id, data.sport_year)
         return _mannschaft_out(
             Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin').annotate(
                 mitglieder_count=Count('mitglieder')
             ).get(id=m.id)
         )
+
+    @route.post('/{mannschaft_id}/aufstellungsvergleich', response=LineupCompareOut)
+    def compare_lineups(self, request, mannschaft_id: int, data: LineupCompareIn):
+        """Aufstellungsvergleich (#198): rein lesend, nichts wird gespeichert. Exakte Faltung der
+        Pfeilverteilungen (kein Zufall) + Matchmodell #191."""
+        from ..match_model import match_outcome, ring_distribution, team_set_sums
+        from ..public_api import FORECAST_MIN_SETS, _convolve, _satzchance_distributions
+
+        team = get_object_or_404(Mannschaft.objects.select_related('verein'), id=mannschaft_id)
+        user = request.user
+        if not (user.is_staff or (
+            is_sportleiter(user) and team.verein_id in sportleiter_verein_ids(user)
+        )):
+            raise HttpError(403, 'Forbidden')
+
+        wanted = {mid for variant in data.variants for mid in variant}
+        kader = {
+            mm.id: mm.vereinsmitglied_id
+            for mm in Mannschaftsmitglied.objects.filter(mannschaft=team, id__in=wanted)
+        }
+        if set(kader) != wanted:
+            raise HttpError(400, 'Alle Schützen müssen zum Kader dieser Mannschaft gehören.')
+
+        opponent = None
+        if data.opponent_id is not None:
+            if data.opponent_id == team.id:
+                raise HttpError(400, 'Die Mannschaft kann nicht gegen sich selbst antreten.')
+            if not team.veranstaltung_id:
+                raise HttpError(400, 'Gegner nur innerhalb derselben Veranstaltung möglich.')
+            opponent = get_object_or_404(
+                Mannschaft, id=data.opponent_id, veranstaltung_id=team.veranstaltung_id,
+            )
+
+        members = set(kader.values())
+        if team.veranstaltung_id:
+            per_member, pool_loader = _satzchance_distributions(team.veranstaltung_id, members)
+        else:
+            per_member, pool_loader = {m: None for m in members}, (lambda: None)
+        pool_cell: list = []
+
+        def pool():
+            if not pool_cell:
+                pool_cell.append(pool_loader())
+            return pool_cell[0]
+
+        opp_dist = None
+        opp_enough = None
+        if opponent is not None:
+            opp_sums = team_set_sums([opponent.id])[opponent.id]
+            opp_enough = len(opp_sums) >= FORECAST_MIN_SETS
+            if opp_enough:
+                opp_dist = ring_distribution(opp_sums)
+
+        variants = []
+        for variant in data.variants:
+            dist = [1.0]
+            kinds: set[str] = set()
+            for mid in variant:
+                pmf = per_member[kader[mid]]
+                if pmf is None:
+                    pmf = pool()
+                    kinds.add('season')
+                else:
+                    kinds.add('shooters')
+                if pmf is None:
+                    raise HttpError(409, 'Nicht genug Ringdaten für diese Schützen.')
+                dist = _convolve(_convolve(dist, pmf), pmf)
+            mean = sum(x * p for x, p in enumerate(dist))
+            std = sum((x - mean) ** 2 * p for x, p in enumerate(dist)) ** 0.5
+            entry = {
+                'member_ids': list(variant),
+                'set_average': round(mean, 2),
+                'set_std_dev': round(std, 2),
+                'data_basis': 'mixed' if len(kinds) > 1 else kinds.pop(),
+                'chances': None,
+                'expected_set_points': None,
+            }
+            if opp_dist is not None:
+                res = match_outcome(dist, opp_dist)
+                win_p, loss_p = round(res['win'] * 100, 1), round(res['loss'] * 100, 1)
+                entry['chances'] = {
+                    'win': win_p, 'loss': loss_p,
+                    'draw': max(0.0, round(100 - win_p - loss_p, 1)),
+                }
+                entry['expected_set_points'] = {
+                    'team': round(sum(a * p for (a, _), p in res['finals'].items()), 2),
+                    'opponent': round(sum(b * p for (_, b), p in res['finals'].items()), 2),
+                }
+            variants.append(entry)
+
+        def score(i):
+            v = variants[i]
+            if v['chances'] is not None:
+                return (v['chances']['win'], v['chances']['draw'], v['set_average'])
+            return (v['set_average'],)
+
+        best = max(range(len(variants)), key=lambda i: (score(i), -i))
+        return {
+            'team_id': team.id,
+            'opponent_id': opponent.id if opponent else None,
+            'variants': variants,
+            'best_variant': best,
+            'opponent_enough_data': opp_enough,
+        }
 
     @route.get('/{mannschaft_id}/druckdaten/{dokument_typ}', response=list[dict])
     def get_mannschaft_druckdaten(self, request, mannschaft_id: int, dokument_typ: str):
@@ -355,7 +460,7 @@ class MannschaftController:
             Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin'),
             id=mannschaft_id,
         )
-        v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=data.veranstaltung_id)
+        v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=data.event_id)
         is_own = v.liga_id in verwaltete_liga_ids(request.user)
         if not request.user.is_staff and not request.user.has_perm('wettkampf.change_mannschaft') and not is_own:
             raise HttpError(403, 'Forbidden')
@@ -407,7 +512,7 @@ class MannschaftController:
         ziel = get_object_or_404(
             Mannschaft.objects.select_related('verein', 'veranstaltung__liga', 'disziplin'), id=ziel_mannschaft_id
         )
-        quelle = get_object_or_404(Mannschaft.objects.select_related('verein'), id=data.quelle_mannschaft_id)
+        quelle = get_object_or_404(Mannschaft.objects.select_related('verein'), id=data.source_team_id)
         # Issue #119 — Kaderersetzung ist eine Verwaltungsoperation: nur Ligaleiter (Region) bzw.
         # Sportleiter (eigener Verein) bzw. Staff; ein reiner Ausrichter darf das nicht.
         if not _verein_scope_ok(request.user, ziel.verein, rolle_erforderlich=True):
@@ -556,11 +661,11 @@ class MannschaftController:
                 role_messages.append('Nachmeldungen nur am Wettkampftag (±1 Tag) möglich')
         if role_checks and not any(role_checks):
             raise HttpError(403, role_messages[0] if len(role_messages) == 1 else 'Forbidden')
-        vm = get_object_or_404(Vereinsmitglied, id=data.vereinsmitglied_id, verein=m.verein)
+        vm = get_object_or_404(Vereinsmitglied, id=data.member_id, verein=m.verein)
         if Mannschaftsmitglied.objects.filter(mannschaft=m, vereinsmitglied=vm).exists():
             raise HttpError(409, 'Mitglied bereits in der Mannschaft')
         mm = Mannschaftsmitglied.objects.create(
-            mannschaft=m, vereinsmitglied=vm, rueckennummer=data.rueckennummer
+            mannschaft=m, vereinsmitglied=vm, rueckennummer=data.back_number
         )
         # Issue #34 — Ligaleiter der zuständigen Liga automatisch informieren, wenn während
         # der laufenden Saison nachgemeldet wird (Sportleiter-Seite oder Ausrichter-Modal,
@@ -595,8 +700,8 @@ class MannschaftsmitgliedController:
             raise HttpError(403, 'Forbidden')
         if mm.mannschaft.veranstaltung and mm.mannschaft.veranstaltung.phase >= Veranstaltung.Phase.LAUFEND:
             raise HttpError(409, 'Mannschaftsaufstellung nur in Phase Geplant bearbeitbar')
-        if 'rueckennummer' in data.model_fields_set:
-            mm.rueckennummer = data.rueckennummer
+        if 'back_number' in data.model_fields_set:
+            mm.rueckennummer = data.back_number
         mm.save()
         return _mitglied_out(mm)
 

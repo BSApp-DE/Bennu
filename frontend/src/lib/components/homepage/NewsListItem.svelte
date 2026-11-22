@@ -19,8 +19,8 @@
 
 <div class="d-flex gap-3 align-items-start">
 	<a href="/news/{beitrag.id}" class="flex-shrink-0" tabindex="-1" aria-hidden="true">
-		{#if beitrag.bild_url}
-			<img src={beitrag.bild_url} alt={beitrag.titel} class="news-thumb rounded" />
+		{#if beitrag.image_url}
+			<img src={beitrag.image_url} alt={beitrag.title} class="news-thumb rounded" />
 		{:else}
 			<img
 				src={logo}
@@ -31,10 +31,10 @@
 	</a>
 	<div class="min-w-0">
 		<h3 class="h6 mb-1">
-			<a href="/news/{beitrag.id}" class="text-decoration-none fw-semibold">{beitrag.titel}</a>
+			<a href="/news/{beitrag.id}" class="text-decoration-none fw-semibold">{beitrag.title}</a>
 		</h3>
-		<div class="text-muted small mb-1">{formatDatum(beitrag.veroeffentlicht_am)}</div>
-		<p class="mb-0">{beitrag.auszug}</p>
+		<div class="text-muted small mb-1">{formatDatum(beitrag.published_on)}</div>
+		<p class="mb-0">{beitrag.excerpt}</p>
 	</div>
 </div>
 

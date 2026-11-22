@@ -47,21 +47,21 @@ const LIGEN = [
 ];
 
 const bestehend = {
-	autor: 'Max Autor',
+	author: 'Max Autor',
 	id: 5,
-	titel: 'Auftakt',
-	auszug: 'a',
+	title: 'Auftakt',
+	excerpt: 'a',
 	text: '<p>Hallo</p>',
-	veroeffentlicht_am: '2026-11-08',
-	bild_url: null as string | null,
-	quelle: 'Aachener Zeitung',
-	quelle_url: 'https://example.org/a',
-	liga_id: 2,
-	liga_name: 'Badenliga',
-	erstellt_am: '2026-11-08T10:00:00Z',
-	erstellt_von_name: 'Erika Muster',
-	zuletzt_bearbeitet_von_name: 'Max Co' as string | null,
-	zuletzt_bearbeitet_am: '2026-11-09T09:30:00Z'
+	published_on: '2026-11-08',
+	image_url: null as string | null,
+	source: 'Aachener Zeitung',
+	source_url: 'https://example.org/a',
+	league_id: 2,
+	league_name: 'Badenliga',
+	created_at: '2026-11-08T10:00:00Z',
+	created_by_name: 'Erika Muster',
+	last_edited_by_name: 'Max Co' as string | null,
+	last_edited_at: '2026-11-09T09:30:00Z'
 };
 
 function api(name: keyof typeof homepageApi) {
@@ -114,13 +114,13 @@ describe('Verwaltung Liga-Berichte — Formular', () => {
 		const [token, payload] = api('createLigaBericht').mock.calls[0];
 		expect(token).toBe('token');
 		expect(payload).toMatchObject({
-			liga_id: 2,
-			titel: 'Neuer Titel',
+			league_id: 2,
+			title: 'Neuer Titel',
 			text: '<p>Inhalt</p>',
-			quelle: 'AZ',
-			quelle_url: 'https://example.org/x'
+			source: 'AZ',
+			source_url: 'https://example.org/x'
 		});
-		expect(payload.veroeffentlicht_am).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+		expect(payload.published_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 		await waitFor(() => expect(goto).toHaveBeenCalledWith('/verwaltung/berichte'));
 	});
 
@@ -170,9 +170,9 @@ describe('Verwaltung Liga-Berichte — Formular', () => {
 		pageStore.id = '5';
 		api('updateLigaBericht').mockResolvedValue({
 			...bestehend,
-			titel: 'Geändert',
-			zuletzt_bearbeitet_von_name: 'Ich',
-			zuletzt_bearbeitet_am: '2026-11-10T08:00:00Z'
+			title: 'Geändert',
+			last_edited_by_name: 'Ich',
+			last_edited_at: '2026-11-10T08:00:00Z'
 		});
 		const user = await ready();
 		expect(screen.getByLabelText('Titel')).toHaveValue('Auftakt');
@@ -187,7 +187,7 @@ describe('Verwaltung Liga-Berichte — Formular', () => {
 			expect(homepageApi.updateLigaBericht).toHaveBeenCalledWith(
 				'token',
 				5,
-				expect.objectContaining({ titel: 'Geändert', liga_id: 2 })
+				expect.objectContaining({ title: 'Geändert', league_id: 2 })
 			)
 		);
 		await waitFor(() => expect(toasts.success).toHaveBeenCalled());
@@ -197,7 +197,7 @@ describe('Verwaltung Liga-Berichte — Formular', () => {
 	it('zeigt „—“, wenn der letzte Bearbeiter gelöscht wurde', async () => {
 		pageStore.id = '5';
 		api('getLigaBerichteVerwaltung').mockResolvedValue([
-			{ ...bestehend, zuletzt_bearbeitet_von_name: null }
+			{ ...bestehend, last_edited_by_name: null }
 		]);
 		await ready();
 		expect(screen.getByText(/Zuletzt bearbeitet von — am /)).toBeInTheDocument();
@@ -211,7 +211,7 @@ describe('Verwaltung Liga-Berichte — Formular', () => {
 
 	it('lädt ein Bild hoch und zeigt die Vorschau', async () => {
 		pageStore.id = '5';
-		api('uploadLigaBerichtBild').mockResolvedValue({ bild_url: '/media/liga_berichte/a.webp' });
+		api('uploadLigaBerichtBild').mockResolvedValue({ image_url: '/media/liga_berichte/a.webp' });
 		const user = await ready();
 		const file = new File(['x'], 'bild.png', { type: 'image/png' });
 		await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, file);
@@ -243,7 +243,7 @@ describe('Verwaltung Liga-Berichte — Formular', () => {
 	it('entfernt ein vorhandenes Bild', async () => {
 		pageStore.id = '5';
 		api('getLigaBerichteVerwaltung').mockResolvedValue([
-			{ ...bestehend, bild_url: '/media/liga_berichte/a.webp' }
+			{ ...bestehend, image_url: '/media/liga_berichte/a.webp' }
 		]);
 		api('deleteLigaBerichtBild').mockResolvedValue(undefined);
 		const user = await ready();

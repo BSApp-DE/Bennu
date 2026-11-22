@@ -123,7 +123,7 @@
 	let saving = $state(false);
 
 	const regionTypOptions = $derived(
-		[...new Set(regionen.map((r) => r.region_typ).filter((t) => t.trim().length > 0))].sort()
+		[...new Set(regionen.map((r) => r.region_type).filter((t) => t.trim().length > 0))].sort()
 	);
 
 	function getDescendantIds(regionId: number): number[] {
@@ -132,7 +132,7 @@
 		while (stack.length > 0) {
 			const current = stack.pop()!;
 			for (const r of regionen) {
-				if (r.region_uebergeordnet === current && !ids.includes(r.id)) {
+				if (r.region_parent_id === current && !ids.includes(r.id)) {
 					ids.push(r.id);
 					stack.push(r.id);
 				}
@@ -160,9 +160,9 @@
 	function openEditRegion(region: Region) {
 		editingRegion = region;
 		formName = region.region_name;
-		formKuerzel = region.region_kuerzel;
-		formTyp = region.region_typ;
-		formUebergeordnet = region.region_uebergeordnet;
+		formKuerzel = region.region_abbreviation;
+		formTyp = region.region_type;
+		formUebergeordnet = region.region_parent_id;
 		editRegionModalOpen = true;
 	}
 
@@ -172,18 +172,18 @@
 			if (editingRegion) {
 				const data: RegionUpdateData = {
 					region_name: formName,
-					region_kuerzel: formKuerzel,
-					region_typ: formTyp,
-					region_uebergeordnet: formUebergeordnet
+					region_abbreviation: formKuerzel,
+					region_type: formTyp,
+					region_parent_id: formUebergeordnet
 				};
 				const updated = await vereineApi.updateRegion(auth.accessToken!, editingRegion.id, data);
 				regionen = regionen.map((r) => (r.id === updated.id ? updated : r));
 			} else {
 				const data: RegionCreateData = {
 					region_name: formName,
-					region_kuerzel: formKuerzel,
-					region_typ: formTyp,
-					region_uebergeordnet: formUebergeordnet
+					region_abbreviation: formKuerzel,
+					region_type: formTyp,
+					region_parent_id: formUebergeordnet
 				};
 				const created = await vereineApi.createRegion(auth.accessToken!, data);
 				regionen = [...regionen, created].sort((a, b) =>
@@ -263,7 +263,11 @@
 							<!-- Region info -->
 							<div class="d-flex align-items-center gap-3 mb-3">
 								{#if region.logo_url}
-									<img src={region.logo_url} alt={region.region_name} class="region-logo logo-surface" />
+									<img
+										src={region.logo_url}
+										alt={region.region_name}
+										class="region-logo logo-surface"
+									/>
 								{:else}
 									<div class="region-logo-placeholder text-secondary">
 										<Icon name="geo-alt" style="font-size: 2rem;" />
@@ -271,8 +275,8 @@
 								{/if}
 								<div class="flex-grow-1 overflow-hidden">
 									<div class="fw-semibold region-name">{region.region_name}</div>
-									{#if region.region_kuerzel}
-										<div class="text-muted small">{region.region_kuerzel}</div>
+									{#if region.region_abbreviation}
+										<div class="text-muted small">{region.region_abbreviation}</div>
 									{/if}
 								</div>
 								{#if canManageRegionen}

@@ -49,6 +49,26 @@ class NewsBeitrag(models.Model):
         return self.titel
 
 
+class AboutEintrag(models.Model):
+    """Eintrag im Zeitstrahl der About-Seite (Issue #220). Nur vom Admin gepflegt."""
+    datum = models.DateField()
+    titel = models.CharField(max_length=150)
+    text = models.TextField()  # HTML, serverseitig mit nh3 bereinigt
+    erstellt_von = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='+',
+    )
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-datum', '-id']
+        verbose_name = 'About-Eintrag'
+        verbose_name_plural = 'About-Einträge'
+
+    def __str__(self):
+        return self.titel
+
+
 class LigaBericht(models.Model):
     """Zeitungsbericht zu einer Liga (Issue #150). Zuständig für Anlegen/Ändern/Löschen sind der
     Admin und die (Co-)Verantwortlichen der Liga. Wer zuletzt bearbeitet hat, wird nur in der

@@ -18,25 +18,25 @@ def _validate_geburtsjahr(v: int | None) -> int | None:
 class RegionSchema(BaseModel):
     id: int
     region_name: str
-    region_kuerzel: str
-    region_kuerzel_volles: str
-    region_typ: str
-    region_uebergeordnet: int | None = None
+    region_abbreviation: str
+    region_full_abbreviation: str
+    region_type: str
+    region_parent_id: int | None = None
     logo_url: str | None = None
 
 
 class RegionCreateSchema(BaseModel):
     region_name: str = Field(max_length=200)
-    region_kuerzel: str = Field(max_length=10)
-    region_typ: str = Field(max_length=50)
-    region_uebergeordnet: int | None = None
+    region_abbreviation: str = Field(max_length=10)
+    region_type: str = Field(max_length=50)
+    region_parent_id: int | None = None
 
 
 class RegionUpdateSchema(BaseModel):
     region_name: str | None = Field(default=None, max_length=200)
-    region_kuerzel: str | None = Field(default=None, max_length=10)
-    region_typ: str | None = Field(default=None, max_length=50)
-    region_uebergeordnet: int | None = None
+    region_abbreviation: str | None = Field(default=None, max_length=10)
+    region_type: str | None = Field(default=None, max_length=50)
+    region_parent_id: int | None = None
 
 
 class VereinSchema(BaseModel):
@@ -45,11 +45,11 @@ class VereinSchema(BaseModel):
     identifier: str
     region_id: int
     region_name: str
-    region_kuerzel_volles: str
+    region_full_abbreviation: str
     website: str = ''
     description: str = ''
     email: str = ''
-    gegruendet: int | None = None
+    founded: int | None = None
     logo_url: str | None = None
 
 
@@ -60,7 +60,7 @@ class CreateVereinSchema(BaseModel):
     website: str = ''
     description: str = ''
     email: str = ''
-    gegruendet: int | None = None
+    founded: int | None = None
 
     @field_validator('description', mode='before')
     @classmethod
@@ -69,7 +69,7 @@ class CreateVereinSchema(BaseModel):
             return v
         return nh3.clean(v, tags=_ALLOWED_HTML_TAGS)
 
-    @field_validator('gegruendet')
+    @field_validator('founded')
     @classmethod
     def validate_gegruendet(cls, v: int | None) -> int | None:
         if v is not None and not (1000 <= v <= 2100):
@@ -84,7 +84,7 @@ class UpdateVereinSchema(BaseModel):
     website: str | None = None
     description: str | None = None
     email: str | None = None
-    gegruendet: int | None = None
+    founded: int | None = None
 
     @field_validator('description', mode='before')
     @classmethod
@@ -93,7 +93,7 @@ class UpdateVereinSchema(BaseModel):
             return v
         return nh3.clean(v, tags=_ALLOWED_HTML_TAGS)
 
-    @field_validator('gegruendet')
+    @field_validator('founded')
     @classmethod
     def validate_gegruendet(cls, v: int | None) -> int | None:
         if v is not None and not (1000 <= v <= 2100):
@@ -103,33 +103,33 @@ class UpdateVereinSchema(BaseModel):
 
 class VereinsmigliedSchema(BaseModel):
     id: int
-    vorname: str
-    nachname: str
-    geburtsjahr: int
-    nationalitaet: str
-    mitgliedsnummer: str
-    verein_id: int
-    verein_name: str
-    beitrittsdatum: datetime.date
+    first_name: str
+    last_name: str
+    birth_year: int
+    nationality: str
+    member_number: str
+    club_id: int
+    club_name: str
+    joined_on: datetime.date
     bio: str = ''
-    foto_url: str | None = None
+    photo_url: str | None = None
     user_id: int | None = None
     # DSGVO-Status (Issue #92): gesetzt, sobald das Mitglied per Löschen anonymisiert bzw. danach
     # vollständig (inkl. Name) anonymisiert wurde.
-    dsgvo_geloescht_am: datetime.datetime | None = None
-    vollstaendig_anonymisiert_am: datetime.datetime | None = None
+    gdpr_deleted_at: datetime.datetime | None = None
+    fully_anonymized_at: datetime.datetime | None = None
 
 
 class CreateVereinsmitgliedSchema(BaseModel):
-    vorname: str
-    nachname: str
-    geburtsjahr: int
-    nationalitaet: str
-    mitgliedsnummer: str
-    verein_id: int
-    beitrittsdatum: datetime.date
+    first_name: str
+    last_name: str
+    birth_year: int
+    nationality: str
+    member_number: str
+    club_id: int
+    joined_on: datetime.date
 
-    @field_validator('geburtsjahr')
+    @field_validator('birth_year')
     @classmethod
     def validate_geburtsjahr(cls, v: int) -> int:
         return _validate_geburtsjahr(v)
@@ -137,7 +137,7 @@ class CreateVereinsmitgliedSchema(BaseModel):
 
 class EinladungSchema(BaseModel):
     email: str
-    rolle: str  # 'Sportleiter' oder 'Ausrichter'
+    role: str  # 'Sportleiter' oder 'Ausrichter'
 
     @field_validator('email')
     @classmethod
@@ -162,15 +162,15 @@ class EinladungResultSchema(BaseModel):
 
 class EinladungInfoSchema(BaseModel):
     email: str
-    verein_name: str
-    rolle: str
+    club_name: str
+    role: str
 
 
 class VereinsEinladungSchema(BaseModel):
     id: int
     email: str
-    rolle: str
-    erstellt_am: datetime.datetime
+    role: str
+    created_at: datetime.datetime
 
 
 class VereinBenutzerSchema(BaseModel):
@@ -186,16 +186,16 @@ class DeleteMitgliedResultSchema(BaseModel):
 
 
 class UpdateVereinsmitgliedSchema(BaseModel):
-    vorname: str | None = None
-    nachname: str | None = None
-    geburtsjahr: int | None = None
-    nationalitaet: str | None = None
-    mitgliedsnummer: str | None = None
-    verein_id: int | None = None
-    beitrittsdatum: datetime.date | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    birth_year: int | None = None
+    nationality: str | None = None
+    member_number: str | None = None
+    club_id: int | None = None
+    joined_on: datetime.date | None = None
     bio: str | None = None
 
-    @field_validator('geburtsjahr')
+    @field_validator('birth_year')
     @classmethod
     def validate_geburtsjahr(cls, v: int | None) -> int | None:
         return _validate_geburtsjahr(v)

@@ -39,8 +39,8 @@ class LigaCRUDTests(BaseAPITestCase):
         return {
             'name': name,
             'region_id': self.region.id,
-            'disziplin_id': self.disziplin.id,
-            'beschreibung': '',
+            'discipline_id': self.disziplin.id,
+            'description': '',
         }
 
     def test_list_ligen_staff(self):
@@ -84,16 +84,16 @@ class LigaCRUDTests(BaseAPITestCase):
 
     def test_update_liga_modus_without_veranstaltungen(self):
         liga = self.make_liga(region=self.region, disziplin=self.disziplin, name='Modus-Liga')
-        r = self.patch_json(f'{LIGEN_URL}/{liga.id}', {'modus': 2}, user=self.staff)
+        r = self.patch_json(f'{LIGEN_URL}/{liga.id}', {'mode': 2}, user=self.staff)
         self.assertEqual(r.status_code, 200)
         liga.refresh_from_db()
         self.assertEqual(liga.modus, 2)
-        self.assertFalse(r.json()['hat_veranstaltungen'])
+        self.assertFalse(r.json()['has_events'])
 
     def test_update_liga_modus_with_veranstaltungen_forbidden(self):
         liga = self.make_liga(region=self.region, disziplin=self.disziplin, name='Modus-Liga-2')
         self.make_veranstaltung(liga=liga, ligaleiter=self.staff)
-        r = self.patch_json(f'{LIGEN_URL}/{liga.id}', {'modus': 2}, user=self.staff)
+        r = self.patch_json(f'{LIGEN_URL}/{liga.id}', {'mode': 2}, user=self.staff)
         self.assertEqual(r.status_code, 409)
         liga.refresh_from_db()
         self.assertEqual(liga.modus, 1)
@@ -101,11 +101,11 @@ class LigaCRUDTests(BaseAPITestCase):
     def test_update_liga_modus_same_value_with_veranstaltungen_ok(self):
         liga = self.make_liga(region=self.region, disziplin=self.disziplin, name='Modus-Liga-3')
         self.make_veranstaltung(liga=liga, ligaleiter=self.staff)
-        r = self.patch_json(f'{LIGEN_URL}/{liga.id}', {'modus': 1, 'name': 'Umbenannt'}, user=self.staff)
+        r = self.patch_json(f'{LIGEN_URL}/{liga.id}', {'mode': 1, 'name': 'Umbenannt'}, user=self.staff)
         self.assertEqual(r.status_code, 200)
         liga.refresh_from_db()
         self.assertEqual(liga.name, 'Umbenannt')
-        self.assertTrue(r.json()['hat_veranstaltungen'])
+        self.assertTrue(r.json()['has_events'])
 
     def test_delete_liga(self):
         liga = self.make_liga(region=self.region, disziplin=self.disziplin, name='ToDelete')
@@ -115,7 +115,7 @@ class LigaCRUDTests(BaseAPITestCase):
 
     def test_create_liga_with_beschreibung_sanitized(self):
         data = self._liga_data()
-        data['beschreibung'] = '<script>alert(1)</script><p>Text</p>'
+        data['description'] = '<script>alert(1)</script><p>Text</p>'
         r = self.post_json(LIGEN_URL, data, user=self.staff)
         self.assertEqual(r.status_code, 200)
         liga = Liga.objects.get(name='Testliga')
@@ -134,11 +134,11 @@ class VeranstaltungCRUDTests(BaseAPITestCase):
     def _data(self, sportjahr=2025, groesse=4):
         return {
             'name': 'Testveranstaltung',
-            'sportjahr': sportjahr,
-            'liga_id': self.liga.id,
+            'sport_year': sportjahr,
+            'league_id': self.liga.id,
             'ligaleiter_id': self.ligaleiter.id,
-            'meldedeadline': '2025-06-01',
-            'groesse': groesse,
+            'registration_deadline': '2025-06-01',
+            'size': groesse,
         }
 
     def test_list_veranstaltungen_staff(self):
@@ -166,7 +166,7 @@ class VeranstaltungCRUDTests(BaseAPITestCase):
             'Abgeschlossen', liga=self.liga, ligaleiter=self.staff,
             phase=Veranstaltung.Phase.ABGESCHLOSSEN,
         )
-        r = self.get(f'{VERANSTALTUNGEN_URL}?include_abgeschlossen=true', user=self.staff)
+        r = self.get(f'{VERANSTALTUNGEN_URL}?include_completed=true', user=self.staff)
         self.assertEqual(r.status_code, 200)
         names = [v['name'] for v in r.json()]
         self.assertIn('Abgeschlossen', names)
@@ -190,7 +190,7 @@ class VeranstaltungCRUDTests(BaseAPITestCase):
             phase=Veranstaltung.Phase.ABGESCHLOSSEN,
         )
         r = self.get(
-            f'{VERANSTALTUNGEN_URL}/sportjahre?include_abgeschlossen=true', user=self.staff
+            f'{VERANSTALTUNGEN_URL}/sportjahre?include_completed=true', user=self.staff
         )
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json(), [2024])
@@ -281,13 +281,13 @@ class VeranstaltungStandardVorlagenTests(BaseAPITestCase):
     def test_set_standard_vorlage(self):
         r = self.patch_json(
             f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
-            {'standard_vorlagen': {'rueckennummern': self.eigene_vorlage.id}},
+            {'default_templates': {'rueckennummern': self.eigene_vorlage.id}},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
-        data = r.json()['standard_vorlagen']
+        data = r.json()['default_templates']
         self.assertEqual(
-            [(sv['dokument_typ'], sv['vorlage_id']) for sv in data],
+            [(sv['document_type'], sv['template_id']) for sv in data],
             [('rueckennummern', self.eigene_vorlage.id)],
         )
 
@@ -301,7 +301,7 @@ class VeranstaltungStandardVorlagenTests(BaseAPITestCase):
         )
         r = self.patch_json(
             f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
-            {'standard_vorlagen': {'rueckennummern': andere_vorlage.id}},
+            {'default_templates': {'rueckennummern': andere_vorlage.id}},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
@@ -324,11 +324,11 @@ class VeranstaltungStandardVorlagenTests(BaseAPITestCase):
         )
         r = self.patch_json(
             f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
-            {'standard_vorlagen': {'rueckennummern': None}},
+            {'default_templates': {'rueckennummern': None}},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['standard_vorlagen'], [])
+        self.assertEqual(r.json()['default_templates'], [])
         self.assertFalse(
             VeranstaltungDruckVorlage.objects.filter(veranstaltung=self.veranstaltung).exists()
         )
@@ -336,7 +336,7 @@ class VeranstaltungStandardVorlagenTests(BaseAPITestCase):
     def test_dokument_typ_mismatch_rejected(self):
         r = self.patch_json(
             f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
-            {'standard_vorlagen': {'lizenzen': self.eigene_vorlage.id}},
+            {'default_templates': {'lizenzen': self.eigene_vorlage.id}},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 400)
@@ -345,7 +345,7 @@ class VeranstaltungStandardVorlagenTests(BaseAPITestCase):
         """Eine private Vorlage eines fremden Users darf nicht als Standard gesetzt werden (IDOR)."""
         r = self.patch_json(
             f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
-            {'standard_vorlagen': {'lizenzen': self.fremde_vorlage.id}},
+            {'default_templates': {'lizenzen': self.fremde_vorlage.id}},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 404)
@@ -353,7 +353,7 @@ class VeranstaltungStandardVorlagenTests(BaseAPITestCase):
     def test_unknown_dokument_typ_key_rejected(self):
         r = self.patch_json(
             f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
-            {'standard_vorlagen': {'unbekannt': self.eigene_vorlage.id}},
+            {'default_templates': {'unbekannt': self.eigene_vorlage.id}},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 400)
@@ -368,14 +368,14 @@ class WettkampftagCRUDTests(BaseAPITestCase):
 
     def _data(self, tag=1):
         return {
-            'veranstaltung_id': self.veranstaltung.id,
-            'tag': tag,
-            'datum': '2025-09-15',
-            'strasse': 'Musterstr. 1',
-            'plz': '80001',
-            'ortsname': 'München',
-            'ortsinfo': '',
-            'beginn': '10:00',
+            'event_id': self.veranstaltung.id,
+            'day_number': tag,
+            'date': '2025-09-15',
+            'street': 'Musterstr. 1',
+            'postal_code': '80001',
+            'location_name': 'München',
+            'location_info': '',
+            'start_time': '10:00',
         }
 
     def test_create_wettkampftag(self):
@@ -398,20 +398,20 @@ class WettkampftagCRUDTests(BaseAPITestCase):
         wtag = self.make_wettkampftag(veranstaltung=self.veranstaltung)
         r = self.get(f'{WETTKAMPFTAGE_URL}/{wtag.id}', user=self.staff)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['tag'], wtag.tag)
+        self.assertEqual(r.json()['day_number'], wtag.tag)
 
     def test_list_wettkampftage_filtered(self):
         v2 = self.make_veranstaltung(ligaleiter=self.staff, sportjahr=2026)
         wtag1 = self.make_wettkampftag(veranstaltung=self.veranstaltung, tag=1)
         wtag2 = self.make_wettkampftag(veranstaltung=v2, tag=1)
-        r = self.get(WETTKAMPFTAGE_URL, user=self.staff, veranstaltung_id=self.veranstaltung.id)
+        r = self.get(WETTKAMPFTAGE_URL, user=self.staff, event_id=self.veranstaltung.id)
         ids = [w['id'] for w in r.json()]
         self.assertIn(wtag1.id, ids)
         self.assertNotIn(wtag2.id, ids)
 
     def test_update_wettkampftag(self):
         wtag = self.make_wettkampftag(veranstaltung=self.veranstaltung)
-        r = self.patch_json(f'{WETTKAMPFTAGE_URL}/{wtag.id}', {'ortsname': 'Berlin'}, user=self.staff)
+        r = self.patch_json(f'{WETTKAMPFTAGE_URL}/{wtag.id}', {'location_name': 'Berlin'}, user=self.staff)
         self.assertEqual(r.status_code, 200)
         wtag.refresh_from_db()
         self.assertEqual(wtag.ortsname, 'Berlin')
@@ -434,9 +434,9 @@ class MannschaftTests(BaseAPITestCase):
 
     def test_create_mannschaft(self):
         r = self.post_json(MANNSCHAFTEN_URL, {
-            'verein_id': self.verein.id,
-            'sportjahr': 2025,
-            'disziplin_id': self.make_disziplin().id,
+            'club_id': self.verein.id,
+            'sport_year': 2025,
+            'discipline_id': self.make_disziplin().id,
         }, user=self.staff)
         self.assertEqual(r.status_code, 200)
         self.assertTrue(Mannschaft.objects.filter(verein=self.verein, sportjahr=2025).exists())
@@ -451,7 +451,7 @@ class MannschaftTests(BaseAPITestCase):
         mannschaft = self.make_mannschaft(verein=self.verein, sportjahr=2025)
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{mannschaft.id}/assign',
-            {'veranstaltung_id': self.veranstaltung.id},
+            {'event_id': self.veranstaltung.id},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
@@ -462,7 +462,7 @@ class MannschaftTests(BaseAPITestCase):
         mannschaft = self.make_mannschaft(verein=self.verein, sportjahr=2024)
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{mannschaft.id}/assign',
-            {'veranstaltung_id': self.veranstaltung.id},
+            {'event_id': self.veranstaltung.id},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 409)
@@ -476,7 +476,7 @@ class MannschaftTests(BaseAPITestCase):
         extra_m = self.make_mannschaft(verein=extra_verein, sportjahr=2025)
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{extra_m.id}/assign',
-            {'veranstaltung_id': self.veranstaltung.id},
+            {'event_id': self.veranstaltung.id},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 409)
@@ -487,7 +487,7 @@ class MannschaftTests(BaseAPITestCase):
         m2 = self.make_mannschaft(verein=self.verein, sportjahr=2025)
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{m2.id}/assign',
-            {'veranstaltung_id': self.veranstaltung.id},
+            {'event_id': self.veranstaltung.id},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
@@ -556,14 +556,14 @@ class MannschaftListScopingTests(BaseAPITestCase):
         self.verein_eigen.mitarbeiter.add(sportleiter)
         r = self.get(MANNSCHAFTEN_URL, user=sportleiter)
         self.assertEqual(r.status_code, 200)
-        verein_ids = {m['verein_id'] for m in r.json()}
+        verein_ids = {m['club_id'] for m in r.json()}
         self.assertIn(self.verein_eigen.id, verein_ids)
         self.assertNotIn(self.verein_fremd.id, verein_ids)
 
     def test_sportleiter_fremder_verein_id_forbidden(self):
         sportleiter = self.grant(self.make_user('sportleiter_scope2'), 'view_mannschaft', 'manage_own_verein')
         self.verein_eigen.mitarbeiter.add(sportleiter)
-        r = self.get(MANNSCHAFTEN_URL, user=sportleiter, verein_id=self.verein_fremd.id)
+        r = self.get(MANNSCHAFTEN_URL, user=sportleiter, club_id=self.verein_fremd.id)
         self.assertEqual(r.status_code, 403)
 
     def test_ligaleiter_ohne_filter_sieht_nur_eigene_region(self):
@@ -572,7 +572,7 @@ class MannschaftListScopingTests(BaseAPITestCase):
         self.liga.save()
         r = self.get(MANNSCHAFTEN_URL, user=ligaleiter)
         self.assertEqual(r.status_code, 200)
-        verein_ids = {m['verein_id'] for m in r.json()}
+        verein_ids = {m['club_id'] for m in r.json()}
         self.assertIn(self.verein_eigen.id, verein_ids)
         self.assertNotIn(self.verein_fremd.id, verein_ids)
 
@@ -580,7 +580,7 @@ class MannschaftListScopingTests(BaseAPITestCase):
         ligaleiter = self.grant(self.make_user('ligaleiter_scope2'), 'view_mannschaft', 'change_liga')
         self.liga.verantwortlicher = ligaleiter
         self.liga.save()
-        r = self.get(MANNSCHAFTEN_URL, user=ligaleiter, verein_id=self.verein_fremd.id)
+        r = self.get(MANNSCHAFTEN_URL, user=ligaleiter, club_id=self.verein_fremd.id)
         self.assertEqual(r.status_code, 403)
 
     def test_ausrichter_ohne_filter_sieht_nur_eigene_vereine(self):
@@ -588,7 +588,7 @@ class MannschaftListScopingTests(BaseAPITestCase):
         self.verein_eigen.mitarbeiter.add(ausrichter)
         r = self.get(MANNSCHAFTEN_URL, user=ausrichter)
         self.assertEqual(r.status_code, 200)
-        verein_ids = {m['verein_id'] for m in r.json()}
+        verein_ids = {m['club_id'] for m in r.json()}
         self.assertIn(self.verein_eigen.id, verein_ids)
         self.assertNotIn(self.verein_fremd.id, verein_ids)
 
@@ -596,15 +596,15 @@ class MannschaftListScopingTests(BaseAPITestCase):
         # Fachlich öffentlicher Veranstaltungs-Kader — bewusst nicht gescoped (siehe Ticket).
         sportleiter = self.grant(self.make_user('sportleiter_scope3'), 'view_mannschaft')
         self.verein_eigen.mitarbeiter.add(sportleiter)
-        r = self.get(MANNSCHAFTEN_URL, user=sportleiter, veranstaltung_id=self.veranstaltung.id)
+        r = self.get(MANNSCHAFTEN_URL, user=sportleiter, event_id=self.veranstaltung.id)
         self.assertEqual(r.status_code, 200)
-        verein_ids = {m['verein_id'] for m in r.json()}
+        verein_ids = {m['club_id'] for m in r.json()}
         self.assertIn(self.verein_fremd.id, verein_ids)
 
     def test_staff_bleibt_unbeschraenkt(self):
         r = self.get(MANNSCHAFTEN_URL, user=self.staff)
         self.assertEqual(r.status_code, 200)
-        verein_ids = {m['verein_id'] for m in r.json()}
+        verein_ids = {m['club_id'] for m in r.json()}
         self.assertIn(self.verein_eigen.id, verein_ids)
         self.assertIn(self.verein_fremd.id, verein_ids)
 
@@ -675,7 +675,7 @@ class SpielplanTemplateAPITests(BaseAPITestCase):
 
     def test_set_custom_template(self):
         from wettkampf.api import _SPIELPLAENE
-        rows = [{'nr': r[0], 'beg': r[1], 'home': r[2], 'away': r[3]} for r in _SPIELPLAENE[4]]
+        rows = [{'number': r[0], 'pair': r[1], 'home': r[2], 'away': r[3]} for r in _SPIELPLAENE[4]]
         r = self.patch_json(
             f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}/spielplan-template',
             {'rows': rows},
@@ -686,7 +686,7 @@ class SpielplanTemplateAPITests(BaseAPITestCase):
 
     def test_reset_custom_template(self):
         from wettkampf.api import _SPIELPLAENE
-        rows = [{'nr': r[0], 'beg': r[1], 'home': r[2], 'away': r[3]} for r in _SPIELPLAENE[4]]
+        rows = [{'number': r[0], 'pair': r[1], 'home': r[2], 'away': r[3]} for r in _SPIELPLAENE[4]]
         self.patch_json(
             f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}/spielplan-template',
             {'rows': rows},
@@ -720,7 +720,7 @@ class TabelleAPITests(BaseAPITestCase):
         ids = [m.id for m in mannschaften]
         r = self.post_json(
             f'/api/veranstaltungen/{self.veranstaltung.id}/tabelle/startaufstellung',
-            {'mannschaft_ids': ids},
+            {'team_ids': ids},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 200)
@@ -731,7 +731,7 @@ class TabelleAPITests(BaseAPITestCase):
     def test_startaufstellung_wrong_ids(self):
         r = self.post_json(
             f'/api/veranstaltungen/{self.veranstaltung.id}/tabelle/startaufstellung',
-            {'mannschaft_ids': [999999]},
+            {'team_ids': [999999]},
             user=self.staff,
         )
         self.assertEqual(r.status_code, 400)
@@ -762,17 +762,30 @@ class WettkampftagTokenTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 404)
 
     def test_delete_token(self):
+        # Issue #200: widerruft nur den offenen PIN, Verbindungen bleiben bestehen.
+        from wettkampf.models import WettkampftagPin, WettkampftagToken
+        conn = WettkampftagToken.create_for(self.wtag, None)
+        conn.save()
         self.post_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}/token', {}, user=self.staff)
         r = self.delete(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}/token', user=self.staff)
         self.assertEqual(r.status_code, 204)
+        self.assertFalse(WettkampftagPin.objects.filter(wettkampftag=self.wtag).exists())
+        self.assertTrue(WettkampftagToken.objects.filter(pk=conn.pk).exists())
 
     def test_delete_token_not_found(self):
+        # Issue #200: 404, wenn kein offener PIN existiert (auch wenn Verbindungen vorhanden sind).
+        from wettkampf.models import WettkampftagToken
+        WettkampftagToken.create_for(self.wtag, None).save()
         r = self.delete(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}/token', user=self.staff)
         self.assertEqual(r.status_code, 404)
 
     def test_generate_token_replaces_existing(self):
         r1 = self.post_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}/token', {}, user=self.staff)
         code1 = r1.json()['code']
-        r2 = self.post_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}/token', {}, user=self.staff)
-        from wettkampf.models import WettkampftagToken
-        self.assertEqual(WettkampftagToken.objects.filter(wettkampftag=self.wtag).count(), 1)
+        # Issue #200: ersetzt nur den offenen PIN, bestehende Verbindungen bleiben.
+        from wettkampf.models import WettkampftagPin, WettkampftagToken
+        conn = WettkampftagToken.create_for(self.wtag, None)
+        conn.save()
+        self.post_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}/token', {}, user=self.staff)
+        self.assertEqual(WettkampftagPin.objects.filter(wettkampftag=self.wtag).count(), 1)
+        self.assertTrue(WettkampftagToken.objects.filter(pk=conn.pk).exists())

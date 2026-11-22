@@ -17,50 +17,50 @@ class OptionSchema(Schema):
 
 class KiStatusSchema(Schema):
     enabled: bool
-    periode: Optional[str] = None
-    periode_ende: Optional[datetime.datetime] = None
-    budget_einheit: Optional[str] = None  # 'eur' | 'tokens'
-    budget_gesamt: Optional[float] = None
-    budget_verbraucht: Optional[float] = None
-    budget_rest: Optional[float] = None
-    stile: list[OptionSchema] = []
-    umfaenge: list[OptionSchema] = []
+    period: Optional[str] = None
+    period_end: Optional[datetime.datetime] = None
+    budget_unit: Optional[str] = None  # 'eur' | 'tokens'
+    budget_total: Optional[float] = None
+    budget_used: Optional[float] = None
+    budget_remaining: Optional[float] = None
+    styles: list[OptionSchema] = []
+    lengths: list[OptionSchema] = []
 
 
 class KiEntwurfIn(Schema):
-    liga_id: int
-    veranstaltung_id: Optional[int] = None
-    wettkampftag_id: Optional[int] = None
-    stil: StilKey
-    umfang: UmfangKey
-    hinweise: Optional[str] = Field(default=None, max_length=1000)
-    archiv: bool = False
-    stilbeispiele: bool = False
+    league_id: int
+    event_id: Optional[int] = None
+    match_day_id: Optional[int] = None
+    style: StilKey
+    length: UmfangKey
+    notes: Optional[str] = Field(default=None, max_length=1000)
+    archive: bool = False
+    style_examples: bool = False
 
-    @field_validator('hinweise', mode='before')
+    @field_validator('notes', mode='before')
     @classmethod
     def _trim(cls, v):
         return v.strip() if isinstance(v, str) else v
 
     @model_validator(mode='after')
     def _genau_ein_bezug(self):
-        if (self.veranstaltung_id is None) == (self.wettkampftag_id is None):
-            raise ValueError('Bitte genau einen Bezug angeben: veranstaltung_id oder wettkampftag_id.')
+        if (self.event_id is None) == (self.match_day_id is None):
+            raise ValueError('Bitte genau einen Bezug angeben: event_id oder match_day_id.')
         return self
 
 
 class KiEntwurfOut(Schema):
-    titel: str
+    title: str
     text_html: str
     teaser: str
-    budget_einheit: str
-    budget_rest: float
+    budget_unit: str
+    budget_remaining: float
     input_tokens: int
     output_tokens: int
 
 
 class KiLimitOut(Schema):
     detail: str
-    grund: str  # 'budget' | 'cooldown' | 'parallel'
-    periode_ende: Optional[datetime.datetime] = None
+    reason: str  # 'budget' | 'cooldown' | 'parallel'
+    period_end: Optional[datetime.datetime] = None
     retry_after: Optional[int] = None

@@ -14,6 +14,7 @@ from .models import (
     Veranstaltung,
     VeranstaltungDruckVorlage,
     Wettkampftag,
+    WettkampftagPin,
     WettkampftagToken,
 )
 
@@ -105,10 +106,24 @@ class PasseAdmin(admin.ModelAdmin):
 @admin.register(WettkampftagToken)
 class WettkampftagTokenAdmin(admin.ModelAdmin):
     # token bewusst nicht anzeigen — Klartext-Token ist gültiger Bearer-Token für externe App.
-    list_display = ('wettkampftag', 'code', 'expires_at', 'created_by', 'created_at')
-    search_fields = ('code', 'wettkampftag__veranstaltung__name')
+    list_display = ('wettkampftag', 'geraetename', 'connected_since', 'last_active', 'expires_at')
+    search_fields = ('geraetename', 'wettkampftag__veranstaltung__name')
     exclude = ('token',)
-    readonly_fields = ('wettkampftag', 'code', 'expires_at', 'created_at', 'created_by', 'app_link')
+    readonly_fields = (
+        'wettkampftag', 'geraetename', 'expires_at', 'created_at', 'connected_since', 'last_active', 'created_by',
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(WettkampftagPin)
+class WettkampftagPinAdmin(admin.ModelAdmin):
+    list_display = ('wettkampftag', 'valid_until', 'created_by', 'created_at')
+    readonly_fields = ('wettkampftag', 'code', 'valid_until', 'created_at', 'created_by')
 
     def has_add_permission(self, request):
         return False

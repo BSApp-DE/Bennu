@@ -18,29 +18,29 @@ import { publicApi } from '$lib/api/public';
 import { downloadErgebnislistePdf } from '$lib/pdf/publicPrint';
 import { toastFromError } from '$lib/stores/toast.svelte';
 
-const mockVeranstaltungen = [{ id: 10, sportjahr: 2025, phase: 2 }];
-const mockWettkampftage = [{ id: 100, tag: 1, datum: '2025-09-01' }];
+const mockVeranstaltungen = [{ id: 10, sport_year: 2025, phase: 2 }];
+const mockWettkampftage = [{ id: 100, day_number: 1, date: '2025-09-01' }];
 
 const ergebnis = () => ({
 	nr: 1,
-	begegnung: 1,
+	pairing: 1,
 	match_id: 1,
-	mannschaft_name: 'Verein A 1',
-	gegner_name: 'Verein B 1',
-	satz1: 21,
-	satz2: 22,
-	satz3: null,
-	satz4: null,
-	satz5: null,
-	gegner_satz1: 20,
-	gegner_satz2: 19,
-	gegner_satz3: null,
-	gegner_satz4: null,
-	gegner_satz5: null,
-	satzpunkte_heim: 2,
-	satzpunkte_gast: 0,
-	matchpunkte_heim: 2,
-	matchpunkte_gast: 0
+	team_name: 'Verein A 1',
+	opponent_name: 'Verein B 1',
+	set1: 21,
+	set2: 22,
+	set3: null,
+	set4: null,
+	set5: null,
+	opponent_set1: 20,
+	opponent_set2: 19,
+	opponent_set3: null,
+	opponent_set4: null,
+	opponent_set5: null,
+	set_points_home: 2,
+	set_points_away: 0,
+	match_points_home: 2,
+	match_points_away: 0
 });
 
 describe('PublicErgebnisse', () => {
@@ -49,9 +49,7 @@ describe('PublicErgebnisse', () => {
 		(publicApi.listVeranstaltungen as ReturnType<typeof vi.fn>).mockResolvedValue(
 			mockVeranstaltungen
 		);
-		(publicApi.listWettkampftage as ReturnType<typeof vi.fn>).mockResolvedValue(
-			mockWettkampftage
-		);
+		(publicApi.listWettkampftage as ReturnType<typeof vi.fn>).mockResolvedValue(mockWettkampftage);
 		(publicApi.getErgebnisse as ReturnType<typeof vi.fn>).mockResolvedValue([ergebnis()]);
 	});
 

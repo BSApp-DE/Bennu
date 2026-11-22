@@ -13,7 +13,7 @@ REST-API unter `/api/extern/` für externe Anwendungen zur digitalen Treffererfa
 Ligaleiter                    Externe App                     API
     |                              |                            |
     |--- POST /wettkampftage/{id}/token -->                     |
-    |<-- { code: "AB3K7M" } -------                            |
+    |<-- { code: "AB3K7M", valid_until } --                     |
     |                              |                            |
     |---- Code mündlich/QR ------> |                            |
     |                              |-- POST /extern/auth -----> |
@@ -25,11 +25,12 @@ Ligaleiter                    Externe App                     API
     |                              |<-- [ Begegnungen ] ------- |
 ```
 
-1. Der **Ligaleiter** erzeugt in der Verwaltungsoberfläche einen 6-stelligen Code für einen Wettkampftag (`POST /api/wettkampftage/{id}/token`).
-2. Der Code wird an den Scorer weitergegeben (mündlich, QR-Code o. ä.).
-3. Die **externe App** tauscht den Code gegen einen Bearer-Token: `POST /api/extern/auth`.
+1. Der **Ligaleiter** erzeugt in der Verwaltungsoberfläche einen 6-stelligen **Einmal-PIN** für einen Wettkampftag (`POST /api/wettkampftage/{id}/token`). Der PIN ist **30 Minuten** gültig.
+2. Der PIN wird an den Scorer weitergegeben (mündlich, QR-Code o. ä.).
+3. Die **externe App** tauscht den PIN **einmalig** gegen einen eigenen Bearer-Token: `POST /api/extern/auth`. Danach ist der PIN verbraucht (zweites Einlösen → `401`).
 4. Alle weiteren Requests senden den Token im Header: `Authorization: Bearer <token>`.
 5. Der Token ist bis **23:59:59 Uhr des Tages nach dem Wettkampftag** gültig.
+6. Pro Wettkampftag können **mehrere Apps** parallel verbunden sein (je eigener Token). Ein neuer PIN lässt bestehende Verbindungen unberührt; der Ligaleiter kann Verbindungen einzeln oder gesammelt trennen.
 
 ---
 
@@ -37,14 +38,15 @@ Ligaleiter                    Externe App                     API
 
 ### `POST /api/extern/auth`
 
-Tauscht einen Zugangscode gegen einen Bearer-Token.
+Tauscht einen Einmal-PIN gegen einen eigenen Bearer-Token (PIN wird verbraucht).
 
 **Keine Authentifizierung erforderlich.**
 
 **Request-Body:**
 ```json
 {
-  "code": "AB3K7M"
+  "code": "AB3K7M",
+  "geraetename": "Tablet Halle"
 }
 ```
 
@@ -59,12 +61,16 @@ Tauscht einen Zugangscode gegen einen Bearer-Token.
   "datum": "2026-05-29",
   "liga_name": "Testliga Recurve",
   "veranstaltung_name": "Runde 2026",
-  "ortsname": "Schützenhaus Musterstadt"
+  "ortsname": "Schützenhaus Musterstadt",
+  "geraetename": "Tablet Halle"
 }
 ```
 
+`geraetename` im Request ist optional (max. 80 Zeichen, wird getrimmt); fehlt er, vergibt die API `App n`. Ein unbekannter, abgelaufener oder bereits eingelöster PIN liefert `401` und zählt als Fehlversuch.
+
 | Feld | Typ | Beschreibung |
 |---|---|---|
+| `geraetename` | string | Gerätename der Verbindung (Response) |
 | `access_token` | string | Bearer-Token für alle weiteren Requests |
 | `token_type` | string | Immer `"Bearer"` |
 | `expires_at` | datetime | Ablaufzeitpunkt (ISO 8601, mit Zeitzone) |
@@ -301,7 +307,7 @@ Gibt die aktuelle Gesamttabelle der Veranstaltung zurück (alle Wettkampftage).
 
 ### `PATCH /api/extern/app-link`
 
-Setzt das URL-Template für QR-Codes auf den Schusszettel-PDFs. `{match_id}` im Template wird pro Schusszettel durch die jeweilige Match-ID ersetzt.
+Setzt das URL-Template für QR-Codes auf den Schusszettel-PDFs. `{match_id}` im Template wird pro Schusszettel durch die jeweilige Match-ID ersetzt. Erlaubt sind nur `https://`-URLs (max. 500 Zeichen, ohne Leer-/Steuerzeichen), die `{match_id}` enthalten — sonst `422`. `null` oder ein leerer String entfernt das Template. Das Template gilt pro Wettkampftag, nicht pro App.
 
 **Request-Body:**
 ```json
@@ -323,29 +329,43 @@ Diese Endpunkte sind Teil der internen API und erfordern einen gültigen **JWT-L
 
 ### `POST /api/wettkampftage/{id}/token`
 
-Erzeugt oder erneuert den Zugangscode für einen Wettkampftag.
+Erzeugt einen neuen Einmal-PIN. Ersetzt nur den offenen PIN; bestehende Verbindungen bleiben gültig.
 
 **Response `200`:**
 ```json
-{
-  "code": "AB3K7M",
-  "expires_at": "2026-05-30T23:59:59+02:00",
-  "is_valid": true,
-  "app_link": null
-}
+{ "code": "AB3K7M", "valid_until": "2026-05-29T10:30:00+02:00", "is_valid": true }
 ```
 
 ### `GET /api/wettkampftage/{id}/token`
 
-Liest den aktuellen Zugangscode (ohne ihn zu ändern).
+Liest offenen PIN und alle Verbindungen. `404` nur, wenn weder PIN noch Verbindung existiert. Der Bearer-Token selbst wird nie ausgeliefert.
 
-**Response `200`:** Wie oben. `404` wenn noch kein Code erzeugt wurde.
+**Response `200`:**
+```json
+{
+  "pin": { "code": "AB3K7M", "valid_until": "2026-05-29T10:30:00+02:00", "is_valid": true },
+  "connections": [
+    {
+      "id": 7, "device_name": "Tablet Halle", "fingerprint": "A1F3",
+      "connected_since": "2026-05-29T10:02:11+02:00", "last_active": "2026-05-29T11:15:00+02:00",
+      "expires_at": "2026-05-30T23:59:59+02:00", "is_valid": true
+    }
+  ],
+  "app_link": null
+}
+```
 
 ### `DELETE /api/wettkampftage/{id}/token`
 
-Widerruft den Zugangscode sofort. Bereits ausgestellte Bearer-Token werden damit ungültig.
+Widerruft nur den offenen PIN (`204`; `404`, wenn keiner offen ist). Verbindungen bleiben bestehen.
 
-**Response `204` (kein Body).**
+### `DELETE /api/wettkampftage/{id}/verbindungen/{verbindung_id}`
+
+Trennt eine App; ihr Bearer-Token ist sofort ungültig (`204`; `404`, wenn die Verbindung nicht zu diesem Wettkampftag gehört).
+
+### `DELETE /api/wettkampftage/{id}/verbindungen`
+
+Trennt alle Apps des Wettkampftags (`204`). Ein offener PIN bleibt bestehen.
 
 ---
 
@@ -354,7 +374,7 @@ Widerruft den Zugangscode sofort. Bereits ausgestellte Bearer-Token werden damit
 - **6 Zeichen**, Großbuchstaben + Ziffern (ohne leicht verwechselbare Zeichen: kein `0`, `O`, `1`, `I`)  
   Zeichensatz: `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`
 - **Case-insensitive:** Die externe App darf den Code in Groß- oder Kleinschreibung senden.
-- **Gültigkeit:** 23:59:59 Uhr des Tages **nach** dem Wettkampftag (d. h. für Abendveranstaltungen bleibt der Code noch den nächsten Tag gültig).
+- **Gültigkeit:** 30 Minuten ab Erzeugung, **einmal** einlösbar. Der daraus erzeugte Bearer-Token gilt bis 23:59:59 Uhr des Tages **nach** dem Wettkampftag.
 
 ---
 

@@ -192,6 +192,13 @@
 							icon: 'newspaper',
 							href: '/verwaltung/news',
 							visible: isAdmin
+						},
+						{
+							title: $_('verwaltung.about_title'),
+							desc: $_('verwaltung.about_desc'),
+							icon: 'clock-history',
+							href: '/verwaltung/about',
+							visible: isAdmin
 						}
 					]
 				}

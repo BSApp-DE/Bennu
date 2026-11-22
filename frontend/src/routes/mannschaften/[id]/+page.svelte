@@ -5,6 +5,12 @@
 	import { publicApi, type PublicMannschaftDetail } from '$lib/api/public';
 	import { Container, Spinner, Icon, Badge, Modal, ModalBody } from '@sveltestrap/sveltestrap';
 	import DOMPurify from 'dompurify';
+	import TeamRecord from '$lib/components/TeamRecord.svelte';
+	import TeamComparison from '$lib/components/TeamComparison.svelte';
+	import TeamResultProfile from '$lib/components/TeamResultProfile.svelte';
+	import TeamStandingsHistory from '$lib/components/TeamStandingsHistory.svelte';
+	import TeamCloseResults from '$lib/components/TeamCloseResults.svelte';
+	import TeamComeback from '$lib/components/TeamComeback.svelte';
 
 	let lightboxOpen = $state(false);
 	import { toastFromError } from '$lib/stores/toast.svelte';
@@ -14,6 +20,21 @@
 	let mannschaft = $state<PublicMannschaftDetail | null>(null);
 	let loading = $state(true);
 	let notFound = $state(false);
+
+	// Statistik-Reiter (wie Liga-Hub/Schützenseite) — weitere Auswertungen kommen hier hinzu
+	type StatTab = 'bilanz' | 'vergleich' | 'profil' | 'verlauf' | 'knapp' | 'comeback';
+	// Deep-Link `?gegner=<id>`: Gegner vorwählen und direkt den Vergleich zeigen
+	const gegnerParam = Number($page.url.searchParams.get('gegner'));
+	const initialOpponentId = Number.isInteger(gegnerParam) && gegnerParam > 0 ? gegnerParam : null;
+	let activeTab = $state<StatTab>(initialOpponentId ? 'vergleich' : 'bilanz');
+	const STAT_TABS: { key: StatTab; icon: string; label: string }[] = [
+		{ key: 'bilanz', icon: 'bar-chart-steps', label: 'mannschaft.bilanz' },
+		{ key: 'vergleich', icon: 'arrow-left-right', label: 'mannschaft.vergleich' },
+		{ key: 'profil', icon: 'speedometer2', label: 'mannschaft.profil' },
+		{ key: 'verlauf', icon: 'graph-up', label: 'mannschaft.verlauf' },
+		{ key: 'knapp', icon: 'bullseye', label: 'mannschaft.knapp' },
+		{ key: 'comeback', icon: 'arrow-repeat', label: 'mannschaft.comeback' }
+	];
 
 	onMount(async () => {
 		loading = true;
@@ -42,7 +63,7 @@
 		<ol class="breadcrumb">
 			{#if mannschaft}
 				<li class="breadcrumb-item">
-					<a href="/vereine/{mannschaft.verein.id}">{mannschaft.verein.name}</a>
+					<a href="/vereine/{mannschaft.club.id}">{mannschaft.club.name}</a>
 				</li>
 			{/if}
 			<li class="breadcrumb-item active">{mannschaft?.name ?? '…'}</li>
@@ -61,24 +82,24 @@
 		<div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-4">
 			<div>
 				<h1 class="mb-1">
-					<Badge color="primary" class="me-2 fs-5">{mannschaft.nummer}</Badge>
-					{mannschaft.verein.name}
+					<Badge color="primary" class="me-2 fs-5">{mannschaft.number}</Badge>
+					{mannschaft.club.name}
 				</h1>
 				<p class="text-muted mb-0">
-					<a href="/vereine/{mannschaft.verein.id}" class="text-decoration-none text-muted">
-						<Icon name="geo-alt" class="me-1" />{mannschaft.verein.name}
+					<a href="/vereine/{mannschaft.club.id}" class="text-decoration-none text-muted">
+						<Icon name="geo-alt" class="me-1" />{mannschaft.club.name}
 					</a>
 				</p>
-				{#if mannschaft.veranstaltung}
+				{#if mannschaft.event}
 					<p class="text-muted mb-0 small mt-1">
-						<Icon name="trophy" class="me-1" />{mannschaft.veranstaltung.liga_name}
-						&nbsp;·&nbsp;{mannschaft.veranstaltung.saison}
+						<Icon name="trophy" class="me-1" />{mannschaft.event.league_name}
+						&nbsp;·&nbsp;{mannschaft.event.season}
 					</p>
 				{:else}
 					<p class="text-muted mb-0 small mt-1">{$_('mannschaft.kein_kontext')}</p>
 				{/if}
 			</div>
-			{#if mannschaft.foto_url}
+			{#if mannschaft.photo_url}
 				<button
 					type="button"
 					class="border-0 p-0 bg-transparent"
@@ -87,7 +108,7 @@
 					style="cursor:zoom-in"
 				>
 					<img
-						src={mannschaft.foto_url}
+						src={mannschaft.photo_url}
 						alt={mannschaft.name}
 						class="rounded"
 						style="max-height:200px;max-width:300px;object-fit:cover;"
@@ -97,49 +118,98 @@
 		</div>
 
 		<!-- Beschreibung -->
-		{#if mannschaft.beschreibung}
+		{#if mannschaft.description}
 			<div class="card mb-4">
 				<div class="card-body">
-					<div class="rich-content mb-0">{@html DOMPurify.sanitize(mannschaft.beschreibung)}</div>
+					<div class="rich-content mb-0">{@html DOMPurify.sanitize(mannschaft.description)}</div>
 				</div>
 			</div>
 		{/if}
 
 		<!-- Kader -->
-		<div class="card">
-			<div class="card-header fw-semibold">
+		<div class="card shadow-sm border-0">
+			<div class="card-header bg-transparent fw-semibold">
 				<Icon name="person-lines-fill" class="me-1" />{$_('mannschaft.kader')}
-				<span class="text-muted fw-normal ms-2 small">({mannschaft.mitglieder.length})</span>
+				<span class="text-muted fw-normal ms-2 small">({mannschaft.members.length})</span>
 			</div>
-			<div class="card-body p-0">
-				{#if mannschaft.mitglieder.length === 0}
-					<p class="text-muted m-3">{$_('mannschaft.kein_kader')}</p>
+			<div class="card-body">
+				{#if mannschaft.members.length === 0}
+					<p class="text-muted mb-0">{$_('mannschaft.kein_kader')}</p>
 				{:else}
-					<table class="table table-striped table-hover mb-0">
-						<thead>
-							<tr>
-								<th style="width:70px">{$_('mannschaft.rueckennummer')}</th>
-								<th>{$_('mannschaft.name')}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each mannschaft.mitglieder as m (m.id)}
-								<tr>
-									<td class="fw-semibold">{m.rueckennummer ?? '—'}</td>
-									<td>
-										<a href="/schuetzen/{m.id}">{m.vorname} {m.nachname}</a>
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
+					<ul class="list-unstyled row g-3 mb-0">
+						{#each mannschaft.members as m (m.id)}
+							<li class="col-12 col-sm-6 col-lg-4 col-xxl-3 kader-item">
+								<div class="d-flex align-items-center gap-2">
+									<Badge
+										color="primary"
+										class="fs-6 flex-shrink-0 text-center"
+										style="min-width:2.5rem;"
+										title={$_('mannschaft.rueckennummer')}
+									>
+										{m.back_number ?? '—'}
+									</Badge>
+									<a
+										href="/schuetzen/{m.id}"
+										class="card flex-grow-1 text-decoration-none shadow-sm kader-card"
+									>
+										<span class="card-body py-2 px-3 fw-semibold text-truncate"
+											>{m.first_name} {m.last_name}</span
+										>
+									</a>
+								</div>
+							</li>
+						{/each}
+					</ul>
 				{/if}
 			</div>
 		</div>
+
+		<!-- Statistiken (nur mit Veranstaltung) -->
+		{#if mannschaft.event}
+			<div class="card shadow-sm border-0 mt-4">
+				<div class="card-header bg-transparent fw-semibold">
+					<Icon name="graph-up" class="me-1" />{$_('mannschaft.statistiken')}
+				</div>
+				<div class="card-body">
+					<ul class="nav nav-tabs tab-scroll mb-3">
+						{#each STAT_TABS as t (t.key)}
+							<li class="nav-item">
+								<button
+									type="button"
+									class="nav-link"
+									class:active={activeTab === t.key}
+									onclick={() => (activeTab = t.key)}
+								>
+									<Icon name={t.icon} class="me-1" />{$_(t.label)}
+								</button>
+							</li>
+						{/each}
+					</ul>
+					{#if activeTab === 'bilanz'}
+						<TeamRecord teamId={mannschaft.id} />
+					{:else if activeTab === 'vergleich'}
+						<TeamComparison
+							teamId={mannschaft.id}
+							eventId={mannschaft.event.id}
+							leagueId={mannschaft.event.league_id}
+							{initialOpponentId}
+						/>
+					{:else if activeTab === 'profil'}
+						<TeamResultProfile teamId={mannschaft.id} leagueId={mannschaft.event.league_id} />
+					{:else if activeTab === 'verlauf'}
+						<TeamStandingsHistory teamId={mannschaft.id} leagueId={mannschaft.event.league_id} />
+					{:else if activeTab === 'knapp'}
+						<TeamCloseResults teamId={mannschaft.id} />
+					{:else}
+						<TeamComeback teamId={mannschaft.id} leagueId={mannschaft.event.league_id} />
+					{/if}
+				</div>
+			</div>
+		{/if}
 	{/if}
 </Container>
 
-{#if mannschaft?.foto_url}
+{#if mannschaft?.photo_url}
 	<Modal isOpen={lightboxOpen} toggle={() => (lightboxOpen = false)} size="xl" centered>
 		<ModalBody class="p-0 text-center bg-dark rounded">
 			<button
@@ -149,7 +219,7 @@
 				style="cursor:zoom-out"
 			>
 				<img
-					src={mannschaft.foto_url}
+					src={mannschaft.photo_url}
 					alt={mannschaft.name}
 					class="img-fluid rounded"
 					style="max-height:90vh;"
@@ -158,3 +228,22 @@
 		</ModalBody>
 	</Modal>
 {/if}
+
+<style>
+	/* Horizontal scrollbare Tab-Leiste — kein Umbruch auf Mobile (wie Liga-Hub) */
+	.tab-scroll {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		scrollbar-width: none;
+	}
+	.tab-scroll::-webkit-scrollbar {
+		display: none;
+	}
+	.tab-scroll :global(.nav-link) {
+		white-space: nowrap;
+	}
+	.kader-card:hover {
+		background: var(--bs-tertiary-bg);
+	}
+</style>

@@ -106,10 +106,10 @@ class UserController:
     def historie(
         self,
         request,
-        benutzer_id: int | None = None,
-        suche: str | None = None,
-        aktion: str | None = None,
-        verein_id: int | None = None,
+        user_id: int | None = None,
+        search: str | None = None,
+        action: str | None = None,
+        club_id: int | None = None,
         limit: int = 50,
         offset: int = 0,
     ):
@@ -119,27 +119,27 @@ class UserController:
         limit = max(1, min(limit, 200))
         offset = max(0, offset)
         qs = BenutzerAenderung.objects.all()
-        if benutzer_id is not None:
-            qs = qs.filter(benutzer_id=benutzer_id)
-        if suche:
-            qs = qs.filter(benutzer_name__icontains=suche)
-        if aktion:
-            qs = qs.filter(aktion=aktion)
-        if verein_id is not None:
-            qs = qs.filter(verein_id=verein_id)
+        if user_id is not None:
+            qs = qs.filter(benutzer_id=user_id)
+        if search:
+            qs = qs.filter(benutzer_name__icontains=search)
+        if action:
+            qs = qs.filter(aktion=action)
+        if club_id is not None:
+            qs = qs.filter(verein_id=club_id)
         total = qs.count()
         items = [
             {
                 'id': e.id,
-                'zeitpunkt': e.zeitpunkt,
-                'benutzer_id': e.benutzer_id,
-                'benutzer_name': e.benutzer_name,
-                'benutzer_geloescht': e.benutzer_id is None,
-                'akteur_name': e.akteur_name,
-                'aktion': e.aktion,
-                'verein_id': e.verein_id,
-                'verein_name': e.verein_name,
-                'rolle': e.rolle,
+                'timestamp': e.zeitpunkt,
+                'user_id': e.benutzer_id,
+                'user_name': e.benutzer_name,
+                'user_deleted': e.benutzer_id is None,
+                'actor_name': e.akteur_name,
+                'action': e.aktion,
+                'club_id': e.verein_id,
+                'club_name': e.verein_name,
+                'role': e.rolle,
                 'details': e.details,
             }
             for e in qs[offset:offset + limit]

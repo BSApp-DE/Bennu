@@ -27,7 +27,7 @@ class VeranstaltungSchemaLigaleiterTests(BaseAPITestCase):
     def test_ligaleiter_liste_enthaelt_primaer_und_co(self):
         r = self.get(f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}', user=self.staff)
         self.assertEqual(r.status_code, 200)
-        ids = {u['id'] for u in r.json()['ligaleiter']}
+        ids = {u['id'] for u in r.json()['league_managers']}
         self.assertEqual(ids, {self.primaer.id, self.co.id})
 
     def test_ligaleiter_liste_leer_ohne_verantwortlichen(self):
@@ -35,7 +35,7 @@ class VeranstaltungSchemaLigaleiterTests(BaseAPITestCase):
         v = self.make_veranstaltung(liga=liga_ohne, sportjahr=2026)
         r = self.get(f'{VERANSTALTUNGEN_URL}/{v.id}', user=self.staff)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['ligaleiter'], [])
+        self.assertEqual(r.json()['league_managers'], [])
 
 
 class WettkampftagLigaScopingTests(BaseAPITestCase):
@@ -52,13 +52,13 @@ class WettkampftagLigaScopingTests(BaseAPITestCase):
 
     def test_create_wettkampftag_eigene_liga_erlaubt(self):
         r = self.post_json(WETTKAMPFTAGE_URL, {
-            'veranstaltung_id': self.veranstaltung.id, 'tag': 1, 'datum': '2025-09-01',
+            'event_id': self.veranstaltung.id, 'day_number': 1, 'date': '2025-09-01',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
 
     def test_create_wettkampftag_fremde_liga_verboten(self):
         r = self.post_json(WETTKAMPFTAGE_URL, {
-            'veranstaltung_id': self.fremde_veranstaltung.id, 'tag': 1, 'datum': '2025-09-01',
+            'event_id': self.fremde_veranstaltung.id, 'day_number': 1, 'date': '2025-09-01',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 403)
 
@@ -107,7 +107,7 @@ class MannschaftAssignLigaScopingTests(BaseAPITestCase):
     def test_assign_mannschaft_eigene_liga_erlaubt(self):
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{self.mannschaft.id}/assign',
-            {'veranstaltung_id': self.veranstaltung.id},
+            {'event_id': self.veranstaltung.id},
             user=self.ligaleiter,
         )
         self.assertEqual(r.status_code, 200)
@@ -115,7 +115,7 @@ class MannschaftAssignLigaScopingTests(BaseAPITestCase):
     def test_assign_mannschaft_fremde_liga_verboten(self):
         r = self.post_json(
             f'{MANNSCHAFTEN_URL}/{self.fremde_mannschaft.id}/assign',
-            {'veranstaltung_id': self.fremde_veranstaltung.id},
+            {'event_id': self.fremde_veranstaltung.id},
             user=self.ligaleiter,
         )
         self.assertEqual(r.status_code, 403)

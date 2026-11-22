@@ -46,10 +46,10 @@ class ZugangAnfrageTests(BaseAPITestCase):
         data = {
             'name': 'Erika Muster',
             'email': 'erika@example.org',
-            'telefon': '+49 (0) 170 / 123-456',
+            'phone': '+49 (0) 170 / 123-456',
             'region': 'Bayern',
-            'uebergeordnete_liga_id': self.liga.id,
-            'nachricht': '<p>Ich bin die <strong>neue</strong> Ligaleiterin.</p>',
+            'parent_league_id': self.liga.id,
+            'message': '<p>Ich bin die <strong>neue</strong> Ligaleiterin.</p>',
         }
         data['captcha'] = self.solution() if captcha == 'auto' else captcha
         data.update(overrides)
@@ -93,14 +93,14 @@ class ZugangAnfrageTests(BaseAPITestCase):
         self.assertIsNone(n.broadcast_gruppe)
 
     def test_ohne_telefon_und_liga(self):
-        r = self.senden(telefon=None, uebergeordnete_liga_id=None)
+        r = self.senden(phone=None, parent_league_id=None)
         self.assertEqual(r.status_code, 204)
         text = Nachricht.objects.first().text
         self.assertIn('<strong>Telefon:</strong> -', text)
         self.assertIn('Keine übergeordnete Liga', text)
 
     def test_leeres_telefon_gilt_als_nicht_angegeben(self):
-        self.assertEqual(self.senden(telefon='   ').status_code, 204)
+        self.assertEqual(self.senden(phone='   ').status_code, 204)
 
     def test_kein_admin_vorhanden_kein_fehler(self):
         from django.contrib.auth import get_user_model
@@ -123,7 +123,7 @@ class ZugangAnfrageTests(BaseAPITestCase):
             Benachrichtigungseinstellung.objects.update_or_create(
                 user=admin, defaults={'intervall': 'SOFORT'},
             )
-        self.senden(nachricht='<p>Geheimwort42</p>')
+        self.senden(message='<p>Geheimwort42</p>')
         self.assertTrue(mail.outbox)
         for m in mail.outbox:
             self.assertNotIn('Geheimwort42', m.body)
@@ -132,7 +132,7 @@ class ZugangAnfrageTests(BaseAPITestCase):
     # ── Sicherheit: Eingaben ──────────────────────────────────────────────────
 
     def test_html_in_nachricht_wird_bereinigt(self):
-        self.senden(nachricht='<p>ok</p><script>alert(1)</script><img src=x onerror=1><a href="http://x">l</a>')
+        self.senden(message='<p>ok</p><script>alert(1)</script><img src=x onerror=1><a href="http://x">l</a>')
         text = Nachricht.objects.first().text
         self.assertNotIn('<script', text)
         self.assertNotIn('<img', text)
@@ -155,15 +155,15 @@ class ZugangAnfrageTests(BaseAPITestCase):
             'name mit Zeilenumbruch': {'name': 'Erika\nMuster'},
             'email ungültig': {'email': 'kein-mail'},
             'email mit Zeilenumbruch': {'email': 'a@b.de\nBcc: x@y.de'},
-            'telefon ungültig': {'telefon': 'abc'},
-            'telefon zu lang': {'telefon': '1' * 31},
+            'telefon ungültig': {'phone': 'abc'},
+            'telefon zu lang': {'phone': '1' * 31},
             'region leer': {'region': ''},
             'region zu lang': {'region': 'x' * 101},
             'region mit Zeilenumbruch': {'region': 'Bay\r\nern'},
-            'nachricht leer': {'nachricht': ''},
-            'nachricht nur Tags': {'nachricht': '<p> </p>'},
-            'nachricht nur Script': {'nachricht': '<script>x</script>'},
-            'nachricht zu lang': {'nachricht': '<p>' + 'a' * 2001 + '</p>'},
+            'nachricht leer': {'message': ''},
+            'nachricht nur Tags': {'message': '<p> </p>'},
+            'nachricht nur Script': {'message': '<script>x</script>'},
+            'nachricht zu lang': {'message': '<p>' + 'a' * 2001 + '</p>'},
         }
         for beschreibung, override in faelle.items():
             r = self.senden(**override)
@@ -171,19 +171,19 @@ class ZugangAnfrageTests(BaseAPITestCase):
         self.assertEqual(Nachricht.objects.count(), 0)
 
     def test_pflichtfelder_fehlen_422(self):
-        for feld in ('name', 'email', 'region', 'nachricht'):
+        for feld in ('name', 'email', 'region', 'message'):
             data = self.payload()
             del data[feld]
             r = self.client.post(URL, data=data, content_type='application/json')
             self.assertEqual(r.status_code, 422, feld)
 
     def test_grenzwerte_gueltig(self):
-        r = self.senden(name='x' * 100, region='y' * 100, telefon='1' * 30,
-                        nachricht='<p>' + 'a' * 2000 + '</p>')
+        r = self.senden(name='x' * 100, region='y' * 100, phone='1' * 30,
+                        message='<p>' + 'a' * 2000 + '</p>')
         self.assertEqual(r.status_code, 204)
 
     def test_unbekannte_liga_404(self):
-        self.assertEqual(self.senden(uebergeordnete_liga_id=99999).status_code, 404)
+        self.assertEqual(self.senden(parent_league_id=99999).status_code, 404)
         self.assertEqual(Nachricht.objects.count(), 0)
 
     # ── Captcha ───────────────────────────────────────────────────────────────

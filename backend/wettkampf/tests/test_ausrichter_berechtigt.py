@@ -69,28 +69,28 @@ class AusrichterBerechtigtFeldTests(AusrichterBerechtigtBase):
         self.assertTrue(self.tag1.ausrichter_berechtigt)
 
     def test_create_default_true_und_false_wird_gespeichert(self):
-        base = {'veranstaltung_id': self.veranstaltung.id, 'datum': '2025-09-01', 'ausrichter_id': self.heim.id}
-        r = self.post_json(TAGE_URL, {**base, 'tag': 3}, user=self.staff)
+        base = {'event_id': self.veranstaltung.id, 'date': '2025-09-01', 'host_id': self.heim.id}
+        r = self.post_json(TAGE_URL, {**base, 'day_number': 3}, user=self.staff)
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertTrue(r.json()['ausrichter_berechtigt'])
-        r = self.post_json(TAGE_URL, {**base, 'tag': 4, 'ausrichter_berechtigt': False}, user=self.ligaleiter)
+        self.assertTrue(r.json()['host_authorized'])
+        r = self.post_json(TAGE_URL, {**base, 'day_number': 4, 'host_authorized': False}, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertFalse(r.json()['ausrichter_berechtigt'])
+        self.assertFalse(r.json()['host_authorized'])
         self.assertFalse(Wettkampftag.objects.get(id=r.json()['id']).ausrichter_berechtigt)
 
     def test_patch_setzt_und_laesst_unveraendert(self):
-        r = self.patch_json(f'{TAGE_URL}/{self.tag1.id}', {'ausrichter_berechtigt': False}, user=self.ligaleiter)
+        r = self.patch_json(f'{TAGE_URL}/{self.tag1.id}', {'host_authorized': False}, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertFalse(r.json()['ausrichter_berechtigt'])
-        r = self.patch_json(f'{TAGE_URL}/{self.tag1.id}', {'ortsname': 'Halle'}, user=self.staff)
+        self.assertFalse(r.json()['host_authorized'])
+        r = self.patch_json(f'{TAGE_URL}/{self.tag1.id}', {'location_name': 'Halle'}, user=self.staff)
         self.assertEqual(r.status_code, 200)
-        self.assertFalse(r.json()['ausrichter_berechtigt'])
-        r = self.patch_json(f'{TAGE_URL}/{self.tag1.id}', {'ausrichter_berechtigt': True}, user=self.staff)
-        self.assertTrue(r.json()['ausrichter_berechtigt'])
+        self.assertFalse(r.json()['host_authorized'])
+        r = self.patch_json(f'{TAGE_URL}/{self.tag1.id}', {'host_authorized': True}, user=self.staff)
+        self.assertTrue(r.json()['host_authorized'])
 
     def test_ausrichter_kann_das_flag_nicht_aendern(self):
         self.sperre(self.tag1)
-        r = self.patch_json(f'{TAGE_URL}/{self.tag1.id}', {'ausrichter_berechtigt': True}, user=self.ausrichter)
+        r = self.patch_json(f'{TAGE_URL}/{self.tag1.id}', {'host_authorized': True}, user=self.ausrichter)
         self.assertEqual(r.status_code, 403)
         self.tag1.refresh_from_db()
         self.assertFalse(self.tag1.ausrichter_berechtigt)
@@ -107,9 +107,9 @@ class AusrichterBerechtigtFeldTests(AusrichterBerechtigtBase):
         self.veranstaltung.save()
         r = self.client.get(f'/api/public/ligen/{self.liga.id}')
         self.assertEqual(r.status_code, 200, r.content)
-        tage = r.json()['aktuelle_veranstaltung']['wettkampftage']
+        tage = r.json()['current_event']['match_days']
         self.assertTrue(tage)
-        self.assertTrue(all(t['ausrichter_name'] == 'Heim-Verein' for t in tage))
+        self.assertTrue(all(t['host_name'] == 'Heim-Verein' for t in tage))
 
 
 class AusrichterBerechtigtZugriffTests(AusrichterBerechtigtBase):
@@ -148,9 +148,9 @@ class AusrichterBerechtigtZugriffTests(AusrichterBerechtigtBase):
 
     def test_vorteil(self):
         url = f'{TAGE_URL}/{self.tag1.id}/vorteil'
-        self.assertEqual(self.post_json(url, {'mannschaft_id': self.m_heim.id}, user=self.ausrichter).status_code, 204)
+        self.assertEqual(self.post_json(url, {'team_id': self.m_heim.id}, user=self.ausrichter).status_code, 204)
         self.sperre(self.tag1)
-        self.assertEqual(self.post_json(url, {'mannschaft_id': self.m_gast.id}, user=self.ausrichter).status_code, 403)
+        self.assertEqual(self.post_json(url, {'team_id': self.m_gast.id}, user=self.ausrichter).status_code, 403)
 
     def test_schusszettel_speichern(self):
         payload = {'match_home': {'id': self.match_home.id}, 'match_away': {'id': self.match_away.id}}
@@ -168,7 +168,7 @@ class AusrichterBerechtigtZugriffTests(AusrichterBerechtigtBase):
 
     def test_nachmeldung_add_mitglied(self):
         url = f'/api/mannschaften/{self.m_gast.id}/mitglieder'
-        data = {'vereinsmitglied_id': self.vm_gast.id, 'rueckennummer': 1}
+        data = {'member_id': self.vm_gast.id, 'back_number': 1}
         self.sperre()
         self.assertEqual(self.post_json(url, data, user=self.ausrichter).status_code, 403)
         self.tag1.ausrichter_berechtigt = True
@@ -177,8 +177,8 @@ class AusrichterBerechtigtZugriffTests(AusrichterBerechtigtBase):
 
     def test_create_mitglied(self):
         data = {
-            'vorname': 'Neu', 'nachname': 'Schütze', 'geburtsjahr': 1999, 'nationalitaet': 'DE',
-            'mitgliedsnummer': 'AB001', 'verein_id': self.gast.id, 'beitrittsdatum': '2020-01-01',
+            'first_name': 'Neu', 'last_name': 'Schütze', 'birth_year': 1999, 'nationality': 'DE',
+            'member_number': 'AB001', 'club_id': self.gast.id, 'joined_on': '2020-01-01',
         }
         self.sperre()
         self.assertEqual(self.post_json('/api/mitglieder', data, user=self.ausrichter).status_code, 403)
@@ -205,7 +205,7 @@ class AusrichterBerechtigtZugriffTests(AusrichterBerechtigtBase):
             payload = {'match_home': {'id': self.match_home.id}, 'match_away': {'id': self.match_away.id}}
             self.assertEqual(self.post_json('/api/schusszettel', payload, user=user).status_code, 200)
         self.assertEqual(self.post_json(
-            f'{TAGE_URL}/{self.tag1.id}/vorteil', {'mannschaft_id': self.m_heim.id}, user=self.ligaleiter,
+            f'{TAGE_URL}/{self.tag1.id}/vorteil', {'team_id': self.m_heim.id}, user=self.ligaleiter,
         ).status_code, 204)
         self.assertEqual(self.get(
             f'/api/veranstaltungen/{self.veranstaltung.id}/druckdaten/mannschaftsschild', user=self.ligaleiter,

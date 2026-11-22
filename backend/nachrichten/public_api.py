@@ -57,13 +57,13 @@ class ZugangAnfrageController:
             captcha.verify_solution(data.captcha, data.website)
 
         liga = None
-        if data.uebergeordnete_liga_id is not None:
+        if data.parent_league_id is not None:
             try:
-                liga = Liga.objects.get(pk=data.uebergeordnete_liga_id)
+                liga = Liga.objects.get(pk=data.parent_league_id)
             except Liga.DoesNotExist:
                 raise HttpError(404, 'Liga nicht gefunden.')
 
         benachrichtige_admins_zugangsanfrage(
-            data.name, data.email, data.telefon, data.region, liga, data.nachricht,
+            data.name, data.email, data.phone, data.region, liga, data.message,
         )
         return 204, None

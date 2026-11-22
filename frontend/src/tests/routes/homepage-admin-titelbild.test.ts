@@ -56,7 +56,7 @@ describe('Homepage-Admin — Titelbild', () => {
 		const user = await openWidgetEditor();
 		const result: WidgetTitelbild = {
 			widget_id: 'widget-1',
-			titelbild_url: '/media/homepage_widgets/bild.png'
+			cover_image_url: '/media/homepage_widgets/bild.png'
 		};
 		(homepageApi.uploadWidgetTitelbild as ReturnType<typeof vi.fn>).mockResolvedValue(result);
 
@@ -81,7 +81,7 @@ describe('Homepage-Admin — Titelbild', () => {
 					type: 'text_block',
 					title: 'Info',
 					content: '<p>Hallo</p>',
-					titelbild_url: '/media/homepage_widgets/bild.png'
+					cover_image_url: '/media/homepage_widgets/bild.png'
 				}
 			]
 		});

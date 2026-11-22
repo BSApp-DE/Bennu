@@ -43,19 +43,19 @@ function makeDetail(overrides: Partial<NachrichtDetail> = {}): NachrichtDetail {
 		id: 1,
 		sender_id: 2,
 		sender_username: 'ligaleiter',
-		empfaenger_id: 1,
-		empfaenger_username: 'u',
-		betreff: 'Frage zur Anmeldung',
+		recipient_id: 1,
+		recipient_username: 'u',
+		subject: 'Frage zur Anmeldung',
 		text: '<p>Hallo, wie melde ich an?</p>',
 		parent_id: null,
-		broadcast_gruppe: null,
-		gelesen_am: null,
-		erstellt_am: '2026-01-01T10:00:00Z'
+		broadcast_group: null,
+		read_at: null,
+		created_at: '2026-01-01T10:00:00Z'
 	};
 	return {
 		...wurzel,
 		thread: [wurzel],
-		broadcast_anzahl: 0,
+		broadcast_count: 0,
 		...overrides
 	};
 }
@@ -66,7 +66,7 @@ describe('Nachrichten Thread-Ansicht', () => {
 		(nachrichtenApi.get as ReturnType<typeof vi.fn>).mockResolvedValue(makeDetail());
 		(nachrichtenApi.markiereGelesen as ReturnType<typeof vi.fn>).mockResolvedValue({
 			...makeDetail(),
-			gelesen_am: '2026-01-02T00:00:00Z'
+			read_at: '2026-01-02T00:00:00Z'
 		});
 	});
 
@@ -75,14 +75,14 @@ describe('Nachrichten Thread-Ansicht', () => {
 			id: 2,
 			sender_id: 1,
 			sender_username: 'u',
-			empfaenger_id: 2,
-			empfaenger_username: 'ligaleiter',
-			betreff: 'Re: Frage zur Anmeldung',
+			recipient_id: 2,
+			recipient_username: 'ligaleiter',
+			subject: 'Re: Frage zur Anmeldung',
 			text: '<p>So geht das.</p>',
 			parent_id: 1,
-			broadcast_gruppe: null,
-			gelesen_am: null,
-			erstellt_am: '2026-01-01T11:00:00Z'
+			broadcast_group: null,
+			read_at: null,
+			created_at: '2026-01-01T11:00:00Z'
 		};
 		const wurzel = makeDetail().thread[0];
 		(nachrichtenApi.get as ReturnType<typeof vi.fn>).mockResolvedValue(
@@ -100,7 +100,7 @@ describe('Nachrichten Thread-Ansicht', () => {
 
 	it('markiert eine gesendete Nachricht nicht als gelesen', async () => {
 		(nachrichtenApi.get as ReturnType<typeof vi.fn>).mockResolvedValue(
-			makeDetail({ sender_id: 1, empfaenger_id: 2 })
+			makeDetail({ sender_id: 1, recipient_id: 2 })
 		);
 		render(NachrichtDetailPage);
 		await waitFor(() => expect(screen.getByText('Hallo, wie melde ich an?')).toBeInTheDocument());
@@ -109,7 +109,7 @@ describe('Nachrichten Thread-Ansicht', () => {
 
 	it('zeigt den Broadcast-Hinweis bei broadcast_anzahl > 0', async () => {
 		(nachrichtenApi.get as ReturnType<typeof vi.fn>).mockResolvedValue(
-			makeDetail({ broadcast_anzahl: 3 })
+			makeDetail({ broadcast_count: 3 })
 		);
 		render(NachrichtDetailPage);
 		await waitFor(() => expect(screen.getByText(/3 weitere Empfänger/i)).toBeInTheDocument());
@@ -136,7 +136,7 @@ describe('Nachrichten Thread-Ansicht', () => {
 		await waitFor(() =>
 			expect(nachrichtenApi.create).toHaveBeenCalledWith(
 				'token',
-				expect.objectContaining({ empfaenger_id: 2, parent_id: 1 })
+				expect.objectContaining({ recipient_id: 2, parent_id: 1 })
 			)
 		);
 	});

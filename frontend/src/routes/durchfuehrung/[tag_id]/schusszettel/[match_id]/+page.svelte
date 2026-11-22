@@ -127,12 +127,14 @@
 		spGast >= 6 ? 2 : spHeim >= 6 ? 0 : spHeim === 5 && spGast === 5 ? 1 : null
 	);
 	const canWeiter = $derived(heimSel.length === 3 && gastSel.length === 3);
-	const isKoModus = $derived(wettkampftag?.liga_modus === 2);
+	const isKoModus = $derived(wettkampftag?.league_mode === 2);
 	const needsVorteil = $derived(isKoModus && spHeim === 5 && spGast === 5);
 
 	// ── Spielplan-Navigation ──────────────────────────────────────────────────
 	const sortedBegegnungen = $derived(
-		[...spielplan].sort((a, b) => (a.nr !== b.nr ? a.nr - b.nr : a.begegnung - b.begegnung))
+		[...spielplan].sort((a, b) =>
+			a.number !== b.number ? a.number - b.number : a.pairing - b.pairing
+		)
 	);
 	const currentNavIndex = $derived(sortedBegegnungen.findIndex((b) => b.match_home.id === matchId));
 	const prevMatchId = $derived(
@@ -171,8 +173,8 @@
 	const isAusrichterZeitfensterAktiv = $derived(() => {
 		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag')) return true;
 		if (!auth.hasPermission('wettkampf.run_wettkampftag')) return true;
-		if (!wettkampftag?.datum) return false;
-		const tagDate = new Date(wettkampftag.datum);
+		if (!wettkampftag?.date) return false;
+		const tagDate = new Date(wettkampftag.date);
 		const today = new Date();
 		tagDate.setHours(0, 0, 0, 0);
 		today.setHours(0, 0, 0, 0);
@@ -238,28 +240,29 @@
 			spielplan = sp;
 			heimMatchId = beg.match_home.id;
 			gastMatchId = beg.match_away.id;
-			heimMannschaftId = beg.match_home.mannschaft_id;
-			gastMannschaftId = beg.match_away.mannschaft_id;
-			heimMannschaftName = beg.match_home.mannschaft_name ?? '';
-			gastMannschaftName = beg.match_away.mannschaft_name ?? '';
-			heimScheibennummer = beg.match_home.scheibennummer;
-			gastScheibennummer = beg.match_away.scheibennummer;
+			heimMannschaftId = beg.match_home.team_id;
+			gastMannschaftId = beg.match_away.team_id;
+			heimMannschaftName = beg.match_home.team_name ?? '';
+			gastMannschaftName = beg.match_away.team_name ?? '';
+			heimScheibennummer = beg.match_home.target_number;
+			gastScheibennummer = beg.match_away.target_number;
 			heimBracketParentId = beg.match_home.bracket_parent_home_id;
 			gastBracketParentId = beg.match_away.bracket_parent_away_id;
-			vorteilHeim = beg.match_home.vorteil_heim;
-			stechenAusstehend = beg.match_home.stechen_ausstehend;
+			vorteilHeim = beg.match_home.advantage_home;
+			stechenAusstehend = beg.match_home.shoot_off_pending;
 
 			const [hm, gm] = await Promise.all([
-				beg.match_home.mannschaft_id
-					? wettkampfApi.listMitglieder(auth.accessToken!, beg.match_home.mannschaft_id)
+				beg.match_home.team_id
+					? wettkampfApi.listMitglieder(auth.accessToken!, beg.match_home.team_id)
 					: Promise.resolve([] as Mannschaftsmitglied[]),
-				beg.match_away.mannschaft_id
-					? wettkampfApi.listMitglieder(auth.accessToken!, beg.match_away.mannschaft_id)
+				beg.match_away.team_id
+					? wettkampfApi.listMitglieder(auth.accessToken!, beg.match_away.team_id)
 					: Promise.resolve([] as Mannschaftsmitglied[])
 			]);
 			heimMitglieder = hm;
 			gastMitglieder = gm;
 
+			lastSnapshot = JSON.stringify([beg.match_home, beg.match_away]);
 			initTeamState(beg.match_home, hm, 'heim');
 			initTeamState(beg.match_away, gm, 'gast');
 			origHeimSel = [...heimSel];
@@ -275,33 +278,74 @@
 		}
 	}
 
+	// Ergebnisse können extern (SiaScore) korrigiert werden, während die Seite offen ist.
+	// Stilles Nachladen bei Fokus-Rückkehr und im Intervall — nur wenn lokal nichts ungespeichert ist.
+	let lastSnapshot = '';
+	let refreshing = false;
+	async function silentRefresh() {
+		if (loading || saving || refreshing || isDirty || phase !== 'eingabe' || !auth.accessToken)
+			return;
+		refreshing = true;
+		const idAtStart = matchId;
+		try {
+			const beg = await wettkampfApi.getSchusszettel(auth.accessToken, idAtStart);
+			// Abbruch bei Seitenwechsel, zwischenzeitlicher Eingabe oder Speichern
+			if (idAtStart !== matchId || isDirty || saving || loading) return;
+			const snapshot = JSON.stringify([beg.match_home, beg.match_away]);
+			if (snapshot === lastSnapshot) return;
+			lastSnapshot = snapshot;
+			initTeamState(beg.match_home, heimMitglieder, 'heim');
+			initTeamState(beg.match_away, gastMitglieder, 'gast');
+			vorteilHeim = beg.match_home.advantage_home;
+			stechenAusstehend = beg.match_home.shoot_off_pending;
+		} catch {
+			// stilles Nachladen: Fehler ignorieren
+		} finally {
+			refreshing = false;
+		}
+	}
+
+	onMount(() => {
+		const onVisible = () => {
+			if (document.visibilityState === 'visible') silentRefresh();
+		};
+		window.addEventListener('focus', onVisible);
+		document.addEventListener('visibilitychange', onVisible);
+		const timer = setInterval(silentRefresh, 10000);
+		return () => {
+			window.removeEventListener('focus', onVisible);
+			document.removeEventListener('visibilitychange', onVisible);
+			clearInterval(timer);
+		};
+	});
+
 	function initTeamState(
 		matchData: WettkampfMatch,
 		mitglieder: Mannschaftsmitglied[],
 		side: 'heim' | 'gast'
 	) {
-		if (matchData.passen.length === 0) return;
+		if (matchData.volleys.length === 0) return;
 		const seenIds: number[] = [];
-		for (const p of matchData.passen) {
-			if (!seenIds.includes(p.mannschaftsmitglied_id)) seenIds.push(p.mannschaftsmitglied_id);
+		for (const p of matchData.volleys) {
+			if (!seenIds.includes(p.team_member_id)) seenIds.push(p.team_member_id);
 		}
 		const sel = seenIds
 			.map((id) => mitglieder.find((mm) => mm.id === id))
 			.filter(Boolean) as Mannschaftsmitglied[];
 		const vals = emptyVals();
-		for (const p of matchData.passen) {
-			const si = seenIds.indexOf(p.mannschaftsmitglied_id);
-			if (si >= 0 && si < 3 && p.lfd_nr >= 1 && p.lfd_nr <= 5) {
-				vals[si][p.lfd_nr - 1][0] = p.ringzahl_pfeil1;
-				vals[si][p.lfd_nr - 1][1] = p.ringzahl_pfeil2;
+		for (const p of matchData.volleys) {
+			const si = seenIds.indexOf(p.team_member_id);
+			if (si >= 0 && si < 3 && p.sequence_number >= 1 && p.sequence_number <= 5) {
+				vals[si][p.sequence_number - 1][0] = p.ring_value_arrow1;
+				vals[si][p.sequence_number - 1][1] = p.ring_value_arrow2;
 			}
 		}
 		const straf = [
-			matchData.strafpunkte_satz1,
-			matchData.strafpunkte_satz2,
-			matchData.strafpunkte_satz3,
-			matchData.strafpunkte_satz4,
-			matchData.strafpunkte_satz5
+			matchData.penalty_points_set1,
+			matchData.penalty_points_set2,
+			matchData.penalty_points_set3,
+			matchData.penalty_points_set4,
+			matchData.penalty_points_set5
 		];
 		if (side === 'heim') {
 			heimSel = sel;
@@ -349,7 +393,7 @@
 		const nr = parseInt(input, 10);
 		if (isNaN(nr)) return;
 		const mitglieder = side === 'heim' ? heimMitglieder : gastMitglieder;
-		const mm = mitglieder.find((m) => m.rueckennummer === nr);
+		const mm = mitglieder.find((m) => m.back_number === nr);
 		if (!mm) return;
 		if (side === 'heim') {
 			toggleHeim(mm);
@@ -525,7 +569,7 @@
 		if (!parentMatchId) return null;
 		for (const b of spielplan) {
 			if (b.match_home.id === parentMatchId || b.match_away.id === parentMatchId) {
-				return $_('schusszettel.sieger_aus', { values: { nr: b.nr, begegnung: b.begegnung } });
+				return $_('schusszettel.sieger_aus', { values: { nr: b.number, begegnung: b.pairing } });
 			}
 		}
 		return null;
@@ -565,22 +609,22 @@
 		for (let si = 0; si < sel.length; si++) {
 			for (let satz = 0; satz < 5; satz++) {
 				passen.push({
-					mannschaftsmitglied_id: sel[si].id,
-					lfd_nr: satz + 1,
-					ringzahl_pfeil1: vals[si][satz][0],
-					ringzahl_pfeil2: vals[si][satz][1]
+					team_member_id: sel[si].id,
+					sequence_number: satz + 1,
+					ring_value_arrow1: vals[si][satz][0],
+					ring_value_arrow2: vals[si][satz][1]
 				});
 			}
 		}
 		return {
 			id,
-			strafpunkte_satz1: straf[0],
-			strafpunkte_satz2: straf[1],
-			strafpunkte_satz3: straf[2],
-			strafpunkte_satz4: straf[3],
-			strafpunkte_satz5: straf[4],
-			passen,
-			vorteil_heim: vorteil
+			penalty_points_set1: straf[0],
+			penalty_points_set2: straf[1],
+			penalty_points_set3: straf[2],
+			penalty_points_set4: straf[3],
+			penalty_points_set5: straf[4],
+			volleys: passen,
+			advantage_home: vorteil
 		};
 	}
 
@@ -722,15 +766,14 @@
 								? $_('schusszettel.scheibe', { values: { nr: heimScheibennummer } })
 								: $_('schusszettel.scheibe', { values: { nr: gastScheibennummer } })}
 						</span>
-						{#if (cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]?.rueckennummer != null}
+						{#if (cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]?.back_number != null}
 							<span class="fw-bold me-1 text-muted"
 								>#{(cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]
-									.rueckennummer}</span
+									.back_number}</span
 							>
 						{/if}
 						<span class="fw-semibold">
-							{(cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]
-								?.vereinsmitglied_name ?? '—'}
+							{(cursor.side === 'heim' ? heimSel : gastSel)[cursor.schuetzeIdx]?.member_name ?? '—'}
 						</span>
 					</div>
 					<div class="text-muted">
@@ -781,10 +824,10 @@
 							{#each SCHUETZEN as si}
 								<tr>
 									<td class="ps-3 text-nowrap small">
-										{#if heimSel[si]?.rueckennummer !== null && heimSel[si]?.rueckennummer !== undefined}
-											<span class="badge bg-secondary me-1">{heimSel[si].rueckennummer}</span>
+										{#if heimSel[si]?.back_number !== null && heimSel[si]?.back_number !== undefined}
+											<span class="badge bg-secondary me-1">{heimSel[si].back_number}</span>
 										{/if}
-										{heimSel[si]?.vereinsmitglied_name ?? '—'}
+										{heimSel[si]?.member_name ?? '—'}
 									</td>
 									{#each SAETZE as satzIdx}
 										<td
@@ -868,10 +911,10 @@
 							{#each SCHUETZEN as si}
 								<tr>
 									<td class="ps-3 text-nowrap small">
-										{#if gastSel[si]?.rueckennummer !== null && gastSel[si]?.rueckennummer !== undefined}
-											<span class="badge bg-secondary me-1">{gastSel[si].rueckennummer}</span>
+										{#if gastSel[si]?.back_number !== null && gastSel[si]?.back_number !== undefined}
+											<span class="badge bg-secondary me-1">{gastSel[si].back_number}</span>
 										{/if}
-										{gastSel[si]?.vereinsmitglied_name ?? '—'}
+										{gastSel[si]?.member_name ?? '—'}
 									</td>
 									{#each SAETZE as satzIdx}
 										<td

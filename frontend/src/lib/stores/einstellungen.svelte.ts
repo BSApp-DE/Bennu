@@ -7,7 +7,7 @@ class EinstellungenStore {
 	async load(token: string) {
 		try {
 			const s = await einstellungenApi.get(token);
-			this.aktuellesSportjahr = s.aktuelles_sportjahr;
+			this.aktuellesSportjahr = s.current_sport_year;
 		} catch {
 			// Fallback auf Kalenderjahr — Store bleibt nutzbar
 		} finally {

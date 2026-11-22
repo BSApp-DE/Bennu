@@ -35,8 +35,8 @@ class MultiRecipientTests(BaseAPITestCase):
 
     def test_staff_kann_mehrfachempfaenger_senden(self):
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_ids': [self.sportleiter1.id, self.sportleiter2.id],
-            'betreff': 'Info', 'text': 'x',
+            'recipient_ids': [self.sportleiter1.id, self.sportleiter2.id],
+            'subject': 'Info', 'text': 'x',
         }, user=self.staff)
         self.assertEqual(r.status_code, 200)
         nachrichten = Nachricht.objects.filter(betreff='Info')
@@ -47,16 +47,16 @@ class MultiRecipientTests(BaseAPITestCase):
 
     def test_ligaleiter_kann_mehrfachempfaenger_in_eigener_region_senden(self):
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_ids': [self.sportleiter1.id, self.sportleiter2.id],
-            'betreff': 'Info', 'text': 'x',
+            'recipient_ids': [self.sportleiter1.id, self.sportleiter2.id],
+            'subject': 'Info', 'text': 'x',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
         self.assertEqual(Nachricht.objects.filter(betreff='Info').count(), 2)
 
     def test_einzelner_empfaenger_ohne_gruppe(self):
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_ids': [self.sportleiter1.id],
-            'betreff': 'Einzel', 'text': 'x',
+            'recipient_ids': [self.sportleiter1.id],
+            'subject': 'Einzel', 'text': 'x',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
         n = Nachricht.objects.get(betreff='Einzel')
@@ -64,8 +64,8 @@ class MultiRecipientTests(BaseAPITestCase):
 
     def test_duplikate_werden_dedupliziert(self):
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_ids': [self.sportleiter1.id, self.sportleiter1.id, self.sportleiter2.id],
-            'betreff': 'Dedupe', 'text': 'x',
+            'recipient_ids': [self.sportleiter1.id, self.sportleiter1.id, self.sportleiter2.id],
+            'subject': 'Dedupe', 'text': 'x',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
         self.assertEqual(Nachricht.objects.filter(betreff='Dedupe').count(), 2)
@@ -74,29 +74,29 @@ class MultiRecipientTests(BaseAPITestCase):
 
     def test_sportleiter_darf_empfaenger_ids_nicht_nutzen(self):
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_ids': [self.ligaleiter.id],
-            'betreff': 'X', 'text': 'x',
+            'recipient_ids': [self.ligaleiter.id],
+            'subject': 'X', 'text': 'x',
         }, user=self.sportleiter1)
         self.assertEqual(r.status_code, 403)
         self.assertEqual(Nachricht.objects.filter(betreff='X').count(), 0)
 
     def test_leere_liste_wird_abgelehnt(self):
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_ids': [], 'betreff': 'X', 'text': 'x',
+            'recipient_ids': [], 'subject': 'X', 'text': 'x',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 422)
 
     def test_beide_empfaengerfelder_gesetzt_wird_abgelehnt(self):
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_id': self.sportleiter1.id, 'empfaenger_ids': [self.sportleiter2.id],
-            'betreff': 'X', 'text': 'x',
+            'recipient_id': self.sportleiter1.id, 'recipient_ids': [self.sportleiter2.id],
+            'subject': 'X', 'text': 'x',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 422)
 
     def test_nicht_existierende_id_ergibt_404_und_erstellt_nichts(self):
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_ids': [self.sportleiter1.id, 999999],
-            'betreff': 'X', 'text': 'x',
+            'recipient_ids': [self.sportleiter1.id, 999999],
+            'subject': 'X', 'text': 'x',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 404)
         self.assertEqual(Nachricht.objects.filter(betreff='X').count(), 0)
@@ -106,15 +106,15 @@ class MultiRecipientTests(BaseAPITestCase):
         nicht fremder_sportleiter (andere Region) — der gesamte Request muss scheitern,
         keine der beiden Nachrichten darf erstellt werden."""
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_ids': [self.sportleiter1.id, self.fremder_sportleiter.id],
-            'betreff': 'X', 'text': 'x',
+            'recipient_ids': [self.sportleiter1.id, self.fremder_sportleiter.id],
+            'subject': 'X', 'text': 'x',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 403)
         self.assertEqual(Nachricht.objects.filter(betreff='X').count(), 0)
 
     def test_unauthenticated(self):
         r = self.client.post(
-            NACHRICHTEN_URL, data='{"empfaenger_ids": [1], "betreff": "x", "text": "x"}',
+            NACHRICHTEN_URL, data='{"recipient_ids": [1], "subject": "x", "text": "x"}',
             content_type='application/json',
         )
         self.assertEqual(r.status_code, 401)
@@ -125,8 +125,8 @@ class MultiRecipientTests(BaseAPITestCase):
         )
         r = self.post_json(NACHRICHTEN_URL, {
             'parent_id': original.id,
-            'empfaenger_ids': [self.sportleiter2.id, self.fremder_sportleiter.id],
-            'betreff': 'Re: Frage', 'text': 'Antwort',
+            'recipient_ids': [self.sportleiter2.id, self.fremder_sportleiter.id],
+            'subject': 'Re: Frage', 'text': 'Antwort',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
         antwort = Nachricht.objects.get(betreff='Re: Frage')
@@ -147,14 +147,14 @@ class MultiRecipientTests(BaseAPITestCase):
 
         # Kontingent fast ausgeschöpft (29 von 30), 2 weitere Empfänger würden es überschreiten.
         r = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_ids': viele_ids, 'betreff': 'Batch', 'text': 'x',
+            'recipient_ids': viele_ids, 'subject': 'Batch', 'text': 'x',
         }, user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
         self.assertEqual(Nachricht.objects.filter(betreff='Batch').count(), len(viele_ids))
 
         r2 = self.post_json(NACHRICHTEN_URL, {
-            'empfaenger_ids': [self.sportleiter1.id, self.sportleiter2.id],
-            'betreff': 'Zu viel', 'text': 'x',
+            'recipient_ids': [self.sportleiter1.id, self.sportleiter2.id],
+            'subject': 'Zu viel', 'text': 'x',
         }, user=self.ligaleiter)
         self.assertEqual(r2.status_code, 429)
         self.assertEqual(Nachricht.objects.filter(betreff='Zu viel').count(), 0)
@@ -181,7 +181,7 @@ class VereinEmpfaengerTests(BaseAPITestCase):
         self.anderer_verein = self.make_verein(name='Anderer Verein', region=self.andere_region)
 
     def _url(self, verein_id, rolle):
-        return f'{VEREIN_EMPFAENGER_URL}?verein_id={verein_id}&rolle={rolle}'
+        return f'{VEREIN_EMPFAENGER_URL}?club_id={verein_id}&role={rolle}'
 
     def test_staff_bekommt_sportleiter_des_vereins(self):
         r = self.get(self._url(self.verein.id, 'sportleiter'), user=self.staff)

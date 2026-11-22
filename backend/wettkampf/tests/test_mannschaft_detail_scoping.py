@@ -39,7 +39,7 @@ class MannschaftDetailScopingTests(BaseAPITestCase):
     def test_ligaleiter_pool_eigene_region(self):
         r = self._get(self.pool_eigen, self.ligaleiter)
         self.assertEqual(r.status_code, 200)
-        self.assertIsNone(r.json()['veranstaltung_id'])
+        self.assertIsNone(r.json()['event_id'])
 
     def test_ligaleiter_pool_fremde_region(self):
         self.assertEqual(self._get(self.pool_fremd, self.ligaleiter).status_code, 404)

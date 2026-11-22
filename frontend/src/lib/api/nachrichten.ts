@@ -6,40 +6,40 @@ export interface Nachricht {
 	id: number;
 	sender_id: number | null;
 	sender_username: string | null;
-	empfaenger_id: number | null;
-	empfaenger_username: string | null;
-	betreff: string;
+	recipient_id: number | null;
+	recipient_username: string | null;
+	subject: string;
 	text: string;
 	parent_id: number | null;
-	broadcast_gruppe: string | null;
-	gelesen_am: string | null;
-	erstellt_am: string;
+	broadcast_group: string | null;
+	read_at: string | null;
+	created_at: string;
 }
 
 export interface NachrichtDetail extends Nachricht {
 	thread: Nachricht[];
-	broadcast_anzahl: number;
+	broadcast_count: number;
 }
 
 export interface NachrichtCreate {
-	// Genau eines von beiden angeben (Backend validiert das) — empfaenger_ids ist die
+	// Genau eines von beiden angeben (Backend validiert das) — recipient_ids ist die
 	// Mehrfachempfänger-Variante für Ligaleiter/Admin (Issue #122).
-	empfaenger_id?: number | 'admins';
-	empfaenger_ids?: number[];
-	betreff: string;
+	recipient_id?: number | 'admins';
+	recipient_ids?: number[];
+	subject: string;
 	text: string;
 	parent_id?: number | null;
 }
 
 export interface BroadcastCreate {
-	veranstaltung_id: number;
-	betreff: string;
+	event_id: number;
+	subject: string;
 	text: string;
 }
 
 export interface BroadcastResponse {
-	anzahl: number;
-	broadcast_gruppe: string;
+	count: number;
+	broadcast_group: string;
 }
 
 export type EmpfaengerRolle = 'ligaleiter' | 'ausrichter' | 'sportleiter';
@@ -50,8 +50,8 @@ export interface EmpfaengerOption {
 	// Issue #144 — für Anzeige "Username (Verein)" bzw. "Username (Ligaleiter)" und den
 	// Rollenfilter. Optional, damit bestehende Mocks ohne diese Felder (Tests) weiter
 	// typkompatibel bleiben.
-	vereine?: string[];
-	rolle?: EmpfaengerRolle | null;
+	clubs?: string[];
+	role?: EmpfaengerRolle | null;
 }
 
 export const nachrichtenApi = {
@@ -73,10 +73,10 @@ export const nachrichtenApi = {
 
 	vereinEmpfaenger: (token: string, vereinId: number, rolle: 'sportleiter' | 'ausrichter') =>
 		apiClient.get<EmpfaengerOption[]>(
-			`/nachrichten/verein-empfaenger?verein_id=${vereinId}&rolle=${rolle}`,
+			`/nachrichten/verein-empfaenger?club_id=${vereinId}&role=${rolle}`,
 			token
 		),
 
 	ungelesenAnzahl: (token: string) =>
-		apiClient.get<{ anzahl: number }>('/nachrichten/ungelesen-anzahl', token)
+		apiClient.get<{ count: number }>('/nachrichten/ungelesen-anzahl', token)
 };

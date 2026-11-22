@@ -57,18 +57,18 @@
 	);
 
 	const filteredVm = $derived(() => {
-		const assignedIds = new Set(existingMitglieder.map((m) => m.vereinsmitglied_id));
+		const assignedIds = new Set(existingMitglieder.map((m) => m.member_id));
 		const available = vereinsmitglieder.filter((vm) => !assignedIds.has(vm.id));
 		return vmSearch.trim().length < 1
 			? available
 			: available.filter((vm) =>
-					`${vm.vorname} ${vm.nachname}`.toLowerCase().includes(vmSearch.toLowerCase())
-			  );
+					`${vm.first_name} ${vm.last_name}`.toLowerCase().includes(vmSearch.toLowerCase())
+				);
 	});
 
 	const nextRnr = $derived(() => {
 		if (existingMitglieder.length === 0) return 1;
-		const max = Math.max(...existingMitglieder.map((m) => m.rueckennummer ?? 0));
+		const max = Math.max(...existingMitglieder.map((m) => m.back_number ?? 0));
 		return max + 1;
 	});
 
@@ -84,7 +84,7 @@
 		loadingMannschaften = true;
 		try {
 			mannschaften = await wettkampfApi.listMannschaften(auth.accessToken!, {
-				veranstaltung_id: veranstaltungId
+				event_id: veranstaltungId
 			});
 		} catch (e) {
 			toastFromError(e);
@@ -105,9 +105,9 @@
 		loadingVm = true;
 		try {
 			const [vm, existing, verein] = await Promise.all([
-				vereineApi.listMitglieder(auth.accessToken!, selectedMannschaft.verein_id),
+				vereineApi.listMitglieder(auth.accessToken!, selectedMannschaft.club_id),
 				wettkampfApi.listMitglieder(auth.accessToken!, selectedMannschaft.id),
-				vereineApi.getVerein(auth.accessToken!, selectedMannschaft.verein_id)
+				vereineApi.getVerein(auth.accessToken!, selectedMannschaft.club_id)
 			]);
 			vereinsmitglieder = vm;
 			existingMitglieder = existing;
@@ -140,13 +140,13 @@
 					return;
 				}
 				const created = await vereineApi.createMitglied(auth.accessToken!, {
-					vorname: newVorname,
-					nachname: newNachname,
-					geburtsjahr: newGeburtsjahr,
-					nationalitaet: newNationalitaet,
-					mitgliedsnummer: newMitgliedsnummerPrefix + newMitgliedsnummerSuffix,
-					verein_id: selectedMannschaft.verein_id,
-					beitrittsdatum: newBeitrittsdatum
+					first_name: newVorname,
+					last_name: newNachname,
+					birth_year: newGeburtsjahr,
+					nationality: newNationalitaet,
+					member_number: newMitgliedsnummerPrefix + newMitgliedsnummerSuffix,
+					club_id: selectedMannschaft.club_id,
+					joined_on: newBeitrittsdatum
 				});
 				vmId = created.id;
 			} else {
@@ -159,8 +159,8 @@
 			}
 
 			await wettkampfApi.addMitglied(auth.accessToken!, selectedMannschaft.id, {
-				vereinsmitglied_id: vmId,
-				rueckennummer: rueckennummer ?? undefined
+				member_id: vmId,
+				back_number: rueckennummer ?? undefined
 			});
 
 			toasts.success('Schütze erfolgreich nachgemeldet.');
@@ -207,16 +207,13 @@
 			<Alert color="success" class="mb-3">
 				<Icon name="check-circle-fill" class="me-2" />
 				<strong>Nachmeldung erfolgreich!</strong>
-				Die Lizenzen- und Rückennummern-PDF bitte neu herunterladen, um den neuen Schützen zu
-				erfassen.
+				Die Lizenzen- und Rückennummern-PDF bitte neu herunterladen, um den neuen Schützen zu erfassen.
 			</Alert>
 			<Button color="secondary" onclick={handleClose}>Schließen</Button>
 		{:else}
 			<!-- ── Mannschaft ──────────────────────────────────────────────── -->
 			<div class="mb-3">
-				<label class="form-label fw-semibold" for="nachmeldung-mannschaft">
-					Mannschaft
-				</label>
+				<label class="form-label fw-semibold" for="nachmeldung-mannschaft"> Mannschaft </label>
 				{#if loadingMannschaften}
 					<div class="text-muted small"><Spinner size="sm" class="me-1" />Lade…</div>
 				{:else}
@@ -228,7 +225,7 @@
 					>
 						<option value="">— Mannschaft wählen —</option>
 						{#each mannschaften as m (m.id)}
-							<option value={m.id}>{m.verein_name} {m.nummer}</option>
+							<option value={m.id}>{m.club_name} {m.number}</option>
 						{/each}
 					</select>
 				{/if}
@@ -244,21 +241,29 @@
 						<button
 							type="button"
 							class="btn btn-sm {mode === 'vorhanden' ? 'btn-primary' : 'btn-outline-primary'}"
-							onclick={() => { mode = 'vorhanden'; selectedVmId = ''; }}
+							onclick={() => {
+								mode = 'vorhanden';
+								selectedVmId = '';
+							}}
 						>
 							<Icon name="person-check" class="me-1" />Vorhandenes Mitglied
 						</button>
 						<button
 							type="button"
 							class="btn btn-sm {mode === 'neu' ? 'btn-primary' : 'btn-outline-primary'}"
-							onclick={() => { mode = 'neu'; selectedVmId = ''; }}
+							onclick={() => {
+								mode = 'neu';
+								selectedVmId = '';
+							}}
 						>
 							<Icon name="person-plus" class="me-1" />Neues Mitglied anlegen
 						</button>
 					</div>
 
 					{#if loadingVm}
-						<div class="text-muted small"><Spinner size="sm" class="me-1" />Lade Vereinsmitglieder…</div>
+						<div class="text-muted small">
+							<Spinner size="sm" class="me-1" />Lade Vereinsmitglieder…
+						</div>
 					{:else if mode === 'vorhanden'}
 						<!-- Search + select existing Vereinsmitglied -->
 						<input
@@ -270,7 +275,7 @@
 						<select class="form-select" bind:value={selectedVmId} size="6" style="min-height:120px">
 							<option value="">— Schützen wählen —</option>
 							{#each filteredVm() as vm (vm.id)}
-								<option value={vm.id}>{vm.nachname}, {vm.vorname}</option>
+								<option value={vm.id}>{vm.last_name}, {vm.first_name}</option>
 							{/each}
 						</select>
 						{#if filteredVm().length === 0 && vmSearch}
@@ -287,7 +292,9 @@
 							bind:beitrittsdatum={newBeitrittsdatum}
 							mitgliedsnummerPrefix={newMitgliedsnummerPrefix}
 						/>
-						<div class="text-muted small">Verein: <strong>{selectedMannschaft.verein_name}</strong></div>
+						<div class="text-muted small">
+							Verein: <strong>{selectedMannschaft.club_name}</strong>
+						</div>
 					{/if}
 				</div>
 

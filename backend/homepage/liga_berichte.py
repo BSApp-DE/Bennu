@@ -63,16 +63,16 @@ def _anzeigename(user):
 
 def _list(b: LigaBericht) -> LigaBerichtListSchema:
     return LigaBerichtListSchema(
-        id=b.id, titel=b.titel, auszug=b.teaser or b.auszug or _auszug(b.text),
-        veroeffentlicht_am=b.veroeffentlicht_am,
-        bild_url=b.bild.url if b.bild else None,
-        quelle=b.quelle, liga_id=b.liga_id, liga_name=b.liga.name,
+        id=b.id, title=b.titel, excerpt=b.teaser or b.auszug or _auszug(b.text),
+        published_on=b.veroeffentlicht_am,
+        image_url=b.bild.url if b.bild else None,
+        source=b.quelle, league_id=b.liga_id, league_name=b.liga.name,
     )
 
 
 def _detail(b: LigaBericht) -> LigaBerichtDetailSchema:
     return LigaBerichtDetailSchema(
-        **_list(b).dict(), text=b.text, quelle_url=b.quelle_url, autor=b.autor,
+        **_list(b).dict(), text=b.text, source_url=b.quelle_url, author=b.autor,
     )
 
 
@@ -80,10 +80,10 @@ def _admin(b: LigaBericht) -> LigaBerichtAdminSchema:
     return LigaBerichtAdminSchema(
         **_detail(b).dict(),
         teaser=b.teaser,
-        erstellt_am=b.erstellt_am,
-        erstellt_von_name=_anzeigename(b.erstellt_von),
-        zuletzt_bearbeitet_von_name=_anzeigename(b.zuletzt_bearbeitet_von),
-        zuletzt_bearbeitet_am=b.zuletzt_bearbeitet_am,
+        created_at=b.erstellt_am,
+        created_by_name=_anzeigename(b.erstellt_von),
+        last_edited_by_name=_anzeigename(b.zuletzt_bearbeitet_von),
+        last_edited_at=b.zuletzt_bearbeitet_am,
     )
 
 
@@ -155,14 +155,14 @@ class LigaBerichteController:
 
     @route.get('/liga-berichte', response=list[LigaBerichtListSchema])
     def neueste(self, request, limit: int = Query(3, ge=1, le=_NEWS_ANZAHL_MAX),
-                liga_id: int | None = None):
-        return [_list(b) for b in _published(liga_id)[:limit]]
+                league_id: int | None = None):
+        return [_list(b) for b in _published(league_id)[:limit]]
 
     @route.get('/liga-berichte/alle', response=list[LigaBerichtListSchema])
-    def alle(self, request, liga_id: int | None = None,
+    def alle(self, request, league_id: int | None = None,
              limit: int = Query(_ALLE_MAX, ge=1, le=_ALLE_MAX), offset: int = Query(0, ge=0)):
         # Begrenzt (Security-Review M1): neueste zuerst, `offset` zum Blättern
-        return [_list(b) for b in _published(liga_id)[offset:offset + limit]]
+        return [_list(b) for b in _published(league_id)[offset:offset + limit]]
 
     @route.get('/liga-berichte/verwaltung', response=list[LigaBerichtAdminSchema], auth=RollenJWTAuth())
     def verwaltung(self, request):
@@ -175,18 +175,18 @@ class LigaBerichteController:
     @route.post('/liga-berichte', response={201: LigaBerichtAdminSchema}, auth=RollenJWTAuth())
     def create(self, request, data: LigaBerichtIn):
         _require_verwalter(request)
-        liga = get_object_or_404(Liga, pk=data.liga_id)
+        liga = get_object_or_404(Liga, pk=data.league_id)
         _require_liga(request, liga.id)
         b = LigaBericht(
-            liga=liga, titel=data.titel, text=_clean_news_text(data.text),
+            liga=liga, titel=data.title, text=_clean_news_text(data.text),
             teaser=_clean_teaser(data.teaser),
-            autor=_autor_festlegen(data.autor, ''),
-            quelle=data.quelle, quelle_url=data.quelle_url,
+            autor=_autor_festlegen(data.author, ''),
+            quelle=data.source, quelle_url=data.source_url,
             erstellt_von=request.user, zuletzt_bearbeitet_von=request.user,
         )
         b.auszug = _auszug(b.text)
-        if data.veroeffentlicht_am:
-            b.veroeffentlicht_am = data.veroeffentlicht_am
+        if data.published_on:
+            b.veroeffentlicht_am = data.published_on
         b.save()
         return 201, _admin(b)
 
@@ -198,24 +198,24 @@ class LigaBerichteController:
     def update(self, request, bericht_id: int, data: LigaBerichtPatch):
         b = _get_verwaltbar(request, bericht_id)
         fields = data.dict(exclude_unset=True)
-        if data.liga_id is not None and data.liga_id != b.liga_id:
-            neue_liga = get_object_or_404(Liga, pk=data.liga_id)
+        if data.league_id is not None and data.league_id != b.liga_id:
+            neue_liga = get_object_or_404(Liga, pk=data.league_id)
             _require_liga(request, neue_liga.id)
             b.liga = neue_liga
-        if data.titel is not None:
-            b.titel = data.titel
+        if data.title is not None:
+            b.titel = data.title
         if data.text is not None:
             b.text = _clean_news_text(data.text)
             b.auszug = _auszug(b.text)
-        if data.veroeffentlicht_am is not None:
-            b.veroeffentlicht_am = data.veroeffentlicht_am
-        b.autor = _autor_festlegen(data.autor if 'autor' in fields else None, b.autor)
+        if data.published_on is not None:
+            b.veroeffentlicht_am = data.published_on
+        b.autor = _autor_festlegen(data.author if 'author' in fields else None, b.autor)
         if 'teaser' in fields and data.teaser is not None:
             b.teaser = _clean_teaser(data.teaser)
-        if 'quelle' in fields and data.quelle is not None:
-            b.quelle = data.quelle
-        if 'quelle_url' in fields and data.quelle_url is not None:
-            b.quelle_url = data.quelle_url
+        if 'source' in fields and data.source is not None:
+            b.quelle = data.source
+        if 'source_url' in fields and data.source_url is not None:
+            b.quelle_url = data.source_url
         _stamp(b, request.user)
         b.save()
         return _admin(b)
@@ -229,22 +229,22 @@ class LigaBerichteController:
         return 204, None
 
     @route.patch('/liga-berichte/{int:bericht_id}/bild', response=NewsBildSchema, auth=RollenJWTAuth())
-    def bild_upload(self, request, bericht_id: int, bild: UploadedFile = File(...)):
+    def bild_upload(self, request, bericht_id: int, image: UploadedFile = File(...)):
         b = _get_verwaltbar(request, bericht_id)
-        if bild.content_type not in _ALLOWED_IMAGE_TYPES:
+        if image.content_type not in _ALLOWED_IMAGE_TYPES:
             raise HttpError(400, 'Ungültiges Dateiformat')
-        if bild.size > _MAX_IMAGE_SIZE:
+        if image.size > _MAX_IMAGE_SIZE:
             raise HttpError(400, 'Bild darf maximal 2 MB groß sein')
-        if bild.content_type == 'image/svg+xml':
-            bild = _svg_to_png(bild)
+        if image.content_type == 'image/svg+xml':
+            image = _svg_to_png(image)
         else:
-            bild = _verify_raster_image(bild)
+            image = _verify_raster_image(image)
         if b.bild:
             b.bild.delete(save=False)
-        b.bild = bild
+        b.bild = image
         _stamp(b, request.user)
         b.save()
-        return NewsBildSchema(bild_url=b.bild.url)
+        return NewsBildSchema(image_url=b.bild.url)
 
     @route.delete('/liga-berichte/{int:bericht_id}/bild', response={204: None}, auth=RollenJWTAuth())
     def bild_delete(self, request, bericht_id: int):

@@ -34,8 +34,8 @@ class SchusszettelController:
         home = next((x for x in pair if x.scheibennummer % 2 == 1), pair[0])
         away = next((x for x in pair if x.scheibennummer % 2 == 0), pair[1])
         return {
-            'nr': m.nr,
-            'begegnung': m.begegnung,
+            'number': m.nr,
+            'pairing': m.begegnung,
             'match_home': _match_out_with_passen(home),
             'match_away': _match_out_with_passen(away),
         }
@@ -76,6 +76,12 @@ class SchusszettelController:
         with transaction.atomic():
             self._speichere(match_home, match_away, data)
 
+        from ..tasks import plane_saison_simulation  # Issue #196: entprellte Saison-Prognose
+        plane_saison_simulation(veranstaltung.id)
+
+        from benachrichtigungen.triggers import notify_match_saved  # Issue #212: Telegram-Hinweise
+        notify_match_saved(match_home, match_away)
+
         pair = list(
             Match.objects.filter(
                 wettkampftag=match_home.wettkampftag,
@@ -87,8 +93,8 @@ class SchusszettelController:
         home = next((x for x in pair if x.scheibennummer % 2 == 1), pair[0])
         away = next((x for x in pair if x.scheibennummer % 2 == 0), pair[1])
         return {
-            'nr': match_home.nr,
-            'begegnung': match_home.begegnung,
+            'number': match_home.nr,
+            'pairing': match_home.begegnung,
             'match_home': _match_out_with_passen(home),
             'match_away': _match_out_with_passen(away),
         }
@@ -97,17 +103,17 @@ class SchusszettelController:
     def _speichere(match_home, match_away, data):
         for match, match_input in [(match_home, data.match_home), (match_away, data.match_away)]:
             for i in range(1, 6):
-                setattr(match, f'strafpunkte_satz{i}', getattr(match_input, f'strafpunkte_satz{i}'))
+                setattr(match, f'strafpunkte_satz{i}', getattr(match_input, f'penalty_points_set{i}'))
             match.save(update_fields=[f'strafpunkte_satz{i}' for i in range(1, 6)])
             ersetze_passen(match, [
-                (p.mannschaftsmitglied_id, p.lfd_nr, p.ringzahl_pfeil1, p.ringzahl_pfeil2)
-                for p in match_input.passen
+                (p.team_member_id, p.sequence_number, p.ring_value_arrow1, p.ring_value_arrow2)
+                for p in match_input.volleys
             ])
 
         if _is_ko_match(match_home):
             sp_home, sp_away = _calc_satzpunkte_only(match_home, match_away)
             if sp_home == 5 and sp_away == 5:
-                vh = data.match_home.vorteil_heim
+                vh = data.match_home.advantage_home
                 if vh is None:
                     raise HttpError(400, 'Vorteil bei 5:5-Satzgleichstand erforderlich (KO-Modus)')
                 match_home.vorteil_heim = vh

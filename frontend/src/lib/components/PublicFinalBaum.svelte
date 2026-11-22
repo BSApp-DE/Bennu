@@ -35,11 +35,11 @@
 		verfuegbareVeranstaltungen.find((v) => v.id === selectedVaId) ?? null
 	);
 	const sportjahre = $derived(
-		[...new Set(verfuegbareVeranstaltungen.map((v) => v.sportjahr))].sort((a, b) => b - a)
+		[...new Set(verfuegbareVeranstaltungen.map((v) => v.sport_year))].sort((a, b) => b - a)
 	);
 
 	const columnHeightRem = $derived.by(() => {
-		const n1 = bracket?.runden[0]?.matches.length ?? 1;
+		const n1 = bracket?.rounds[0]?.matches.length ?? 1;
 		return n1 * MATCH_HEIGHT_REM + Math.max(0, n1 - 1) * MATCH_GAP_REM;
 	});
 
@@ -52,7 +52,7 @@
 
 			const storedSj = localStorage.getItem(LS_SPORTJAHR);
 			const storedVa = storedSj
-				? verfuegbar.find((v) => v.sportjahr === Number(storedSj))
+				? verfuegbar.find((v) => v.sport_year === Number(storedSj))
 				: undefined;
 			const laufend = verfuegbar.find((v) => v.phase === 2);
 			selectedVaId = (storedVa ?? laufend ?? verfuegbar[0]).id;
@@ -86,32 +86,32 @@
 	function onSportjahrChange(e: Event) {
 		const sj = Number((e.target as HTMLSelectElement).value);
 		localStorage.setItem(LS_SPORTJAHR, String(sj));
-		const va = verfuegbareVeranstaltungen.find((v) => v.sportjahr === sj);
+		const va = verfuegbareVeranstaltungen.find((v) => v.sport_year === sj);
 		if (va) selectedVaId = va.id;
 	}
 
 	function teamLabel(team: BracketTeam): string {
-		return team.mannschaft_name ?? team.placeholder ?? '–';
+		return team.team_name ?? team.placeholder ?? '–';
 	}
 
 	function score(team: BracketTeam): string | null {
-		if (team.satzpunkte === null) return null;
-		return String(team.satzpunkte);
+		if (team.set_points === null) return null;
+		return String(team.set_points);
 	}
 
 	// Striche zwischen den Runden: Verbindung A→B iff A kein F3 und B kein F3.
 	// Spiel um Platz 3 wird aus HF-Verlierern gebildet (cross-bracket), kein Strich.
 	function hasRightConnector(ri: number): boolean {
 		if (!bracket) return false;
-		const runden = bracket.runden;
+		const runden = bracket.rounds;
 		if (ri >= runden.length - 1) return false;
-		return !runden[ri].ist_f3_runde && !runden[ri + 1].ist_f3_runde;
+		return !runden[ri].is_third_place_round && !runden[ri + 1].is_third_place_round;
 	}
 
 	function hasLeftConnector(ri: number): boolean {
 		if (!bracket || ri === 0) return false;
-		const runden = bracket.runden;
-		return !runden[ri].ist_f3_runde && !runden[ri - 1].ist_f3_runde;
+		const runden = bracket.rounds;
+		return !runden[ri].is_third_place_round && !runden[ri - 1].is_third_place_round;
 	}
 
 	// Vertikale Verbinder pro Begegnungspaar; Position passt exakt zur
@@ -134,8 +134,8 @@
 	// falsch darzustellen (Issue #68).
 	function isStandardRouting(ri: number): boolean {
 		if (!bracket) return true;
-		const parent = bracket.runden[ri];
-		const child = bracket.runden[ri + 1];
+		const parent = bracket.rounds[ri];
+		const child = bracket.rounds[ri + 1];
 		if (!parent || !child) return true;
 		return child.matches.every((m, ci) => {
 			const a = parent.matches[ci * 2];
@@ -150,8 +150,8 @@
 
 	const hasAbweichenderTurnierbaum = $derived.by(() => {
 		if (!bracket) return false;
-		for (let ri = 0; ri < bracket.runden.length - 1; ri++) {
-			if (hasRightConnector(ri) && bracket.runden[ri].matches.length % 2 === 0) {
+		for (let ri = 0; ri < bracket.rounds.length - 1; ri++) {
+			if (hasRightConnector(ri) && bracket.rounds[ri].matches.length % 2 === 0) {
 				if (!isStandardRouting(ri)) return true;
 			}
 		}
@@ -177,7 +177,7 @@
 					id="bracket-sj-select"
 					class="form-select form-select-sm"
 					style="width:auto"
-					value={selectedVa.sportjahr}
+					value={selectedVa.sport_year}
 					onchange={onSportjahrChange}
 				>
 					{#each sportjahre as sj (sj)}
@@ -186,7 +186,7 @@
 				</select>
 			</div>
 		{:else}
-			<span class="fw-semibold">{selectedVa.sportjahr}/{selectedVa.sportjahr + 1}</span>
+			<span class="fw-semibold">{selectedVa.sport_year}/{selectedVa.sport_year + 1}</span>
 		{/if}
 
 		<span
@@ -200,7 +200,7 @@
 
 	{#if loadingBracket}
 		<div class="text-center py-5"><Spinner /></div>
-	{:else if !bracket || bracket.runden.length === 0}
+	{:else if !bracket || bracket.rounds.length === 0}
 		<p class="text-muted text-center py-5">{$_('bracket.keine_daten')}</p>
 	{:else}
 		{#if hasAbweichenderTurnierbaum}
@@ -211,9 +211,9 @@
 		<div class="bracket-scroll">
 			<div
 				class="bracket-grid"
-				style={`grid-template-columns: repeat(${bracket.runden.length}, minmax(200px, 1fr));`}
+				style={`grid-template-columns: repeat(${bracket.rounds.length}, minmax(200px, 1fr));`}
 			>
-				{#each bracket.runden as runde, ri (runde.nr)}
+				{#each bracket.rounds as runde, ri (runde.number)}
 					{@const rightConnector = hasRightConnector(ri)}
 					{@const leftConnector = hasLeftConnector(ri)}
 					<div class="bracket-column">
@@ -227,7 +227,7 @@
 									class:bracket-match--left={leftConnector && !hasAbweichenderTurnierbaum}
 									onclick={() => goto(`/ligen/${ligaId}/match/${match.match_id}`)}
 								>
-									{#if match.stechen_ausstehend}
+									{#if match.shoot_off_pending}
 										<div class="bracket-stechen-badge badge bg-warning text-dark">
 											<Icon name="exclamation-triangle" class="me-1" />{$_(
 												'bracket.stechen_ausstehend'
@@ -236,22 +236,22 @@
 									{/if}
 									<div
 										class="bracket-team d-flex justify-content-between align-items-center px-2 py-1"
-										class:bracket-team--sieger={match.heim.ist_sieger}
-										class:bracket-team--placeholder={!match.heim.mannschaft_name}
+										class:bracket-team--sieger={match.home.is_winner}
+										class:bracket-team--placeholder={!match.home.team_name}
 									>
-										<span class="bracket-team-name text-truncate">{teamLabel(match.heim)}</span>
-										{#if score(match.heim) !== null}
-											<span class="bracket-team-score ms-2">{score(match.heim)}</span>
+										<span class="bracket-team-name text-truncate">{teamLabel(match.home)}</span>
+										{#if score(match.home) !== null}
+											<span class="bracket-team-score ms-2">{score(match.home)}</span>
 										{/if}
 									</div>
 									<div
 										class="bracket-team d-flex justify-content-between align-items-center px-2 py-1 border-top"
-										class:bracket-team--sieger={match.gast.ist_sieger}
-										class:bracket-team--placeholder={!match.gast.mannschaft_name}
+										class:bracket-team--sieger={match.away.is_winner}
+										class:bracket-team--placeholder={!match.away.team_name}
 									>
-										<span class="bracket-team-name text-truncate">{teamLabel(match.gast)}</span>
-										{#if score(match.gast) !== null}
-											<span class="bracket-team-score ms-2">{score(match.gast)}</span>
+										<span class="bracket-team-name text-truncate">{teamLabel(match.away)}</span>
+										{#if score(match.away) !== null}
+											<span class="bracket-team-score ms-2">{score(match.away)}</span>
 										{/if}
 									</div>
 								</button>

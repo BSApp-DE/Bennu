@@ -19,30 +19,30 @@ export type Sichtbarkeit = 'privat' | 'oeffentlich';
 export interface DruckVorlage {
 	id: number;
 	name: string;
-	dokument_typ: DokumentTyp;
-	sichtbarkeit: Sichtbarkeit;
+	document_type: DokumentTyp;
+	visibility: Sichtbarkeit;
 	owner_id: number;
 	template_json: Record<string, unknown>;
-	ist_standard: boolean;
+	is_default: boolean;
 	// Nur gesetzt bei scope-bezogener Abfrage (DruckModal) — markiert die für die jeweilige
 	// Veranstaltung hinterlegte Standardvorlage (Issue #116), Vorrang vor ist_standard.
 	// Optional, da bestehende Test-Fixtures (schreibgeschützt) dieses Feld noch nicht kennen —
 	// Backend liefert es real immer (Default false).
-	ist_veranstaltung_standard?: boolean;
-	erstellt_am: string;
-	aktualisiert_am: string;
+	is_event_default?: boolean;
+	created_at: string;
+	updated_at: string;
 }
 
 export interface CreateDruckVorlageData {
 	name: string;
-	dokument_typ: DokumentTyp;
-	sichtbarkeit?: Sichtbarkeit;
+	document_type: DokumentTyp;
+	visibility?: Sichtbarkeit;
 	template_json: Record<string, unknown>;
 }
 
 export interface UpdateDruckVorlageData {
 	name?: string;
-	sichtbarkeit?: Sichtbarkeit;
+	visibility?: Sichtbarkeit;
 	template_json?: Record<string, unknown>;
 }
 
@@ -55,7 +55,7 @@ export type VorlagenScope = { type: 'mannschaft' | 'wettkampftag' | 'veranstaltu
 export const druckvorlagenApi = {
 	list: (token: string, dokumentTyp?: DokumentTyp, scope?: VorlagenScope) => {
 		const q = new URLSearchParams();
-		if (dokumentTyp) q.set('dokument_typ', dokumentTyp);
+		if (dokumentTyp) q.set('document_type', dokumentTyp);
 		if (scope) {
 			q.set('scope_type', scope.type);
 			q.set('scope_id', String(scope.id));

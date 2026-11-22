@@ -29,7 +29,7 @@ class RollenTestBase(BaseAPITestCase):
     def put_rolle(self, rolle, user=None):
         headers = self.auth(user) if user else {}
         return self.client.put(
-            '/api/auth/aktive-rolle', data=json.dumps({'rolle': rolle}),
+            '/api/auth/aktive-rolle', data=json.dumps({'role': rolle}),
             content_type='application/json', **headers,
         )
 
@@ -142,17 +142,17 @@ class RollenEndpointTests(RollenTestBase):
         resp = self.get('/api/auth/rollen', user=user)
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json(), {
-            'rollen': [
+            'roles': [
                 {'key': 'SPORTLEITER', 'label': 'Sportleiter'},
                 {'key': 'AUSRICHTER', 'label': 'Ausrichter'},
             ],
-            'letzte_rolle': 'SPORTLEITER',
+            'last_role': 'SPORTLEITER',
         })
 
     def test_get_rollen_ohne_rolle(self):
         resp = self.get('/api/auth/rollen', user=self.make_user(username='nix'))
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.json(), {'rollen': [], 'letzte_rolle': None})
+        self.assertEqual(resp.json(), {'roles': [], 'last_role': None})
 
     def test_put_unauthenticated_401(self):
         self.assertEqual(self.put_rolle('SPORTLEITER').status_code, 401)
@@ -161,9 +161,9 @@ class RollenEndpointTests(RollenTestBase):
         user = self.user_mit('m', 'Sportleiter', 'Ausrichter')
         resp = self.put_rolle('AUSRICHTER', user)
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.json()['letzte_rolle'], 'AUSRICHTER')
+        self.assertEqual(resp.json()['last_role'], 'AUSRICHTER')
         self.assertEqual(AktiveRolle.objects.get(user=user).rolle, AUSRICHTER)
-        self.assertEqual(self.get('/api/auth/rollen', user=user).json()['letzte_rolle'], 'AUSRICHTER')
+        self.assertEqual(self.get('/api/auth/rollen', user=user).json()['last_role'], 'AUSRICHTER')
 
     def test_put_nicht_gehaltene_rolle_403(self):
         user = self.user_mit('s', 'Sportleiter')
@@ -191,10 +191,10 @@ class RollenEndpointTests(RollenTestBase):
     def test_me_enthaelt_rollen_und_letzte_rolle(self):
         user = self.user_mit('m', 'Sportleiter', 'Ausrichter')
         data = self.get('/api/auth/me', user=user).json()
-        self.assertEqual(data['rollen'], ['SPORTLEITER', 'AUSRICHTER'])
-        self.assertEqual(data['letzte_rolle'], 'SPORTLEITER')
+        self.assertEqual(data['roles'], ['SPORTLEITER', 'AUSRICHTER'])
+        self.assertEqual(data['last_role'], 'SPORTLEITER')
 
     def test_me_ohne_rolle(self):
         data = self.get('/api/auth/me', user=self.make_user(username='nix')).json()
-        self.assertEqual(data['rollen'], [])
-        self.assertIsNone(data['letzte_rolle'])
+        self.assertEqual(data['roles'], [])
+        self.assertIsNone(data['last_role'])

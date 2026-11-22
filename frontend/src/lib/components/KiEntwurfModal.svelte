@@ -39,7 +39,7 @@
 	let loading = $state(true);
 	let submitting = $state(false);
 
-	const budgetLeer = $derived((status.budget_rest ?? 0) <= 0);
+	const budgetLeer = $derived((status.budget_remaining ?? 0) <= 0);
 	const canSubmit = $derived(
 		!!(veranstaltungId && stil && umfang) && !loading && !submitting && !budgetLeer
 	);
@@ -57,7 +57,7 @@
 
 	function betrag(n: number | null): string {
 		if (n === null) return '';
-		if (status.budget_einheit === 'tokens') {
+		if (status.budget_unit === 'tokens') {
 			return $_('ki.einheit_tokens', { values: { n: n.toLocaleString('de-DE') } });
 		}
 		return n.toLocaleString('de-DE', {
@@ -70,8 +70,8 @@
 
 	// periode_ende ist der Beginn der nächsten Periode (exklusiv) → letzter Tag = eine Minute davor
 	const periodenEnde = $derived(
-		status.periode_ende
-			? datumKurz(new Date(Date.parse(status.periode_ende) - 60_000).toISOString())
+		status.period_end
+			? datumKurz(new Date(Date.parse(status.period_end) - 60_000).toISOString())
 			: ''
 	);
 
@@ -85,7 +85,7 @@
 			tage = liste;
 			// Vorbelegung: jüngster bereits stattgefundener Wettkampftag, sonst „Ganze Saison“
 			const heute = new Date().toLocaleDateString('sv-SE');
-			const vergangene = liste.filter((t) => t.datum <= heute);
+			const vergangene = liste.filter((t) => t.date <= heute);
 			tagId = vergangene.length ? String(vergangene[vergangene.length - 1].id) : '';
 		} catch (e) {
 			toastFromError(e);
@@ -103,8 +103,8 @@
 		hinweise = '';
 		archiv = false;
 		stilbeispiele = false;
-		stil = status.stile.find((s) => s.key === 'lebendig')?.key ?? status.stile[0]?.key ?? '';
-		umfang = status.umfaenge.find((u) => u.key === 'mittel')?.key ?? status.umfaenge[0]?.key ?? '';
+		stil = status.styles.find((s) => s.key === 'lebendig')?.key ?? status.styles[0]?.key ?? '';
+		umfang = status.lengths.find((u) => u.key === 'mittel')?.key ?? status.lengths[0]?.key ?? '';
 		try {
 			const liste = await publicApi.listVeranstaltungen(forLiga);
 			veranstaltungen = liste;
@@ -140,10 +140,10 @@
 		if (e instanceof APIError) {
 			const data = (e.data ?? {}) as Partial<KiLimitData>;
 			if (e.status === 429) {
-				if (data.grund === 'budget') {
+				if (data.reason === 'budget') {
 					toasts.error(
-						data.periode_ende
-							? $_('ki.limit_budget', { values: { datum: datumKurz(data.periode_ende) } })
+						data.period_end
+							? $_('ki.limit_budget', { values: { datum: datumKurz(data.period_end) } })
 							: $_('ki.limit_budget_ohne_datum')
 					);
 				} else {
@@ -169,15 +169,13 @@
 		submitting = true;
 		try {
 			const result = await kiApi.createLigaBerichtEntwurf(auth.accessToken!, {
-				liga_id: ligaId,
-				...(tagId
-					? { wettkampftag_id: Number(tagId) }
-					: { veranstaltung_id: Number(veranstaltungId) }),
-				stil,
-				umfang,
-				hinweise: hinweise.trim() || undefined,
-				archiv,
-				stilbeispiele
+				league_id: ligaId,
+				...(tagId ? { match_day_id: Number(tagId) } : { event_id: Number(veranstaltungId) }),
+				style: stil,
+				length: umfang,
+				notes: hinweise.trim() || undefined,
+				archive: archiv,
+				style_examples: stilbeispiele
 			});
 			onResult(result);
 		} catch (err) {
@@ -213,7 +211,7 @@
 							>
 								{#each veranstaltungen as v (v.id)}
 									<option value={String(v.id)}
-										>{$_('ki.saison_option', { values: { jahr: v.sportjahr } })}</option
+										>{$_('ki.saison_option', { values: { jahr: v.sport_year } })}</option
 									>
 								{/each}
 							</select>
@@ -230,7 +228,7 @@
 								{#each tage as t (t.id)}
 									<option value={String(t.id)}
 										>{$_('ki.tag_option', {
-											values: { tag: t.tag, datum: datumKurz(t.datum) }
+											values: { tag: t.day_number, datum: datumKurz(t.date) }
 										})}</option
 									>
 								{/each}
@@ -244,7 +242,7 @@
 								value={stil}
 								onchange={(e) => (stil = e.currentTarget.value)}
 							>
-								{#each status.stile as s (s.key)}
+								{#each status.styles as s (s.key)}
 									<option value={s.key}>{s.label}</option>
 								{/each}
 							</select>
@@ -257,7 +255,7 @@
 								value={umfang}
 								onchange={(e) => (umfang = e.currentTarget.value)}
 							>
-								{#each status.umfaenge as u (u.key)}
+								{#each status.lengths as u (u.key)}
 									<option value={u.key}>{u.label}</option>
 								{/each}
 							</select>
@@ -297,7 +295,7 @@
 					</div>
 				{/if}
 
-				{#if status.budget_rest !== null}
+				{#if status.budget_remaining !== null}
 					<div
 						id="ki-budget"
 						class="small {budgetLeer ? 'text-danger fw-semibold' : 'text-muted'} mt-2"
@@ -308,8 +306,8 @@
 						{:else}
 							{$_('ki.budget', {
 								values: {
-									rest: betrag(status.budget_rest),
-									gesamt: betrag(status.budget_gesamt),
+									rest: betrag(status.budget_remaining),
+									gesamt: betrag(status.budget_total),
 									datum: periodenEnde
 								}
 							})}

@@ -48,7 +48,7 @@ class NaechsteTermineTests(BaseAPITestCase):
         self.termin(a, _tag(-1))  # gestern → nicht enthalten
         self.termin(b, _tag(0), phase=Veranstaltung.Phase.GEPLANT)  # heute, geplant → enthalten
         self.termin(c, _tag(3), phase=Veranstaltung.Phase.ABGESCHLOSSEN)
-        daten = [g['datum'] for g in self.get_tage()]
+        daten = [g['date'] for g in self.get_tage()]
         self.assertEqual(daten, [_tag(0).isoformat(), _tag(3).isoformat()])
 
     def test_gruppiert_nach_datum_mit_anzahl_ligen_und_terminen(self):
@@ -59,21 +59,21 @@ class NaechsteTermineTests(BaseAPITestCase):
         gruppen = self.get_tage()
         self.assertEqual(len(gruppen), 2)
         erste, zweite = gruppen
-        self.assertEqual((erste['datum'], erste['anzahl']), (_tag(2).isoformat(), 2))
-        self.assertEqual([t['id'] for t in erste['termine']], [t1.id, t2.id])
-        self.assertEqual([l['name'] for l in erste['ligen']], ['Alpha-Liga', 'Beta-Liga'])
-        self.assertEqual((zweite['datum'], zweite['anzahl']), (_tag(9).isoformat(), 1))
-        self.assertEqual([t['id'] for t in zweite['termine']], [t3.id])
-        self.assertEqual([l['id'] for l in zweite['ligen']], [a.id])
+        self.assertEqual((erste['date'], erste['count']), (_tag(2).isoformat(), 2))
+        self.assertEqual([t['id'] for t in erste['appointments']], [t1.id, t2.id])
+        self.assertEqual([l['name'] for l in erste['leagues']], ['Alpha-Liga', 'Beta-Liga'])
+        self.assertEqual((zweite['date'], zweite['count']), (_tag(9).isoformat(), 1))
+        self.assertEqual([t['id'] for t in zweite['appointments']], [t3.id])
+        self.assertEqual([l['id'] for l in zweite['leagues']], [a.id])
 
     def test_termin_enthaelt_dieselben_felder_wie_der_bisherige_endpoint(self):
         liga = self.liga('Feldtest')
         verein = self.make_verein('SV Ausrichter')
         self.termin(liga, _tag(4), ortsname='Ditzingen', ortsinfo='Halle', beginn='14:00', ausrichter=verein)
-        neu = self.get_tage()[0]['termine'][0]
+        neu = self.get_tage()[0]['appointments'][0]
         alt = self.client.get(ALT_URL).json()[0]
         self.assertEqual(neu, alt)
-        self.assertEqual(neu['ausrichter_name'], 'SV Ausrichter')
+        self.assertEqual(neu['host_name'], 'SV Ausrichter')
 
     def test_ligen_sind_je_tag_eindeutig_und_nach_name_sortiert(self):
         zett, anton = self.liga('Zett-Liga'), self.liga('anton-Liga')
@@ -81,15 +81,15 @@ class NaechsteTermineTests(BaseAPITestCase):
         self.termin(zett, _tag(1), tag=2)  # zweite Veranstaltung derselben Liga am selben Tag
         self.termin(anton, _tag(1), tag=1)
         gruppe = self.get_tage()[0]
-        self.assertEqual(gruppe['anzahl'], 3)
-        self.assertEqual([l['name'] for l in gruppe['ligen']], ['anton-Liga', 'Zett-Liga'])  # ohne Groß-/Kleinschreibung
+        self.assertEqual(gruppe['count'], 3)
+        self.assertEqual([l['name'] for l in gruppe['leagues']], ['anton-Liga', 'Zett-Liga'])  # ohne Groß-/Kleinschreibung
 
     def test_termine_je_tag_nach_liga_name_dann_tag_sortiert(self):
         b, a = self.liga('Bravo'), self.liga('Alpha')
         t_b = self.termin(b, _tag(1), tag=1)
         t_a2 = self.termin(a, _tag(1), tag=2)
         t_a1 = self.termin(a, _tag(1), tag=1)
-        ids = [t['id'] for t in self.get_tage()[0]['termine']]
+        ids = [t['id'] for t in self.get_tage()[0]['appointments']]
         self.assertEqual(ids, [t_a1.id, t_a2.id, t_b.id])
 
     # ── Kernpunkt: `tage` begrenzt Datums-Gruppen, nicht Termine ─────────────
@@ -100,9 +100,9 @@ class NaechsteTermineTests(BaseAPITestCase):
             self.termin(liga, _tag(2))
         self.termin(ligen[0], _tag(10), tag=2)
         self.termin(ligen[1], _tag(20), tag=2)
-        gruppen = self.get_tage(tage=2)
-        self.assertEqual([g['anzahl'] for g in gruppen], [8, 1])
-        self.assertEqual(len(gruppen[0]['termine']), 8)
+        gruppen = self.get_tage(days=2)
+        self.assertEqual([g['count'] for g in gruppen], [8, 1])
+        self.assertEqual(len(gruppen[0]['appointments']), 8)
         # mit Default 5 sieht man auch die späteren Tage
         self.assertEqual(len(self.get_tage()), 3)
 
@@ -115,9 +115,9 @@ class NaechsteTermineTests(BaseAPITestCase):
     def test_tage_validierung(self):
         for wert in ('0', '51', '-1', 'abc', ''):
             with self.subTest(wert):
-                self.assertEqual(self.client.get(URL, {'tage': wert}).status_code, 422, wert)
-        self.assertEqual(self.client.get(URL, {'tage': 50}).status_code, 200)
-        self.assertEqual(self.client.get(URL, {'tage': 1}).status_code, 200)
+                self.assertEqual(self.client.get(URL, {'days': wert}).status_code, 422, wert)
+        self.assertEqual(self.client.get(URL, {'days': 50}).status_code, 200)
+        self.assertEqual(self.client.get(URL, {'days': 1}).status_code, 200)
 
     # ── Sicherheitsgrenze und Performance ────────────────────────────────────
 
@@ -131,15 +131,15 @@ class NaechsteTermineTests(BaseAPITestCase):
             Wettkampftag(veranstaltung=va, tag=i + 1, datum=_tag(1)) for i in range(_TERMINE_PRO_TAG_MAX + 5)
         ])
         gruppe = self.get_tage()[0]
-        self.assertEqual(gruppe['anzahl'], _TERMINE_PRO_TAG_MAX + 5)
-        self.assertEqual(len(gruppe['termine']), _TERMINE_PRO_TAG_MAX)
+        self.assertEqual(gruppe['count'], _TERMINE_PRO_TAG_MAX + 5)
+        self.assertEqual(len(gruppe['appointments']), _TERMINE_PRO_TAG_MAX)
 
     def test_anzahl_der_abfragen_ist_konstant(self):
         ligen = [self.liga(f'Perf {i}') for i in range(6)]
         for i, liga in enumerate(ligen):
             self.termin(liga, _tag(1 + i % 3), tag=1 + i)
         with self.assertNumQueries(2):
-            r = self.client.get(URL, {'tage': 5})
+            r = self.client.get(URL, {'days': 5})
         self.assertEqual(r.status_code, 200)
 
     def test_leere_antwort_braucht_nur_eine_abfrage(self):
@@ -154,7 +154,7 @@ class NaechsteTermineTests(BaseAPITestCase):
             self.termin(liga, _tag(1), tag=i + 1)
         alt = self.client.get(ALT_URL, {'count': 2}).json()
         self.assertEqual(len(alt), 2)  # flach, begrenzt nach Einträgen
-        self.assertEqual(len(self.get_tage()[0]['termine']), 3)
+        self.assertEqual(len(self.get_tage()[0]['appointments']), 3)
 
     @override_settings(PUBLIC_RATE_LIMIT=2, PUBLIC_RATE_LIMIT_WINDOW=60, PUBLIC_RATE_LIMIT_WHITELIST=[])
     def test_unterliegt_dem_rate_limit_der_oeffentlichen_api(self):

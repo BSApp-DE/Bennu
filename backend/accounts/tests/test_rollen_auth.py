@@ -64,8 +64,8 @@ class DoppelrolleTests(RollenAuthBase):
 
     def _mitglied(self, verein, nr):
         return {
-            'vorname': 'Neu', 'nachname': 'Schütze', 'geburtsjahr': 1999, 'nationalitaet': 'DE',
-            'mitgliedsnummer': nr, 'verein_id': verein.id, 'beitrittsdatum': '2020-01-01',
+            'first_name': 'Neu', 'last_name': 'Schütze', 'birth_year': 1999, 'nationality': 'DE',
+            'member_number': nr, 'club_id': verein.id, 'joined_on': '2020-01-01',
         }
 
     def _ids(self, rolle):
@@ -185,14 +185,14 @@ class MeMitAktiverRolleTests(RollenAuthBase):
         self.assertNotIn('wettkampf.run_wettkampftag', mit['permissions'])
         self.assertIn('vereinsverwaltung.manage_own_verein', mit['permissions'])
         self.assertEqual(mit['groups'], ['Sportleiter'])
-        self.assertEqual(mit['rollen'], ['SPORTLEITER', 'AUSRICHTER'])  # unverändert
+        self.assertEqual(mit['roles'], ['SPORTLEITER', 'AUSRICHTER'])  # unverändert
 
     def test_me_admin_als_ligaleiter_ohne_staff(self):
         staff = self.make_staff()
         mit = self.req('get', '/api/auth/me', staff, 'LIGALEITER').json()
         self.assertFalse(mit['is_staff'])
         self.assertEqual(mit['groups'], ['Ligaleiter'])
-        self.assertEqual(mit['rollen'], ['ADMIN', 'LIGALEITER', 'SPORTLEITER', 'AUSRICHTER'])
+        self.assertEqual(mit['roles'], ['ADMIN', 'LIGALEITER', 'SPORTLEITER', 'AUSRICHTER'])
         self.assertTrue(self.req('get', '/api/auth/me', staff, 'ADMIN').json()['is_staff'])
 
     def test_me_eigene_gruppen_bleiben(self):
@@ -208,7 +208,7 @@ class MeMitAktiverRolleTests(RollenAuthBase):
 
     def test_profile_antwort_spiegelt_aktive_rolle(self):
         user = self.user_mit('sa', 'Sportleiter', 'Ausrichter')
-        r = self.req('patch', '/api/auth/profile', user, 'SPORTLEITER', {'nur_neue_nachrichten': True})
+        r = self.req('patch', '/api/auth/profile', user, 'SPORTLEITER', {'only_new_messages': True})
         self.assertEqual(r.status_code, 200)
         self.assertNotIn('wettkampf.run_wettkampftag', r.json()['permissions'])
         user.refresh_from_db()
@@ -247,7 +247,7 @@ class HeaderValidierungTests(RollenAuthBase):
     def test_rollen_endpoints_ignorieren_header(self):
         """Plain JWTAuth: auch ein ungültiger Header sperrt den User nicht aus."""
         self.assertEqual(self.req('get', '/api/auth/rollen', self.user, 'GOTT').status_code, 200)
-        r = self.req('put', '/api/auth/aktive-rolle', self.user, 'LIGALEITER', {'rolle': 'SPORTLEITER'})
+        r = self.req('put', '/api/auth/aktive-rolle', self.user, 'LIGALEITER', {'role': 'SPORTLEITER'})
         self.assertEqual(r.status_code, 200)
 
 

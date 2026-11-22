@@ -20,6 +20,9 @@ Passwort ein zweiter Schritt:
 - **Authenticator-App (TOTP)** — 6-stelligen Code aus deiner Authenticator-App eingeben
 - **Per E-Mail** — ein Code wird automatisch an deine hinterlegte E-Mail-Adresse gesendet;
   über <Icon name="arrow-clockwise" /> lässt er sich bei Bedarf erneut anfordern
+- **Per Telegram** — wenn Du im [Profil](/hilfe/profile) Telegram als Kanal für den Login-Code gewählt
+  hast, kommt der Code dorthin. Hast Du keinen Zugriff mehr auf Telegram, klickst Du auf dem
+  Code-Schirm auf „Code per E-Mail senden“ und erhältst ihn an Deine hinterlegte Adresse.
 
 ## Registrieren (Als Verein registrieren)
 

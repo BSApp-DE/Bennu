@@ -46,8 +46,8 @@ class RegionVollesKuerzelTests(BaseAPITestCase):
         r = self.get(REGIONEN_URL, user=staff)
         self.assertEqual(r.status_code, 200)
         data = {item['region_name']: item for item in r.json()}
-        self.assertEqual(data['DSB']['region_kuerzel_volles'], 'D')
-        self.assertEqual(data['Württemberg']['region_kuerzel_volles'], 'DWT')
+        self.assertEqual(data['DSB']['region_full_abbreviation'], 'D')
+        self.assertEqual(data['Württemberg']['region_full_abbreviation'], 'DWT')
 
     def test_verein_api_response_contains_region_kuerzel_volles(self):
         staff = self.make_staff()
@@ -59,7 +59,7 @@ class RegionVollesKuerzelTests(BaseAPITestCase):
         verein = self.make_verein(region=wt, identifier='DWTTEST1')
         r = self.get(f'{VEREINE_URL}/{verein.id}', user=staff)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['region_kuerzel_volles'], 'DWT')
+        self.assertEqual(r.json()['region_full_abbreviation'], 'DWT')
 
 
 # ── TICKET-283: Sportleiter sieht nur eigene Region ───────────────────────────

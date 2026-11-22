@@ -6,26 +6,24 @@ import type { VorjahresMannschaftenResponse } from '$lib/api/wettkampf';
 
 function makeData(): VorjahresMannschaftenResponse {
 	return {
-		liga_darueber: {
-			liga_id: 1,
-			liga_name: 'Oberliga',
-			veranstaltung_exists: true,
-			mannschaften: [{ mannschaft_id: 10, verein_id: 100, verein_name: 'Verein Oben', position: 1 }]
+		league_above: {
+			league_id: 1,
+			league_name: 'Oberliga',
+			event_exists: true,
+			teams: [{ team_id: 10, club_id: 100, club_name: 'Verein Oben', position: 1 }]
 		},
-		eigene_liga: {
-			liga_id: 2,
-			liga_name: 'Gauliga',
-			veranstaltung_exists: true,
-			mannschaften: [{ mannschaft_id: 20, verein_id: 200, verein_name: 'Verein Eigen', position: 1 }]
+		own_league: {
+			league_id: 2,
+			league_name: 'Gauliga',
+			event_exists: true,
+			teams: [{ team_id: 20, club_id: 200, club_name: 'Verein Eigen', position: 1 }]
 		},
-		ligen_darunter: [
+		leagues_below: [
 			{
-				liga_id: 3,
-				liga_name: 'Kreisliga',
-				veranstaltung_exists: true,
-				mannschaften: [
-					{ mannschaft_id: 30, verein_id: 300, verein_name: 'Verein Unten', position: 1 }
-				]
+				league_id: 3,
+				league_name: 'Kreisliga',
+				event_exists: true,
+				teams: [{ team_id: 30, club_id: 300, club_name: 'Verein Unten', position: 1 }]
 			}
 		]
 	};

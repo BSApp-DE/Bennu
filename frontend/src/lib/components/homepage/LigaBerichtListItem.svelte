@@ -22,8 +22,8 @@
 
 <div class="d-flex gap-3 align-items-start">
 	<a href="/berichte/{bericht.id}" class="flex-shrink-0" tabindex="-1" aria-hidden="true">
-		{#if bericht.bild_url}
-			<img src={bericht.bild_url} alt={bericht.titel} class="bericht-thumb rounded" />
+		{#if bericht.image_url}
+			<img src={bericht.image_url} alt={bericht.title} class="bericht-thumb rounded" />
 		{:else}
 			<img
 				src={logo}
@@ -34,18 +34,18 @@
 	</a>
 	<div class="min-w-0">
 		<h3 class="h6 mb-1">
-			<a href="/berichte/{bericht.id}" class="text-decoration-none fw-semibold">{bericht.titel}</a>
+			<a href="/berichte/{bericht.id}" class="text-decoration-none fw-semibold">{bericht.title}</a>
 		</h3>
 		<div class="text-muted small mb-1">
-			{formatDatum(bericht.veroeffentlicht_am)}
+			{formatDatum(bericht.published_on)}
 			{#if zeigeLiga}
-				<Badge color="primary" class="ms-1">{bericht.liga_name}</Badge>
+				<Badge color="primary" class="ms-1">{bericht.league_name}</Badge>
 			{/if}
-			{#if bericht.quelle}
-				<span class="ms-1">· {$_('berichte.quelle')}: {bericht.quelle}</span>
+			{#if bericht.source}
+				<span class="ms-1">· {$_('berichte.quelle')}: {bericht.source}</span>
 			{/if}
 		</div>
-		<p class="mb-0">{bericht.auszug}</p>
+		<p class="mb-0">{bericht.excerpt}</p>
 	</div>
 </div>
 

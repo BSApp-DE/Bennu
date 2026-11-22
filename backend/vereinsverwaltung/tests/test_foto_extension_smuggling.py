@@ -21,7 +21,7 @@ def _png_bytes(width: int = 30, height: int = 20) -> bytes:
 
 def _upload_foto(client, mitglied_id, content, content_type, filename, headers):
     upload = SimpleUploadedFile(filename, content, content_type=content_type)
-    data = encode_multipart(BOUNDARY, {'foto': upload})
+    data = encode_multipart(BOUNDARY, {'photo': upload})
     return client.patch(
         f'{MITGLIEDER_URL}/{mitglied_id}/foto', data=data, content_type=MULTIPART_CONTENT, **headers,
     )

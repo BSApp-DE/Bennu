@@ -17,28 +17,28 @@ class NachrichtSchema(BaseModel):
     id: int
     sender_id: int | None = None
     sender_username: str | None = None
-    empfaenger_id: int | None = None
-    empfaenger_username: str | None = None
-    betreff: str
+    recipient_id: int | None = None
+    recipient_username: str | None = None
+    subject: str
     text: str
     parent_id: int | None = None
-    broadcast_gruppe: str | None = None
-    gelesen_am: datetime | None = None
-    erstellt_am: datetime
+    broadcast_group: str | None = None
+    read_at: datetime | None = None
+    created_at: datetime
 
 
 class NachrichtDetailSchema(NachrichtSchema):
     thread: list[NachrichtSchema] = []
-    broadcast_anzahl: int = 0
+    broadcast_count: int = 0
 
 
 class NachrichtCreateSchema(BaseModel):
-    empfaenger_id: int | Literal['admins'] | None = None
-    # Mehrfachempfänger (Issue #122) — nur für Ligaleiter/Admin, mit empfaenger_id mutually
-    # exclusive. Bei parent_id-Antworten wird empfaenger_ids serverseitig nie beachtet (siehe
+    recipient_id: int | Literal['admins'] | None = None
+    # Mehrfachempfänger (Issue #122) — nur für Ligaleiter/Admin, mit recipient_id mutually
+    # exclusive. Bei parent_id-Antworten wird recipient_ids serverseitig nie beachtet (siehe
     # nachrichten/api.py:create_nachricht, parent_id-Zweig).
-    empfaenger_ids: list[int] | None = None
-    betreff: str = Field(max_length=255)
+    recipient_ids: list[int] | None = None
+    subject: str = Field(max_length=255)
     text: str
     parent_id: int | None = None
 
@@ -49,25 +49,25 @@ class NachrichtCreateSchema(BaseModel):
             return v
         return nh3.clean(v, tags=_ALLOWED_HTML_TAGS)
 
-    @field_validator('empfaenger_ids')
+    @field_validator('recipient_ids')
     @classmethod
     def empfaenger_ids_nicht_leer_und_dedupliziert(cls, v: list[int] | None) -> list[int] | None:
         if v is None:
             return v
         if not v:
-            raise ValueError('empfaenger_ids darf nicht leer sein')
+            raise ValueError('recipient_ids darf nicht leer sein')
         return list(dict.fromkeys(v))
 
     @model_validator(mode='after')
     def genau_ein_empfaenger_feld(self):
-        if (self.empfaenger_id is None) == (self.empfaenger_ids is None):
-            raise ValueError('Entweder empfaenger_id oder empfaenger_ids angeben (genau eines von beiden)')
+        if (self.recipient_id is None) == (self.recipient_ids is None):
+            raise ValueError('Entweder recipient_id oder recipient_ids angeben (genau eines von beiden)')
         return self
 
 
 class BroadcastCreateSchema(BaseModel):
-    veranstaltung_id: int
-    betreff: str = Field(max_length=255)
+    event_id: int
+    subject: str = Field(max_length=255)
     text: str
 
     @field_validator('text', mode='before')
@@ -79,8 +79,8 @@ class BroadcastCreateSchema(BaseModel):
 
 
 class BroadcastResponseSchema(BaseModel):
-    anzahl: int
-    broadcast_gruppe: str
+    count: int
+    broadcast_group: str
 
 
 class EmpfaengerOptionSchema(BaseModel):
@@ -88,12 +88,12 @@ class EmpfaengerOptionSchema(BaseModel):
     username: str
     # Issue #144 — Vereinszuordnung + Rolle für die Empfängerauswahl im Frontend (Anzeige
     # "Username (Verein)" bzw. "Username (Ligaleiter)", außerdem Basis für den Rollenfilter).
-    vereine: list[str] = []
-    rolle: Literal['ligaleiter', 'ausrichter', 'sportleiter'] | None = None
+    clubs: list[str] = []
+    role: Literal['ligaleiter', 'ausrichter', 'sportleiter'] | None = None
 
 
 class UngelesenAnzahlSchema(BaseModel):
-    anzahl: int
+    count: int
 
 
 # ── Zugangsanfrage Ligaleiter (Issue #95) ─────────────────────────────────────
@@ -120,11 +120,11 @@ def nachricht_klartext(text_html: str) -> str:
 class ZugangAnfrageSchema(BaseModel):
     name: str
     email: str
-    telefon: str | None = None
+    phone: str | None = None
     region: str
-    uebergeordnete_liga_id: int | None = None
+    parent_league_id: int | None = None
     # HTML aus dem RichTextEditor; wird serverseitig mit nh3 bereinigt
-    nachricht: str
+    message: str
     captcha: CaptchaSolutionSchema | None = None
     website: str | None = None  # Honeypot, muss leer bleiben
 
@@ -148,7 +148,7 @@ class ZugangAnfrageSchema(BaseModel):
             raise ValueError('Bitte gib eine gültige E-Mail-Adresse an.')
         return v
 
-    @field_validator('telefon')
+    @field_validator('phone')
     @classmethod
     def telefon_valid(cls, v: str | None) -> str | None:
         if v is None:
@@ -162,7 +162,7 @@ class ZugangAnfrageSchema(BaseModel):
             )
         return v
 
-    @field_validator('nachricht')
+    @field_validator('message')
     @classmethod
     def nachricht_valid(cls, v: str) -> str:
         cleaned = nh3.clean(v, tags=_ALLOWED_HTML_TAGS).strip()

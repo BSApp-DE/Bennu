@@ -41,7 +41,7 @@ vi.mock('$lib/api/wettkampf', () => ({
 		getVeranstaltung: vi.fn(),
 		getTabelle: vi.fn(),
 		listWettkampftage: vi.fn(),
-		getWettkampftagToken: vi.fn(),
+		getWettkampftagVerbindungen: vi.fn(),
 		advanceBracket: vi.fn(),
 		createSpielplan: vi.fn(),
 		deleteSpielplan: vi.fn(),
@@ -63,46 +63,46 @@ import { fetchDruckdaten, generatePdfBytes } from '$lib/pdf/print';
 
 const wettkampftag: Wettkampftag = {
 	id: 1,
-	veranstaltung_id: 1,
-	veranstaltung_name: 'Testliga',
-	veranstaltung_phase: 2,
-	tag: 1,
-	datum: '2026-06-15',
-	strasse: '',
-	plz: '',
-	ortsname: '',
-	ortsinfo: '',
-	beginn: '10:00',
-	ausrichter_id: null,
-	ausrichter_name: null,
+	event_id: 1,
+	event_name: 'Testliga',
+	event_phase: 2,
+	day_number: 1,
+	date: '2026-06-15',
+	street: '',
+	postal_code: '',
+	location_name: '',
+	location_info: '',
+	start_time: '10:00',
+	host_id: null,
+	host_name: null,
 	total_matches: 0,
 	scored_matches: 0,
-	liga_modus: 1
+	league_mode: 1
 };
 
 const veranstaltung: Veranstaltung = {
 	id: 1,
 	name: 'Testliga',
-	sportjahr: 2026,
-	liga_id: 1,
-	liga_name: 'Testliga',
-	ligaleiter: [{ id: 1, email: 'liga@example.com' }],
-	meldedeadline: '2026-01-01',
-	groesse: 4,
+	sport_year: 2026,
+	league_id: 1,
+	league_name: 'Testliga',
+	league_managers: [{ id: 1, email: 'liga@example.com' }],
+	registration_deadline: '2026-01-01',
+	size: 4,
 	phase: 2,
-	has_custom_spielplan: false
+	has_custom_schedule: false
 };
 
 const standardVorlage: DruckVorlage = {
 	id: 1,
 	name: 'Standard',
-	dokument_typ: 'lizenzen',
-	sichtbarkeit: 'oeffentlich',
+	document_type: 'lizenzen',
+	visibility: 'oeffentlich',
 	owner_id: 1,
 	template_json: { basePdf: 'x', schemas: [[]] },
-	ist_standard: true,
-	erstellt_am: '2026-01-01T00:00:00Z',
-	aktualisiert_am: '2026-01-01T00:00:00Z'
+	is_default: true,
+	created_at: '2026-01-01T00:00:00Z',
+	updated_at: '2026-01-01T00:00:00Z'
 };
 
 describe('Durchführung Wettkampftag-Detail — Druckdaten-Buttons', () => {
@@ -114,7 +114,7 @@ describe('Durchführung Wettkampftag-Detail — Druckdaten-Buttons', () => {
 		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(veranstaltung);
 		(wettkampfApi.getTabelle as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 		(wettkampfApi.getSpielplan as ReturnType<typeof vi.fn>).mockResolvedValue([]);
-		(wettkampfApi.getWettkampftagToken as ReturnType<typeof vi.fn>).mockRejectedValue(
+		(wettkampfApi.getWettkampftagVerbindungen as ReturnType<typeof vi.fn>).mockRejectedValue(
 			new Error('not found')
 		);
 		(druckvorlagenApi.list as ReturnType<typeof vi.fn>).mockResolvedValue([standardVorlage]);

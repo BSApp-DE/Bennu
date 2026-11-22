@@ -55,10 +55,10 @@ def _region_to_dict(r: Region, volles_kuerzel: str | None = None) -> dict:
     return {
         'id': r.id,
         'region_name': r.region_name,
-        'region_kuerzel': r.region_kuerzel,
-        'region_kuerzel_volles': volles_kuerzel if volles_kuerzel is not None else r.get_volles_kuerzel(),
-        'region_typ': r.region_typ,
-        'region_uebergeordnet': r.region_uebergeordnet_id,
+        'region_abbreviation': r.region_kuerzel,
+        'region_full_abbreviation': volles_kuerzel if volles_kuerzel is not None else r.get_volles_kuerzel(),
+        'region_type': r.region_typ,
+        'region_parent_id': r.region_uebergeordnet_id,
         'logo_url': r.logo.url if r.logo else None,
     }
 
@@ -70,11 +70,11 @@ def _verein_to_dict(v: Verein) -> dict:
         'identifier': v.identifier,
         'region_id': v.region_id,
         'region_name': v.region.region_name,
-        'region_kuerzel_volles': v.region.get_volles_kuerzel(),
+        'region_full_abbreviation': v.region.get_volles_kuerzel(),
         'website': v.website,
         'description': v.description,
         'email': v.email,
-        'gegruendet': v.gegruendet,
+        'founded': v.gegruendet,
         'logo_url': v.logo.url if v.logo else None,
     }
 
@@ -115,7 +115,7 @@ def _check_logo_permission(request, verein_id: int) -> None:
 class RegionController:
 
     @route.get('', response=list[RegionSchema], auth=RollenJWTAuth())
-    def list_regionen(self, request, nur_unterste: bool = False):
+    def list_regionen(self, request, leaf_only: bool = False):
         # Alle Regionen für korrekte Kürzel-Hierarchie-Berechnung laden
         all_regions = list(Region.objects.all())
         kuerzel_map = _compute_volles_kuerzel_map(all_regions)
@@ -128,7 +128,7 @@ class RegionController:
             verein_ids = sportleiter_verein_ids(request.user)
             region_ids = set(Verein.objects.filter(id__in=verein_ids).values_list('region_id', flat=True))
             qs = qs.filter(id__in=region_ids)
-        if nur_unterste:
+        if leaf_only:
             # Vereine sind immer den untersten Regionen zugeordnet — Regionen mit
             # Subregionen ausschließen (kein zusätzlicher Query, all_regions ist bereits geladen)
             parent_ids = {r.region_uebergeordnet_id for r in all_regions if r.region_uebergeordnet_id}
@@ -140,15 +140,15 @@ class RegionController:
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.add_region')):
             raise HttpError(403, 'Forbidden')
         parent = None
-        if data.region_uebergeordnet is not None:
+        if data.region_parent_id is not None:
             try:
-                parent = Region.objects.get(pk=data.region_uebergeordnet)
+                parent = Region.objects.get(pk=data.region_parent_id)
             except Region.DoesNotExist:
                 raise HttpError(404, 'Region not found')
         region = Region.objects.create(
             region_name=data.region_name,
-            region_kuerzel=data.region_kuerzel,
-            region_typ=data.region_typ,
+            region_kuerzel=data.region_abbreviation,
+            region_typ=data.region_type,
             region_uebergeordnet=parent,
         )
         return _region_to_dict(region)
@@ -164,8 +164,8 @@ class RegionController:
 
         payload = data.model_dump(exclude_unset=True)
 
-        if 'region_uebergeordnet' in payload:
-            new_parent_id = payload.pop('region_uebergeordnet')
+        if 'region_parent_id' in payload:
+            new_parent_id = payload.pop('region_parent_id')
             if new_parent_id is None:
                 region.region_uebergeordnet = None
             else:
@@ -179,8 +179,9 @@ class RegionController:
                     raise HttpError(400, 'Die übergeordnete Region darf keine eigene Unterregion sein')
                 region.region_uebergeordnet = parent
 
+        field_map = {'region_abbreviation': 'region_kuerzel', 'region_type': 'region_typ'}
         for field, value in payload.items():
-            setattr(region, field, value)
+            setattr(region, field_map.get(field, field), value)
         region.save()
         return _region_to_dict(region)
 
@@ -276,7 +277,7 @@ class VereinController:
             website=data.website,
             description=data.description,
             email=data.email,
-            gegruendet=data.gegruendet,
+            gegruendet=data.founded,
         )
         verein.region = region
         return _verein_to_dict(verein)
@@ -327,8 +328,8 @@ class VereinController:
             verein.description = data.description
         if data.email is not None:
             verein.email = data.email
-        if 'gegruendet' in data.model_fields_set:
-            verein.gegruendet = data.gegruendet
+        if 'founded' in data.model_fields_set:
+            verein.gegruendet = data.founded
         verein.save()
         # Kaskadierung: Mitgliedsnummern anpassen wenn Vereinsidentifier geändert wurde
         if verein.identifier != old_identifier:
@@ -454,7 +455,7 @@ class VereinController:
 
         _check_einladung_permission(request.user, verein)
 
-        if data.rolle not in ('Sportleiter', 'Ausrichter'):
+        if data.role not in ('Sportleiter', 'Ausrichter'):
             raise HttpError(400, 'Rolle muss Sportleiter oder Ausrichter sein')
 
         email = data.email.strip().lower()
@@ -465,7 +466,7 @@ class VereinController:
                 war_zugeordnet = verein.mitarbeiter.filter(pk=existing_user.pk).exists()
                 verein.mitarbeiter.add(existing_user)
                 try:
-                    gruppe = Group.objects.get(name=data.rolle)
+                    gruppe = Group.objects.get(name=data.role)
                 except Group.DoesNotExist:
                     gruppe = None
                 hatte_rolle = gruppe is None or existing_user.groups.filter(pk=gruppe.pk).exists()
@@ -480,7 +481,7 @@ class VereinController:
                                   rolle=gruppen_schnappschuss(existing_user))
             return {
                 'status': 'zugeordnet',
-                'message': f'{existing_user.username} wurde dem Verein zugeordnet und erhält die Rolle {data.rolle}.',
+                'message': f'{existing_user.username} wurde dem Verein zugeordnet und erhält die Rolle {data.role}.',
             }
 
         # Alte Einladung löschen statt update_or_create: token (default=uuid4) und
@@ -491,7 +492,7 @@ class VereinController:
         einladung = VereinsEinladung.objects.create(
             verein=verein,
             email=email,
-            rolle=data.rolle,
+            rolle=data.role,
             eingeladen_von=request.user,
         )
 
@@ -499,8 +500,8 @@ class VereinController:
             subject=f'Einladung zu {verein.name}',
             template_name='emails/einladung.html',
             context={
-                'verein_name': verein.name,
-                'rolle': data.rolle,
+                'club_name': verein.name,
+                'role': data.role,
                 'token': einladung.token,
                 'ablauf_tage': VereinsEinladung.ABLAUF_TAGE,
             },
@@ -519,7 +520,7 @@ class VereinController:
             raise HttpError(404, 'Verein not found')
         _check_einladung_permission(request.user, verein)
         return [
-            {'id': e.id, 'email': e.email, 'rolle': e.rolle, 'erstellt_am': e.erstellt_am}
+            {'id': e.id, 'email': e.email, 'role': e.rolle, 'created_at': e.erstellt_am}
             for e in verein.einladungen.order_by('-erstellt_am')
         ]
 
@@ -541,19 +542,19 @@ class VereinController:
 def _mitglied_to_dict(m: Vereinsmitglied) -> dict:
     return {
         'id': m.id,
-        'vorname': m.vorname,
-        'nachname': m.nachname,
-        'geburtsjahr': m.geburtsjahr,
-        'nationalitaet': m.nationalitaet,
-        'mitgliedsnummer': m.mitgliedsnummer,
-        'verein_id': m.verein_id,
-        'verein_name': m.verein.name,
-        'beitrittsdatum': m.beitrittsdatum,
+        'first_name': m.vorname,
+        'last_name': m.nachname,
+        'birth_year': m.geburtsjahr,
+        'nationality': m.nationalitaet,
+        'member_number': m.mitgliedsnummer,
+        'club_id': m.verein_id,
+        'club_name': m.verein.name,
+        'joined_on': m.beitrittsdatum,
         'bio': m.bio,
-        'foto_url': m.foto.url if m.foto else None,
+        'photo_url': m.foto.url if m.foto else None,
         'user_id': m.user_id,
-        'dsgvo_geloescht_am': m.dsgvo_geloescht_am,
-        'vollstaendig_anonymisiert_am': m.vollstaendig_anonymisiert_am,
+        'gdpr_deleted_at': m.dsgvo_geloescht_am,
+        'fully_anonymized_at': m.vollstaendig_anonymisiert_am,
     }
 
 
@@ -580,12 +581,12 @@ def _sperre_dsgvo_geloescht(mitglied: Vereinsmitglied) -> None:
 class VereinsmigliedController:
 
     @route.get('', response=list[VereinsmigliedSchema], auth=RollenJWTAuth())
-    def list_mitglieder(self, request, verein_id: int | None = None):
+    def list_mitglieder(self, request, club_id: int | None = None):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.view_vereinsmitglied')):
             raise HttpError(403, 'Forbidden')
         qs = Vereinsmitglied.objects.select_related('verein').all()
-        if verein_id:
-            qs = qs.filter(verein_id=verein_id)
+        if club_id:
+            qs = qs.filter(verein_id=club_id)
         # Issue #83 — additiver Rollen-Scope (Ligaleiter ∪ Sportleiter ∪ Ausrichter).
         scope = mitglieder_scope_q(request.user)
         if scope is not None:
@@ -597,7 +598,7 @@ class VereinsmigliedController:
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.add_vereinsmitglied')):
             raise HttpError(403, 'Forbidden')
         try:
-            verein = Verein.objects.get(pk=data.verein_id)
+            verein = Verein.objects.get(pk=data.club_id)
         except Verein.DoesNotExist:
             raise HttpError(404, 'Verein not found')
         # Scoping-Checks sind additiv (OR), nicht kumulativ (AND): ein User mit mehreren
@@ -614,7 +615,7 @@ class VereinsmigliedController:
             if not ok:
                 role_messages.append('Forbidden')
         if is_sportleiter(request.user):
-            ok = data.verein_id in sportleiter_verein_ids(request.user)
+            ok = data.club_id in sportleiter_verein_ids(request.user)
             role_checks.append(ok)
             if not ok:
                 role_messages.append('Forbidden')
@@ -626,7 +627,7 @@ class VereinsmigliedController:
                 **ausrichter_wettkampftag_kwargs(request.user),
                 datum__gte=today - timedelta(days=1),
                 datum__lte=today + timedelta(days=1),
-                veranstaltung__mannschaften__verein_id=data.verein_id,
+                veranstaltung__mannschaften__verein_id=data.club_id,
             ).exists()
             role_checks.append(ok)
             if not ok:
@@ -634,17 +635,17 @@ class VereinsmigliedController:
         if role_checks and not any(role_checks):
             raise HttpError(403, role_messages[0] if len(role_messages) == 1 else 'Forbidden')
         # Mitgliedsnummer ohne Leerzeichen speichern (Geschäftsregel aus altem System)
-        mitgliedsnummer = data.mitgliedsnummer.replace(' ', '')
+        mitgliedsnummer = data.member_number.replace(' ', '')
         if Vereinsmitglied.objects.filter(mitgliedsnummer=mitgliedsnummer).exists():
             raise HttpError(409, 'Mitgliedsnummer already taken')
         mitglied = Vereinsmitglied.objects.create(
-            vorname=data.vorname,
-            nachname=data.nachname,
-            geburtsjahr=data.geburtsjahr,
-            nationalitaet=data.nationalitaet,
+            vorname=data.first_name,
+            nachname=data.last_name,
+            geburtsjahr=data.birth_year,
+            nationalitaet=data.nationality,
             mitgliedsnummer=mitgliedsnummer,
             verein=verein,
-            beitrittsdatum=data.beitrittsdatum,
+            beitrittsdatum=data.joined_on,
         )
         mitglied.verein = verein
         return _mitglied_to_dict(mitglied)
@@ -675,26 +676,26 @@ class VereinsmigliedController:
         if is_sportleiter(request.user) and mitglied.verein_id not in sportleiter_verein_ids(request.user):
             raise HttpError(403, 'Forbidden')
         _sperre_dsgvo_geloescht(mitglied)
-        if data.vorname is not None:
-            mitglied.vorname = data.vorname
-        if data.nachname is not None:
-            mitglied.nachname = data.nachname
-        if data.geburtsjahr is not None:
-            mitglied.geburtsjahr = data.geburtsjahr
-        if data.nationalitaet is not None:
-            mitglied.nationalitaet = data.nationalitaet
-        if data.mitgliedsnummer is not None:
-            mitgliedsnummer = data.mitgliedsnummer.replace(' ', '')
+        if data.first_name is not None:
+            mitglied.vorname = data.first_name
+        if data.last_name is not None:
+            mitglied.nachname = data.last_name
+        if data.birth_year is not None:
+            mitglied.geburtsjahr = data.birth_year
+        if data.nationality is not None:
+            mitglied.nationalitaet = data.nationality
+        if data.member_number is not None:
+            mitgliedsnummer = data.member_number.replace(' ', '')
             if Vereinsmitglied.objects.filter(mitgliedsnummer=mitgliedsnummer).exclude(pk=mitglied_id).exists():
                 raise HttpError(409, 'Mitgliedsnummer already taken')
             mitglied.mitgliedsnummer = mitgliedsnummer
-        if data.verein_id is not None:
+        if data.club_id is not None:
             try:
-                mitglied.verein = Verein.objects.get(pk=data.verein_id)
+                mitglied.verein = Verein.objects.get(pk=data.club_id)
             except Verein.DoesNotExist:
                 raise HttpError(404, 'Verein not found')
-        if data.beitrittsdatum is not None:
-            mitglied.beitrittsdatum = data.beitrittsdatum
+        if data.joined_on is not None:
+            mitglied.beitrittsdatum = data.joined_on
         if data.bio is not None:
             mitglied.bio = data.bio
         mitglied.save()
@@ -773,7 +774,7 @@ class VereinsmigliedController:
         return _mitglied_to_dict(mitglied)
 
     @route.patch('/{mitglied_id}/foto', response=VereinsmigliedSchema, auth=RollenJWTAuth())
-    def upload_foto(self, request, mitglied_id: int, foto: UploadedFile = File(...)):
+    def upload_foto(self, request, mitglied_id: int, photo: UploadedFile = File(...)):
         if not (request.user.is_staff or request.user.has_perm('vereinsverwaltung.change_vereinsmitglied')):
             raise HttpError(403, 'Forbidden')
         try:
@@ -786,17 +787,17 @@ class VereinsmigliedController:
             raise HttpError(403, 'Forbidden')
         _sperre_dsgvo_geloescht(mitglied)
         allowed = {'image/jpeg', 'image/png', 'image/webp'}
-        if foto.content_type not in allowed:
+        if photo.content_type not in allowed:
             raise HttpError(400, 'Nur JPG, PNG oder WebP erlaubt.')
-        if foto.size > 2 * 1024 * 1024:
+        if photo.size > 2 * 1024 * 1024:
             raise HttpError(400, 'Foto zu groß (max. 2 MB).')
         # Issue #25: gemeinsamer Verify+Endungs-Normalisierungs-Helper statt reinem
         # PIL-Verify — verhindert, dass eine als Bild getarnte Datei unter ihrer
         # Original-Endung (z.B. .html) gespeichert wird.
-        foto = _verify_raster_image(foto)
+        photo = _verify_raster_image(photo)
         if mitglied.foto:
             mitglied.foto.delete(save=False)
-        mitglied.foto = foto
+        mitglied.foto = photo
         mitglied.save(update_fields=['foto'])
         return _mitglied_to_dict(mitglied)
 

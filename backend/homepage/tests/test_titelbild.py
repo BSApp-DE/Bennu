@@ -31,7 +31,7 @@ def _minimal_png():
 
 def _upload(client, widget_id, content, content_type, headers):
     upload = SimpleUploadedFile('titelbild.png', content, content_type=content_type)
-    data = encode_multipart(BOUNDARY, {'titelbild': upload})
+    data = encode_multipart(BOUNDARY, {'cover_image': upload})
     return client.patch(_titelbild_url(widget_id), data=data, content_type=MULTIPART_CONTENT, **headers)
 
 
@@ -47,7 +47,7 @@ class TitelbildUploadTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 200)
         data = r.json()
         self.assertEqual(data['widget_id'], 'widget-1')
-        self.assertTrue(data['titelbild_url'])
+        self.assertTrue(data['cover_image_url'])
         self.assertTrue(HomepageWidgetBild.objects.filter(widget_id='widget-1').exists())
 
     def test_upload_forbidden_normaler_user(self):
@@ -56,7 +56,7 @@ class TitelbildUploadTests(BaseAPITestCase):
 
     def test_upload_unauthenticated(self):
         upload = SimpleUploadedFile('titelbild.png', _minimal_png(), content_type='image/png')
-        data = encode_multipart(BOUNDARY, {'titelbild': upload})
+        data = encode_multipart(BOUNDARY, {'cover_image': upload})
         r = self.client.patch(_titelbild_url('widget-1'), data=data, content_type=MULTIPART_CONTENT)
         self.assertEqual(r.status_code, 401)
 
@@ -123,9 +123,9 @@ class TitelbildConfigIntegrationTests(BaseAPITestCase):
         r = self.client.get(CONFIG_URL)
         self.assertEqual(r.status_code, 200)
         widgets = {w['id']: w for w in r.json()['widgets']}
-        self.assertIn('titelbild_url', widgets['widget-mit-bild'])
-        self.assertTrue(widgets['widget-mit-bild']['titelbild_url'])
-        self.assertNotIn('titelbild_url', widgets['widget-ohne-bild'])
+        self.assertIn('cover_image_url', widgets['widget-mit-bild'])
+        self.assertTrue(widgets['widget-mit-bild']['cover_image_url'])
+        self.assertNotIn('cover_image_url', widgets['widget-ohne-bild'])
 
     def test_update_config_raeumt_verwaiste_titelbilder_auf(self):
         _upload(self.client, 'widget-alt', _minimal_png(), 'image/png', self.auth(self.staff))
@@ -146,9 +146,9 @@ class TitelbildConfigIntegrationTests(BaseAPITestCase):
 
     def test_update_config_persistiert_kein_titelbild_url_feld(self):
         widgets = [
-            {'id': 'widget-1', 'type': 'text_block', 'title': 'X', 'content': '', 'titelbild_url': 'stale'}
+            {'id': 'widget-1', 'type': 'text_block', 'title': 'X', 'content': '', 'cover_image_url': 'stale'}
         ]
         r = self.patch_json(CONFIG_URL, {'widgets': widgets}, user=self.staff)
         self.assertEqual(r.status_code, 200)
-        self.assertNotIn('titelbild_url', r.json()['widgets'][0])
-        self.assertNotIn('titelbild_url', HomepageConfig.get_singleton().widgets[0])
+        self.assertNotIn('cover_image_url', r.json()['widgets'][0])
+        self.assertNotIn('cover_image_url', HomepageConfig.get_singleton().widgets[0])

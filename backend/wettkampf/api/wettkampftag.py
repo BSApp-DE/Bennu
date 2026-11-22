@@ -13,10 +13,12 @@ from vereinsverwaltung.utils import (
 )
 from ._helpers import _can
 from .scoring import _advance_bracket_round, _is_ko_wettkampftag
-from ..models import Liga, Match, Veranstaltung, Wettkampftag, WettkampftagToken
+from django.db import IntegrityError, transaction
+
+from ..models import Liga, Match, Veranstaltung, Wettkampftag, WettkampftagPin, WettkampftagToken
 from ..schemas import (
     AdvanceBracketResponse, CreateWettkampftagSchema, UpdateWettkampftagSchema,
-    WettkampftagSchema, WettkampftagTokenSchema,
+    WettkampftagPinSchema, WettkampftagSchema, WettkampftagVerbindungenSchema,
 )
 
 
@@ -28,22 +30,22 @@ def _wettkampftag_out(w: Wettkampftag) -> dict:
         scored = w.matches.filter(matchpunkte__isnull=False).count()
     return {
         'id': w.id,
-        'veranstaltung_id': w.veranstaltung_id,
-        'veranstaltung_name': w.veranstaltung.name,
-        'veranstaltung_phase': w.veranstaltung.phase,
-        'tag': w.tag,
-        'datum': w.datum,
-        'strasse': w.strasse,
-        'plz': w.plz,
-        'ortsname': w.ortsname,
-        'ortsinfo': w.ortsinfo,
-        'beginn': w.beginn,
-        'ausrichter_id': w.ausrichter_id,
-        'ausrichter_name': w.ausrichter.name if w.ausrichter else None,
-        'ausrichter_berechtigt': w.ausrichter_berechtigt,
+        'event_id': w.veranstaltung_id,
+        'event_name': w.veranstaltung.name,
+        'event_phase': w.veranstaltung.phase,
+        'day_number': w.tag,
+        'date': w.datum,
+        'street': w.strasse,
+        'postal_code': w.plz,
+        'location_name': w.ortsname,
+        'location_info': w.ortsinfo,
+        'start_time': w.beginn,
+        'host_id': w.ausrichter_id,
+        'host_name': w.ausrichter.name if w.ausrichter else None,
+        'host_authorized': w.ausrichter_berechtigt,
         'total_matches': total,
         'scored_matches': scored,
-        'liga_modus': w.veranstaltung.liga.modus,
+        'league_mode': w.veranstaltung.liga.modus,
     }
 
 
@@ -54,11 +56,29 @@ def _pruefe_token_zugriff(user, liga_id: int) -> None:
         raise HttpError(403, 'Forbidden')
 
 
+def _pin_out(pin: WettkampftagPin) -> dict:
+    return {'code': pin.code, 'valid_until': pin.valid_until, 'is_valid': pin.is_valid}
+
+
+def _verbindung_out(c: WettkampftagToken) -> dict:
+    # Bewusst ohne c.token — der Klartext ist ein gültiger Bearer-Token.
+    return {
+        'id': c.id,
+        'device_name': c.geraetename,
+        'fingerprint': c.fingerprint,
+        'connected_since': c.connected_since,
+        'last_active': c.last_active,
+        'expires_at': c.expires_at,
+        'is_valid': c.is_valid,
+    }
+
+
 @api_controller('/wettkampftage', auth=RollenJWTAuth(), tags=['Wettkampftage'])
 class WettkampftagController:
 
     @route.get('', response=list[WettkampftagSchema])
-    def list_wettkampftage(self, request, veranstaltung_id: int | None = None):
+    def list_wettkampftage(self, request, event_id: int | None = None):
+        veranstaltung_id = event_id
         if not _can(request.user, 'wettkampf.view_wettkampftag'):
             raise HttpError(403, 'Forbidden')
         qs = Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter')
@@ -90,7 +110,7 @@ class WettkampftagController:
 
     @route.post('', response=WettkampftagSchema)
     def create_wettkampftag(self, request, data: CreateWettkampftagSchema):
-        v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=data.veranstaltung_id)
+        v = get_object_or_404(Veranstaltung.objects.select_related('liga'), id=data.event_id)
         if not darf_liga_schreiben(request.user, v.liga_id, 'wettkampf.add_wettkampftag'):
             raise HttpError(403, 'Forbidden')
         if v.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
@@ -99,20 +119,20 @@ class WettkampftagController:
             existing_count = Wettkampftag.objects.filter(veranstaltung=v).count()
             if existing_count >= 1:
                 raise HttpError(409, 'KO-Modus erlaubt nur 1 Wettkampftag pro Veranstaltung')
-        if Wettkampftag.objects.filter(veranstaltung=v, tag=data.tag).exists():
-            raise HttpError(409, f'Tag {data.tag} existiert bereits')
-        ausrichter = get_object_or_404(Verein, id=data.ausrichter_id) if data.ausrichter_id else None
+        if Wettkampftag.objects.filter(veranstaltung=v, tag=data.day_number).exists():
+            raise HttpError(409, f'Tag {data.day_number} existiert bereits')
+        ausrichter = get_object_or_404(Verein, id=data.host_id) if data.host_id else None
         w = Wettkampftag.objects.create(
             veranstaltung=v,
-            tag=data.tag,
-            datum=data.datum,
-            strasse=data.strasse,
-            plz=data.plz,
-            ortsname=data.ortsname,
-            ortsinfo=data.ortsinfo,
-            beginn=data.beginn,
+            tag=data.day_number,
+            datum=data.date,
+            strasse=data.street,
+            plz=data.postal_code,
+            ortsname=data.location_name,
+            ortsinfo=data.location_info,
+            beginn=data.start_time,
             ausrichter=ausrichter,
-            ausrichter_berechtigt=data.ausrichter_berechtigt,
+            ausrichter_berechtigt=data.host_authorized,
         )
         return _wettkampftag_out(
             Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter').get(id=w.id)
@@ -128,24 +148,24 @@ class WettkampftagController:
             raise HttpError(403, 'Forbidden')
         if w.veranstaltung.phase == Veranstaltung.Phase.ABGESCHLOSSEN:
             raise HttpError(409, 'Abgeschlossene Veranstaltungen können nicht mehr bearbeitet werden')
-        if data.tag is not None:
-            w.tag = data.tag
-        if data.datum is not None:
-            w.datum = data.datum
-        if data.strasse is not None:
-            w.strasse = data.strasse
-        if data.plz is not None:
-            w.plz = data.plz
-        if data.ortsname is not None:
-            w.ortsname = data.ortsname
-        if data.ortsinfo is not None:
-            w.ortsinfo = data.ortsinfo
-        if data.beginn is not None:
-            w.beginn = data.beginn
-        if 'ausrichter_id' in data.model_fields_set:
-            w.ausrichter = get_object_or_404(Verein, id=data.ausrichter_id) if data.ausrichter_id else None
-        if data.ausrichter_berechtigt is not None:
-            w.ausrichter_berechtigt = data.ausrichter_berechtigt
+        if data.day_number is not None:
+            w.tag = data.day_number
+        if data.date is not None:
+            w.datum = data.date
+        if data.street is not None:
+            w.strasse = data.street
+        if data.postal_code is not None:
+            w.plz = data.postal_code
+        if data.location_name is not None:
+            w.ortsname = data.location_name
+        if data.location_info is not None:
+            w.ortsinfo = data.location_info
+        if data.start_time is not None:
+            w.beginn = data.start_time
+        if 'host_id' in data.model_fields_set:
+            w.ausrichter = get_object_or_404(Verein, id=data.host_id) if data.host_id else None
+        if data.host_authorized is not None:
+            w.ausrichter_berechtigt = data.host_authorized
         w.save()
         return _wettkampftag_out(
             Wettkampftag.objects.select_related('veranstaltung__liga', 'ausrichter').get(id=w.id)
@@ -161,34 +181,64 @@ class WettkampftagController:
         w.delete()
         return 204, None
 
-    @route.post('/{wettkampftag_id}/token', response=WettkampftagTokenSchema, tags=['Wettkampftage'])
+    @route.post('/{wettkampftag_id}/token', response=WettkampftagPinSchema, tags=['Wettkampftage'])
     def generate_token(self, request, wettkampftag_id: int):
+        """Erzeugt einen neuen Einmal-PIN; ersetzt nur den offenen PIN, bestehende Verbindungen bleiben."""
         w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
         _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
-        WettkampftagToken.objects.filter(wettkampftag=w).delete()
-        token = WettkampftagToken.create_for(w, request.user)
-        token.save()
-        return {'code': token.code, 'expires_at': token.expires_at, 'is_valid': token.is_valid,
-                'app_link': token.app_link}
+        for _ in range(10):  # Kollision mit fremdem PIN (unique code) → neu würfeln
+            try:
+                with transaction.atomic():
+                    WettkampftagPin.objects.filter(wettkampftag=w).delete()
+                    pin = WettkampftagPin.create_for(w, request.user)
+                    pin.save()
+                break
+            except IntegrityError:
+                continue
+        else:
+            raise HttpError(503, 'PIN konnte nicht erzeugt werden, bitte erneut versuchen')
+        return _pin_out(pin)
 
-    @route.get('/{wettkampftag_id}/token', response=WettkampftagTokenSchema, tags=['Wettkampftage'])
+    @route.get('/{wettkampftag_id}/token', response=WettkampftagVerbindungenSchema, tags=['Wettkampftage'])
     def get_token(self, request, wettkampftag_id: int):
         w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
         _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
-        try:
-            token = WettkampftagToken.objects.get(wettkampftag_id=wettkampftag_id)
-        except WettkampftagToken.DoesNotExist:
+        pin = WettkampftagPin.objects.filter(wettkampftag=w).first()
+        connections = list(WettkampftagToken.objects.filter(wettkampftag=w).order_by('connected_since', 'id'))
+        if pin is None and not connections:
             raise HttpError(404, 'Kein Token vorhanden')
-        return {'code': token.code, 'expires_at': token.expires_at, 'is_valid': token.is_valid,
-                'app_link': token.app_link}
+        return {
+            'pin': _pin_out(pin) if pin else None,
+            'connections': [_verbindung_out(c) for c in connections],
+            'app_link': w.app_link,
+        }
 
     @route.delete('/{wettkampftag_id}/token', response={204: None}, tags=['Wettkampftage'])
     def delete_token(self, request, wettkampftag_id: int):
+        """Widerruft nur den offenen PIN; Verbindungen bleiben bestehen."""
         w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
         _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
-        deleted, _ = WettkampftagToken.objects.filter(wettkampftag=w).delete()
+        deleted, _ = WettkampftagPin.objects.filter(wettkampftag=w).delete()
         if not deleted:
             raise HttpError(404, 'Kein Token vorhanden')
+        return 204, None
+
+    @route.delete('/{wettkampftag_id}/verbindungen/{verbindung_id}', response={204: None}, tags=['Wettkampftage'])
+    def disconnect_connection(self, request, wettkampftag_id: int, verbindung_id: int):
+        """Trennt eine App; deren Bearer-Token ist sofort ungültig."""
+        w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
+        _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
+        # IDOR: Verbindung muss zu genau diesem Wettkampftag gehören.
+        deleted, _ = WettkampftagToken.objects.filter(id=verbindung_id, wettkampftag=w).delete()
+        if not deleted:
+            raise HttpError(404, 'Verbindung nicht gefunden')
+        return 204, None
+
+    @route.delete('/{wettkampftag_id}/verbindungen', response={204: None}, tags=['Wettkampftage'])
+    def disconnect_all_connections(self, request, wettkampftag_id: int):
+        w = get_object_or_404(Wettkampftag.objects.select_related('veranstaltung'), id=wettkampftag_id)
+        _pruefe_token_zugriff(request.user, w.veranstaltung.liga_id)
+        WettkampftagToken.objects.filter(wettkampftag=w).delete()
         return 204, None
 
     @route.post('/{wettkampftag_id}/advance-bracket', response=AdvanceBracketResponse, tags=['Durchführung'])

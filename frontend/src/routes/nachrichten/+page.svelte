@@ -24,7 +24,7 @@
 
 	function kontakt(n: Nachricht): string {
 		return istGesendet(n)
-			? `${$_('nachrichten.an')}: ${n.empfaenger_username ?? '—'}`
+			? `${$_('nachrichten.an')}: ${n.recipient_username ?? '—'}`
 			: `${$_('nachrichten.von')}: ${n.sender_username ?? '—'}`;
 	}
 
@@ -34,9 +34,9 @@
 			label: $_('nachrichten.kontakt'),
 			render: (_v, row) => kontakt(row as Nachricht)
 		},
-		{ key: 'betreff', label: $_('nachrichten.betreff') },
+		{ key: 'subject', label: $_('nachrichten.betreff') },
 		{
-			key: 'erstellt_am',
+			key: 'created_at',
 			label: $_('nachrichten.datum'),
 			render: (v) => new Date(v as string).toLocaleString('de-DE')
 		},
@@ -93,7 +93,7 @@
 					>
 						{kontakt(row)}
 					</span>
-				{:else if key === 'betreff'}
+				{:else if key === 'subject'}
 					<span
 						role="button"
 						tabindex="0"
@@ -101,26 +101,26 @@
 						onclick={() => openNachricht(row)}
 						onkeydown={(e) => e.key === 'Enter' && openNachricht(row)}
 					>
-						{#if !istGesendet(row) && !row.gelesen_am}
+						{#if !istGesendet(row) && !row.read_at}
 							<Icon name="envelope-fill" class="text-primary me-1" />
 						{/if}
-						{row.betreff}
+						{row.subject}
 					</span>
-				{:else if key === 'erstellt_am'}
+				{:else if key === 'created_at'}
 					<span
 						role="button"
 						tabindex="0"
 						onclick={() => openNachricht(row)}
 						onkeydown={(e) => e.key === 'Enter' && openNachricht(row)}
 					>
-						{new Date(row.erstellt_am).toLocaleString('de-DE')}
+						{new Date(row.created_at).toLocaleString('de-DE')}
 					</span>
 				{:else if key === 'status'}
 					{#if istGesendet(row)}
 						<span class="badge bg-secondary-subtle text-secondary-emphasis"
 							>{$_('nachrichten.gesendet')}</span
 						>
-					{:else if row.gelesen_am}
+					{:else if row.read_at}
 						<span class="badge bg-success-subtle text-success-emphasis"
 							>{$_('nachrichten.gelesen')}</span
 						>

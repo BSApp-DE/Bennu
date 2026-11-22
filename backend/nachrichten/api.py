@@ -73,8 +73,8 @@ def _empfaenger_option_out(u) -> dict:
     return {
         'id': u.id,
         'username': u.username,
-        'vereine': [v.name for v in u.zugeordnete_vereine.all()],
-        'rolle': rolle,
+        'clubs': [v.name for v in u.zugeordnete_vereine.all()],
+        'role': rolle,
     }
 
 
@@ -83,14 +83,14 @@ def _nachricht_out(n: Nachricht) -> dict:
         'id': n.id,
         'sender_id': n.sender_id,
         'sender_username': n.sender.username if n.sender else None,
-        'empfaenger_id': n.empfaenger_id,
-        'empfaenger_username': n.empfaenger.username if n.empfaenger else None,
-        'betreff': n.betreff,
+        'recipient_id': n.empfaenger_id,
+        'recipient_username': n.empfaenger.username if n.empfaenger else None,
+        'subject': n.betreff,
         'text': n.text,
         'parent_id': n.parent_id,
-        'broadcast_gruppe': str(n.broadcast_gruppe) if n.broadcast_gruppe else None,
-        'gelesen_am': n.gelesen_am,
-        'erstellt_am': n.erstellt_am,
+        'broadcast_group': str(n.broadcast_gruppe) if n.broadcast_gruppe else None,
+        'read_at': n.gelesen_am,
+        'created_at': n.erstellt_am,
     }
 
 
@@ -156,7 +156,7 @@ class NachrichtController:
     @route.get('/ungelesen-anzahl', response=UngelesenAnzahlSchema)
     def ungelesen_anzahl(self, request):
         anzahl = Nachricht.objects.filter(empfaenger=request.user, gelesen_am__isnull=True).count()
-        return {'anzahl': anzahl}
+        return {'count': anzahl}
 
     @route.get('/empfaenger-optionen', response=list[EmpfaengerOptionSchema])
     def empfaenger_optionen(self, request):
@@ -181,7 +181,7 @@ class NachrichtController:
             if parent.sender_id != sender.id and parent.empfaenger_id != sender.id and not sender.is_staff:
                 raise HttpError(403, 'Forbidden')
             # Empfänger einer Antwort wird IMMER serverseitig auf den Gegenpart der
-            # Ursprungsnachricht festgelegt — data.empfaenger_id wird hier bewusst ignoriert
+            # Ursprungsnachricht festgelegt — data.recipient_id wird hier bewusst ignoriert
             # (auch der Sonderwert 'admins'). Sonst könnte ein Thread-Teilnehmer über eine
             # "Antwort" beliebige Dritte einschleusen, die dann automatisch den kompletten
             # bisherigen Thread zu sehen bekämen (Security-Review, Fund #1).
@@ -190,13 +190,13 @@ class NachrichtController:
                 raise HttpError(409, 'Ursprüngliche Nachricht hat keinen gültigen Gegenpart mehr')
             empfaenger = get_object_or_404(User, id=gegenpart_id)
             n = Nachricht.objects.create(
-                sender=sender, empfaenger=empfaenger, betreff=data.betreff, text=data.text, parent=parent,
+                sender=sender, empfaenger=empfaenger, betreff=data.subject, text=data.text, parent=parent,
             )
             _record_sent(sender, 'nachricht_send', _NACHRICHT_RATE_WINDOW)
             send_immediate_notification_task(n.id)
             return _nachricht_out(n)
 
-        if data.empfaenger_ids is not None:
+        if data.recipient_ids is not None:
             # Mehrfachempfänger (Issue #122) — nur Ligaleiter/Admin, Alles-oder-Nichts-Zustellung:
             # jede ID wird gegen die Berechtigungsmatrix geprüft, bevor überhaupt etwas erstellt
             # wird. Zählt N Budget-Einheiten statt 1, da die Empfängerliste frei wählbar ist
@@ -204,8 +204,8 @@ class NachrichtController:
             # einzelner Aufruf das Nachrichtenvolumen-Limit umgehen.
             if not (sender.is_staff or is_ligaleiter(sender)):
                 raise HttpError(403, 'Forbidden')
-            empfaenger_liste = list(User.objects.filter(id__in=data.empfaenger_ids))
-            if len(empfaenger_liste) != len(data.empfaenger_ids):
+            empfaenger_liste = list(User.objects.filter(id__in=data.recipient_ids))
+            if len(empfaenger_liste) != len(data.recipient_ids):
                 raise HttpError(404, 'Ein oder mehrere Empfänger wurden nicht gefunden')
             for empfaenger in empfaenger_liste:
                 if not kann_nachricht_senden_an(sender, empfaenger):
@@ -214,23 +214,23 @@ class NachrichtController:
                 sender, 'nachricht_send', _NACHRICHT_RATE_LIMIT, _NACHRICHT_RATE_WINDOW,
                 count=len(empfaenger_liste),
             )
-            erstellt = _erstelle_nachrichten_fuer(sender, empfaenger_liste, data.betreff, data.text)
+            erstellt = _erstelle_nachrichten_fuer(sender, empfaenger_liste, data.subject, data.text)
             _record_sent(sender, 'nachricht_send', _NACHRICHT_RATE_WINDOW, count=len(empfaenger_liste))
             return _nachricht_out(erstellt[0])
 
-        if data.empfaenger_id == 'admins':
+        if data.recipient_id == 'admins':
             empfaenger_liste = list(User.objects.filter(is_staff=True).exclude(pk=sender.pk))
             if not empfaenger_liste:
                 raise HttpError(400, 'Kein Admin verfügbar')
-            erstellt = _erstelle_nachrichten_fuer(sender, empfaenger_liste, data.betreff, data.text)
+            erstellt = _erstelle_nachrichten_fuer(sender, empfaenger_liste, data.subject, data.text)
             _record_sent(sender, 'nachricht_send', _NACHRICHT_RATE_WINDOW)
             return _nachricht_out(erstellt[0])
 
-        empfaenger = get_object_or_404(User, id=data.empfaenger_id)
+        empfaenger = get_object_or_404(User, id=data.recipient_id)
         if not kann_nachricht_senden_an(sender, empfaenger):
             raise HttpError(403, 'Forbidden')
         n = Nachricht.objects.create(
-            sender=sender, empfaenger=empfaenger, betreff=data.betreff, text=data.text,
+            sender=sender, empfaenger=empfaenger, betreff=data.subject, text=data.text,
         )
         _record_sent(sender, 'nachricht_send', _NACHRICHT_RATE_WINDOW)
         send_immediate_notification_task(n.id)
@@ -243,7 +243,7 @@ class NachrichtController:
     def create_broadcast(self, request, data: BroadcastCreateSchema):
         sender = request.user
         _check_rate_limit(sender, 'nachricht_broadcast', _BROADCAST_RATE_LIMIT, _BROADCAST_RATE_WINDOW)
-        veranstaltung = get_object_or_404(Veranstaltung, id=data.veranstaltung_id)
+        veranstaltung = get_object_or_404(Veranstaltung, id=data.event_id)
         if not is_ligaleiter(sender) and not sender.is_staff:
             raise HttpError(403, 'Forbidden')
         liga_ids = verwaltete_liga_ids(sender)
@@ -251,22 +251,22 @@ class NachrichtController:
             raise HttpError(403, 'Forbidden')
 
         empfaenger_liste = list(sportleiter_der_veranstaltung(veranstaltung).exclude(pk=sender.pk))
-        erstellt = _erstelle_nachrichten_fuer(sender, empfaenger_liste, data.betreff, data.text)
+        erstellt = _erstelle_nachrichten_fuer(sender, empfaenger_liste, data.subject, data.text)
         _record_sent(sender, 'nachricht_broadcast', _BROADCAST_RATE_WINDOW)
         gruppe = erstellt[0].broadcast_gruppe if erstellt else None
-        return {'anzahl': len(erstellt), 'broadcast_gruppe': str(gruppe) if gruppe else ''}
+        return {'count': len(erstellt), 'broadcast_group': str(gruppe) if gruppe else ''}
 
     # Literal-Path-Route — muss vor `/{nachricht_id}` registriert werden (Issue #122, gleiche
     # Konvention wie oben bei /broadcast).
     @route.get('/verein-empfaenger', response=list[EmpfaengerOptionSchema])
-    def verein_empfaenger(self, request, verein_id: int, rolle: Literal['sportleiter', 'ausrichter']):
+    def verein_empfaenger(self, request, club_id: int, role: Literal['sportleiter', 'ausrichter']):
         sender = request.user
         if not (sender.is_staff or is_ligaleiter(sender)):
             raise HttpError(403, 'Forbidden')
-        verein = get_object_or_404(Verein, id=verein_id)
+        verein = get_object_or_404(Verein, id=club_id)
         if not sender.is_staff and verein.region_id not in ligaleiter_region_ids(sender):
             raise HttpError(403, 'Forbidden')
-        codename = _ROLLE_PERMISSION[rolle]
+        codename = _ROLLE_PERMISSION[role]
         qs = verein.mitarbeiter.filter(
             Q(groups__permissions__codename=codename) | Q(user_permissions__codename=codename)
         ).exclude(pk=sender.pk).distinct()
@@ -281,7 +281,7 @@ class NachrichtController:
         thread = _collect_thread(n)
         data = _nachricht_out(n)
         data['thread'] = [_nachricht_out(t) for t in thread]
-        data['broadcast_anzahl'] = (
+        data['broadcast_count'] = (
             Nachricht.objects.filter(broadcast_gruppe=n.broadcast_gruppe).exclude(pk=n.pk).count()
             if n.broadcast_gruppe else 0
         )

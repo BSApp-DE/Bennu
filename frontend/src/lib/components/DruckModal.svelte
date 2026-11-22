@@ -63,8 +63,8 @@
 			inputs = druckdaten;
 			// Veranstaltungs-Standard (Issue #116) hat Vorrang vor dem globalen ist_standard-
 			// Fallback — Dropdown-Wechsel danach bleibt unverändert frei möglich.
-			const veranstaltungsStandard = vorlagen.find((v) => v.ist_veranstaltung_standard);
-			const standard = vorlagen.find((v) => v.ist_standard);
+			const veranstaltungsStandard = vorlagen.find((v) => v.is_event_default);
+			const standard = vorlagen.find((v) => v.is_default);
 			selectedVorlageId = (veranstaltungsStandard ?? standard ?? vorlagen[0])?.id ?? null;
 			if (selectedVorlageId !== null) await regenerate();
 		} catch (e) {

@@ -51,47 +51,47 @@ import { wettkampfApi } from '$lib/api/wettkampf';
 const heimMitglieder: Mannschaftsmitglied[] = [
 	{
 		id: 1,
-		mannschaft_id: 5,
-		vereinsmitglied_id: 1,
-		vereinsmitglied_name: 'Heim A',
-		rueckennummer: 1
+		team_id: 5,
+		member_id: 1,
+		member_name: 'Heim A',
+		back_number: 1
 	},
 	{
 		id: 2,
-		mannschaft_id: 5,
-		vereinsmitglied_id: 2,
-		vereinsmitglied_name: 'Heim B',
-		rueckennummer: 2
+		team_id: 5,
+		member_id: 2,
+		member_name: 'Heim B',
+		back_number: 2
 	},
 	{
 		id: 3,
-		mannschaft_id: 5,
-		vereinsmitglied_id: 3,
-		vereinsmitglied_name: 'Heim C',
-		rueckennummer: 3
+		team_id: 5,
+		member_id: 3,
+		member_name: 'Heim C',
+		back_number: 3
 	}
 ];
 const gastMitglieder: Mannschaftsmitglied[] = [
 	{
 		id: 4,
-		mannschaft_id: 6,
-		vereinsmitglied_id: 4,
-		vereinsmitglied_name: 'Gast A',
-		rueckennummer: 1
+		team_id: 6,
+		member_id: 4,
+		member_name: 'Gast A',
+		back_number: 1
 	},
 	{
 		id: 5,
-		mannschaft_id: 6,
-		vereinsmitglied_id: 5,
-		vereinsmitglied_name: 'Gast B',
-		rueckennummer: 2
+		team_id: 6,
+		member_id: 5,
+		member_name: 'Gast B',
+		back_number: 2
 	},
 	{
 		id: 6,
-		mannschaft_id: 6,
-		vereinsmitglied_id: 6,
-		vereinsmitglied_name: 'Gast C',
-		rueckennummer: 3
+		team_id: 6,
+		member_id: 6,
+		member_name: 'Gast C',
+		back_number: 3
 	}
 ];
 
@@ -118,12 +118,12 @@ function buildPassen(mitglieder: Mannschaftsmitglied[], arrows: number[][]) {
 			passen.push({
 				id: mm.id * 10 + satz,
 				match_id: 1,
-				mannschaftsmitglied_id: mm.id,
-				vereinsmitglied_name: mm.vereinsmitglied_name,
-				rueckennummer: mm.rueckennummer,
-				lfd_nr: satz + 1,
-				ringzahl_pfeil1: arrows[satz][0],
-				ringzahl_pfeil2: arrows[satz][1]
+				team_member_id: mm.id,
+				member_name: mm.member_name,
+				back_number: mm.back_number,
+				sequence_number: satz + 1,
+				ring_value_arrow1: arrows[satz][0],
+				ring_value_arrow2: arrows[satz][1]
 			});
 		}
 	}
@@ -133,45 +133,45 @@ function buildPassen(mitglieder: Mannschaftsmitglied[], arrows: number[][]) {
 function baseMatch(overrides: Partial<WettkampfMatch> = {}): WettkampfMatch {
 	return {
 		id: 1,
-		wettkampftag_id: 1,
-		nr: 1,
-		begegnung: 1,
-		mannschaft_id: 5,
-		mannschaft_name: 'Heim-Team',
-		scheibennummer: 1,
-		satzpunkte: null,
-		matchpunkte: null,
-		strafpunkte_satz1: 0,
-		strafpunkte_satz2: 0,
-		strafpunkte_satz3: 0,
-		strafpunkte_satz4: 0,
-		strafpunkte_satz5: 0,
-		passen: [],
+		match_day_id: 1,
+		number: 1,
+		pairing: 1,
+		team_id: 5,
+		team_name: 'Heim-Team',
+		target_number: 1,
+		set_points: null,
+		match_points: null,
+		penalty_points_set1: 0,
+		penalty_points_set2: 0,
+		penalty_points_set3: 0,
+		penalty_points_set4: 0,
+		penalty_points_set5: 0,
+		volleys: [],
 		bracket_parent_home_id: null,
 		bracket_parent_away_id: null,
-		vorteil_heim: null,
-		stechen_ausstehend: false,
+		advantage_home: null,
+		shoot_off_pending: false,
 		...overrides
 	};
 }
 
 const wettkampftagKo: Wettkampftag = {
 	id: 1,
-	veranstaltung_id: 1,
-	veranstaltung_name: 'KO-Cup',
-	veranstaltung_phase: 2,
-	tag: 1,
-	datum: '2026-06-15',
-	strasse: '',
-	plz: '',
-	ortsname: '',
-	ortsinfo: '',
-	beginn: '10:00',
-	ausrichter_id: null,
-	ausrichter_name: null,
+	event_id: 1,
+	event_name: 'KO-Cup',
+	event_phase: 2,
+	day_number: 1,
+	date: '2026-06-15',
+	street: '',
+	postal_code: '',
+	location_name: '',
+	location_info: '',
+	start_time: '10:00',
+	host_id: null,
+	host_name: null,
 	total_matches: 1,
 	scored_matches: 0,
-	liga_modus: 2
+	league_mode: 2
 };
 
 function setup(beg: Begegnung, wtag: Wettkampftag, spielplan: Begegnung[] = [beg]) {
@@ -194,19 +194,19 @@ describe('Schusszettel Page — KO-Modus Stechen & Bracket-Platzhalter', () => {
 
 	it('zeigt Stechen-Auswahl bei 5:5-Satzgleichstand im KO-Modus', async () => {
 		const beg: Begegnung = {
-			nr: 1,
-			begegnung: 1,
+			number: 1,
+			pairing: 1,
 			match_home: baseMatch({
 				id: 1,
-				scheibennummer: 1,
-				passen: buildPassen(heimMitglieder, heimArrows)
+				target_number: 1,
+				volleys: buildPassen(heimMitglieder, heimArrows)
 			}),
 			match_away: baseMatch({
 				id: 2,
-				scheibennummer: 2,
-				mannschaft_id: 6,
-				mannschaft_name: 'Gast-Team',
-				passen: buildPassen(gastMitglieder, gastArrows)
+				target_number: 2,
+				team_id: 6,
+				team_name: 'Gast-Team',
+				volleys: buildPassen(gastMitglieder, gastArrows)
 			})
 		};
 		setup(beg, wettkampftagKo);
@@ -222,19 +222,19 @@ describe('Schusszettel Page — KO-Modus Stechen & Bracket-Platzhalter', () => {
 
 	it('blockiert Speichern ohne gewählten Stechen-Sieger und gibt frei nach Auswahl', async () => {
 		const beg: Begegnung = {
-			nr: 1,
-			begegnung: 1,
+			number: 1,
+			pairing: 1,
 			match_home: baseMatch({
 				id: 1,
-				scheibennummer: 1,
-				passen: buildPassen(heimMitglieder, heimArrows)
+				target_number: 1,
+				volleys: buildPassen(heimMitglieder, heimArrows)
 			}),
 			match_away: baseMatch({
 				id: 2,
-				scheibennummer: 2,
-				mannschaft_id: 6,
-				mannschaft_name: 'Gast-Team',
-				passen: buildPassen(gastMitglieder, gastArrows)
+				target_number: 2,
+				team_id: 6,
+				team_name: 'Gast-Team',
+				volleys: buildPassen(gastMitglieder, gastArrows)
 			})
 		};
 		setup(beg, wettkampftagKo);
@@ -253,21 +253,21 @@ describe('Schusszettel Page — KO-Modus Stechen & Bracket-Platzhalter', () => {
 
 	it('zeigt gelbe Warnung bei pending Stechen (stechen_ausstehend)', async () => {
 		const beg: Begegnung = {
-			nr: 1,
-			begegnung: 1,
+			number: 1,
+			pairing: 1,
 			match_home: baseMatch({
 				id: 1,
-				scheibennummer: 1,
-				stechen_ausstehend: true,
-				passen: buildPassen(heimMitglieder, heimArrows)
+				target_number: 1,
+				shoot_off_pending: true,
+				volleys: buildPassen(heimMitglieder, heimArrows)
 			}),
 			match_away: baseMatch({
 				id: 2,
-				scheibennummer: 2,
-				mannschaft_id: 6,
-				mannschaft_name: 'Gast-Team',
-				stechen_ausstehend: true,
-				passen: buildPassen(gastMitglieder, gastArrows)
+				target_number: 2,
+				team_id: 6,
+				team_name: 'Gast-Team',
+				shoot_off_pending: true,
+				volleys: buildPassen(gastMitglieder, gastArrows)
 			})
 		};
 		setup(beg, wettkampftagKo);
@@ -282,37 +282,37 @@ describe('Schusszettel Page — KO-Modus Stechen & Bracket-Platzhalter', () => {
 
 	it('zeigt "Sieger aus Match X, Begegnung Y" für noch offene Bracket-Plätze', async () => {
 		const parentBeg: Begegnung = {
-			nr: 1,
-			begegnung: 2,
-			match_home: baseMatch({ id: 100, nr: 1, begegnung: 2, scheibennummer: 1 }),
+			number: 1,
+			pairing: 2,
+			match_home: baseMatch({ id: 100, number: 1, pairing: 2, target_number: 1 }),
 			match_away: baseMatch({
 				id: 101,
-				nr: 1,
-				begegnung: 2,
-				scheibennummer: 2,
-				mannschaft_id: 7,
-				mannschaft_name: 'Andere'
+				number: 1,
+				pairing: 2,
+				target_number: 2,
+				team_id: 7,
+				team_name: 'Andere'
 			})
 		};
 		const beg: Begegnung = {
-			nr: 2,
-			begegnung: 1,
+			number: 2,
+			pairing: 1,
 			match_home: baseMatch({
 				id: 1,
-				nr: 2,
-				begegnung: 1,
-				scheibennummer: 1,
-				mannschaft_id: null,
-				mannschaft_name: null,
+				number: 2,
+				pairing: 1,
+				target_number: 1,
+				team_id: null,
+				team_name: null,
 				bracket_parent_home_id: 100
 			}),
 			match_away: baseMatch({
 				id: 2,
-				nr: 2,
-				begegnung: 1,
-				scheibennummer: 2,
-				mannschaft_id: 6,
-				mannschaft_name: 'Gast-Team'
+				number: 2,
+				pairing: 1,
+				target_number: 2,
+				team_id: 6,
+				team_name: 'Gast-Team'
 			})
 		};
 		setup(beg, wettkampftagKo, [parentBeg, beg]);

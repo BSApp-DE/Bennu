@@ -17,18 +17,18 @@ const mockVeranstaltungen = [{ id: 10, sportjahr: 2025, phase: 2 }];
 
 const eintrag = (overrides: Partial<Record<string, unknown>> = {}) => ({
 	position: 1,
-	mannschaft_id: 1,
-	mannschaft_name: 'Verein A 1',
-	verein_id: 1,
-	verein_name: 'Verein A',
-	matchpunkte: 2,
-	matchpunkte_neg: 0,
-	satzpunkte_netto: 4,
-	satzpunkte_pos: 8,
-	satzpunkte_neg: 4,
-	startposition: 1,
+	team_id: 1,
+	team_name: 'Verein A 1',
+	club_id: 1,
+	club_name: 'Verein A',
+	match_points: 2,
+	match_points_neg: 0,
+	set_points_net: 4,
+	set_points_pos: 8,
+	set_points_neg: 4,
+	start_position: 1,
 	avg_set_score: 54.25,
-	hat_vorteil: false,
+	has_advantage: false,
 	...overrides
 });
 
@@ -37,8 +37,8 @@ describe('PublicTabelle — manueller Vorteil (Issue #71)', () => {
 		vi.mocked(publicApi.listVeranstaltungen).mockResolvedValue(mockVeranstaltungen as never);
 		vi.mocked(publicApi.listWettkampftage).mockResolvedValue([]);
 		vi.mocked(publicApi.getTabelle).mockResolvedValue([
-			eintrag({ mannschaft_id: 1, mannschaft_name: 'Team A', hat_vorteil: true }),
-			eintrag({ mannschaft_id: 2, mannschaft_name: 'Team B', hat_vorteil: false })
+			eintrag({ team_id: 1, team_name: 'Team A', has_advantage: true }),
+			eintrag({ team_id: 2, team_name: 'Team B', has_advantage: false })
 		] as never);
 
 		render(PublicTabelle, { ligaId: 1 });
@@ -52,7 +52,7 @@ describe('PublicTabelle — manueller Vorteil (Issue #71)', () => {
 		vi.mocked(publicApi.listVeranstaltungen).mockResolvedValue(mockVeranstaltungen as never);
 		vi.mocked(publicApi.listWettkampftage).mockResolvedValue([]);
 		vi.mocked(publicApi.getTabelle).mockResolvedValue([
-			eintrag({ mannschaft_id: 1, mannschaft_name: 'Team A', hat_vorteil: true })
+			eintrag({ team_id: 1, team_name: 'Team A', has_advantage: true })
 		] as never);
 
 		render(PublicTabelle, { ligaId: 1 });

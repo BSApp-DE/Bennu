@@ -54,7 +54,7 @@ describe('apiClient — X-Active-Role', () => {
 
 	it('sendet den Header nicht an /auth/rollen und /auth/aktive-rolle', async () => {
 		await apiClient.get('/auth/rollen', 'tok');
-		await apiClient.put('/auth/aktive-rolle', { rolle: 'X' }, 'tok');
+		await apiClient.put('/auth/aktive-rolle', { role: 'X' }, 'tok');
 		expect(headersOf(0)['X-Active-Role']).toBeUndefined();
 		expect(headersOf(1)['X-Active-Role']).toBeUndefined();
 	});

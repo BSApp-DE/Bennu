@@ -181,7 +181,7 @@ class ReihenfolgeTests(KiApiBase):
         from decimal import Decimal
         KiNutzung.objects.create(user=self.leiter_a, status='ok', kosten_eur=Decimal('5'))
         r = self.post(self.leiter_a)
-        self.assertEqual((r.status_code, r.json()['grund']), (429, 'budget'))
+        self.assertEqual((r.status_code, r.json()['reason']), (429, 'budget'))
         self.prompt.assert_not_called()
         self.chat.assert_not_called()
 
@@ -189,13 +189,13 @@ class ReihenfolgeTests(KiApiBase):
         self.assertEqual(self.post(self.leiter_a).status_code, 200)
         self.prompt.reset_mock()
         r = self.post(self.leiter_a)
-        self.assertEqual((r.status_code, r.json()['grund']), (429, 'cooldown'))
+        self.assertEqual((r.status_code, r.json()['reason']), (429, 'cooldown'))
         self.prompt.assert_not_called()
 
     def test_paralleler_aufruf_baut_keinen_prompt(self):
         cache.set(f'ki:lock:{self.leiter_a.pk}', '1', 60)
         r = self.post(self.leiter_a)
-        self.assertEqual((r.status_code, r.json()['grund']), (429, 'parallel'))
+        self.assertEqual((r.status_code, r.json()['reason']), (429, 'parallel'))
         self.prompt.assert_not_called()
 
     def test_normaler_aufruf_baut_den_prompt_genau_einmal(self):

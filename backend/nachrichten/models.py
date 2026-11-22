@@ -46,6 +46,14 @@ class Benachrichtigungseinstellung(models.Model):
     # erneut, bis sie gelesen sind. True (bisheriges, jetzt Opt-in-Verhalten) = nur Nachrichten,
     # die seit `letzte_benachrichtigung_am` neu erstellt wurden.
     nur_neue_nachrichten = models.BooleanField(default=False)
+    # Zustellkanäle (Issue #213): Intervall und `nur_neue_nachrichten` gelten für jeden gewählten
+    # Kanal gleich. Default = bisheriges Verhalten (nur Mail). Telegram ist nur wählbar, wenn ein
+    # Telegram-Konto verknüpft ist (API-seitig erzwungen).
+    kanal_mail = models.BooleanField(default=True)
+    kanal_telegram = models.BooleanField(default=False)
+    # Zustellweg des Login-Codes (Zwei-Faktor) für Benutzer ohne TOTP (Issue #215): 'MAIL' oder
+    # 'TELEGRAM'. Unabhängig von den Benachrichtigungskanälen oben.
+    mfa_kanal = models.CharField(max_length=10, default='MAIL')
 
     def __str__(self):
         return f'{self.user} ({self.intervall})'

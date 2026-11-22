@@ -127,12 +127,12 @@ class MitgliedCreateEdgeCaseTests(BaseAPITestCase):
 
     def test_create_mitglied_invalid_verein(self):
         r = self.post_json(MITGLIEDER_URL, {
-            'vorname': 'X',
-            'nachname': 'Y',
-            'geburtsjahr': 1990,
-            'nationalitaet': 'DE',
-            'mitgliedsnummer': 'BADV001',
-            'verein_id': 999999,
-            'beitrittsdatum': '2020-01-01',
+            'first_name': 'X',
+            'last_name': 'Y',
+            'birth_year': 1990,
+            'nationality': 'DE',
+            'member_number': 'BADV001',
+            'club_id': 999999,
+            'joined_on': '2020-01-01',
         }, user=self.staff)
         self.assertEqual(r.status_code, 404)

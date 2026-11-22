@@ -38,6 +38,12 @@ def _is_valid_custom_spielplan(v: Veranstaltung) -> bool:
     return expected_pairs == stored_pairs
 
 
+def _check_auf_abstieg(groesse: int, aufstieg: int, abstieg: int) -> None:
+    """Auf- und Abstiegsplätze dürfen sich nicht überschneiden (Summe höchstens Ligagröße)."""
+    if aufstieg + abstieg > groesse:
+        raise HttpError(400, 'Auf- und Abstiegsplätze dürfen zusammen nicht mehr als die Ligagröße betragen')
+
+
 def _veranstaltung_qs():
     """Queryset-Basis für Endpoints, die _veranstaltung_out() aufrufen — lädt die Liga
     inkl. Verantwortlicher/Co-Verantwortliche für die abgeleitete Ligaleiter-Liste vor."""
@@ -60,18 +66,20 @@ def _veranstaltung_out(v: Veranstaltung) -> dict:
     return {
         'id': v.id,
         'name': v.name,
-        'sportjahr': v.sportjahr,
-        'liga_id': v.liga_id,
-        'liga_name': v.liga.name,
-        'liga_modus': v.liga.modus,
-        'ligaleiter': _ligaleiter_out(v.liga),
-        'meldedeadline': v.meldedeadline,
-        'groesse': v.groesse,
+        'sport_year': v.sportjahr,
+        'league_id': v.liga_id,
+        'league_name': v.liga.name,
+        'league_mode': v.liga.modus,
+        'league_managers': _ligaleiter_out(v.liga),
+        'registration_deadline': v.meldedeadline,
+        'size': v.groesse,
         'phase': v.phase,
-        'has_custom_spielplan': _is_valid_custom_spielplan(v),
-        'startgeld': v.startgeld,
-        'standard_vorlagen': [
-            {'dokument_typ': sv.dokument_typ, 'vorlage_id': sv.vorlage_id, 'vorlage_name': sv.vorlage.name}
+        'has_custom_schedule': _is_valid_custom_spielplan(v),
+        'entry_fee': v.startgeld,
+        'promotion_places': v.aufstiegsplaetze,
+        'relegation_places': v.abstiegsplaetze,
+        'default_templates': [
+            {'document_type': sv.dokument_typ, 'template_id': sv.vorlage_id, 'template_name': sv.vorlage.name}
             for sv in v.standard_vorlagen.select_related('vorlage').all()
         ],
     }
@@ -101,18 +109,18 @@ def _validate_spielplan_template(rows: list[SpielplanTemplateRow], groesse: int)
     if not default:
         raise HttpError(400, f'Kein Standard-Template für Ligagröße {groesse}')
     expected_pairs = {(r[0], r[1]) for r in default}
-    given_pairs = {(r.nr, r.beg) for r in rows}
+    given_pairs = {(r.number, r.pair) for r in rows}
     if expected_pairs != given_pairs:
         raise HttpError(400, 'Runden/Begegnungs-Struktur stimmt nicht mit der Ligagröße überein')
     rounds: dict = defaultdict(list)
     for r in rows:
         if r.home != 0 and r.home == r.away:
-            raise HttpError(400, f'Runde {r.nr}, Begegnung {r.beg}: Heim und Gast müssen verschieden sein')
+            raise HttpError(400, f'Runde {r.number}, Begegnung {r.pair}: Heim und Gast müssen verschieden sein')
         if r.home != 0 and not (1 <= r.home <= groesse):
             raise HttpError(400, f'Positionen müssen zwischen 1 und {groesse} liegen (oder 0 für Freilos)')
         if r.away != 0 and not (1 <= r.away <= groesse):
             raise HttpError(400, f'Positionen müssen zwischen 1 und {groesse} liegen (oder 0 für Freilos)')
-        rounds[r.nr].extend([p for p in (r.home, r.away) if p != 0])
+        rounds[r.number].extend([p for p in (r.home, r.away) if p != 0])
     for nr, positions in rounds.items():
         if len(positions) != len(set(positions)):
             raise HttpError(400, f'Runde {nr}: Jede Tabellenposition darf nur einmal vorkommen')
@@ -125,17 +133,17 @@ def _validate_ko_spielplan_template(rows: list[SpielplanTemplateRow], groesse: i
 
     # Duplikat-Check vor dem Set-Vergleich: given_pairs ist ein Set und würde eine Zeile mit
     # doppeltem (nr, beg) sonst stillschweigend kollabieren lassen (Issue #69).
-    if len({(r.nr, r.beg) for r in rows}) != len(rows):
+    if len({(r.number, r.pair) for r in rows}) != len(rows):
         raise HttpError(400, 'Runde/Begegnung-Kombination doppelt vergeben')
 
     expected_pairs = {(r[0], r[1]) for r in default}
-    given_pairs = {(r.nr, r.beg) for r in rows}
+    given_pairs = {(r.number, r.pair) for r in rows}
     if expected_pairs != given_pairs:
         raise HttpError(400, 'Runden/Begegnungs-Struktur stimmt nicht mit der Ligagröße überein')
 
     round1_positions = []
     for r in rows:
-        if r.nr == 1:
+        if r.number == 1:
             round1_positions.extend([r.home, r.away])
         elif r.home != 0 or r.away != 0:
             # Ab Runde 2 kommen Teams ausschließlich über die Eltern-Begegnung (parent_home/
@@ -144,7 +152,7 @@ def _validate_ko_spielplan_template(rows: list[SpielplanTemplateRow], groesse: i
             # die Bracket-Eltern-Logik umgehen (Issue #69).
             raise HttpError(
                 400,
-                f'Runde {r.nr}, Begegnung {r.beg}: home/away müssen 0 sein '
+                f'Runde {r.number}, Begegnung {r.pair}: home/away müssen 0 sein '
                 f'(Teams kommen aus der Eltern-Begegnung)',
             )
     if sorted(round1_positions) != list(range(1, groesse + 1)):
@@ -157,14 +165,14 @@ def _validate_ko_spielplan_template(rows: list[SpielplanTemplateRow], groesse: i
     scheiben_max = max(s for r in default for s in (r[4], r[5]))
     scheiben_by_round: dict[int, list[int]] = defaultdict(list)
     for r in rows:
-        for s in (r.scheibe_home, r.scheibe_away):
+        for s in (r.target_home, r.target_away):
             if s is None or not (1 <= s <= scheiben_max):
                 raise HttpError(
                     400,
-                    f'Runde {r.nr}, Begegnung {r.beg}: Scheibennummer muss zwischen 1 und '
+                    f'Runde {r.number}, Begegnung {r.pair}: Scheibennummer muss zwischen 1 und '
                     f'{scheiben_max} liegen',
                 )
-        scheiben_by_round[r.nr].extend([r.scheibe_home, r.scheibe_away])
+        scheiben_by_round[r.number].extend([r.target_home, r.target_away])
     for nr, scheiben in scheiben_by_round.items():
         if len(scheiben) != len(set(scheiben)):
             # scheibe_home/scheibe_away sind bei KO (anders als Satzsystem) frei editierbare
@@ -173,17 +181,17 @@ def _validate_ko_spielplan_template(rows: list[SpielplanTemplateRow], groesse: i
             # UniqueConstraint wettkampftag/nr/scheibennummer) auffliegen (Issue #69).
             raise HttpError(400, f'Runde {nr}: Jede Scheibennummer darf pro Runde nur einmal vorkommen')
 
-    by_pair = {(r.nr, r.beg): r for r in rows}
+    by_pair = {(r.number, r.pair): r for r in rows}
     for r in rows:
-        if not r.parent_nr:
+        if not r.parent_number:
             continue
-        if r.parent_nr >= r.nr:
+        if r.parent_number >= r.number:
             raise HttpError(
-                400, f'Runde {r.nr}, Begegnung {r.beg}: parent_nr muss kleiner als die eigene Runde sein'
+                400, f'Runde {r.number}, Begegnung {r.pair}: parent_nr muss kleiner als die eigene Runde sein'
             )
-        if (r.parent_nr, r.parent_home) not in by_pair or (r.parent_nr, r.parent_away) not in by_pair:
+        if (r.parent_number, r.parent_home) not in by_pair or (r.parent_number, r.parent_away) not in by_pair:
             raise HttpError(
-                400, f'Runde {r.nr}, Begegnung {r.beg}: referenzierte Eltern-Begegnung existiert nicht'
+                400, f'Runde {r.number}, Begegnung {r.pair}: referenzierte Eltern-Begegnung existiert nicht'
             )
 
 
@@ -192,26 +200,26 @@ class VeranstaltungController:
 
     @route.get('', response=list[VeranstaltungSchema])
     def list_veranstaltungen(
-            self, request, sportjahr: int | None = None, include_abgeschlossen: bool = False,
+            self, request, sport_year: int | None = None, include_completed: bool = False,
     ):
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
             raise HttpError(403, 'Forbidden')
         qs = _veranstaltung_qs()
-        if not include_abgeschlossen:
+        if not include_completed:
             qs = qs.exclude(phase=Veranstaltung.Phase.ABGESCHLOSSEN)
-        if sportjahr:
-            qs = qs.filter(sportjahr=sportjahr)
+        if sport_year:
+            qs = qs.filter(sportjahr=sport_year)
         if is_ligaleiter(request.user):
             liga_ids = list(verwaltete_liga_ids(request.user))
             qs = qs.filter(liga_id__in=liga_ids)
         return [_veranstaltung_out(v) for v in qs]
 
     @route.get('/sportjahre', response=list[int])
-    def list_sportjahre(self, request, include_abgeschlossen: bool = False):
+    def list_sportjahre(self, request, include_completed: bool = False):
         if not _can(request.user, 'wettkampf.view_veranstaltung'):
             raise HttpError(403, 'Forbidden')
         qs = Veranstaltung.objects
-        if not include_abgeschlossen:
+        if not include_completed:
             qs = qs.exclude(phase=Veranstaltung.Phase.ABGESCHLOSSEN)
         if is_ligaleiter(request.user):
             liga_ids = list(verwaltete_liga_ids(request.user))
@@ -292,18 +300,21 @@ class VeranstaltungController:
     def create_veranstaltung(self, request, data: CreateVeranstaltungSchema):
         if not _can(request.user, 'wettkampf.add_veranstaltung'):
             raise HttpError(403, 'Forbidden')
-        if is_ligaleiter(request.user) and data.liga_id not in verwaltete_liga_ids(request.user):
+        if is_ligaleiter(request.user) and data.league_id not in verwaltete_liga_ids(request.user):
             raise HttpError(403, 'Liga nicht zugewiesen')
-        liga = get_object_or_404(Liga, id=data.liga_id)
-        if Veranstaltung.objects.filter(liga=liga, sportjahr=data.sportjahr).exists():
+        liga = get_object_or_404(Liga, id=data.league_id)
+        if Veranstaltung.objects.filter(liga=liga, sportjahr=data.sport_year).exists():
             raise HttpError(409, 'Diese Liga hat bereits eine Veranstaltung in diesem Sportjahr')
+        _check_auf_abstieg(data.size, data.promotion_places or 0, data.relegation_places or 0)
         v = Veranstaltung.objects.create(
             name=data.name,
-            sportjahr=data.sportjahr,
+            sportjahr=data.sport_year,
             liga=liga,
-            meldedeadline=data.meldedeadline,
-            groesse=data.groesse,
-            startgeld=data.startgeld if data.startgeld is not None else Decimal('0.00'),
+            meldedeadline=data.registration_deadline,
+            groesse=data.size,
+            startgeld=data.entry_fee if data.entry_fee is not None else Decimal('0.00'),
+            aufstiegsplaetze=data.promotion_places or 0,
+            abstiegsplaetze=data.relegation_places or 0,
         )
         return _veranstaltung_out(
             _veranstaltung_qs().get(id=v.id)
@@ -336,27 +347,35 @@ class VeranstaltungController:
             )
         if data.name is not None:
             v.name = data.name
-        if data.sportjahr is not None:
-            v.sportjahr = data.sportjahr
-        if data.liga_id is not None:
-            neue_liga = get_object_or_404(Liga, id=data.liga_id)
+        if data.sport_year is not None:
+            v.sportjahr = data.sport_year
+        if data.league_id is not None:
+            neue_liga = get_object_or_404(Liga, id=data.league_id)
             # Issue #116 — auch die Ziel-Liga muss in der Zuständigkeit liegen (kein „Verschieben“
             # in fremde Ligen).
             if neue_liga.id != v.liga_id and not darf_liga_schreiben(
                     request.user, neue_liga.id, 'wettkampf.change_veranstaltung'):
                 raise HttpError(403, 'Forbidden')
             v.liga = neue_liga
-        if data.meldedeadline is not None:
-            v.meldedeadline = data.meldedeadline
-        if data.groesse is not None:
-            v.groesse = data.groesse
+        if data.registration_deadline is not None:
+            v.meldedeadline = data.registration_deadline
+        if data.size is not None:
+            v.groesse = data.size
         if data.phase is not None:
             v.phase = data.phase
-        if data.startgeld is not None:
-            v.startgeld = data.startgeld
+        if data.entry_fee is not None:
+            v.startgeld = data.entry_fee
+        if data.promotion_places is not None:
+            v.aufstiegsplaetze = data.promotion_places
+        if data.relegation_places is not None:
+            v.abstiegsplaetze = data.relegation_places
+        _check_auf_abstieg(v.groesse, v.aufstiegsplaetze, v.abstiegsplaetze)
         v.save()
-        if data.standard_vorlagen is not None:
-            _apply_standard_vorlagen(v, request.user, data.standard_vorlagen)
+        if phase_aendert:
+            from ..tasks import plane_saison_simulation  # Issue #196: Prognose bei Phasenwechsel
+            plane_saison_simulation(v.id)
+        if data.default_templates is not None:
+            _apply_standard_vorlagen(v, request.user, data.default_templates)
         return _veranstaltung_out(
             _veranstaltung_qs().get(id=v.id)
         )
@@ -448,12 +467,12 @@ class VeranstaltungController:
             if is_ko:
                 return [
                     SpielplanTemplateRow(
-                        nr=r[0], beg=r[1], home=r[2], away=r[3], scheibe_home=r[4], scheibe_away=r[5],
-                        parent_nr=r[6], parent_home=r[7], parent_away=r[8],
+                        number=r[0], pair=r[1], home=r[2], away=r[3], target_home=r[4], target_away=r[5],
+                        parent_number=r[6], parent_home=r[7], parent_away=r[8],
                     )
                     for r in source
                 ]
-            return [SpielplanTemplateRow(nr=r[0], beg=r[1], home=r[2], away=r[3]) for r in source]
+            return [SpielplanTemplateRow(number=r[0], pair=r[1], home=r[2], away=r[3]) for r in source]
 
         if _is_valid_custom_spielplan(v):
             return SpielplanTemplateOut(rows=_rows(v.custom_spielplan), is_custom=True)
@@ -468,13 +487,13 @@ class VeranstaltungController:
         if v.liga.modus == Liga.Modus.KOSYSTEM:
             _validate_ko_spielplan_template(data.rows, v.groesse)
             v.custom_spielplan = [
-                [r.nr, r.beg, r.home, r.away, r.scheibe_home, r.scheibe_away, r.parent_nr, r.parent_home,
+                [r.number, r.pair, r.home, r.away, r.target_home, r.target_away, r.parent_number, r.parent_home,
                  r.parent_away]
                 for r in data.rows
             ]
         else:
             _validate_spielplan_template(data.rows, v.groesse)
-            v.custom_spielplan = [[r.nr, r.beg, r.home, r.away] for r in data.rows]
+            v.custom_spielplan = [[r.number, r.pair, r.home, r.away] for r in data.rows]
         v.save(update_fields=['custom_spielplan'])
         return SpielplanTemplateOut(rows=data.rows, is_custom=True)
 
@@ -488,26 +507,26 @@ class VeranstaltungController:
         return 204, None
 
     @route.get('/{veranstaltung_id}/vorjahres-mannschaften', response=VorjahresMannschaftenResponse)
-    def get_vorjahres_mannschaften(self, request, veranstaltung_id: int, gleiches_jahr: bool = False):
+    def get_vorjahres_mannschaften(self, request, veranstaltung_id: int, same_year: bool = False):
         v = get_object_or_404(Veranstaltung.objects.select_related('liga__uebergeordnete_liga'), id=veranstaltung_id)
         if not darf_liga_schreiben(request.user, v.liga_id, 'wettkampf.change_veranstaltung'):
             raise HttpError(403, 'Forbidden')
 
         from .scoring import _get_tabelle
 
-        ziel_jahr = v.sportjahr if gleiches_jahr else v.sportjahr - 1
+        ziel_jahr = v.sportjahr if same_year else v.sportjahr - 1
         allowed_region_ids = None
         if is_ligaleiter(request.user):
             allowed_region_ids = ligaleiter_region_ids(request.user)
 
         def _build_section(liga: Liga | None, ziel_jahr: int) -> VorjahresLigaSection:
             if liga is None:
-                return VorjahresLigaSection(veranstaltung_exists=False, mannschaften=[])
+                return VorjahresLigaSection(event_exists=False, teams=[])
             prev_va = Veranstaltung.objects.filter(liga=liga, sportjahr=ziel_jahr).first()
             if prev_va is None:
                 return VorjahresLigaSection(
-                    liga_id=liga.id, liga_name=liga.name,
-                    veranstaltung_exists=False, mannschaften=[],
+                    league_id=liga.id, league_name=liga.name,
+                    event_exists=False, teams=[],
                 )
             # Alle Mannschaften der Vorjahresveranstaltung mit Verein-Region laden
             mann_region: dict[int, int] = dict(
@@ -518,9 +537,9 @@ class VeranstaltungController:
             if tabelle:
                 entries = [
                     VorjahresMannschaftInfo(
-                        mannschaft_id=e['mannschaft_id'],
-                        verein_id=e['verein_id'],
-                        verein_name=e['verein_name'],
+                        team_id=e['mannschaft_id'],
+                        club_id=e['verein_id'],
+                        club_name=e['verein_name'],
                         position=e['position'],
                     )
                     for e in tabelle
@@ -532,27 +551,27 @@ class VeranstaltungController:
                     qs = qs.filter(verein__region_id__in=allowed_region_ids)
                 entries = [
                     VorjahresMannschaftInfo(
-                        mannschaft_id=m.id,
-                        verein_id=m.verein_id,
-                        verein_name=m.verein.name,
+                        team_id=m.id,
+                        club_id=m.verein_id,
+                        club_name=m.verein.name,
                         position=i,
                     )
                     for i, m in enumerate(qs, 1)
                 ]
             return VorjahresLigaSection(
-                liga_id=liga.id, liga_name=liga.name,
-                veranstaltung_exists=True, mannschaften=entries,
+                league_id=liga.id, league_name=liga.name,
+                event_exists=True, teams=entries,
             )
 
         current_liga = v.liga
         parent_liga = current_liga.uebergeordnete_liga
         sub_ligas = Liga.objects.filter(uebergeordnete_liga=current_liga).order_by('name')
 
-        leere_section = VorjahresLigaSection(veranstaltung_exists=False, mannschaften=[])
+        leere_section = VorjahresLigaSection(event_exists=False, teams=[])
         return VorjahresMannschaftenResponse(
-            liga_darueber=leere_section if gleiches_jahr else _build_section(parent_liga, ziel_jahr),
-            eigene_liga=leere_section if gleiches_jahr else _build_section(current_liga, ziel_jahr),
-            ligen_darunter=[_build_section(l, ziel_jahr) for l in sub_ligas],
+            league_above=leere_section if same_year else _build_section(parent_liga, ziel_jahr),
+            own_league=leere_section if same_year else _build_section(current_liga, ziel_jahr),
+            leagues_below=[_build_section(l, ziel_jahr) for l in sub_ligas],
         )
 
     @route.get('/{veranstaltung_id}/einsatzuebersicht', response=list[EinsatzMitgliedSchema])
@@ -595,31 +614,31 @@ class VeranstaltungController:
             mannschaft = mm.mannschaft
             va = mannschaft.veranstaltung
             entry = mitglieder.setdefault(vm.id, {
-                'vereinsmitglied_id': vm.id,
-                'vorname': vm.vorname,
-                'nachname': vm.nachname,
-                'mannschaften_aktuell': [],
-                'veranstaltungen': {},
+                'member_id': vm.id,
+                'first_name': vm.vorname,
+                'last_name': vm.nachname,
+                'current_teams': [],
+                'events': {},
             })
             mannschaft_name = f'{mannschaft.verein.name} {mannschaft.nummer}'
             if va.id == v.id:
-                entry['mannschaften_aktuell'].append(mannschaft_name)
-            entry['veranstaltungen'][va.id] = EinsatzVeranstaltungSchema(
-                veranstaltung_id=va.id,
-                bezeichnung=va.name,
-                disziplin=va.liga.disziplin.name,
-                gleiche_disziplin=va.liga.disziplin_id == v.liga.disziplin_id,
-                mannschaft=mannschaft_name,
-                einsaetze=sorted(tags_by_mm.get(mm.id, set())),
+                entry['current_teams'].append(mannschaft_name)
+            entry['events'][va.id] = EinsatzVeranstaltungSchema(
+                event_id=va.id,
+                label=va.name,
+                discipline=va.liga.disziplin.name,
+                same_discipline=va.liga.disziplin_id == v.liga.disziplin_id,
+                team=mannschaft_name,
+                appearances=sorted(tags_by_mm.get(mm.id, set())),
             )
 
         return [
             EinsatzMitgliedSchema(
-                vereinsmitglied_id=e['vereinsmitglied_id'],
-                vorname=e['vorname'],
-                nachname=e['nachname'],
-                mannschaften_aktuell=e['mannschaften_aktuell'],
-                veranstaltungen=sorted(e['veranstaltungen'].values(), key=lambda x: x.veranstaltung_id),
+                member_id=e['member_id'],
+                first_name=e['first_name'],
+                last_name=e['last_name'],
+                current_teams=e['current_teams'],
+                events=sorted(e['events'].values(), key=lambda x: x.event_id),
             )
-            for e in sorted(mitglieder.values(), key=lambda e: (e['nachname'], e['vorname']))
+            for e in sorted(mitglieder.values(), key=lambda e: (e['last_name'], e['first_name']))
         ]

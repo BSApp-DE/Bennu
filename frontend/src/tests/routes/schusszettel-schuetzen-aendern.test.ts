@@ -59,54 +59,54 @@ import { wettkampfApi } from '$lib/api/wettkampf';
 const heimMitglieder: Mannschaftsmitglied[] = [
 	{
 		id: 1,
-		mannschaft_id: 5,
-		vereinsmitglied_id: 1,
-		vereinsmitglied_name: 'Uwe Koehler',
-		rueckennummer: 1
+		team_id: 5,
+		member_id: 1,
+		member_name: 'Uwe Koehler',
+		back_number: 1
 	},
 	{
 		id: 2,
-		mannschaft_id: 5,
-		vereinsmitglied_id: 2,
-		vereinsmitglied_name: 'Vera Mayer',
-		rueckennummer: 2
+		team_id: 5,
+		member_id: 2,
+		member_name: 'Vera Mayer',
+		back_number: 2
 	},
 	{
 		id: 3,
-		mannschaft_id: 5,
-		vereinsmitglied_id: 3,
-		vereinsmitglied_name: 'Walter Fuchs',
-		rueckennummer: 3
+		team_id: 5,
+		member_id: 3,
+		member_name: 'Walter Fuchs',
+		back_number: 3
 	},
 	{
 		id: 7,
-		mannschaft_id: 5,
-		vereinsmitglied_id: 7,
-		vereinsmitglied_name: 'Neuer Schuetze',
-		rueckennummer: 4
+		team_id: 5,
+		member_id: 7,
+		member_name: 'Neuer Schuetze',
+		back_number: 4
 	}
 ];
 const gastMitglieder: Mannschaftsmitglied[] = [
 	{
 		id: 4,
-		mannschaft_id: 6,
-		vereinsmitglied_id: 4,
-		vereinsmitglied_name: 'Erik Schneider',
-		rueckennummer: 1
+		team_id: 6,
+		member_id: 4,
+		member_name: 'Erik Schneider',
+		back_number: 1
 	},
 	{
 		id: 5,
-		mannschaft_id: 6,
-		vereinsmitglied_id: 5,
-		vereinsmitglied_name: 'Franziska Meyer',
-		rueckennummer: 2
+		team_id: 6,
+		member_id: 5,
+		member_name: 'Franziska Meyer',
+		back_number: 2
 	},
 	{
 		id: 6,
-		mannschaft_id: 6,
-		vereinsmitglied_id: 6,
-		vereinsmitglied_name: 'Georg Schulz',
-		rueckennummer: 3
+		team_id: 6,
+		member_id: 6,
+		member_name: 'Georg Schulz',
+		back_number: 3
 	}
 ];
 
@@ -117,66 +117,66 @@ function buildPassen(mitglieder: Mannschaftsmitglied[], firstArrows: [number, nu
 	return mitglieder.map((mm, i) => ({
 		id: mm.id,
 		match_id: 1,
-		mannschaftsmitglied_id: mm.id,
-		vereinsmitglied_name: mm.vereinsmitglied_name,
-		rueckennummer: mm.rueckennummer,
-		lfd_nr: 1,
-		ringzahl_pfeil1: firstArrows[i][0],
-		ringzahl_pfeil2: firstArrows[i][1]
+		team_member_id: mm.id,
+		member_name: mm.member_name,
+		back_number: mm.back_number,
+		sequence_number: 1,
+		ring_value_arrow1: firstArrows[i][0],
+		ring_value_arrow2: firstArrows[i][1]
 	}));
 }
 
 function baseMatch(overrides: Partial<WettkampfMatch> = {}): WettkampfMatch {
 	return {
 		id: 1,
-		wettkampftag_id: 1,
-		nr: 1,
-		begegnung: 1,
-		mannschaft_id: 5,
-		mannschaft_name: 'Heim-Team',
-		scheibennummer: 5,
-		satzpunkte: null,
-		matchpunkte: null,
-		strafpunkte_satz1: 0,
-		strafpunkte_satz2: 0,
-		strafpunkte_satz3: 0,
-		strafpunkte_satz4: 0,
-		strafpunkte_satz5: 0,
-		passen: [],
+		match_day_id: 1,
+		number: 1,
+		pairing: 1,
+		team_id: 5,
+		team_name: 'Heim-Team',
+		target_number: 5,
+		set_points: null,
+		match_points: null,
+		penalty_points_set1: 0,
+		penalty_points_set2: 0,
+		penalty_points_set3: 0,
+		penalty_points_set4: 0,
+		penalty_points_set5: 0,
+		volleys: [],
 		bracket_parent_home_id: null,
 		bracket_parent_away_id: null,
-		vorteil_heim: null,
-		stechen_ausstehend: false,
+		advantage_home: null,
+		shoot_off_pending: false,
 		...overrides
 	};
 }
 
 const wettkampftag: Wettkampftag = {
 	id: 1,
-	veranstaltung_id: 1,
-	veranstaltung_name: 'Testliga',
-	veranstaltung_phase: 2,
-	tag: 1,
-	datum: '2026-06-15',
-	strasse: '',
-	plz: '',
-	ortsname: '',
-	ortsinfo: '',
-	beginn: '10:00',
-	ausrichter_id: null,
-	ausrichter_name: null,
+	event_id: 1,
+	event_name: 'Testliga',
+	event_phase: 2,
+	day_number: 1,
+	date: '2026-06-15',
+	street: '',
+	postal_code: '',
+	location_name: '',
+	location_info: '',
+	start_time: '10:00',
+	host_id: null,
+	host_name: null,
 	total_matches: 1,
 	scored_matches: 0,
-	liga_modus: 1
+	league_mode: 1
 };
 
 const beg: Begegnung = {
-	nr: 1,
-	begegnung: 1,
+	number: 1,
+	pairing: 1,
 	match_home: baseMatch({
 		id: 1,
-		scheibennummer: 5,
-		passen: buildPassen(heimMitglieder.slice(0, 3), [
+		target_number: 5,
+		volleys: buildPassen(heimMitglieder.slice(0, 3), [
 			[9, 8],
 			[7, 6],
 			[5, 4]
@@ -184,10 +184,10 @@ const beg: Begegnung = {
 	}),
 	match_away: baseMatch({
 		id: 2,
-		scheibennummer: 6,
-		mannschaft_id: 6,
-		mannschaft_name: 'Gast-Team',
-		passen: buildPassen(gastMitglieder, [
+		target_number: 6,
+		team_id: 6,
+		team_name: 'Gast-Team',
+		volleys: buildPassen(gastMitglieder, [
 			[1, 1],
 			[1, 1],
 			[1, 1]
@@ -248,7 +248,9 @@ describe('Schusszettel Page — Dialog bei Schützenwechsel (Issue #139)', () =>
 		await waitFor(() => expect(wettkampfApi.saveSchusszettel).toHaveBeenCalledOnce());
 		const call = (wettkampfApi.saveSchusszettel as ReturnType<typeof vi.fn>).mock.calls[0][1];
 		expect(
-			call.match_home.passen.every((p: { ringzahl_pfeil1: unknown }) => p.ringzahl_pfeil1 === null)
+			call.match_home.volleys.every(
+				(p: { ring_value_arrow1: unknown }) => p.ring_value_arrow1 === null
+			)
 		).toBe(true);
 
 		// Cursor startet nach Löschen wieder am Anfang (Heim, Position 0 = Uwe)

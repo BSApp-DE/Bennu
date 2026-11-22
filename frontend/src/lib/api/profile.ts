@@ -1,10 +1,12 @@
 import { apiClient } from './client';
-import type { BenachrichtigungsIntervall, User } from './auth';
+import type { BenachrichtigungsIntervall, NotificationChannel, User } from './auth';
 
 export interface UpdateProfileData {
 	email?: string;
-	benachrichtigungsintervall?: BenachrichtigungsIntervall;
-	nur_neue_nachrichten?: boolean;
+	notification_interval?: BenachrichtigungsIntervall;
+	only_new_messages?: boolean;
+	notification_channels?: NotificationChannel[];
+	mfa_channel?: NotificationChannel;
 	current_password?: string;
 }
 

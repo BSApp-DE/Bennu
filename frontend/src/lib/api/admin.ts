@@ -50,15 +50,15 @@ export interface UpdateRoleData {
 
 export interface BenutzerAenderung {
 	id: number;
-	zeitpunkt: string;
-	benutzer_id: number | null;
-	benutzer_name: string;
-	benutzer_geloescht: boolean;
-	akteur_name: string;
-	aktion: string;
-	verein_id: number | null;
-	verein_name: string;
-	rolle: string;
+	timestamp: string;
+	user_id: number | null;
+	user_name: string;
+	user_deleted: boolean;
+	actor_name: string;
+	action: string;
+	club_id: number | null;
+	club_name: string;
+	role: string;
 	details: Record<string, unknown>;
 }
 
@@ -68,10 +68,10 @@ export interface BenutzerHistorie {
 }
 
 export interface BenutzerHistorieParams {
-	benutzer_id?: number;
-	suche?: string;
-	aktion?: string;
-	verein_id?: number;
+	user_id?: number;
+	search?: string;
+	action?: string;
+	club_id?: number;
 	limit?: number;
 	offset?: number;
 }

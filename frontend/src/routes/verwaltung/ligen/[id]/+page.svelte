@@ -154,7 +154,7 @@
 
 	// Self-Service-Regel aus #7: primärer Ligaleiter, bestehende Co-Ligaleiter dieser Liga
 	// und Admins dürfen das Co-Ligaleiter-Feld bearbeiten. Nur bei bestehender Liga relevant
-	// (Backend-Create unterstützt co_verantwortliche_ids nicht, s. #7).
+	// (Backend-Create unterstützt co_manager_ids nicht, s. #7).
 	const canEditCoVerantwortliche = $derived(
 		!isNew &&
 			!!(
@@ -213,21 +213,19 @@
 				const liga = await wettkampfApi.getLiga(auth.accessToken!, ligaId);
 				name = liga.name;
 				regionId = liga.region_id;
-				disziplinId = liga.disziplin_id;
-				uebergeordneteLigaId = liga.uebergeordnete_liga_id;
-				uebergeordneteLigaName = liga.uebergeordnete_liga_name;
-				hatteUebergeordnete = liga.uebergeordnete_liga_id !== null;
-				verantwortlicherId = auth.user?.is_staff
-					? liga.verantwortlicher_id
-					: (auth.user?.id ?? null);
-				ligaVerantwortlicherIdRaw = liga.verantwortlicher_id;
-				coVerantwortlicheOriginal = liga.co_verantwortliche ?? [];
+				disziplinId = liga.discipline_id;
+				uebergeordneteLigaId = liga.parent_league_id;
+				uebergeordneteLigaName = liga.parent_league_name;
+				hatteUebergeordnete = liga.parent_league_id !== null;
+				verantwortlicherId = auth.user?.is_staff ? liga.manager_id : (auth.user?.id ?? null);
+				ligaVerantwortlicherIdRaw = liga.manager_id;
+				coVerantwortlicheOriginal = liga.co_managers ?? [];
 				coVerantwortlicheIds = coVerantwortlicheOriginal.map((u) => u.id);
-				beschreibung = liga.beschreibung;
-				modus = liga.modus;
-				hatVeranstaltungen = liga.hat_veranstaltungen;
+				beschreibung = liga.description;
+				modus = liga.mode;
+				hatVeranstaltungen = liga.has_events;
 				logoUrl = liga.logo_url;
-				dateien = liga.dateien ?? [];
+				dateien = liga.files ?? [];
 			} else {
 				// Beim Erstellen: aktuellen User als Verantwortlichen vorauswählen
 				verantwortlicherId = auth.user?.id ?? null;
@@ -247,14 +245,13 @@
 			const payload = {
 				name,
 				region_id: regionId!,
-				disziplin_id: disziplinId!,
-				uebergeordnete_liga_id: uebergeordneteLigaId,
+				discipline_id: disziplinId!,
+				parent_league_id: uebergeordneteLigaId,
 				// Bestehende Liga: Hauptverantwortlichen unverändert lassen (ein Co-Ligaleiter darf ihn nicht
 				// verdrängen); nur beim Anlegen trägt sich ein Ligaleiter selbst ein.
-				verantwortlicher_id:
-					isNew || auth.user?.is_staff ? verantwortlicherId : ligaVerantwortlicherIdRaw,
-				beschreibung,
-				modus
+				manager_id: isNew || auth.user?.is_staff ? verantwortlicherId : ligaVerantwortlicherIdRaw,
+				description: beschreibung,
+				mode: modus
 			};
 			if (isNew) {
 				await wettkampfApi.createLiga(auth.accessToken!, payload);
@@ -263,7 +260,7 @@
 					...payload,
 					// Nur mitschicken, wenn tatsächlich editierbar — sonst würde ein leeres/
 					// veraltetes lokales Array fremde Co-Ligaleiter-Zuordnungen überschreiben.
-					...(canEditCoVerantwortliche ? { co_verantwortliche_ids: coVerantwortlicheIds } : {})
+					...(canEditCoVerantwortliche ? { co_manager_ids: coVerantwortlicheIds } : {})
 				});
 			}
 			goto('/verwaltung/ligen');

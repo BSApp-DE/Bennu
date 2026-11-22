@@ -29,12 +29,12 @@ class LigaUpdateEdgeCaseTests(BaseAPITestCase):
 
     def test_update_liga_disziplin(self):
         new_d = self.make_disziplin('Compound')
-        r = self.patch_json(f'{LIGEN_URL}/{self.liga.id}', {'disziplin_id': new_d.id}, user=self.staff)
+        r = self.patch_json(f'{LIGEN_URL}/{self.liga.id}', {'discipline_id': new_d.id}, user=self.staff)
         self.assertEqual(r.status_code, 200)
 
     def test_update_liga_uebergeordnete(self):
         parent = self.make_liga(region=self.region, disziplin=self.disziplin, name='Bundesliga')
-        r = self.patch_json(f'{LIGEN_URL}/{self.liga.id}', {'uebergeordnete_liga_id': parent.id}, user=self.staff)
+        r = self.patch_json(f'{LIGEN_URL}/{self.liga.id}', {'parent_league_id': parent.id}, user=self.staff)
         self.assertEqual(r.status_code, 200)
         self.liga.refresh_from_db()
         self.assertEqual(self.liga.uebergeordnete_liga_id, parent.id)
@@ -43,14 +43,14 @@ class LigaUpdateEdgeCaseTests(BaseAPITestCase):
         parent = self.make_liga(region=self.region, disziplin=self.disziplin, name='BL2')
         self.liga.uebergeordnete_liga = parent
         self.liga.save()
-        r = self.patch_json(f'{LIGEN_URL}/{self.liga.id}', {'uebergeordnete_liga_id': None}, user=self.staff)
+        r = self.patch_json(f'{LIGEN_URL}/{self.liga.id}', {'parent_league_id': None}, user=self.staff)
         self.assertEqual(r.status_code, 200)
         self.liga.refresh_from_db()
         self.assertIsNone(self.liga.uebergeordnete_liga_id)
 
     def test_update_liga_verantwortlicher(self):
         user = self.make_user('veranto')
-        r = self.patch_json(f'{LIGEN_URL}/{self.liga.id}', {'verantwortlicher_id': user.id}, user=self.staff)
+        r = self.patch_json(f'{LIGEN_URL}/{self.liga.id}', {'manager_id': user.id}, user=self.staff)
         self.assertEqual(r.status_code, 200)
 
     def test_update_liga_not_found(self):
@@ -66,9 +66,9 @@ class LigaUpdateEdgeCaseTests(BaseAPITestCase):
         r = self.post_json(LIGEN_URL, {
             'name': 'Unterliga',
             'region_id': self.region.id,
-            'disziplin_id': self.disziplin.id,
-            'uebergeordnete_liga_id': parent.id,
-            'beschreibung': '',
+            'discipline_id': self.disziplin.id,
+            'parent_league_id': parent.id,
+            'description': '',
         }, user=self.staff)
         self.assertEqual(r.status_code, 200)
         liga = Liga.objects.get(name='Unterliga')
@@ -92,18 +92,18 @@ class VeranstaltungEdgeCaseTests(BaseAPITestCase):
 
     def test_update_veranstaltung_meldedeadline(self):
         r = self.patch_json(f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
-                            {'meldedeadline': '2025-12-01'}, user=self.staff)
+                            {'registration_deadline': '2025-12-01'}, user=self.staff)
         self.assertEqual(r.status_code, 200)
 
     def test_update_veranstaltung_groesse(self):
         r = self.patch_json(f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
-                            {'groesse': 6}, user=self.staff)
+                            {'size': 6}, user=self.staff)
         self.assertEqual(r.status_code, 200)
 
     def test_update_veranstaltung_liga(self):
         new_liga = self.make_liga(name='Neue Liga')
         r = self.patch_json(f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
-                            {'liga_id': new_liga.id}, user=self.staff)
+                            {'league_id': new_liga.id}, user=self.staff)
         self.assertEqual(r.status_code, 200)
 
     def test_update_veranstaltung_ligaleiter(self):
@@ -114,24 +114,24 @@ class VeranstaltungEdgeCaseTests(BaseAPITestCase):
 
     def test_update_veranstaltung_sportjahr(self):
         r = self.patch_json(f'{VERANSTALTUNGEN_URL}/{self.veranstaltung.id}',
-                            {'sportjahr': 2026}, user=self.staff)
+                            {'sport_year': 2026}, user=self.staff)
         self.assertEqual(r.status_code, 200)
 
     def test_list_veranstaltungen_by_sportjahr(self):
         self.make_veranstaltung(liga=self.liga, ligaleiter=self.staff, sportjahr=2030)
-        r = self.get(VERANSTALTUNGEN_URL, user=self.staff, sportjahr=2025)
+        r = self.get(VERANSTALTUNGEN_URL, user=self.staff, sport_year=2025)
         self.assertEqual(r.status_code, 200)
         for v in r.json():
-            self.assertEqual(v['sportjahr'], 2025)
+            self.assertEqual(v['sport_year'], 2025)
 
     def test_create_veranstaltung_invalid_liga(self):
         r = self.post_json(VERANSTALTUNGEN_URL, {
             'name': 'Test',
-            'sportjahr': 2027,
-            'liga_id': 999999,
+            'sport_year': 2027,
+            'league_id': 999999,
             'ligaleiter_id': self.staff.id,
-            'meldedeadline': '2027-01-01',
-            'groesse': 4,
+            'registration_deadline': '2027-01-01',
+            'size': 4,
         }, user=self.staff)
         self.assertEqual(r.status_code, 404)
 
@@ -150,27 +150,27 @@ class WettkampftagEdgeCaseTests(BaseAPITestCase):
         self.wtag = self.make_wettkampftag(veranstaltung=self.veranstaltung)
 
     def test_update_datum(self):
-        r = self.patch_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}', {'datum': '2025-11-01'}, user=self.staff)
+        r = self.patch_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}', {'date': '2025-11-01'}, user=self.staff)
         self.assertEqual(r.status_code, 200)
         self.wtag.refresh_from_db()
         self.assertEqual(self.wtag.datum, datetime.date(2025, 11, 1))
 
     def test_update_ausrichter(self):
         verein = self.make_verein()
-        r = self.patch_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}', {'ausrichter_id': verein.id}, user=self.staff)
+        r = self.patch_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}', {'host_id': verein.id}, user=self.staff)
         self.assertEqual(r.status_code, 200)
 
     def test_update_clear_ausrichter(self):
         verein = self.make_verein()
         self.wtag.ausrichter = verein
         self.wtag.save()
-        r = self.patch_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}', {'ausrichter_id': None}, user=self.staff)
+        r = self.patch_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}', {'host_id': None}, user=self.staff)
         self.assertEqual(r.status_code, 200)
 
     def test_update_wettkampftag_in_abgeschlossen_rejected(self):
         self.veranstaltung.phase = Veranstaltung.Phase.ABGESCHLOSSEN
         self.veranstaltung.save()
-        r = self.patch_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}', {'ortsname': 'X'}, user=self.staff)
+        r = self.patch_json(f'{WETTKAMPFTAGE_URL}/{self.wtag.id}', {'location_name': 'X'}, user=self.staff)
         self.assertEqual(r.status_code, 409)
 
     def test_delete_wettkampftag_in_abgeschlossen_rejected(self):
@@ -215,14 +215,14 @@ class MannschaftRenumberTests(BaseAPITestCase):
         # Erste Mannschaft
         r1 = self.post_json(
             MANNSCHAFTEN_URL,
-            {'verein_id': self.verein.id, 'sportjahr': 2025, 'disziplin_id': disziplin_id},
+            {'club_id': self.verein.id, 'sport_year': 2025, 'discipline_id': disziplin_id},
             user=self.staff,
         )
         self.assertEqual(r1.status_code, 200)
         # Zweite Mannschaft
         r2 = self.post_json(
             MANNSCHAFTEN_URL,
-            {'verein_id': self.verein.id, 'sportjahr': 2025, 'disziplin_id': disziplin_id},
+            {'club_id': self.verein.id, 'sport_year': 2025, 'discipline_id': disziplin_id},
             user=self.staff,
         )
         self.assertEqual(r2.status_code, 200)

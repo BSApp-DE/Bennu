@@ -3,25 +3,25 @@ import { apiClient } from './client';
 export interface Region {
 	id: number;
 	region_name: string;
-	region_kuerzel: string;
-	region_kuerzel_volles: string;
-	region_typ: string;
-	region_uebergeordnet: number | null;
+	region_abbreviation: string;
+	region_full_abbreviation: string;
+	region_type: string;
+	region_parent_id: number | null;
 	logo_url: string | null;
 }
 
 export interface RegionCreateData {
 	region_name: string;
-	region_kuerzel: string;
-	region_typ: string;
-	region_uebergeordnet?: number | null;
+	region_abbreviation: string;
+	region_type: string;
+	region_parent_id?: number | null;
 }
 
 export interface RegionUpdateData {
 	region_name?: string;
-	region_kuerzel?: string;
-	region_typ?: string;
-	region_uebergeordnet?: number | null;
+	region_abbreviation?: string;
+	region_type?: string;
+	region_parent_id?: number | null;
 }
 
 export interface Verein {
@@ -30,11 +30,11 @@ export interface Verein {
 	identifier: string;
 	region_id: number;
 	region_name: string;
-	region_kuerzel_volles: string;
+	region_full_abbreviation: string;
 	website: string;
 	description: string;
 	email: string;
-	gegruendet: number | null;
+	founded: number | null;
 	logo_url: string | null;
 }
 
@@ -45,7 +45,7 @@ export interface CreateVereinData {
 	website?: string;
 	description?: string;
 	email?: string;
-	gegruendet?: number | null;
+	founded?: number | null;
 }
 
 export interface UpdateVereinData {
@@ -55,36 +55,36 @@ export interface UpdateVereinData {
 	website?: string;
 	description?: string;
 	email?: string;
-	gegruendet?: number | null;
+	founded?: number | null;
 }
 
 export interface Vereinsmitglied {
 	id: number;
-	vorname: string;
-	nachname: string;
-	geburtsjahr: number; // Datensparsamkeit (Issue #91): nur das Jahr, 1900 bis aktuelles Jahr
-	nationalitaet: string; // ISO-2
-	mitgliedsnummer: string;
-	verein_id: number;
-	verein_name: string;
-	beitrittsdatum: string; // YYYY-MM-DD
+	first_name: string;
+	last_name: string;
+	birth_year: number; // Datensparsamkeit (Issue #91): nur das Jahr, 1900 bis aktuelles Jahr
+	nationality: string; // ISO-2
+	member_number: string;
+	club_id: number;
+	club_name: string;
+	joined_on: string; // YYYY-MM-DD
 	bio: string;
-	foto_url: string | null;
+	photo_url: string | null;
 	user_id: number | null;
 	/** DSGVO-Status (Issue #92): gesetzt, sobald das Mitglied per Löschen anonymisiert wurde. */
-	dsgvo_geloescht_am: string | null;
+	gdpr_deleted_at: string | null;
 	/** Gesetzt, sobald auch Vor- und Nachname überschrieben wurden (zweiter Löschschritt). */
-	vollstaendig_anonymisiert_am: string | null;
+	fully_anonymized_at: string | null;
 }
 
 export interface CreateVereinsmitgliedData {
-	vorname: string;
-	nachname: string;
-	geburtsjahr: number;
-	nationalitaet: string;
-	mitgliedsnummer: string;
-	verein_id: number;
-	beitrittsdatum: string;
+	first_name: string;
+	last_name: string;
+	birth_year: number;
+	nationality: string;
+	member_number: string;
+	club_id: number;
+	joined_on: string;
 }
 
 export interface EinladungResult {
@@ -94,8 +94,8 @@ export interface EinladungResult {
 
 export interface EinladungInfo {
 	email: string;
-	verein_name: string;
-	rolle: string;
+	club_name: string;
+	role: string;
 }
 
 export interface VereinBenutzer {
@@ -108,25 +108,25 @@ export interface VereinBenutzer {
 export interface VereinsEinladung {
 	id: number;
 	email: string;
-	rolle: string;
-	erstellt_am: string;
+	role: string;
+	created_at: string;
 }
 
 export interface UpdateVereinsmitgliedData {
-	vorname?: string;
-	nachname?: string;
-	geburtsjahr?: number;
-	nationalitaet?: string;
-	mitgliedsnummer?: string;
-	verein_id?: number;
-	beitrittsdatum?: string;
+	first_name?: string;
+	last_name?: string;
+	birth_year?: number;
+	nationality?: string;
+	member_number?: string;
+	club_id?: number;
+	joined_on?: string;
 	bio?: string;
 }
 
 export const vereineApi = {
-	listRegionen: (token: string, params: { nur_unterste?: boolean } = {}) => {
+	listRegionen: (token: string, params: { leaf_only?: boolean } = {}) => {
 		const q = new URLSearchParams();
-		if (params.nur_unterste) q.set('nur_unterste', 'true');
+		if (params.leaf_only) q.set('leaf_only', 'true');
 		const qs = q.toString();
 		return apiClient.get<Region[]>(`/regionen${qs ? `?${qs}` : ''}`, token);
 	},
@@ -153,7 +153,7 @@ export const vereineApi = {
 
 	listMitglieder: (token: string, vereinId?: number) =>
 		apiClient.get<Vereinsmitglied[]>(
-			vereinId ? `/mitglieder?verein_id=${vereinId}` : '/mitglieder',
+			vereinId ? `/mitglieder?club_id=${vereinId}` : '/mitglieder',
 			token
 		),
 
@@ -175,7 +175,7 @@ export const vereineApi = {
 
 	uploadMitgliedFoto: (token: string, mitgliedId: number, file: File) => {
 		const fd = new FormData();
-		fd.append('foto', file);
+		fd.append('photo', file);
 		return apiClient.uploadFile<Vereinsmitglied>(`/mitglieder/${mitgliedId}/foto`, fd, token);
 	},
 
@@ -210,7 +210,7 @@ export const vereineApi = {
 		apiClient.delete<void>(`/vereine/${vereinId}/benutzer/${userId}`, token),
 
 	einladen: (token: string, vereinId: number, email: string, rolle: string) =>
-		apiClient.post<EinladungResult>(`/vereine/${vereinId}/einladen`, { email, rolle }, token),
+		apiClient.post<EinladungResult>(`/vereine/${vereinId}/einladen`, { email, role: rolle }, token),
 
 	listVereinEinladungen: (token: string, vereinId: number) =>
 		apiClient.get<VereinsEinladung[]>(`/vereine/${vereinId}/einladungen`, token),

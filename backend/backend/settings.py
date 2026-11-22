@@ -80,6 +80,7 @@ INSTALLED_APPS = [
     'backup_manager',
     'nachrichten',
     'kiassistent',
+    'benachrichtigungen',
 ]
 
 MIDDLEWARE = [
@@ -141,7 +142,7 @@ else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
+            'NAME': os.getenv('SQLITE_PATH') or BASE_DIR / 'db.sqlite3',
         }
     }
 
@@ -188,7 +189,19 @@ CACHES = {
         'LOCATION': os.getenv('RATELIMIT_CACHE_LOCATION', 'bsapp_ratelimit'),
         'OPTIONS': {'MAX_ENTRIES': int(os.getenv('RATELIMIT_CACHE_MAX_ENTRIES', '100000'))},
     },
+    # Eigener Cache für öffentliche Berechnungen (Satzchance, Team-Prognose; Security-Review-Härtung):
+    # viele öffentlich auslösbare Einträge dürfen per Culling nie MFA-Tokens oder Brute-Force-Zähler
+    # des default-Caches verdrängen. Bei DatabaseCache legt `createcachetable` die Tabelle an.
+    'public': {
+        'BACKEND': os.getenv('PUBLIC_CACHE_BACKEND', CACHE_BACKEND),
+        'LOCATION': os.getenv('PUBLIC_CACHE_LOCATION', 'bsapp_public'),
+        'OPTIONS': {'MAX_ENTRIES': int(os.getenv('PUBLIC_CACHE_MAX_ENTRIES', '100000'))},
+    },
 }
+if 'test' in sys.argv:
+    # Tests leeren den default-Cache (`cache.clear()`): gleicher Speicher, damit das auch den
+    # public-Alias leert.
+    CACHES['public'] = dict(CACHES['default'])
 
 # CORS
 CORS_ALLOWED_ORIGINS = [
@@ -211,6 +224,11 @@ EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'False') == 'True'
 EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'False') == 'True'
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@bsapp.de')
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173')
+
+# Benachrichtigungen / Telegram (Issue #209). Ohne TELEGRAM_BOT_TOKEN ist der Kanal deaktiviert.
+TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN', '')
+TELEGRAM_WEBHOOK_SECRET = os.getenv('TELEGRAM_WEBHOOK_SECRET', '')
+TELEGRAM_BOT_USERNAME = os.getenv('TELEGRAM_BOT_USERNAME', '')
 
 # KI-Entwurf für Liga-Berichte (Issue #154). Defaults passen zu OpenRouter; jeder
 # OpenAI-kompatible Anbieter funktioniert über KI_BASE_URL/KI_API_KEY/KI_MODELL. Ohne API-Key,

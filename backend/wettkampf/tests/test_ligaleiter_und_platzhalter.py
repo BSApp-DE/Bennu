@@ -95,7 +95,7 @@ class PoolRegionalfilterTests(LigaleiterFilterBase):
         self.pool_out = self.make_mannschaft(verein=self.verein_other, sportjahr=2025)
 
     def test_pool_ohne_filter_zeigt_alle(self):
-        r = self.get(MANNSCHAFTEN_URL, user=self.staff, pool=True, sportjahr=2025)
+        r = self.get(MANNSCHAFTEN_URL, user=self.staff, pool=True, sport_year=2025)
         self.assertEqual(r.status_code, 200)
         ids = [m['id'] for m in r.json()]
         self.assertIn(self.pool_in.id, ids)
@@ -103,7 +103,7 @@ class PoolRegionalfilterTests(LigaleiterFilterBase):
 
     def test_pool_mit_veranstaltung_id_filtert_nach_region(self):
         r = self.get(MANNSCHAFTEN_URL, user=self.staff, pool=True,
-                     sportjahr=2025, veranstaltung_id=self.veranstaltung.id)
+                     sport_year=2025, event_id=self.veranstaltung.id)
         self.assertEqual(r.status_code, 200)
         ids = [m['id'] for m in r.json()]
         self.assertIn(self.pool_in.id, ids)
@@ -115,7 +115,7 @@ class PoolRegionalfilterTests(LigaleiterFilterBase):
             verein=self.verein_in_region, sportjahr=2025, veranstaltung=self.veranstaltung
         )
         r = self.get(MANNSCHAFTEN_URL, user=self.staff, pool=True,
-                     sportjahr=2025, veranstaltung_id=self.veranstaltung.id)
+                     sport_year=2025, event_id=self.veranstaltung.id)
         ids = [m['id'] for m in r.json()]
         self.assertNotIn(assigned.id, ids)  # zugewiesen → nicht im Pool
 
@@ -129,7 +129,7 @@ class PlatzhalterTests(LigaleiterFilterBase):
         r = self.post_json(self._platzhalter_url(), {}, user=self.staff)
         self.assertEqual(r.status_code, 200)
         data = r.json()
-        self.assertEqual(data['veranstaltung_id'], self.veranstaltung.id)
+        self.assertEqual(data['event_id'], self.veranstaltung.id)
         # Platzhalter-Verein wurde angelegt
         self.assertTrue(Verein.objects.filter(identifier__startswith='PLATZ-R').exists())
 

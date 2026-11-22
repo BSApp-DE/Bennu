@@ -44,8 +44,8 @@
 		try {
 			const info = await vereineApi.getEinladung(token);
 			email = info.email;
-			verein_name = info.verein_name;
-			rolle = info.rolle;
+			verein_name = info.club_name;
+			rolle = info.role;
 		} catch (e) {
 			expired = true;
 		} finally {

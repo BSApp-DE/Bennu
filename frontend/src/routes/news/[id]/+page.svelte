@@ -49,7 +49,7 @@
 </script>
 
 <svelte:head>
-	<title>{beitrag?.titel ?? $_('news.title')} – BSApp - Bennu</title>
+	<title>{beitrag?.title ?? $_('news.title')} – BSApp - Bennu</title>
 </svelte:head>
 
 <Container xl class="py-4">
@@ -57,7 +57,7 @@
 		items={[
 			{ label: $_('news.startseite'), href: '/' },
 			{ label: $_('news.title'), href: '/news' },
-			{ label: beitrag?.titel ?? '…' }
+			{ label: beitrag?.title ?? '…' }
 		]}
 	/>
 
@@ -76,12 +76,12 @@
 		<Card class="border-0 shadow-sm">
 			<CardBody class="p-4">
 				<article>
-					<h1 class="h3 mb-1">{beitrag.titel}</h1>
-					<div class="text-muted small mb-3">{formatDatum(beitrag.veroeffentlicht_am)}</div>
-					{#if beitrag.bild_url}
+					<h1 class="h3 mb-1">{beitrag.title}</h1>
+					<div class="text-muted small mb-3">{formatDatum(beitrag.published_on)}</div>
+					{#if beitrag.image_url}
 						<img
-							src={beitrag.bild_url}
-							alt={beitrag.titel}
+							src={beitrag.image_url}
+							alt={beitrag.title}
 							class="img-fluid rounded mb-3"
 							style="max-width: 300px; max-height: 300px; width: auto; height: auto;"
 						/>

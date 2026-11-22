@@ -341,14 +341,14 @@ class KOSpielplanAPITests(BaseAPITestCase):
         r = self.post_json(
             '/api/wettkampftage',
             {
-                'veranstaltung_id': self.veranstaltung.id,
-                'tag': 2,
-                'datum': '2025-06-01',
-                'strasse': 'Teststr. 1',
-                'plz': '12345',
-                'ortsname': 'Testort',
-                'beginn': '10:00',
-                'ausrichter_id': None,
+                'event_id': self.veranstaltung.id,
+                'day_number': 2,
+                'date': '2025-06-01',
+                'street': 'Teststr. 1',
+                'postal_code': '12345',
+                'location_name': 'Testort',
+                'start_time': '10:00',
+                'host_id': None,
             },
             user=self.staff,
         )
@@ -408,7 +408,7 @@ class KOSpielplanAPITests(BaseAPITestCase):
         self.assertEqual(len(data), 4)
 
         # Finale-Begegnung (nr=2) sollte bracket_parent_home_id und bracket_parent_away_id haben
-        finale = [b for b in data if b['nr'] == 2]
+        finale = [b for b in data if b['number'] == 2]
         self.assertEqual(len(finale), 1)
         self.assertIsNotNone(finale[0]['match_home']['bracket_parent_home_id'])
         self.assertIsNotNone(finale[0]['match_home']['bracket_parent_away_id'])

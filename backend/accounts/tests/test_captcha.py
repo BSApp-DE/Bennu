@@ -64,8 +64,8 @@ class CaptchaTests(BaseAPITestCase):
             'email': 'captcha@test.de',
             'password': 'ValidPass123!',
             'password_confirm': 'ValidPass123!',
-            'verein_name': 'TV Captcha',
-            'verein_nummer': '001',
+            'club_name': 'TV Captcha',
+            'club_number': '001',
             'region_id': self.region.id,
         }
         if captcha == 'auto':
@@ -155,7 +155,7 @@ class CaptchaTests(BaseAPITestCase):
         self.assertEqual(r1.status_code, 200, r1.content)
         r2 = self.post_json(
             REGISTER_URL,
-            self.payload(captcha=sol, username='zweiter', email='zwei@test.de', verein_name='TV Zwei'),
+            self.payload(captcha=sol, username='zweiter', email='zwei@test.de', club_name='TV Zwei'),
         )
         self.assertEqual(r2.status_code, 400)
         self.assertFalse(User.objects.filter(username='zweiter').exists())

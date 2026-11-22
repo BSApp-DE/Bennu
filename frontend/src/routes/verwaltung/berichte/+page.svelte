@@ -51,32 +51,32 @@
 	}
 
 	function bearbeitet(b: LigaBerichtAdmin): string {
-		return `${b.zuletzt_bearbeitet_von_name ?? $_('berichteadmin.unbekannt')}, ${formatZeitpunkt(b.zuletzt_bearbeitet_am)}`;
+		return `${b.last_edited_by_name ?? $_('berichteadmin.unbekannt')}, ${formatZeitpunkt(b.last_edited_at)}`;
 	}
 
 	const ligen = $derived(
-		[...new Map(berichte.map((b) => [b.liga_id, b.liga_name])).entries()]
+		[...new Map(berichte.map((b) => [b.league_id, b.league_name])).entries()]
 			.map(([id, name]) => ({ id, name }))
 			.sort((a, b) => a.name.localeCompare(b.name, 'de'))
 	);
 
 	const rows = $derived(
 		berichte
-			.filter((b) => !ligaFilter || String(b.liga_id) === ligaFilter)
+			.filter((b) => !ligaFilter || String(b.league_id) === ligaFilter)
 			.map((b) => ({
 				...b,
-				status: b.veroeffentlicht_am <= heute() ? 'veroeffentlicht' : 'geplant',
+				status: b.published_on <= heute() ? 'veroeffentlicht' : 'geplant',
 				bearbeitet: bearbeitet(b),
-				autor: b.autor || '—'
+				author: b.author || '—'
 			}))
 	);
 
 	const columns: Column[] = $derived([
-		{ key: 'titel', label: $_('berichteadmin.col_titel') },
-		{ key: 'liga_name', label: $_('berichteadmin.col_liga') },
-		{ key: 'autor', label: $_('berichteadmin.col_autor') },
+		{ key: 'title', label: $_('berichteadmin.col_titel') },
+		{ key: 'league_name', label: $_('berichteadmin.col_liga') },
+		{ key: 'author', label: $_('berichteadmin.col_autor') },
 		{
-			key: 'veroeffentlicht_am',
+			key: 'published_on',
 			label: $_('berichteadmin.col_datum'),
 			render: (v) => formatDatum(String(v))
 		},
@@ -172,8 +172,8 @@
 					{:else}
 						<Badge color="success">{$_('berichteadmin.status_veroeffentlicht')}</Badge>
 					{/if}
-				{:else if key === 'veroeffentlicht_am'}
-					{formatDatum(row.veroeffentlicht_am)}
+				{:else if key === 'published_on'}
+					{formatDatum(row.published_on)}
 				{:else}
 					{(row as unknown as Record<string, unknown>)[key] ?? ''}
 				{/if}
@@ -206,7 +206,7 @@
 <ConfirmModal
 	open={deleteTarget !== null}
 	title={$_('berichteadmin.confirm_delete_title')}
-	message={$_('berichteadmin.confirm_delete', { values: { titel: deleteTarget?.titel ?? '' } })}
+	message={$_('berichteadmin.confirm_delete', { values: { titel: deleteTarget?.title ?? '' } })}
 	loading={deleting}
 	onConfirm={confirmDelete}
 	onCancel={() => (deleteTarget = null)}

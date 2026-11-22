@@ -17,9 +17,9 @@ VERANSTALTUNGEN_URL = '/api/veranstaltungen'
 def _default_ko_rows():
     return [
         {
-            'nr': r[0], 'beg': r[1], 'home': r[2], 'away': r[3],
-            'scheibe_home': r[4], 'scheibe_away': r[5],
-            'parent_nr': r[6], 'parent_home': r[7], 'parent_away': r[8],
+            'number': r[0], 'pair': r[1], 'home': r[2], 'away': r[3],
+            'target_home': r[4], 'target_away': r[5],
+            'parent_number': r[6], 'parent_home': r[7], 'parent_away': r[8],
         }
         for r in _KO_SPIELPLAN_8
     ]
@@ -62,7 +62,7 @@ class KOSpielplanValidationHardeningTests(BaseAPITestCase):
     def test_direct_home_position_in_later_round_rejected(self):
         rows = _default_ko_rows()
         for row in rows:
-            if row['nr'] == 2 and row['beg'] == 1:
+            if row['number'] == 2 and row['pair'] == 1:
                 row['home'] = 99  # würde in _create_ko_spielplan einen IndexError auslösen
         r = self._patch(rows)
         self.assertEqual(r.status_code, 400)
@@ -71,29 +71,29 @@ class KOSpielplanValidationHardeningTests(BaseAPITestCase):
     def test_direct_home_position_within_range_in_later_round_also_rejected(self):
         rows = _default_ko_rows()
         for row in rows:
-            if row['nr'] == 2 and row['beg'] == 1:
+            if row['number'] == 2 and row['pair'] == 1:
                 row['home'] = 1  # gültige Position, aber umgeht die Bracket-Eltern-Logik
         r = self._patch(rows)
         self.assertEqual(r.status_code, 400)
 
     def test_scheibe_out_of_range_rejected(self):
         rows = _default_ko_rows()
-        rows[0]['scheibe_home'] = 999
+        rows[0]['target_home'] = 999
         r = self._patch(rows)
         self.assertEqual(r.status_code, 400)
         self.assertIn('Scheibennummer', r.json()['detail'])
 
     def test_scheibe_negative_rejected(self):
         rows = _default_ko_rows()
-        rows[0]['scheibe_home'] = -1
+        rows[0]['target_home'] = -1
         r = self._patch(rows)
         self.assertEqual(r.status_code, 400)
 
     def test_duplicate_scheibe_within_round_rejected(self):
         rows = _default_ko_rows()
         for row in rows:
-            if row['nr'] == 1 and row['beg'] == 2:
-                row['scheibe_home'] = 1  # kollidiert mit Begegnung 1 (Scheibe 1) in Runde 1
+            if row['number'] == 1 and row['pair'] == 2:
+                row['target_home'] = 1  # kollidiert mit Begegnung 1 (Scheibe 1) in Runde 1
         r = self._patch(rows)
         self.assertEqual(r.status_code, 400)
         self.assertIn('nur einmal vorkommen', r.json()['detail'])

@@ -46,8 +46,8 @@ class KiApiBase(BaseAPITestCase):
         self.ausrichter = self.grant(self.make_user('aus_ki'), 'run_wettkampftag')
 
     def body(self, **kw):
-        data = {'liga_id': self.liga_a.id, 'wettkampftag_id': self.tag_a.id,
-                'stil': 'lebendig', 'umfang': 'mittel'}
+        data = {'league_id': self.liga_a.id, 'match_day_id': self.tag_a.id,
+                'style': 'lebendig', 'length': 'mittel'}
         data.update(kw)
         return data
 
@@ -71,27 +71,27 @@ class StatusTests(KiApiBase):
             self.assertEqual(r.status_code, 200)
             data = r.json()
             self.assertTrue(data['enabled'])
-            self.assertEqual(data['budget_einheit'], 'eur')
-            self.assertEqual((data['budget_gesamt'], data['budget_verbraucht'], data['budget_rest']),
+            self.assertEqual(data['budget_unit'], 'eur')
+            self.assertEqual((data['budget_total'], data['budget_used'], data['budget_remaining']),
                              (1.0, 0.0, 1.0))
-            self.assertEqual(data['periode'], 'monat')
-            self.assertIn('periode_ende', data)
-            self.assertEqual({s['key'] for s in data['stile']},
+            self.assertEqual(data['period'], 'monat')
+            self.assertIn('period_end', data)
+            self.assertEqual({s['key'] for s in data['styles']},
                              {'sachlich', 'lebendig', 'locker-humorvoll', 'vorschau-fokus'})
-            self.assertEqual({u['key'] for u in data['umfaenge']}, {'kurz', 'mittel', 'lang'})
+            self.assertEqual({u['key'] for u in data['lengths']}, {'kurz', 'mittel', 'lang'})
 
     def test_verbrauch_nur_des_eigenen_users(self):
         KiNutzung.objects.create(user=self.leiter_a, status='ok', kosten_eur=Decimal('0.25'))
         KiNutzung.objects.create(user=self.co_a, status='ok', kosten_eur=Decimal('0.60'))
         data = self.get(STATUS, self.leiter_a).json()
-        self.assertEqual((data['budget_verbraucht'], data['budget_rest']), (0.25, 0.75))
+        self.assertEqual((data['budget_used'], data['budget_remaining']), (0.25, 0.75))
 
     def test_token_modus(self):
         with ki_settings(KI_BUDGET_EUR='', KI_BUDGET_TOKENS='1000'):
             KiNutzung.objects.create(user=self.leiter_a, status='ok', input_tokens=300, output_tokens=100)
             data = self.get(STATUS, self.leiter_a).json()
-            self.assertEqual(data['budget_einheit'], 'tokens')
-            self.assertEqual((data['budget_gesamt'], data['budget_verbraucht'], data['budget_rest']),
+            self.assertEqual(data['budget_unit'], 'tokens')
+            self.assertEqual((data['budget_total'], data['budget_used'], data['budget_remaining']),
                              (1000.0, 400.0, 600.0))
 
     def test_deaktiviert_liefert_enabled_false_ohne_details(self):
@@ -100,7 +100,7 @@ class StatusTests(KiApiBase):
                 r = self.get(STATUS, self.leiter_a)
                 self.assertEqual(r.status_code, 200)
                 self.assertFalse(r.json()['enabled'])
-                self.assertIsNone(r.json()['budget_rest'])
+                self.assertIsNone(r.json()['budget_remaining'])
                 self.assertNotIn(KEY, r.content.decode())
 
     def test_aktive_rolle_sportleiter_sperrt_status(self):
@@ -122,18 +122,18 @@ class EntwurfTests(KiApiBase):
     # ── Erfolg ────────────────────────────────────────────────────────────────
 
     def test_erfolg_html_teaser_und_verbrauch(self):
-        r = self.post(self.leiter_a, hinweise='  Nette Halle  ', archiv=True, stilbeispiele=True)
+        r = self.post(self.leiter_a, notes='  Nette Halle  ', archive=True, style_examples=True)
         self.assertEqual(r.status_code, 200, r.content)
         data = r.json()
         self.assertEqual(data['teaser'], 'Zwei Teams teilen sich die Spitze.')
-        self.assertEqual(data['titel'], 'Spannender Auftakt')
+        self.assertEqual(data['title'], 'Spannender Auftakt')
         self.assertNotIn('Spannender Auftakt', data['text_html'])
         self.assertIn('<strong>starker</strong>', data['text_html'])
         self.assertNotIn('TEASER', data['text_html'])
         self.assertEqual((data['input_tokens'], data['output_tokens']), (1000, 500))
-        self.assertEqual(data['budget_einheit'], 'eur')
+        self.assertEqual(data['budget_unit'], 'eur')
         # 1000 * 1 + 500 * 2 pro Mio = 0.002 EUR
-        self.assertAlmostEqual(data['budget_rest'], 1.0 - 0.002, places=4)
+        self.assertAlmostEqual(data['budget_remaining'], 1.0 - 0.002, places=4)
         n = KiNutzung.objects.get()
         self.assertEqual((n.user_id, n.liga_id, n.status), (self.leiter_a.id, self.liga_a.id, 'ok'))
         self.assertEqual((n.input_tokens, n.output_tokens, n.kosten_eur), (1000, 500, Decimal('0.002000')))
@@ -156,7 +156,7 @@ class EntwurfTests(KiApiBase):
         self.assertLessEqual(len(self.post(self.admin).json()['teaser']), 250)
 
     def test_prompt_enthaelt_hinweis_und_parameter_gehen_an_den_client(self):
-        self.post(self.leiter_a, hinweise='Kuchenbuffet', umfang='kurz', stil='sachlich')
+        self.post(self.leiter_a, notes='Kuchenbuffet', length='kurz', style='sachlich')
         cfg, messages, max_tokens = self.chat.call_args.args
         self.assertEqual(cfg.modell, 'test/modell')
         self.assertIn('<nutzerhinweise>\nKuchenbuffet\n</nutzerhinweise>', messages[1]['content'])
@@ -165,13 +165,13 @@ class EntwurfTests(KiApiBase):
 
     @ki_settings(KI_REASONING='aus')
     def test_reasoning_aus_ohne_zuschlag(self):
-        self.post(self.leiter_a, umfang='kurz')
+        self.post(self.leiter_a, length='kurz')
         self.assertEqual(self.chat.call_args.args[2], 800)
         self.assertEqual(self.chat.call_args.args[0].reasoning, 'minimal')
 
     def test_bezug_veranstaltung(self):
-        r = self.client.post(URL, data={'liga_id': self.liga_a.id, 'veranstaltung_id': self.va_a.id,
-                                        'stil': 'sachlich', 'umfang': 'lang'},
+        r = self.client.post(URL, data={'league_id': self.liga_a.id, 'event_id': self.va_a.id,
+                                        'style': 'sachlich', 'length': 'lang'},
                              content_type='application/json', **self.auth(self.co_a))
         self.assertEqual(r.status_code, 200, r.content)
         self.assertIn('zur Saison 2026', self.chat.call_args.args[1][1]['content'])
@@ -192,21 +192,21 @@ class EntwurfTests(KiApiBase):
         self.chat.assert_not_called()
 
     def test_fremde_liga_403_ohne_llm_aufruf_und_ohne_verbrauch(self):
-        r = self.post(self.leiter_a, liga_id=self.liga_b.id, wettkampftag_id=self.tag_b.id)
+        r = self.post(self.leiter_a, league_id=self.liga_b.id, match_day_id=self.tag_b.id)
         self.assertEqual(r.status_code, 403)
         self.chat.assert_not_called()
         self.assertEqual(KiNutzung.objects.count(), 0)
 
     def test_unbekannte_liga_404(self):
-        self.assertEqual(self.post(self.admin, liga_id=99999).status_code, 404)
+        self.assertEqual(self.post(self.admin, league_id=99999).status_code, 404)
 
     def test_bezug_einer_anderen_liga_404(self):
-        self.assertEqual(self.post(self.leiter_a, wettkampftag_id=self.tag_b.id).status_code, 404)
-        r = self.client.post(URL, data={'liga_id': self.liga_a.id, 'veranstaltung_id': self.va_b.id,
-                                        'stil': 'lebendig', 'umfang': 'mittel'},
+        self.assertEqual(self.post(self.leiter_a, match_day_id=self.tag_b.id).status_code, 404)
+        r = self.client.post(URL, data={'league_id': self.liga_a.id, 'event_id': self.va_b.id,
+                                        'style': 'lebendig', 'length': 'mittel'},
                              content_type='application/json', **self.auth(self.leiter_a))
         self.assertEqual(r.status_code, 404)
-        self.assertEqual(self.post(self.admin, wettkampftag_id=99999).status_code, 404)
+        self.assertEqual(self.post(self.admin, match_day_id=99999).status_code, 404)
         self.chat.assert_not_called()
 
     def test_veranstaltung_in_phase_geplant_hat_keine_oeffentlichen_daten(self):
@@ -227,10 +227,10 @@ class EntwurfTests(KiApiBase):
 
     def test_validierung_422(self):
         bad_bodies = [
-            {'stil': 'frech'}, {'umfang': 'riesig'}, {'hinweise': 'x' * 1001},
-            {'wettkampftag_id': None},  # kein Bezug
-            {'veranstaltung_id': self.va_a.id},  # beide Bezüge
-            {'liga_id': 'abc'},
+            {'style': 'frech'}, {'length': 'riesig'}, {'notes': 'x' * 1001},
+            {'match_day_id': None},  # kein Bezug
+            {'event_id': self.va_a.id},  # beide Bezüge
+            {'league_id': 'abc'},
         ]
         for extra in bad_bodies:
             with self.subTest(extra):
@@ -255,8 +255,8 @@ class EntwurfTests(KiApiBase):
         r = self.post(self.leiter_a)
         self.assertEqual(r.status_code, 429)
         data = r.json()
-        self.assertEqual(data['grund'], 'budget')
-        self.assertTrue(data['periode_ende'])
+        self.assertEqual(data['reason'], 'budget')
+        self.assertTrue(data['period_end'])
         self.chat.assert_not_called()
         # ein anderer User ist nicht betroffen
         self.assertEqual(self.post(self.co_a).status_code, 200)
@@ -272,14 +272,14 @@ class EntwurfTests(KiApiBase):
         self.assertEqual(self.post(self.leiter_a).status_code, 200)  # letzter Aufruf darf überschreiten
         r = self.post(self.leiter_a)
         self.assertEqual(r.status_code, 429)
-        self.assertEqual(r.json()['grund'], 'budget')
+        self.assertEqual(r.json()['reason'], 'budget')
 
     @ki_settings(KI_COOLDOWN_SECONDS='30')
     def test_cooldown_zwischen_zwei_aufrufen(self):
         self.assertEqual(self.post(self.leiter_a).status_code, 200)
         r = self.post(self.leiter_a)
         self.assertEqual(r.status_code, 429)
-        self.assertEqual(r.json()['grund'], 'cooldown')
+        self.assertEqual(r.json()['reason'], 'cooldown')
         self.assertGreater(r.json()['retry_after'], 0)
         self.assertEqual(self.chat.call_count, 1)
         self.assertEqual(self.post(self.co_a).status_code, 200)  # pro User
@@ -288,7 +288,7 @@ class EntwurfTests(KiApiBase):
         cache.set(f'ki:lock:{self.leiter_a.pk}', '1', 60)
         r = self.post(self.leiter_a)
         self.assertEqual(r.status_code, 429)
-        self.assertEqual(r.json()['grund'], 'parallel')
+        self.assertEqual(r.json()['reason'], 'parallel')
         self.chat.assert_not_called()
 
     def test_lock_wird_nach_erfolg_und_fehler_freigegeben(self):
@@ -309,7 +309,7 @@ class EntwurfTests(KiApiBase):
                 self.assertEqual(r.json()['detail'], 'Allgemeine Meldung')
         self.assertEqual(KiNutzung.objects.filter(status='ok').count(), 0)
         data = self.get(STATUS, self.leiter_a).json()
-        self.assertEqual(data['budget_verbraucht'], 0.0)
+        self.assertEqual(data['budget_used'], 0.0)
 
     def test_unverwertbare_antwort_502_aber_tokens_zaehlen(self):
         self.chat.return_value = ok('TEASER: nur ein Teaser')

@@ -33,7 +33,9 @@
 
 	// Die Vereinskennung (Regionskürzel-Präfix + Vereinsnummer, max. 20 Zeichen) bildet das Backend;
 	// dem Endanwender wird der Präfix bewusst nicht angezeigt, er begrenzt nur still die Eingabelänge.
-	const identifierPrefix = $derived(regionen.find((r) => r.id === regionId)?.kuerzel_volles ?? '');
+	const identifierPrefix = $derived(
+		regionen.find((r) => r.id === regionId)?.full_abbreviation ?? ''
+	);
 	const nummerMaxLength = $derived(Math.max(1, 20 - identifierPrefix.length));
 	const canSubmit = $derived(
 		!!(

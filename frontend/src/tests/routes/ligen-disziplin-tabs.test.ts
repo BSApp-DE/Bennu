@@ -41,9 +41,9 @@ function liga(
 	return {
 		id,
 		name,
-		disziplin_name: disziplin,
+		discipline_name: disziplin,
 		region_name: 'Region',
-		uebergeordnete_liga_id: parent,
+		parent_league_id: parent,
 		logo_url: null
 	};
 }

@@ -69,10 +69,10 @@
 		try {
 			const v = await druckvorlagenApi.get(auth.accessToken!, vorlageId);
 			name = v.name;
-			dokumentTyp = v.dokument_typ;
-			sichtbarkeit = v.sichtbarkeit;
+			dokumentTyp = v.document_type;
+			sichtbarkeit = v.visibility;
 			templateJson = v.template_json as unknown as Template;
-			istStandard = v.ist_standard;
+			istStandard = v.is_default;
 			loaded = true;
 		} catch (e) {
 			toastFromError(e);
@@ -93,8 +93,8 @@
 			if (isNew) {
 				const created = await druckvorlagenApi.create(auth.accessToken!, {
 					name,
-					dokument_typ: dokumentTyp,
-					sichtbarkeit,
+					document_type: dokumentTyp,
+					visibility: sichtbarkeit,
 					template_json: template as unknown as Record<string, unknown>
 				});
 				toasts.success($_('druckvorlagen.gespeichert'));
@@ -102,7 +102,7 @@
 			} else if (vorlageId) {
 				await druckvorlagenApi.update(auth.accessToken!, vorlageId, {
 					name,
-					sichtbarkeit,
+					visibility: sichtbarkeit,
 					template_json: template as unknown as Record<string, unknown>
 				});
 				toasts.success($_('druckvorlagen.gespeichert'));

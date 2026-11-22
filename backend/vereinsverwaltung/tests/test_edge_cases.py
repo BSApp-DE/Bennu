@@ -63,50 +63,50 @@ class MitgliedUpdateEdgeCaseTests(BaseAPITestCase):
         self.mitglied = self.make_mitglied(verein=self.verein, vorname='Karl', nachname='Test', nr='EDGE001')
 
     def test_update_mitglied_nationalitaet(self):
-        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'nationalitaet': 'AT'}, user=self.staff)
+        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'nationality': 'AT'}, user=self.staff)
         self.assertEqual(r.status_code, 200)
         self.mitglied.refresh_from_db()
         self.assertEqual(self.mitglied.nationalitaet, 'AT')
 
     def test_update_mitglied_beitrittsdatum(self):
-        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'beitrittsdatum': '2022-03-01'}, user=self.staff)
+        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'joined_on': '2022-03-01'}, user=self.staff)
         self.assertEqual(r.status_code, 200)
         self.mitglied.refresh_from_db()
         self.assertEqual(self.mitglied.beitrittsdatum, datetime.date(2022, 3, 1))
 
     def test_update_mitglied_verein_transfer(self):
         new_verein = self.make_verein(region=self.region, name='TV Neu', identifier='tvneu')
-        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'verein_id': new_verein.id}, user=self.staff)
+        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'club_id': new_verein.id}, user=self.staff)
         self.assertEqual(r.status_code, 200)
         self.mitglied.refresh_from_db()
         self.assertEqual(self.mitglied.verein_id, new_verein.id)
 
     def test_update_mitglied_invalid_verein(self):
-        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'verein_id': 999999}, user=self.staff)
+        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'club_id': 999999}, user=self.staff)
         self.assertEqual(r.status_code, 404)
 
     def test_update_mitglied_duplicate_mitgliedsnummer(self):
         self.make_mitglied(verein=self.verein, nr='DUPNR999')
-        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'mitgliedsnummer': 'DUPNR999'}, user=self.staff)
+        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'member_number': 'DUPNR999'}, user=self.staff)
         self.assertEqual(r.status_code, 409)
 
     def test_update_mitglied_same_mitgliedsnummer_ok(self):
-        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'mitgliedsnummer': 'EDGE001'}, user=self.staff)
+        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'member_number': 'EDGE001'}, user=self.staff)
         self.assertEqual(r.status_code, 200)
 
     def test_update_mitglied_not_found(self):
-        r = self.patch_json(f'{MITGLIEDER_URL}/999999', {'vorname': 'X'}, user=self.staff)
+        r = self.patch_json(f'{MITGLIEDER_URL}/999999', {'first_name': 'X'}, user=self.staff)
         self.assertEqual(r.status_code, 404)
 
     def test_update_mitglied_strip_spaces_from_number(self):
-        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'mitgliedsnummer': 'NEW 002'}, user=self.staff)
+        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'member_number': 'NEW 002'}, user=self.staff)
         self.assertEqual(r.status_code, 200)
         self.mitglied.refresh_from_db()
         self.assertEqual(self.mitglied.mitgliedsnummer, 'NEW002')
 
     def test_update_mitglied_forbidden(self):
         user = self.make_user('noright')
-        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'vorname': 'X'}, user=user)
+        r = self.patch_json(f'{MITGLIEDER_URL}/{self.mitglied.id}', {'first_name': 'X'}, user=user)
         self.assertEqual(r.status_code, 403)
 
     def test_delete_mitglied_not_found(self):
@@ -157,13 +157,13 @@ class MitgliedLigaleiterRegionScopingTests(BaseAPITestCase):
 
     def test_update_mitglied_fremder_region_forbidden(self):
         r = self.patch_json(
-            f'{MITGLIEDER_URL}/{self.mitglied_fremd.id}', {'vorname': 'X'}, user=self.ligaleiter,
+            f'{MITGLIEDER_URL}/{self.mitglied_fremd.id}', {'first_name': 'X'}, user=self.ligaleiter,
         )
         self.assertEqual(r.status_code, 403)
 
     def test_update_mitglied_eigener_region_ok(self):
         r = self.patch_json(
-            f'{MITGLIEDER_URL}/{self.mitglied_eigen.id}', {'vorname': 'X'}, user=self.ligaleiter,
+            f'{MITGLIEDER_URL}/{self.mitglied_eigen.id}', {'first_name': 'X'}, user=self.ligaleiter,
         )
         self.assertEqual(r.status_code, 200)
 
@@ -174,7 +174,7 @@ class MitgliedLigaleiterRegionScopingTests(BaseAPITestCase):
 
     def test_upload_foto_fremder_region_forbidden(self):
         upload = SimpleUploadedFile('foto.png', b'not-a-real-image', content_type='image/png')
-        data = encode_multipart(BOUNDARY, {'foto': upload})
+        data = encode_multipart(BOUNDARY, {'photo': upload})
         r = self.client.patch(
             f'{MITGLIEDER_URL}/{self.mitglied_fremd.id}/foto', data=data,
             content_type=MULTIPART_CONTENT, **self.auth(self.ligaleiter),

@@ -58,19 +58,19 @@ describe('Mitglieder-Liste — Leerzustand (Issue #129)', () => {
 		listMock.mockResolvedValue([
 			{
 				id: 1,
-				vorname: 'Anonym',
-				nachname: '[DSGVO-gelöscht]',
-				geburtsjahr: 1900,
-				nationalitaet: 'DE',
-				mitgliedsnummer: 'DSGVO-1',
-				verein_id: 1,
-				verein_name: 'TV Test',
-				beitrittsdatum: null,
+				first_name: 'Anonym',
+				last_name: '[DSGVO-gelöscht]',
+				birth_year: 1900,
+				nationality: 'DE',
+				member_number: 'DSGVO-1',
+				club_id: 1,
+				club_name: 'TV Test',
+				joined_on: null,
 				bio: '',
-				foto_url: null,
+				photo_url: null,
 				user_id: null,
-				dsgvo_geloescht_am: '2026-10-05T10:00:00Z',
-				vollstaendig_anonymisiert_am: null
+				gdpr_deleted_at: '2026-10-05T10:00:00Z',
+				fully_anonymized_at: null
 			}
 		]);
 		render(Page);

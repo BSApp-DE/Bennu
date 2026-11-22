@@ -39,7 +39,7 @@ class LigaleiterScopingBase(BaseAPITestCase):
 class LigaScopingTests(LigaleiterScopingBase):
     def test_fremder_ligaleiter_kann_liga_nicht_uebernehmen(self):
         r = self.patch_json(
-            f'/api/ligen/{self.liga_b.id}', {'verantwortlicher_id': self.ligaleiter_a.id},
+            f'/api/ligen/{self.liga_b.id}', {'manager_id': self.ligaleiter_a.id},
             user=self.ligaleiter_a,
         )
         self.assertEqual(r.status_code, 403)
@@ -85,7 +85,7 @@ class VeranstaltungScopingTests(LigaleiterScopingBase):
 
     def test_veranstaltung_nicht_in_fremde_liga_verschieben(self):
         r = self.patch_json(
-            f'/api/veranstaltungen/{self.v_a.id}', {'liga_id': self.liga_b.id}, user=self.ligaleiter_a,
+            f'/api/veranstaltungen/{self.v_a.id}', {'league_id': self.liga_b.id}, user=self.ligaleiter_a,
         )
         self.assertEqual(r.status_code, 403)
         self.v_a.refresh_from_db()
@@ -110,14 +110,14 @@ class VeranstaltungScopingTests(LigaleiterScopingBase):
 class WettkampftagScopingTests(LigaleiterScopingBase):
     def test_fremder_wettkampftag_aendern_loeschen_token(self):
         url = f'/api/wettkampftage/{self.tag_b.id}'
-        self.assertEqual(self.patch_json(url, {'ortsname': 'Hack'}, user=self.ligaleiter_a).status_code, 403)
+        self.assertEqual(self.patch_json(url, {'location_name': 'Hack'}, user=self.ligaleiter_a).status_code, 403)
         self.assertEqual(self.delete(url, user=self.ligaleiter_a).status_code, 403)
         self.assertEqual(self.post_json(f'{url}/token', {}, user=self.ligaleiter_a).status_code, 403)
         self.assertTrue(Wettkampftag.objects.filter(id=self.tag_b.id).exists())
 
     def test_wettkampftag_in_fremder_veranstaltung_anlegen(self):
         r = self.post_json('/api/wettkampftage', {
-            'veranstaltung_id': self.v_b.id, 'tag': 2, 'datum': str(datetime.date(2025, 9, 2)),
+            'event_id': self.v_b.id, 'day_number': 2, 'date': str(datetime.date(2025, 9, 2)),
         }, user=self.ligaleiter_a)
         self.assertEqual(r.status_code, 403)
 

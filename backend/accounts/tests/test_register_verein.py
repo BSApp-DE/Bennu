@@ -40,8 +40,8 @@ class RegisterVereinBase(BaseAPITestCase):
             'email': 'sl@test.de',
             'password': 'ValidPass123!',
             'password_confirm': 'ValidPass123!',
-            'verein_name': 'TV Neu',
-            'verein_nummer': '001',
+            'club_name': 'TV Neu',
+            'club_number': '001',
             'region_id': self.bezirk.id,
         }
         data.update(overrides)
@@ -65,7 +65,7 @@ class RegisterVereinTests(RegisterVereinBase):
         self.assertTrue(user.groups.filter(name='Sportleiter').exists())
 
     def test_fehlende_pflichtfelder_422(self):
-        for feld in ('verein_name', 'verein_nummer', 'region_id'):
+        for feld in ('club_name', 'club_number', 'region_id'):
             data = self.payload()
             del data[feld]
             r = self.post_json(REGISTER_URL, data)
@@ -73,12 +73,12 @@ class RegisterVereinTests(RegisterVereinBase):
         self.assertFalse(User.objects.filter(username='neuer_sportleiter').exists())
 
     def test_leerer_vereinsname_und_leere_nummer_422(self):
-        self.assertEqual(self.register(verein_name='   ').status_code, 422)
-        self.assertEqual(self.register(verein_nummer='  ').status_code, 422)
-        self.assertEqual(self.register(verein_name='x' * 51).status_code, 422)
+        self.assertEqual(self.register(club_name='   ').status_code, 422)
+        self.assertEqual(self.register(club_number='  ').status_code, 422)
+        self.assertEqual(self.register(club_name='x' * 51).status_code, 422)
 
     def test_vereinsname_und_nummer_werden_getrimmt(self):
-        r = self.register(verein_name='  TV Getrimmt  ', verein_nummer=' 042 ')
+        r = self.register(club_name='  TV Getrimmt  ', club_number=' 042 ')
         self.assertEqual(r.status_code, 200, r.content)
         verein = Verein.objects.get(name='TV Getrimmt')
         self.assertEqual(verein.identifier, 'DWTST042')
@@ -94,26 +94,26 @@ class RegisterVereinTests(RegisterVereinBase):
         self.assertFalse(User.objects.filter(username='neuer_sportleiter').exists())
 
     def test_identifier_zu_lang_400(self):
-        r = self.register(verein_nummer='9' * 20)
+        r = self.register(club_number='9' * 20)
         self.assertEqual(r.status_code, 400)
         self.assertFalse(Verein.objects.exists())
 
     def test_identifier_genau_20_zeichen_ok(self):
-        r = self.register(verein_nummer='9' * 12)  # 'DWTST' (5) + 12 = 17 → noch erlaubt
+        r = self.register(club_number='9' * 12)  # 'DWTST' (5) + 12 = 17 → noch erlaubt
         self.assertEqual(r.status_code, 200, r.content)
-        r = self.register(username='zweiter', email='z@test.de', verein_name='Anderer',
-                          verein_nummer='9' * 15)  # 5 + 15 = 20
+        r = self.register(username='zweiter', email='z@test.de', club_name='Anderer',
+                          club_number='9' * 15)  # 5 + 15 = 20
         self.assertEqual(r.status_code, 200, r.content)
 
     def test_identifier_bereits_vergeben_409(self):
         Verein.objects.create(name='Alt', identifier='DWTST001', region=self.bezirk)
-        r = self.register(verein_name='Ganz anders')
+        r = self.register(club_name='Ganz anders')
         self.assertEqual(r.status_code, 409)
         self.assertFalse(User.objects.filter(username='neuer_sportleiter').exists())
 
     def test_gleichnamiger_verein_in_derselben_region_409_case_insensitive(self):
         Verein.objects.create(name='tv neu', identifier='DWTST999', region=self.bezirk)
-        r = self.register(verein_nummer='002')
+        r = self.register(club_number='002')
         self.assertEqual(r.status_code, 409)
         self.assertIn('Einladung', r.json()['detail'])
         self.assertFalse(User.objects.filter(username='neuer_sportleiter').exists())
@@ -223,17 +223,17 @@ class PublicRegionenTests(RegisterVereinBase):
         self.assertEqual(r.status_code, 200)
         data = {x['id']: x for x in r.json()}
         self.assertEqual(set(data), {self.verband.id, self.land.id, self.bezirk.id})
-        self.assertEqual(data[self.verband.id]['kuerzel_volles'], 'D')
-        self.assertEqual(data[self.land.id]['kuerzel_volles'], 'DWT')
-        self.assertEqual(data[self.bezirk.id]['kuerzel_volles'], 'DWTST')
-        self.assertEqual(data[self.bezirk.id]['kuerzel'], 'ST')
+        self.assertEqual(data[self.verband.id]['full_abbreviation'], 'D')
+        self.assertEqual(data[self.land.id]['full_abbreviation'], 'DWT')
+        self.assertEqual(data[self.bezirk.id]['full_abbreviation'], 'DWTST')
+        self.assertEqual(data[self.bezirk.id]['abbreviation'], 'ST')
         self.assertEqual(data[self.bezirk.id]['parent_id'], self.land.id)
 
     def test_nur_unterste_filtert_regionen_mit_unterregionen(self):
-        r = self.client.get(PUBLIC_REGIONEN_URL, {'nur_unterste': 'true'})
+        r = self.client.get(PUBLIC_REGIONEN_URL, {'leaf_only': 'true'})
         self.assertEqual(r.status_code, 200)
         self.assertEqual([x['id'] for x in r.json()], [self.bezirk.id])
 
     def test_nur_unterste_false_unveraendert(self):
-        r = self.client.get(PUBLIC_REGIONEN_URL, {'nur_unterste': 'false'})
+        r = self.client.get(PUBLIC_REGIONEN_URL, {'leaf_only': 'false'})
         self.assertEqual(len(r.json()), 3)

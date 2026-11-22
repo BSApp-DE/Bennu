@@ -20,8 +20,10 @@ def _validate_username(v: str) -> str:
 
 class UpdateProfileSchema(BaseModel):
     email: str | None = None
-    benachrichtigungsintervall: str | None = None
-    nur_neue_nachrichten: bool | None = None
+    notification_interval: str | None = None
+    only_new_messages: bool | None = None
+    notification_channels: list[str] | None = None  # 'MAIL' und/oder 'TELEGRAM' (Issue #213)
+    mfa_channel: str | None = None  # Login-Code per 'MAIL' oder 'TELEGRAM' (Issue #215)
     current_password: str | None = None  # Pflicht, wenn email gesetzt wird (Issue #29)
 
 
@@ -61,8 +63,8 @@ class RegisterSchema(BaseModel):
     password: str
     password_confirm: str
     # Issue #79 — Selbstregistrierung legt den Verein des Sportleiters mit an.
-    verein_name: str
-    verein_nummer: str
+    club_name: str
+    club_number: str
     region_id: int
     # Issue #85 — bewusst optional: Prüfung im Handler (403 gewinnt vor Validierung, abschaltbar).
     captcha: CaptchaSolutionSchema | None = None
@@ -73,17 +75,17 @@ class RegisterSchema(BaseModel):
     def username_valid(cls, v: str) -> str:
         return _validate_username(v)
 
-    @field_validator('verein_name')
+    @field_validator('club_name')
     @classmethod
-    def verein_name_valid(cls, v: str) -> str:
+    def club_name_valid(cls, v: str) -> str:
         v = v.strip()
         if not 1 <= len(v) <= 50:
             raise ValueError('Vereinsname muss 1 bis 50 Zeichen lang sein.')
         return v
 
-    @field_validator('verein_nummer')
+    @field_validator('club_number')
     @classmethod
-    def verein_nummer_valid(cls, v: str) -> str:
+    def club_number_valid(cls, v: str) -> str:
         # Issue #88 — dasselbe Format wie das Frontend erzwingen; .upper() normalisiert, damit die
         # (case-sensitive) Duplikatprüfung auf der Vereinskennung konsistent greift.
         v = v.strip().upper()
@@ -139,10 +141,12 @@ class UserSchema(BaseModel):
     is_staff: bool
     groups: list[str] = []
     permissions: list[str] = []
-    benachrichtigungsintervall: str = 'TAEGLICH'
-    nur_neue_nachrichten: bool = False
-    rollen: list[str] = []
-    letzte_rolle: str | None = None
+    notification_interval: str = 'TAEGLICH'
+    only_new_messages: bool = False
+    notification_channels: list[str] = ['MAIL']
+    mfa_channel: str = 'MAIL'
+    roles: list[str] = []
+    last_role: str | None = None
 
     model_config = {'from_attributes': True}
 
@@ -153,9 +157,9 @@ class RolleSchema(BaseModel):
 
 
 class RollenResponseSchema(BaseModel):
-    rollen: list[RolleSchema]
-    letzte_rolle: str | None = None
+    roles: list[RolleSchema]
+    last_role: str | None = None
 
 
 class AktiveRolleSchema(BaseModel):
-    rolle: Literal['ADMIN', 'LIGALEITER', 'SPORTLEITER', 'AUSRICHTER']
+    role: Literal['ADMIN', 'LIGALEITER', 'SPORTLEITER', 'AUSRICHTER']

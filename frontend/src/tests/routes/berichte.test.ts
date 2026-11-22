@@ -13,23 +13,23 @@ const getAlle = homepageApi.getAlleLigaBerichte as ReturnType<typeof vi.fn>;
 const berichte = [
 	{
 		id: 11,
-		titel: 'Spannender Auftakt',
-		auszug: 'a',
-		veroeffentlicht_am: '2026-11-09',
-		bild_url: null,
-		quelle: 'Schwäbische Zeitung',
-		liga_id: 1,
-		liga_name: 'Württembergliga'
+		title: 'Spannender Auftakt',
+		excerpt: 'a',
+		published_on: '2026-11-09',
+		image_url: null,
+		source: 'Schwäbische Zeitung',
+		league_id: 1,
+		league_name: 'Württembergliga'
 	},
 	{
 		id: 10,
-		titel: 'Vorschau',
-		auszug: 'b',
-		veroeffentlicht_am: '2026-11-05',
-		bild_url: null,
-		quelle: '',
-		liga_id: 2,
-		liga_name: 'Badenliga'
+		title: 'Vorschau',
+		excerpt: 'b',
+		published_on: '2026-11-05',
+		image_url: null,
+		source: '',
+		league_id: 2,
+		league_name: 'Badenliga'
 	}
 ];
 

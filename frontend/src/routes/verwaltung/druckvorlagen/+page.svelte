@@ -58,8 +58,8 @@
 
 	const columns: Column[] = $derived([
 		{ key: 'name', label: $_('druckvorlagen.name') },
-		{ key: 'dokument_typ', label: $_('druckvorlagen.dokument_typ') },
-		{ key: 'sichtbarkeit', label: $_('druckvorlagen.sichtbarkeit') }
+		{ key: 'document_type', label: $_('druckvorlagen.dokument_typ') },
+		{ key: 'visibility', label: $_('druckvorlagen.sichtbarkeit') }
 	]);
 
 	onMount(async () => {
@@ -147,11 +147,11 @@
 	{:else}
 		<DataTable data={vorlagen} {columns} persistKey="druckvorlagen">
 			{#snippet cell(row, key)}
-				{#if key === 'dokument_typ'}
-					{$_(`druckvorlagen.typ_${row.dokument_typ}`)}
-				{:else if key === 'sichtbarkeit'}
-					{$_(`druckvorlagen.sichtbarkeit_${row.sichtbarkeit}`)}
-					{#if row.ist_standard}
+				{#if key === 'document_type'}
+					{$_(`druckvorlagen.typ_${row.document_type}`)}
+				{:else if key === 'visibility'}
+					{$_(`druckvorlagen.sichtbarkeit_${row.visibility}`)}
+					{#if row.is_default}
 						<span class="badge bg-secondary ms-1">{$_('druckvorlagen.standard')}</span>
 					{/if}
 				{:else}
@@ -159,7 +159,7 @@
 				{/if}
 			{/snippet}
 			{#snippet actions(row)}
-				{#if isOwn(row) && !row.ist_standard}
+				{#if isOwn(row) && !row.is_default}
 					<Button
 						id="edit-druckvorlage-{row.id}"
 						color="outline-primary"
@@ -181,7 +181,7 @@
 				>
 					<Icon name="files" />
 				</Button>
-				{#if isOwn(row) && !row.ist_standard}
+				{#if isOwn(row) && !row.is_default}
 					<Button
 						id="delete-druckvorlage-{row.id}"
 						color="outline-danger"

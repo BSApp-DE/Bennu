@@ -60,9 +60,9 @@
 		loading = true;
 		try {
 			const res = await adminApi.getBenutzerHistorie(auth.accessToken!, {
-				benutzer_id: benutzer?.id,
-				suche: benutzer ? undefined : suche.trim() || undefined,
-				aktion: aktion || undefined,
+				user_id: benutzer?.id,
+				search: benutzer ? undefined : suche.trim() || undefined,
+				action: aktion || undefined,
 				limit: PAGE_SIZE,
 				offset: append ? items.length : 0
 			});
@@ -114,8 +114,8 @@
 	}
 
 	function aktionText(e: BenutzerAenderung): string {
-		const label = $_(`admin.historie.aktion.${e.aktion}`);
-		if (e.aktion === 'staff_geaendert' || e.aktion === 'aktiv_geaendert') {
+		const label = $_(`admin.historie.aktion.${e.action}`);
+		if (e.action === 'staff_geaendert' || e.action === 'aktiv_geaendert') {
 			const yesNo = (v: unknown) => $_(v ? 'admin.historie.ja' : 'admin.historie.nein');
 			return `${label}: ${yesNo(e.details.alt)} → ${yesNo(e.details.neu)}`;
 		}
@@ -181,17 +181,17 @@
 					<tbody>
 						{#each items as e (e.id)}
 							<tr>
-								<td class="text-nowrap">{formatZeitpunkt(e.zeitpunkt)}</td>
+								<td class="text-nowrap">{formatZeitpunkt(e.timestamp)}</td>
 								<td>
-									{e.benutzer_name}
-									{#if e.benutzer_geloescht}
+									{e.user_name}
+									{#if e.user_deleted}
 										<Badge color="secondary" class="ms-1">{$_('admin.historie.geloescht')}</Badge>
 									{/if}
 								</td>
-								<td>{e.akteur_name || '—'}</td>
+								<td>{e.actor_name || '—'}</td>
 								<td>{aktionText(e)}</td>
-								<td>{e.verein_name || '—'}</td>
-								<td>{e.rolle || '—'}</td>
+								<td>{e.club_name || '—'}</td>
+								<td>{e.role || '—'}</td>
 							</tr>
 						{/each}
 					</tbody>

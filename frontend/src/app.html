@@ -1,7 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no">
 	<head>
 		<meta charset="utf-8" />
+		<!-- Chrome-Übersetzung ersetzt Textknoten durch <font>-Wrapper; Svelte aktualisiert dann
+			verwaiste Knoten und die Anzeige bleibt stale (Schusszettel-Eingabe). App ist DE/EN
+			selbst übersetzt, Auto-Übersetzung daher aus. -->
+		<meta name="google" content="notranslate" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<!-- Issue #108: Theme vor der Hydration setzen (kein Aufblitzen). Logik wie in
@@ -33,7 +37,7 @@
 		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 		%sveltekit.head%
 	</head>
-	<body data-sveltekit-preload-data="hover" class="bg-body-tertiary">
+	<body data-sveltekit-preload-data="hover" class="bg-body-tertiary d-flex flex-column" style="min-height: 100vh; min-height: 100dvh">
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>

@@ -137,16 +137,16 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each tabelle as eintrag, i (eintrag.mannschaft_id)}
+					{#each tabelle as eintrag, i (eintrag.team_id)}
 						<tr class:even={i % 2 === 1}>
 							<td class="col-pos">{i + 1}</td>
-							<td class="col-mannschaft">{eintrag.mannschaft_name}</td>
+							<td class="col-mannschaft">{eintrag.team_name}</td>
 							<td class="col-mp">
-								<span class="mp-value">{eintrag.matchpunkte}</span>
-								<span class="mp-detail">({eintrag.matchpunkte}:{eintrag.matchpunkte_neg})</span>
+								<span class="mp-value">{eintrag.match_points}</span>
+								<span class="mp-detail">({eintrag.match_points}:{eintrag.match_points_neg})</span>
 							</td>
-							<td class="col-sp" class:positive={eintrag.satzpunkte_netto >= 0} class:negative={eintrag.satzpunkte_netto < 0}>
-								{eintrag.satzpunkte_netto >= 0 ? '+' : ''}{eintrag.satzpunkte_netto}
+							<td class="col-sp" class:positive={eintrag.set_points_net >= 0} class:negative={eintrag.set_points_net < 0}>
+								{eintrag.set_points_net >= 0 ? '+' : ''}{eintrag.set_points_net}
 							</td>
 						</tr>
 					{/each}

@@ -67,7 +67,7 @@
 
 	// Regionskürzel als Prefix — wird live aus dem ausgewählten Dropdown abgeleitet
 	const identifierPrefix = $derived(
-		regionen.find((r) => r.id === regionId)?.region_kuerzel_volles ?? ''
+		regionen.find((r) => r.id === regionId)?.region_full_abbreviation ?? ''
 	);
 
 	// ── Logo ─────────────────────────────────────────────────────────────────
@@ -138,20 +138,20 @@
 	async function loadData() {
 		loading = true;
 		try {
-			regionen = await vereineApi.listRegionen(auth.accessToken!, { nur_unterste: true });
+			regionen = await vereineApi.listRegionen(auth.accessToken!, { leaf_only: true });
 			if (!isNew) {
 				const v = await vereineApi.getVerein(auth.accessToken!, Number(routeId));
 				name = v.name;
 				regionId = v.region_id;
 				// Identifier in Prefix (Regionskürzel) + Suffix (eigener Teil) aufteilen
-				const prefix = v.region_kuerzel_volles;
+				const prefix = v.region_full_abbreviation;
 				identifierSuffix = v.identifier.startsWith(prefix)
 					? v.identifier.slice(prefix.length)
 					: v.identifier;
 				website = v.website;
 				description = v.description;
 				email = v.email;
-				gegruendet = v.gegruendet;
+				gegruendet = v.founded;
 				logoUrl = v.logo_url;
 			} else {
 				regionId = regionen[0]?.id ?? null;
@@ -200,8 +200,8 @@
 		mannschaftenLoading = true;
 		try {
 			mannschaften = await wettkampfApi.listMannschaften(auth.accessToken!, {
-				verein_id: vereinId,
-				sportjahr: mannschaftJahr
+				club_id: vereinId,
+				sport_year: mannschaftJahr
 			});
 		} catch (e) {
 			toastFromError(e);
@@ -215,10 +215,10 @@
 		creatingMannschaft = true;
 		try {
 			const m = await wettkampfApi.createMannschaft(auth.accessToken!, {
-				verein_id: vereinId,
+				club_id: vereinId,
 				// Immer das zentral gesetzte Sportjahr verwenden — nicht das Ansicht-Jahr
-				sportjahr: einstellungen.aktuellesSportjahr,
-				disziplin_id: neueMannschaftDisziplinId
+				sport_year: einstellungen.aktuellesSportjahr,
+				discipline_id: neueMannschaftDisziplinId
 			});
 			// Neue Mannschaft direkt anhängen, Liste neu laden für korrekte Nummerierung
 			mannschaften = [...mannschaften, m];
@@ -719,10 +719,10 @@
 									<div class="flex-grow-1">
 										<span class="fw-semibold">{einladung.email}</span>
 										<span class="badge bg-secondary-subtle text-secondary-emphasis ms-2"
-											>{einladung.rolle}</span
+											>{einladung.role}</span
 										>
 										<div class="text-muted small">
-											{new Date(einladung.erstellt_am).toLocaleDateString('de-DE')}
+											{new Date(einladung.created_at).toLocaleDateString('de-DE')}
 										</div>
 									</div>
 									<Button
@@ -790,7 +790,7 @@
 	open={deleteMannschaftTarget !== null}
 	title={$_('mannschaften.confirm_delete_title')}
 	message={$_('mannschaften.confirm_delete', {
-		values: { nummer: deleteMannschaftTarget?.nummer ?? '' }
+		values: { nummer: deleteMannschaftTarget?.number ?? '' }
 	})}
 	loading={deletingMannschaft}
 	onConfirm={confirmDeleteMannschaft}

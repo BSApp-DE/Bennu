@@ -7,8 +7,8 @@ rollen: ['besucher', 'sportleiter', 'ligaleiter']
 	import { Icon } from '@sveltestrap/sveltestrap';
 </script>
 
-Die Detailansicht einer Liga (aufrufbar über die [Ligaübersicht](/hilfe/ligauebersicht))
-gliedert sich in fünf Reiter:
+Die Detailansicht einer Liga (aufrufbar über die [Ligaübersicht](/hilfe/ligauebersicht); am Computer erscheint dieselbe Ansicht dort direkt neben der Ligaliste)
+gliedert sich in fünf Reiter (ist der Telegram-Kanal eingerichtet, kannst Du die Liga über die Schaltfläche „Per Telegram abonnieren“ im Kopfbereich ohne Konto abonnieren – vorher erscheint ein Datenschutzhinweis):
 
 - **Überblick** <Icon name="house" /> — aktuelle Saison, kommende Wettkampftage mit
   Datum/Uhrzeit/Ort/Ausrichter
@@ -25,6 +25,19 @@ gliedert sich in fünf Reiter:
 
 Zeigt die Ligatabelle der aktuellen Saison. Über eine Auswahl lässt sich auch eine
 vergangene Saison oder ein einzelner Wettkampftag ansehen (Tabellenstand zu diesem Zeitpunkt).
+
+Bei einer laufenden Saison gibt es unter der Tabelle den eingeklappten Abschnitt **„Prognose
+Saisonende (Schätzung)“**. Er wird erst beim Aufklappen geladen und zeigt, mit welcher
+Wahrscheinlichkeit jede Mannschaft welchen Endplatz erreicht (in Prozent, dunklerer Hintergrund =
+wahrscheinlicher), die Chance auf den Meistertitel und den erwarteten Endplatz. Hat der
+Ligaleiter für die Saison Auf- bzw. Abstiegsplätze festgelegt (siehe
+[Veranstaltung bearbeiten](/hilfe/veranstaltungbearbeiten)), kommen die Spalten „Aufstieg“ und
+„Abstieg“ hinzu und die betroffenen Platz-Spalten sind markiert. Alle Zahlen sind eine
+**Schätzung** aus den bisherigen Ergebnissen: Sie wird im Hintergrund per Simulation berechnet,
+der Abschnitt nennt den Stand (nach welchem Wettkampftag, wann berechnet, wie viele
+Simulationsläufe) und rechnet den manuellen Vorteil (Stern) nicht ein. Bei zu wenig Daten
+(weniger als 10 gewertete Sätze je Mannschaft) oder wenn die Prognose noch nicht berechnet ist,
+steht stattdessen ein Hinweis da.
 
 ## Ergebnisse
 

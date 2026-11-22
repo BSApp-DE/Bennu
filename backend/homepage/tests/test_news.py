@@ -36,7 +36,7 @@ def _make(titel='Titel', text='<p>Hallo Welt</p>', tage=0, **kw):
 
 def _upload(client, news_id, content, content_type, headers, name='bild.png'):
     upload = SimpleUploadedFile(name, content, content_type=content_type)
-    data = encode_multipart(BOUNDARY, {'bild': upload})
+    data = encode_multipart(BOUNDARY, {'image': upload})
     return client.patch(f'{BASE}/{news_id}/bild', data=data, content_type=MULTIPART_CONTENT, **headers)
 
 
@@ -74,7 +74,7 @@ class NewsPublicTests(BaseAPITestCase):
 
     def test_auszug_ohne_tags_und_gekuerzt(self):
         n = _make(text='<p>' + 'wort ' * 100 + '</p><ul><li>x</li></ul>')
-        auszug = self.client.get(BASE).json()[0]['auszug']
+        auszug = self.client.get(BASE).json()[0]['excerpt']
         self.assertNotIn('<', auszug)
         self.assertLessEqual(len(auszug), 201)
         self.assertTrue(auszug.endswith('…'))
@@ -85,7 +85,7 @@ class NewsPublicTests(BaseAPITestCase):
         item = self.client.get(BASE).json()[0]
         self.assertNotIn('text', item)
         self.assertNotIn('erstellt_von', item)
-        self.assertIsNone(item['bild_url'])
+        self.assertIsNone(item['image_url'])
 
     def test_detail_mit_text(self):
         n = _make(text='<p>Inhalt</p>')
@@ -126,22 +126,22 @@ class NewsAdminTests(BaseAPITestCase):
         self.assertEqual(self.client.get(BASE + '/verwaltung', **self.auth(self.user)).status_code, 403)
 
     def test_create_happy_path(self):
-        r = self.post_json(BASE, {'titel': '  Neu  ', 'text': '<p>Text</p>'}, self.staff)
+        r = self.post_json(BASE, {'title': '  Neu  ', 'text': '<p>Text</p>'}, self.staff)
         self.assertEqual(r.status_code, 201)
         body = r.json()
-        self.assertEqual(body['titel'], 'Neu')
-        self.assertEqual(body['veroeffentlicht_am'], _heute().isoformat())
+        self.assertEqual(body['title'], 'Neu')
+        self.assertEqual(body['published_on'], _heute().isoformat())
         n = NewsBeitrag.objects.get(pk=body['id'])
         self.assertEqual(n.erstellt_von, self.staff)
 
     def test_create_mit_datum(self):
         d = (_heute() + datetime.timedelta(days=7)).isoformat()
-        r = self.post_json(BASE, {'titel': 'X', 'text': '<p>a</p>', 'veroeffentlicht_am': d}, self.staff)
+        r = self.post_json(BASE, {'title': 'X', 'text': '<p>a</p>', 'published_on': d}, self.staff)
         self.assertEqual(r.status_code, 201)
-        self.assertEqual(r.json()['veroeffentlicht_am'], d)
+        self.assertEqual(r.json()['published_on'], d)
 
     def test_create_401_403(self):
-        payload = {'titel': 'X', 'text': '<p>a</p>'}
+        payload = {'title': 'X', 'text': '<p>a</p>'}
         self.assertEqual(self.post_json(BASE, payload).status_code, 401)
         self.assertEqual(self.post_json(BASE, payload, self.user).status_code, 403)
         self.grant(self.ligaleiter, 'change_liga')
@@ -150,23 +150,23 @@ class NewsAdminTests(BaseAPITestCase):
 
     def test_create_validierung_422(self):
         for payload in (
-            {'titel': '', 'text': '<p>a</p>'},
-            {'titel': '   ', 'text': '<p>a</p>'},
-            {'titel': 'x' * 151, 'text': '<p>a</p>'},
-            {'titel': 'X', 'text': ''},
-            {'titel': 'X', 'text': '<script>alert(1)</script>'},
-            {'titel': 'X', 'text': '<p>  </p>'},
+            {'title': '', 'text': '<p>a</p>'},
+            {'title': '   ', 'text': '<p>a</p>'},
+            {'title': 'x' * 151, 'text': '<p>a</p>'},
+            {'title': 'X', 'text': ''},
+            {'title': 'X', 'text': '<script>alert(1)</script>'},
+            {'title': 'X', 'text': '<p>  </p>'},
         ):
             r = self.post_json(BASE, payload, self.staff)
             self.assertEqual(r.status_code, 422, payload)
 
     def test_titel_150_zeichen_ok(self):
-        r = self.post_json(BASE, {'titel': 'x' * 150, 'text': '<p>a</p>'}, self.staff)
+        r = self.post_json(BASE, {'title': 'x' * 150, 'text': '<p>a</p>'}, self.staff)
         self.assertEqual(r.status_code, 201)
 
     def test_html_wird_bereinigt(self):
         r = self.post_json(
-            BASE, {'titel': 'X', 'text': '<p>ok<script>alert(1)</script><img src=x onerror=1></p>'},
+            BASE, {'title': 'X', 'text': '<p>ok<script>alert(1)</script><img src=x onerror=1></p>'},
             self.staff,
         )
         text = r.json()['text']
@@ -177,7 +177,7 @@ class NewsAdminTests(BaseAPITestCase):
     def test_patch_happy_path_und_bereinigung(self):
         n = _make()
         r = self.patch_json(
-            f'{BASE}/{n.id}', {'titel': 'Neu', 'text': '<p>x</p><script>1</script>'}, self.staff,
+            f'{BASE}/{n.id}', {'title': 'Neu', 'text': '<p>x</p><script>1</script>'}, self.staff,
         )
         self.assertEqual(r.status_code, 200)
         n.refresh_from_db()
@@ -186,16 +186,16 @@ class NewsAdminTests(BaseAPITestCase):
 
     def test_patch_teilweise_laesst_rest_unveraendert(self):
         n = _make(titel='A', text='<p>B</p>')
-        self.patch_json(f'{BASE}/{n.id}', {'titel': 'C'}, self.staff)
+        self.patch_json(f'{BASE}/{n.id}', {'title': 'C'}, self.staff)
         n.refresh_from_db()
         self.assertEqual((n.titel, n.text), ('C', '<p>B</p>'))
 
     def test_patch_404_401_403_422(self):
         n = _make()
-        self.assertEqual(self.patch_json(f'{BASE}/99999', {'titel': 'X'}, self.staff).status_code, 404)
-        self.assertEqual(self.patch_json(f'{BASE}/{n.id}', {'titel': 'X'}).status_code, 401)
-        self.assertEqual(self.patch_json(f'{BASE}/{n.id}', {'titel': 'X'}, self.user).status_code, 403)
-        self.assertEqual(self.patch_json(f'{BASE}/{n.id}', {'titel': ''}, self.staff).status_code, 422)
+        self.assertEqual(self.patch_json(f'{BASE}/99999', {'title': 'X'}, self.staff).status_code, 404)
+        self.assertEqual(self.patch_json(f'{BASE}/{n.id}', {'title': 'X'}).status_code, 401)
+        self.assertEqual(self.patch_json(f'{BASE}/{n.id}', {'title': 'X'}, self.user).status_code, 403)
+        self.assertEqual(self.patch_json(f'{BASE}/{n.id}', {'title': ''}, self.staff).status_code, 422)
         self.assertEqual(self.patch_json(f'{BASE}/{n.id}', {'text': '<script>1</script>'}, self.staff).status_code, 422)
 
     def test_delete_happy_path_401_403_404(self):
@@ -223,14 +223,14 @@ class NewsBildTests(BaseAPITestCase):
     def test_upload_happy_path(self):
         r = self._upload()
         self.assertEqual(r.status_code, 200)
-        self.assertTrue(r.json()['bild_url'])
+        self.assertTrue(r.json()['image_url'])
         self.news.refresh_from_db()
         self.assertTrue(os.path.exists(self.news.bild.path))
-        self.assertEqual(self.client.get(f'{BASE}/{self.news.id}').json()['bild_url'], r.json()['bild_url'])
+        self.assertEqual(self.client.get(f'{BASE}/{self.news.id}').json()['image_url'], r.json()['image_url'])
 
     def test_upload_401_403_404(self):
         upload = SimpleUploadedFile('b.png', _minimal_png(), content_type='image/png')
-        data = encode_multipart(BOUNDARY, {'bild': upload})
+        data = encode_multipart(BOUNDARY, {'image': upload})
         r = self.client.patch(f'{BASE}/{self.news.id}/bild', data=data, content_type=MULTIPART_CONTENT)
         self.assertEqual(r.status_code, 401)
         self.assertEqual(self._upload(user=self.user).status_code, 403)
@@ -305,23 +305,23 @@ class NewsWidgetTests(BaseAPITestCase):
         return self.patch_json(CONFIG_URL, {'widgets': [widget]}, self.staff)
 
     def test_anzahl_wird_gespeichert(self):
-        r = self._save({'id': 'n1', 'type': 'news', 'anzahl': 5})
+        r = self._save({'id': 'n1', 'type': 'news', 'count': 5})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(HomepageConfig.get_singleton().widgets[0]['anzahl'], 5)
 
     def test_default_anzahl_3(self):
         r = self._save({'id': 'n1', 'type': 'news'})
-        self.assertEqual(r.json()['widgets'][0]['anzahl'], 3)
+        self.assertEqual(r.json()['widgets'][0]['count'], 3)
 
     def test_grenzen_1_und_20_ok(self):
-        self.assertEqual(self._save({'id': 'n1', 'type': 'news', 'anzahl': 1}).status_code, 200)
-        self.assertEqual(self._save({'id': 'n1', 'type': 'news', 'anzahl': 20}).status_code, 200)
+        self.assertEqual(self._save({'id': 'n1', 'type': 'news', 'count': 1}).status_code, 200)
+        self.assertEqual(self._save({'id': 'n1', 'type': 'news', 'count': 20}).status_code, 200)
 
     def test_ungueltige_anzahl_422(self):
         for wert in (0, 21, -1, 'drei', 2.5, None, True):
-            r = self._save({'id': 'n1', 'type': 'news', 'anzahl': wert})
+            r = self._save({'id': 'n1', 'type': 'news', 'count': wert})
             self.assertEqual(r.status_code, 422, wert)
 
     def test_andere_widgets_unberuehrt(self):
-        r = self._save({'id': 't1', 'type': 'text_block', 'content': '<p>x</p>', 'anzahl': 99})
+        r = self._save({'id': 't1', 'type': 'text_block', 'content': '<p>x</p>', 'count': 99})
         self.assertEqual(r.status_code, 200)

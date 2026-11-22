@@ -55,14 +55,14 @@ class LigaBerichtBase(BaseAPITestCase):
         )
 
     def body(self, **kw):
-        data = {'liga_id': self.liga_a.id, 'titel': 'Neuer Bericht', 'text': '<p>Inhalt</p>',
-                'autor': 'Test Autor'}  # Issue #163: Autor ist Pflicht
+        data = {'league_id': self.liga_a.id, 'title': 'Neuer Bericht', 'text': '<p>Inhalt</p>',
+                'author': 'Test Autor'}  # Issue #163: Autor ist Pflicht
         data.update(kw)
         return data
 
     def upload(self, bericht_id, user, content=None, content_type='image/png'):
         upload = SimpleUploadedFile('bild.png', content or _minimal_png(), content_type=content_type)
-        data = encode_multipart(BOUNDARY, {'bild': upload})
+        data = encode_multipart(BOUNDARY, {'image': upload})
         return self.client.patch(
             f'{BASE}/{bericht_id}/bild', data=data, content_type=MULTIPART_CONTENT, **self.auth(user),
         )
@@ -87,17 +87,17 @@ class PublicTests(LigaBerichtBase):
         item = self.client.get(BASE).json()[0]
         self.assertEqual(
             set(item),
-            {'id', 'titel', 'auszug', 'veroeffentlicht_am', 'bild_url', 'quelle', 'liga_id', 'liga_name'},
+            {'id', 'title', 'excerpt', 'published_on', 'image_url', 'source', 'league_id', 'league_name'},
         )
-        self.assertEqual(item['liga_name'], 'Liga A')
-        self.assertEqual(item['quelle'], 'Aachener Zeitung')
+        self.assertEqual(item['league_name'], 'Liga A')
+        self.assertEqual(item['source'], 'Aachener Zeitung')
 
     def test_liga_filter(self):
         a = self.make(liga=self.liga_a)
         self.make(liga=self.liga_b)
-        self.assertEqual([b['id'] for b in self.client.get(f'{BASE}?liga_id={self.liga_a.id}').json()], [a.id])
-        self.assertEqual([b['id'] for b in self.client.get(f'{BASE}/alle?liga_id={self.liga_a.id}').json()], [a.id])
-        self.assertEqual(self.client.get(f'{BASE}/alle?liga_id=99999').json(), [])
+        self.assertEqual([b['id'] for b in self.client.get(f'{BASE}?league_id={self.liga_a.id}').json()], [a.id])
+        self.assertEqual([b['id'] for b in self.client.get(f'{BASE}/alle?league_id={self.liga_a.id}').json()], [a.id])
+        self.assertEqual(self.client.get(f'{BASE}/alle?league_id=99999').json(), [])
 
     def test_alle_ohne_zukunft(self):
         for i in range(5):
@@ -113,9 +113,9 @@ class PublicTests(LigaBerichtBase):
         self.assertEqual(r.status_code, 200)
         data = r.json()
         self.assertEqual(data['text'], '<p>Hallo Welt</p>')
-        self.assertEqual(data['quelle_url'], 'https://example.org/x')
-        for key in ('erstellt_von', 'erstellt_von_name', 'zuletzt_bearbeitet_von',
-                    'zuletzt_bearbeitet_von_name', 'zuletzt_bearbeitet_am', 'erstellt_am'):
+        self.assertEqual(data['source_url'], 'https://example.org/x')
+        for key in ('erstellt_von', 'created_by_name', 'zuletzt_bearbeitet_von',
+                    'last_edited_by_name', 'last_edited_at', 'created_at'):
             self.assertNotIn(key, data)
 
     def test_detail_zukunft_und_unbekannt_404(self):
@@ -136,9 +136,9 @@ class VerwaltungListTests(LigaBerichtBase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(len(r.json()), 2)
         item = next(x for x in r.json() if x['id'] == a.id)
-        self.assertEqual(item['erstellt_von_name'], 'leiter_a_lb')
-        self.assertEqual(item['zuletzt_bearbeitet_von_name'], 'co_a_lb')
-        self.assertIn('zuletzt_bearbeitet_am', item)
+        self.assertEqual(item['created_by_name'], 'leiter_a_lb')
+        self.assertEqual(item['last_edited_by_name'], 'co_a_lb')
+        self.assertIn('last_edited_at', item)
 
     def test_ligaleiter_nur_eigene_ligen_und_co(self):
         a = self.make(liga=self.liga_a)
@@ -153,8 +153,8 @@ class VerwaltungListTests(LigaBerichtBase):
         self.co_a.delete()
         item = self.get(f'{BASE}/verwaltung', self.admin).json()[0]
         self.assertEqual(item['id'], b.id)
-        self.assertIsNone(item['erstellt_von_name'])
-        self.assertIsNone(item['zuletzt_bearbeitet_von_name'])
+        self.assertIsNone(item['created_by_name'])
+        self.assertIsNone(item['last_edited_by_name'])
 
     def test_andere_rollen_403(self):
         for user in (self.sport, self.ausrichter, self.make_user('plain_lb')):
@@ -173,21 +173,21 @@ class CreateTests(LigaBerichtBase):
         self.assertEqual(self.post_json(BASE, self.body()).status_code, 401)
 
     def test_ligaleiter_legt_an_und_setzt_beide_user(self):
-        r = self.post_json(BASE, self.body(quelle=' AZ ', quelle_url='https://example.org'), self.leiter_a)
+        r = self.post_json(BASE, self.body(source=' AZ ', source_url='https://example.org'), self.leiter_a)
         self.assertEqual(r.status_code, 201, r.content)
         data = r.json()
-        self.assertEqual(data['quelle'], 'AZ')
-        self.assertEqual(data['veroeffentlicht_am'], _heute().isoformat())
+        self.assertEqual(data['source'], 'AZ')
+        self.assertEqual(data['published_on'], _heute().isoformat())
         b = LigaBericht.objects.get(pk=data['id'])
         self.assertEqual(b.erstellt_von, self.leiter_a)
         self.assertEqual(b.zuletzt_bearbeitet_von, self.leiter_a)
 
     def test_co_und_admin_duerfen(self):
         self.assertEqual(self.post_json(BASE, self.body(), self.co_a).status_code, 201)
-        self.assertEqual(self.post_json(BASE, self.body(liga_id=self.liga_b.id), self.admin).status_code, 201)
+        self.assertEqual(self.post_json(BASE, self.body(league_id=self.liga_b.id), self.admin).status_code, 201)
 
     def test_fremde_liga_403(self):
-        r = self.post_json(BASE, self.body(liga_id=self.liga_b.id), self.leiter_a)
+        r = self.post_json(BASE, self.body(league_id=self.liga_b.id), self.leiter_a)
         self.assertEqual(r.status_code, 403)
         self.assertEqual(LigaBericht.objects.count(), 0)
 
@@ -196,13 +196,13 @@ class CreateTests(LigaBerichtBase):
             self.assertEqual(self.post_json(BASE, self.body(), user).status_code, 403)
 
     def test_unbekannte_liga_404(self):
-        self.assertEqual(self.post_json(BASE, self.body(liga_id=99999), self.admin).status_code, 404)
+        self.assertEqual(self.post_json(BASE, self.body(league_id=99999), self.admin).status_code, 404)
 
     def test_validierung_422(self):
         for bad in (
-            {'titel': ''}, {'titel': 'x' * 151}, {'text': '<script>x</script>'}, {'text': '   '},
-            {'quelle': 'x' * 151}, {'quelle_url': 'javascript:alert(1)'}, {'quelle_url': 'ftp://x.de'},
-            {'quelle_url': 'kein-link'},
+            {'title': ''}, {'title': 'x' * 151}, {'text': '<script>x</script>'}, {'text': '   '},
+            {'source': 'x' * 151}, {'source_url': 'javascript:alert(1)'}, {'source_url': 'ftp://x.de'},
+            {'source_url': 'kein-link'},
         ):
             r = self.post_json(BASE, self.body(**bad), self.admin)
             self.assertEqual(r.status_code, 422, bad)
@@ -215,7 +215,7 @@ class CreateTests(LigaBerichtBase):
 
     def test_zukunftsdatum_nur_in_verwaltung(self):
         morgen = (_heute() + datetime.timedelta(days=1)).isoformat()
-        b = self.post_json(BASE, self.body(veroeffentlicht_am=morgen), self.admin).json()
+        b = self.post_json(BASE, self.body(published_on=morgen), self.admin).json()
         self.assertEqual(self.client.get(f'{BASE}/{b["id"]}').status_code, 404)
 
 
@@ -223,52 +223,52 @@ class UpdateDeleteTests(LigaBerichtBase):
 
     def test_unauthentifiziert_401(self):
         b = self.make()
-        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'titel': 'x'}).status_code, 401)
+        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'title': 'x'}).status_code, 401)
         self.assertEqual(self.delete(f'{BASE}/{b.id}').status_code, 401)
 
     def test_patch_partiell_und_last_editor(self):
         b = self.make(erstellt_von=self.leiter_a, zuletzt_bearbeitet_von=self.leiter_a, quelle='alt')
-        r = self.patch_json(f'{BASE}/{b.id}', {'titel': 'Neu'}, self.co_a)
+        r = self.patch_json(f'{BASE}/{b.id}', {'title': 'Neu'}, self.co_a)
         self.assertEqual(r.status_code, 200, r.content)
         b.refresh_from_db()
         self.assertEqual(b.titel, 'Neu')
         self.assertEqual(b.quelle, 'alt')
         self.assertEqual(b.erstellt_von, self.leiter_a)
         self.assertEqual(b.zuletzt_bearbeitet_von, self.co_a)
-        self.assertEqual(r.json()['zuletzt_bearbeitet_von_name'], 'co_a_lb')
+        self.assertEqual(r.json()['last_edited_by_name'], 'co_a_lb')
 
     def test_patch_quelle_leeren(self):
         b = self.make(quelle='AZ', quelle_url='https://example.org')
-        r = self.patch_json(f'{BASE}/{b.id}', {'quelle': '', 'quelle_url': ''}, self.admin)
+        r = self.patch_json(f'{BASE}/{b.id}', {'source': '', 'source_url': ''}, self.admin)
         self.assertEqual(r.status_code, 200)
         b.refresh_from_db()
         self.assertEqual((b.quelle, b.quelle_url), ('', ''))
 
     def test_patch_fremde_liga_403_und_unveraendert(self):
         b = self.make(liga=self.liga_b)
-        r = self.patch_json(f'{BASE}/{b.id}', {'titel': 'Hack'}, self.leiter_a)
+        r = self.patch_json(f'{BASE}/{b.id}', {'title': 'Hack'}, self.leiter_a)
         self.assertEqual(r.status_code, 403)
         b.refresh_from_db()
         self.assertEqual(b.titel, 'Titel')
 
     def test_patch_liga_wechsel_braucht_zustaendigkeit_fuer_ziel(self):
         b = self.make(liga=self.liga_a)
-        r = self.patch_json(f'{BASE}/{b.id}', {'liga_id': self.liga_b.id}, self.leiter_a)
+        r = self.patch_json(f'{BASE}/{b.id}', {'league_id': self.liga_b.id}, self.leiter_a)
         self.assertEqual(r.status_code, 403)
         b.refresh_from_db()
         self.assertEqual(b.liga_id, self.liga_a.id)
-        r = self.patch_json(f'{BASE}/{b.id}', {'liga_id': self.liga_b.id}, self.admin)
+        r = self.patch_json(f'{BASE}/{b.id}', {'league_id': self.liga_b.id}, self.admin)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['liga_id'], self.liga_b.id)
+        self.assertEqual(r.json()['league_id'], self.liga_b.id)
 
     def test_patch_404_422_und_rollen(self):
         b = self.make()
-        self.assertEqual(self.patch_json(f'{BASE}/99999', {'titel': 'x'}, self.admin).status_code, 404)
-        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'liga_id': 99999}, self.admin).status_code, 404)
+        self.assertEqual(self.patch_json(f'{BASE}/99999', {'title': 'x'}, self.admin).status_code, 404)
+        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'league_id': 99999}, self.admin).status_code, 404)
         self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'text': '<script></script>'}, self.admin).status_code, 422)
-        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'quelle_url': 'javascript:x'}, self.admin).status_code, 422)
+        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'source_url': 'javascript:x'}, self.admin).status_code, 422)
         for user in (self.sport, self.ausrichter):
-            self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'titel': 'x'}, user).status_code, 403)
+            self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'title': 'x'}, user).status_code, 403)
 
     def test_delete_scoping_und_204(self):
         b = self.make(liga=self.liga_b)
@@ -301,10 +301,10 @@ class BildTests(LigaBerichtBase):
         b = self.make(erstellt_von=self.leiter_a, zuletzt_bearbeitet_von=self.leiter_a)
         r = self.upload(b.id, self.co_a)
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertIn('liga_berichte/', r.json()['bild_url'])
+        self.assertIn('liga_berichte/', r.json()['image_url'])
         b.refresh_from_db()
         self.assertEqual(b.zuletzt_bearbeitet_von, self.co_a)
-        self.assertEqual(self.client.get(f'{BASE}/{b.id}').json()['bild_url'], r.json()['bild_url'])
+        self.assertEqual(self.client.get(f'{BASE}/{b.id}').json()['image_url'], r.json()['image_url'])
 
     def test_upload_ersetzt_alte_datei(self):
         b = self.make()
@@ -334,7 +334,7 @@ class BildTests(LigaBerichtBase):
     def test_upload_unauthentifiziert_401(self):
         b = self.make()
         upload = SimpleUploadedFile('b.png', _minimal_png(), content_type='image/png')
-        data = encode_multipart(BOUNDARY, {'bild': upload})
+        data = encode_multipart(BOUNDARY, {'image': upload})
         r = self.client.patch(f'{BASE}/{b.id}/bild', data=data, content_type=MULTIPART_CONTENT)
         self.assertEqual(r.status_code, 401)
 
@@ -367,20 +367,20 @@ class WidgetTests(BaseAPITestCase):
     def test_anzahl_default_und_gueltig(self):
         r = self._patch({'id': 'w1', 'type': 'liga_berichte'})
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['widgets'][0]['anzahl'], 3)
+        self.assertEqual(r.json()['widgets'][0]['count'], 3)
         for n in (1, 20):
-            r = self._patch({'id': 'w1', 'type': 'liga_berichte', 'anzahl': n})
-            self.assertEqual(r.json()['widgets'][0]['anzahl'], n)
+            r = self._patch({'id': 'w1', 'type': 'liga_berichte', 'count': n})
+            self.assertEqual(r.json()['widgets'][0]['count'], n)
         self.assertEqual(HomepageConfig.get_singleton().widgets[0]['anzahl'], 20)
 
     def test_anzahl_ungueltig_422(self):
         for bad in (0, 21, -1, '5', 2.5, True, None):
-            r = self._patch({'id': 'w1', 'type': 'liga_berichte', 'anzahl': bad})
+            r = self._patch({'id': 'w1', 'type': 'liga_berichte', 'count': bad})
             self.assertEqual(r.status_code, 422, bad)
             self.assertIn('Berichte', json.loads(r.content)['detail'])
 
     def test_news_widget_unveraendert(self):
-        r = self._patch({'id': 'n1', 'type': 'news', 'anzahl': 0})
+        r = self._patch({'id': 'n1', 'type': 'news', 'count': 0})
         self.assertEqual(r.status_code, 422)
         self.assertIn('News', json.loads(r.content)['detail'])
-        self.assertEqual(self._patch({'id': 'n1', 'type': 'news'}).json()['widgets'][0]['anzahl'], 3)
+        self.assertEqual(self._patch({'id': 'n1', 'type': 'news'}).json()['widgets'][0]['count'], 3)

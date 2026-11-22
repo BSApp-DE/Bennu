@@ -189,21 +189,21 @@ class ApiTitelTests(KiApiBase):
         r = self.post(self.leiter_a)
         self.assertEqual(r.status_code, 200, r.content)
         data = r.json()
-        self.assertEqual(data['titel'], 'Spannender Auftakt')
+        self.assertEqual(data['title'], 'Spannender Auftakt')
         self.assertEqual(data['teaser'], 'Anreiz.')
         self.assertEqual(data['text_html'], '<p>Erster <strong>Absatz</strong>.</p>')
 
     def test_titel_ist_leer_wenn_die_ki_keinen_liefert(self):
         self.chat.return_value = ChatErgebnis(text='Nur Text.', input_tokens=1, output_tokens=1)
         data = self.post(self.admin).json()
-        self.assertEqual(data['titel'], '')
+        self.assertEqual(data['title'], '')
         self.assertIn('Nur Text.', data['text_html'])
 
     def test_titel_wird_bereinigt_und_ueberlange_titel_gekuerzt(self):
         self.chat.return_value = ChatErgebnis(
             text='TITEL: <script>alert(1)</script>**' + 'Wort ' * 80 + '**\n\nText.', input_tokens=1, output_tokens=1,
         )
-        titel = self.post(self.admin).json()['titel']
+        titel = self.post(self.admin).json()['title']
         self.assertNotIn('<', titel)
         self.assertNotIn('alert', titel)
         self.assertLessEqual(len(titel), TITEL_MAX)

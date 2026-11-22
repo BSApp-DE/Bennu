@@ -7,6 +7,7 @@
 		type PublicWettkampftag,
 		type TabellenEintrag
 	} from '$lib/api/public';
+	import PublicSaisonPrognose from '$lib/components/PublicSaisonPrognose.svelte';
 	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
@@ -29,7 +30,7 @@
 
 	const selectedVa = $derived(veranstaltungen.find((v) => v.id === selectedVaId) ?? null);
 	const sportjahre = $derived(
-		[...new Set(veranstaltungen.map((v) => v.sportjahr))].sort((a, b) => b - a)
+		[...new Set(veranstaltungen.map((v) => v.sport_year))].sort((a, b) => b - a)
 	);
 	const angezeigteTabelle = $derived.by(() => {
 		if (!avgSortDir) return tabelle;
@@ -57,7 +58,7 @@
 			if (!va.length) return;
 
 			const storedSj = localStorage.getItem(LS_SPORTJAHR);
-			const storedVa = storedSj ? va.find((v) => v.sportjahr === Number(storedSj)) : undefined;
+			const storedVa = storedSj ? va.find((v) => v.sport_year === Number(storedSj)) : undefined;
 			const laufend = va.find((v) => v.phase === 2);
 			selectedVaId = (storedVa ?? laufend ?? va[0]).id;
 		} catch (e) {
@@ -98,7 +99,7 @@
 	function onSportjahrChange(e: Event) {
 		const sj = Number((e.target as HTMLSelectElement).value);
 		localStorage.setItem(LS_SPORTJAHR, String(sj));
-		const va = veranstaltungen.find((v) => v.sportjahr === sj);
+		const va = veranstaltungen.find((v) => v.sport_year === sj);
 		if (va) selectedVaId = va.id;
 	}
 
@@ -136,7 +137,7 @@
 					id="sj-select"
 					class="form-select form-select-sm"
 					style="width:auto"
-					value={selectedVa?.sportjahr ?? ''}
+					value={selectedVa?.sport_year ?? ''}
 					onchange={onSportjahrChange}
 				>
 					{#each sportjahre as sj (sj)}
@@ -145,7 +146,7 @@
 				</select>
 			</div>
 		{:else if selectedVa}
-			<span class="fw-semibold">{selectedVa.sportjahr}/{selectedVa.sportjahr + 1}</span>
+			<span class="fw-semibold">{selectedVa.sport_year}/{selectedVa.sport_year + 1}</span>
 		{/if}
 
 		{#if selectedVa}
@@ -172,8 +173,8 @@
 				>
 					<option value="">{$_('tabelle.gesamtwertung')}</option>
 					{#each wettkampftage as wt (wt.id)}
-						<option value={wt.tag + 1}>
-							{$_('tabelle.stand_nach_tag', { values: { n: wt.tag } })}
+						<option value={wt.day_number + 1}>
+							{$_('tabelle.stand_nach_tag', { values: { n: wt.day_number } })}
 						</option>
 					{/each}
 				</select>
@@ -214,15 +215,15 @@
 							</tr>
 						</thead>
 						<tbody>
-							{#each angezeigteTabelle as eintrag (eintrag.mannschaft_id)}
+							{#each angezeigteTabelle as eintrag (eintrag.team_id)}
 								<tr>
 									<td class="fw-bold ps-3">{eintrag.position}</td>
 									<td>
-										<span>{eintrag.mannschaft_name}</span>
-										<span class="text-muted small ms-1">({eintrag.verein_name})</span>
-										{#if eintrag.hat_vorteil}
+										<span>{eintrag.team_name}</span>
+										<span class="text-muted small ms-1">({eintrag.club_name})</span>
+										{#if eintrag.has_advantage}
 											<Icon
-												id="vorteil-badge-{eintrag.mannschaft_id}"
+												id="vorteil-badge-{eintrag.team_id}"
 												name="star-fill"
 												class="text-warning ms-1"
 												title={$_('tabelle.vorteil_badge_tooltip')}
@@ -230,17 +231,17 @@
 										{/if}
 									</td>
 									<td class="text-end fw-semibold text-nowrap">
-										{eintrag.matchpunkte}
+										{eintrag.match_points}
 										<span class="text-muted fw-normal small ms-1"
-											>({eintrag.matchpunkte}:{eintrag.matchpunkte_neg})</span
+											>({eintrag.match_points}:{eintrag.match_points_neg})</span
 										>
 									</td>
 									<td
 										class="text-end"
-										class:text-success={eintrag.satzpunkte_netto >= 0}
-										class:text-danger={eintrag.satzpunkte_netto < 0}
+										class:text-success={eintrag.set_points_net >= 0}
+										class:text-danger={eintrag.set_points_net < 0}
 									>
-										{eintrag.satzpunkte_netto >= 0 ? '+' : ''}{eintrag.satzpunkte_netto}
+										{eintrag.set_points_net >= 0 ? '+' : ''}{eintrag.set_points_net}
 									</td>
 									<td class="text-end">{formatAvgSetScore(eintrag.avg_set_score)}</td>
 								</tr>
@@ -250,5 +251,11 @@
 				</div>
 			</div>
 		</div>
+	{/if}
+
+	{#if selectedVa?.phase === 2}
+		{#key selectedVa.id}
+			<PublicSaisonPrognose veranstaltungId={selectedVa.id} />
+		{/key}
 	{/if}
 {/if}

@@ -25,14 +25,14 @@ import { fetchDruckdaten, generatePdfBytes } from '$lib/pdf/print';
 const globalerStandard: DruckVorlage = {
 	id: 1,
 	name: 'Globaler Standard',
-	dokument_typ: 'rueckennummern',
-	sichtbarkeit: 'oeffentlich',
+	document_type: 'rueckennummern',
+	visibility: 'oeffentlich',
 	owner_id: 1,
 	template_json: { basePdf: 'global', schemas: [[]] },
-	ist_standard: true,
-	ist_veranstaltung_standard: false,
-	erstellt_am: '2026-01-01T00:00:00Z',
-	aktualisiert_am: '2026-01-01T00:00:00Z'
+	is_default: true,
+	is_event_default: false,
+	created_at: '2026-01-01T00:00:00Z',
+	updated_at: '2026-01-01T00:00:00Z'
 };
 
 const veranstaltungsOverride: DruckVorlage = {
@@ -40,8 +40,8 @@ const veranstaltungsOverride: DruckVorlage = {
 	id: 2,
 	name: 'Veranstaltungs-Override',
 	template_json: { basePdf: 'override', schemas: [[]] },
-	ist_standard: false,
-	ist_veranstaltung_standard: true
+	is_default: false,
+	is_event_default: true
 };
 
 beforeEach(() => {
@@ -75,7 +75,7 @@ describe('DruckModal – Veranstaltungs-Standard-Vorauswahl', () => {
 	it('falls back to the global standard when no veranstaltungs-standard is marked', async () => {
 		(druckvorlagenApi.list as ReturnType<typeof vi.fn>).mockResolvedValue([
 			globalerStandard,
-			{ ...veranstaltungsOverride, ist_veranstaltung_standard: false }
+			{ ...veranstaltungsOverride, is_event_default: false }
 		]);
 		render(DruckModal, {
 			open: true,

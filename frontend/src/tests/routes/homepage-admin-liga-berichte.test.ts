@@ -38,7 +38,9 @@ describe('Homepage-Admin — Widget liga_berichte (Issue #152)', () => {
 	// startet der Test mit einem bereits konfigurierten Widget und öffnet dessen Editor.
 	async function open(anzahl?: number) {
 		(homepageApi.getConfig as ReturnType<typeof vi.fn>).mockResolvedValue({
-			widgets: [{ id: 'b1', type: 'liga_berichte', ...(anzahl === undefined ? {} : { anzahl }) }]
+			widgets: [
+				{ id: 'b1', type: 'liga_berichte', ...(anzahl === undefined ? {} : { count: anzahl }) }
+			]
 		});
 		const user = userEvent.setup();
 		render(HomepageAdminPage);
@@ -62,7 +64,7 @@ describe('Homepage-Admin — Widget liga_berichte (Issue #152)', () => {
 		await waitFor(() => expect(updateConfig).toHaveBeenCalled());
 		expect(updateConfig.mock.calls[0][1].widgets[0]).toMatchObject({
 			type: 'liga_berichte',
-			anzahl: 3
+			count: 3
 		});
 	});
 
@@ -73,7 +75,7 @@ describe('Homepage-Admin — Widget liga_berichte (Issue #152)', () => {
 		await user.type(anzahlInput(), '12');
 		await user.click(screen.getByRole('button', { name: /Speichern/ }));
 		await waitFor(() => expect(updateConfig).toHaveBeenCalled());
-		expect(updateConfig.mock.calls[0][1].widgets[0].anzahl).toBe(12);
+		expect(updateConfig.mock.calls[0][1].widgets[0].count).toBe(12);
 	});
 
 	it.each(['0', '21', '2.5'])('blockiert das Speichern bei ungültiger Anzahl %s', async (wert) => {

@@ -141,8 +141,8 @@
 	// Issue #144 — Verein bzw. Ligaleiter-Rolle in Klammern anzeigen, damit Empfänger mit
 	// gleichlautendem Username zugeordnet werden können.
 	function empfaengerLabel(o: EmpfaengerOption): string {
-		if (o.rolle === 'ligaleiter') return `${o.username} (${$_('nachrichten.rolle_ligaleiter')})`;
-		if (o.vereine && o.vereine.length > 0) return `${o.username} (${o.vereine.join(', ')})`;
+		if (o.role === 'ligaleiter') return `${o.username} (${$_('nachrichten.rolle_ligaleiter')})`;
+		if (o.clubs && o.clubs.length > 0) return `${o.username} (${o.clubs.join(', ')})`;
 		return o.username;
 	}
 
@@ -162,11 +162,11 @@
 
 	function matchtRollenFilter(o: EmpfaengerOption): boolean {
 		if (aktiveRollenFilter.size === 0) return true;
-		return !!o.rolle && aktiveRollenFilter.has(o.rolle);
+		return !!o.role && aktiveRollenFilter.has(o.role);
 	}
 
 	const rollenImAngebot = $derived(
-		new Set(empfaengerOptionen.map((o) => o.rolle).filter((r): r is EmpfaengerRolle => !!r))
+		new Set(empfaengerOptionen.map((o) => o.role).filter((r): r is EmpfaengerRolle => !!r))
 	);
 
 	const chipAuswahlOptionen = $derived(
@@ -193,24 +193,24 @@
 		try {
 			if (modus === 'broadcast') {
 				const result = await nachrichtenApi.broadcast(auth.accessToken!, {
-					veranstaltung_id: veranstaltungId as number,
-					betreff,
+					event_id: veranstaltungId as number,
+					subject: betreff,
 					text
 				});
 				toasts.success(
-					$_('nachrichten.broadcast_gesendet_toast', { values: { anzahl: result.anzahl } })
+					$_('nachrichten.broadcast_gesendet_toast', { values: { anzahl: result.count } })
 				);
 			} else if (canMultiRecipient) {
 				await nachrichtenApi.create(auth.accessToken!, {
-					empfaenger_ids: empfaengerChips.map((c) => c.id),
-					betreff,
+					recipient_ids: empfaengerChips.map((c) => c.id),
+					subject: betreff,
 					text
 				});
 				toasts.success($_('nachrichten.gesendet_toast'));
 			} else {
 				await nachrichtenApi.create(auth.accessToken!, {
-					empfaenger_id: empfaengerId as number | 'admins',
-					betreff,
+					recipient_id: empfaengerId as number | 'admins',
+					subject: betreff,
 					text
 				});
 				toasts.success($_('nachrichten.gesendet_toast'));
@@ -343,7 +343,7 @@
 							>
 								<option value="" disabled>{$_('nachrichten.veranstaltung_waehlen')}</option>
 								{#each veranstaltungen as v (v.id)}
-									<option value={v.id}>{v.name} ({v.liga_name})</option>
+									<option value={v.id}>{v.name} ({v.league_name})</option>
 								{/each}
 							</select>
 						</FormGroup>

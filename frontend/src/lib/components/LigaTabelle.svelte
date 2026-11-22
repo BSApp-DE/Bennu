@@ -89,19 +89,19 @@
 		const next = tabelle[i + 1];
 		const sameAs = (other: TabellenEintrag | undefined) =>
 			!!other &&
-			other.matchpunkte === cur.matchpunkte &&
-			other.satzpunkte_netto === cur.satzpunkte_netto;
+			other.match_points === cur.match_points &&
+			other.set_points_net === cur.set_points_net;
 		return sameAs(prev) || sameAs(next);
 	}
 
 	async function toggleVorteil(eintrag: TabellenEintrag) {
 		if (!wettkampftagId) return;
-		togglingId = eintrag.mannschaft_id;
+		togglingId = eintrag.team_id;
 		try {
-			if (eintrag.hat_vorteil) {
-				await wettkampfApi.removeVorteil(token, wettkampftagId, eintrag.mannschaft_id);
+			if (eintrag.has_advantage) {
+				await wettkampfApi.removeVorteil(token, wettkampftagId, eintrag.team_id);
 			} else {
-				await wettkampfApi.setVorteil(token, wettkampftagId, eintrag.mannschaft_id);
+				await wettkampfApi.setVorteil(token, wettkampftagId, eintrag.team_id);
 			}
 			await loadTabelle(token, veranstaltungId, effectiveBeforeTag);
 		} catch (e) {
@@ -122,7 +122,7 @@
 			<select class="form-select form-select-sm w-auto" onchange={onTagFilterChange}>
 				<option value="">Gesamtwertung</option>
 				{#each wettkampftage as wt (wt.id)}
-					<option value={wt.tag + 1}>Stand nach Tag {wt.tag} ({wt.datum})</option>
+					<option value={wt.day_number + 1}>Stand nach Tag {wt.day_number} ({wt.date})</option>
 				{/each}
 			</select>
 		{/if}
@@ -146,14 +146,14 @@
 						</tr>
 					</thead>
 					<tbody>
-						{#each tabelle as eintrag, i (eintrag.mannschaft_id)}
+						{#each tabelle as eintrag, i (eintrag.team_id)}
 							<tr>
 								<td class="fw-bold ps-3">{i + 1}</td>
 								<td>
-									{eintrag.mannschaft_name}
-									{#if eintrag.hat_vorteil}
+									{eintrag.team_name}
+									{#if eintrag.has_advantage}
 										<Icon
-											id="vorteil-badge-{eintrag.mannschaft_id}"
+											id="vorteil-badge-{eintrag.team_id}"
 											name="star-fill"
 											class="text-warning ms-1"
 											title={$_('tabelle.vorteil_badge_tooltip')}
@@ -161,32 +161,32 @@
 									{/if}
 								</td>
 								<td class="text-end text-nowrap">
-									{eintrag.matchpunkte}
+									{eintrag.match_points}
 									<span class="text-muted small ms-1"
-										>({eintrag.matchpunkte}:{eintrag.matchpunkte_neg})</span
+										>({eintrag.match_points}:{eintrag.match_points_neg})</span
 									>
 								</td>
 								<td class="text-end">
-									{eintrag.satzpunkte_netto >= 0
-										? '+' + eintrag.satzpunkte_netto
-										: eintrag.satzpunkte_netto}
+									{eintrag.set_points_net >= 0
+										? '+' + eintrag.set_points_net
+										: eintrag.set_points_net}
 								</td>
 								{#if wettkampftagId}
 									<td class="text-end pe-3">
-										{#if canManageVorteil && (isTiedWithNeighbor(i) || eintrag.hat_vorteil)}
+										{#if canManageVorteil && (isTiedWithNeighbor(i) || eintrag.has_advantage)}
 											<button
-												id="vorteil-toggle-{eintrag.mannschaft_id}"
+												id="vorteil-toggle-{eintrag.team_id}"
 												type="button"
 												class="btn btn-sm py-0 px-1 border-0 bg-transparent"
-												disabled={togglingId === eintrag.mannschaft_id}
+												disabled={togglingId === eintrag.team_id}
 												onclick={() => toggleVorteil(eintrag)}
-												title={eintrag.hat_vorteil
+												title={eintrag.has_advantage
 													? $_('tabelle.vorteil_entfernen')
 													: $_('tabelle.vorteil_setzen')}
 											>
 												<Icon
-													name={eintrag.hat_vorteil ? 'star-fill' : 'star'}
-													class={eintrag.hat_vorteil ? 'text-warning' : 'text-muted'}
+													name={eintrag.has_advantage ? 'star-fill' : 'star'}
+													class={eintrag.has_advantage ? 'text-warning' : 'text-muted'}
 												/>
 											</button>
 										{/if}

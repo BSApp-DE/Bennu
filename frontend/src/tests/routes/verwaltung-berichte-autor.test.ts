@@ -52,21 +52,21 @@ const verwaltung = homepageApi.getLigaBerichteVerwaltung as ReturnType<typeof vi
 
 const bericht = {
 	id: 5,
-	titel: 'Auftakt',
-	auszug: 'a',
+	title: 'Auftakt',
+	excerpt: 'a',
 	teaser: '',
 	text: '<p>Hallo</p>',
-	veroeffentlicht_am: '2026-11-08',
-	bild_url: null as string | null,
-	quelle: '',
-	quelle_url: '',
-	autor: 'Max Autor',
-	liga_id: 1,
-	liga_name: 'Württembergliga',
-	erstellt_am: '2026-11-08T10:00:00Z',
-	erstellt_von_name: 'Erika',
-	zuletzt_bearbeitet_von_name: 'Erika',
-	zuletzt_bearbeitet_am: '2026-11-09T09:30:00Z'
+	published_on: '2026-11-08',
+	image_url: null as string | null,
+	source: '',
+	source_url: '',
+	author: 'Max Autor',
+	league_id: 1,
+	league_name: 'Württembergliga',
+	created_at: '2026-11-08T10:00:00Z',
+	created_by_name: 'Erika',
+	last_edited_by_name: 'Erika',
+	last_edited_at: '2026-11-09T09:30:00Z'
 };
 
 describe('Liga-Bericht-Formular — Autor (Issue #157)', () => {
@@ -114,7 +114,7 @@ describe('Liga-Bericht-Formular — Autor (Issue #157)', () => {
 		await user.type(autorFeld(), '  Pressewart SV Beispiel  ');
 		await user.click(screen.getByRole('button', { name: /Speichern/ }));
 		await waitFor(() => expect(create).toHaveBeenCalled());
-		expect(create.mock.calls[0][1].autor).toBe('Pressewart SV Beispiel');
+		expect(create.mock.calls[0][1].author).toBe('Pressewart SV Beispiel');
 	});
 
 	it('sperrt Speichern ohne Autor (auch nur Leerzeichen)', async () => {
@@ -139,7 +139,7 @@ describe('Liga-Bericht-Formular — Autor (Issue #157)', () => {
 
 	it('lässt bei einem Altbericht ohne Autor das Feld leer und verlangt einen Autor', async () => {
 		pageStore.id = '5';
-		verwaltung.mockResolvedValue([{ ...bericht, autor: '' }]);
+		verwaltung.mockResolvedValue([{ ...bericht, author: '' }]);
 		const user = await ready();
 		expect(autorFeld()).toHaveValue('');
 		expect(screen.getByRole('button', { name: /Speichern/ })).toBeDisabled();
@@ -149,14 +149,14 @@ describe('Liga-Bericht-Formular — Autor (Issue #157)', () => {
 
 	it('sendet beim Ändern den Autor mit und übernimmt die Serverantwort', async () => {
 		pageStore.id = '5';
-		update.mockResolvedValue({ ...bericht, autor: 'Server Autor' });
+		update.mockResolvedValue({ ...bericht, author: 'Server Autor' });
 		const user = await ready();
 		await user.click(screen.getByRole('button', { name: /Speichern/ }));
 		await waitFor(() =>
 			expect(update).toHaveBeenCalledWith(
 				'token',
 				5,
-				expect.objectContaining({ autor: 'Max Autor' })
+				expect.objectContaining({ author: 'Max Autor' })
 			)
 		);
 		await waitFor(() => expect(autorFeld()).toHaveValue('Server Autor'));
@@ -191,8 +191,8 @@ describe('Liga-Berichte-Übersicht — Spalte Autor', () => {
 
 	it('zeigt den Autor, bei Altberichten einen Gedankenstrich', async () => {
 		verwaltung.mockResolvedValue([
-			{ ...bericht, id: 1, titel: 'Mit Autor' },
-			{ ...bericht, id: 2, titel: 'Ohne Autor', autor: '' }
+			{ ...bericht, id: 1, title: 'Mit Autor' },
+			{ ...bericht, id: 2, title: 'Ohne Autor', author: '' }
 		]);
 		render(BerichteListePage);
 		await screen.findByText('Mit Autor');

@@ -34,7 +34,7 @@
 		loading = true;
 		try {
 			const alle = await wettkampfApi.listAlleWettkampftage(auth.accessToken!);
-			wettkampftage = alle.filter((t) => t.veranstaltung_phase === 2);
+			wettkampftage = alle.filter((t) => t.event_phase === 2);
 		} catch (e) {
 			toastFromError(e);
 		} finally {
@@ -64,10 +64,10 @@
 	const grouped = $derived(() => {
 		const map = new Map<number, { name: string; tage: Wettkampftag[] }>();
 		for (const t of wettkampftage) {
-			if (!map.has(t.veranstaltung_id)) {
-				map.set(t.veranstaltung_id, { name: t.veranstaltung_name, tage: [] });
+			if (!map.has(t.event_id)) {
+				map.set(t.event_id, { name: t.event_name, tage: [] });
 			}
-			map.get(t.veranstaltung_id)!.tage.push(t);
+			map.get(t.event_id)!.tage.push(t);
 		}
 		return Array.from(map.values());
 	});
@@ -104,13 +104,13 @@
 							{#each group.tage as t (t.id)}
 								{@const status = matchStatus(t)}
 								<tr>
-									<td class="fw-semibold">Tag {t.tag}</td>
-									<td>{t.datum || '—'}</td>
-									<td>{t.ortsname || '—'}</td>
-									<td>{t.beginn || '—'}</td>
+									<td class="fw-semibold">Tag {t.day_number}</td>
+									<td>{t.date || '—'}</td>
+									<td>{t.location_name || '—'}</td>
+									<td>{t.start_time || '—'}</td>
 									<td class="text-muted small">
-										{t.ausrichter_name || '—'}
-										{#if t.ausrichter_id && t.ausrichter_berechtigt === false}
+										{t.host_name || '—'}
+										{#if t.host_id && t.host_authorized === false}
 											<span class="badge bg-warning-subtle text-warning-emphasis ms-1">
 												{$_('veranstaltungen.wettkampftag_durchfuehrung_ligaleiter')}
 											</span>
@@ -141,7 +141,7 @@
 										{/if}
 									</td>
 									<td class="text-end">
-										{#if auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag') || !auth.hasPermission('wettkampf.run_wettkampftag') || (t.total_matches > 0 && isInZeitfenster(t.datum))}
+										{#if auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag') || !auth.hasPermission('wettkampf.run_wettkampftag') || (t.total_matches > 0 && isInZeitfenster(t.date))}
 											<Button color="primary" size="sm" href="/durchfuehrung/{t.id}">
 												<Icon name="play-fill" class="me-1" />{$_('durchfuehrung.nav')}
 											</Button>

@@ -31,34 +31,34 @@ const iso = (offsetTage: number) => {
 };
 
 const basis = {
-	auszug: 'a',
+	excerpt: 'a',
 	text: '<p>a</p>',
-	bild_url: null,
-	quelle: '',
-	quelle_url: '',
-	erstellt_am: '2026-11-01T10:00:00Z',
-	erstellt_von_name: 'Erika',
-	zuletzt_bearbeitet_am: '2026-11-02T09:30:00Z'
+	image_url: null,
+	source: '',
+	source_url: '',
+	created_at: '2026-11-01T10:00:00Z',
+	created_by_name: 'Erika',
+	last_edited_at: '2026-11-02T09:30:00Z'
 };
 
 const berichte = [
 	{
 		...basis,
 		id: 1,
-		titel: 'Auftakt in Ditzingen',
-		liga_id: 1,
-		liga_name: 'Württembergliga',
-		veroeffentlicht_am: iso(-3),
-		zuletzt_bearbeitet_von_name: 'Erika Muster'
+		title: 'Auftakt in Ditzingen',
+		league_id: 1,
+		league_name: 'Württembergliga',
+		published_on: iso(-3),
+		last_edited_by_name: 'Erika Muster'
 	},
 	{
 		...basis,
 		id: 2,
-		titel: 'Vorschau Tag 2',
-		liga_id: 2,
-		liga_name: 'Badenliga',
-		veroeffentlicht_am: iso(5),
-		zuletzt_bearbeitet_von_name: null
+		title: 'Vorschau Tag 2',
+		league_id: 2,
+		league_name: 'Badenliga',
+		published_on: iso(5),
+		last_edited_by_name: null
 	}
 ];
 

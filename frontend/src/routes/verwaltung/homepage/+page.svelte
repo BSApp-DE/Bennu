@@ -24,8 +24,7 @@
 		title: string;
 		content: string;
 		count: number;
-		anzahl: number;
-		titelbild_url: string | null;
+		cover_image_url: string | null;
 	}
 
 	// Titelbild-Upload/-Löschen läuft sofort gegen die API (nicht erst bei "Speichern"),
@@ -59,14 +58,16 @@
 	}
 
 	function normalize(w: Record<string, unknown>): EditWidget {
+		const type = (w.type as WidgetType) ?? 'text_block';
+		// Standard: 3 Einträge bei News/Berichten, 5 bei den nächsten Wettkampftagen
+		const defaultCount = type === 'news' || type === 'liga_berichte' ? 3 : 5;
 		return {
 			id: String(w.id ?? generateId()),
-			type: (w.type as WidgetType) ?? 'text_block',
+			type,
 			title: String(w.title ?? ''),
 			content: String(w.content ?? ''),
-			count: Number(w.count ?? 5) || 5,
-			anzahl: Number(w.anzahl ?? 3) || 3,
-			titelbild_url: (w.titelbild_url as string | null | undefined) ?? null
+			count: Number(w.count ?? defaultCount) || defaultCount,
+			cover_image_url: (w.cover_image_url as string | null | undefined) ?? null
 		};
 	}
 
@@ -112,7 +113,7 @@
 		try {
 			const result = await homepageApi.uploadWidgetTitelbild(auth.accessToken!, widgetId, file);
 			widgets = widgets.map((w) =>
-				w.id === widgetId ? { ...w, titelbild_url: result.titelbild_url } : w
+				w.id === widgetId ? { ...w, cover_image_url: result.cover_image_url } : w
 			);
 		} catch (e) {
 			toastFromError(e);
@@ -127,7 +128,7 @@
 		titelbildDeleting = { ...titelbildDeleting, [widgetId]: true };
 		try {
 			await homepageApi.deleteWidgetTitelbild(auth.accessToken!, widgetId);
-			widgets = widgets.map((w) => (w.id === widgetId ? { ...w, titelbild_url: null } : w));
+			widgets = widgets.map((w) => (w.id === widgetId ? { ...w, cover_image_url: null } : w));
 		} catch (e) {
 			toastFromError(e);
 		} finally {
@@ -149,7 +150,7 @@
 
 	async function save() {
 		const ungueltig = widgets.find(
-			(w) => (w.type === 'news' || w.type === 'liga_berichte') && !isValidAnzahl(w.anzahl)
+			(w) => (w.type === 'news' || w.type === 'liga_berichte') && !isValidAnzahl(w.count)
 		);
 		if (ungueltig) {
 			editingId = ungueltig.id;
@@ -229,7 +230,7 @@
 								>
 							{:else if widget.type === 'news' || widget.type === 'liga_berichte'}
 								<span class="text-muted small me-2"
-									>{widget.anzahl} {$_('homepage.naechste_wettkampftage_count_suffix')}</span
+									>{widget.count} {$_('homepage.naechste_wettkampftage_count_suffix')}</span
 								>
 							{/if}
 							<div class="d-flex gap-1">
@@ -296,8 +297,8 @@
 											{$_('homepage.titelbild_label')}
 										</div>
 										<div class="d-flex align-items-center gap-3">
-											{#if widget.titelbild_url}
-												<img src={widget.titelbild_url} alt="" class="titelbild-preview" />
+											{#if widget.cover_image_url}
+												<img src={widget.cover_image_url} alt="" class="titelbild-preview" />
 											{:else}
 												<div class="titelbild-preview-placeholder text-secondary">
 													<Icon name="image" style="font-size: 1.5rem;" />
@@ -322,7 +323,7 @@
 														onchange={(e) => onTitelbildSelected(e, widget.id)}
 													/>
 												</label>
-												{#if widget.titelbild_url}
+												{#if widget.cover_image_url}
 													<Button
 														color="danger"
 														size="sm"
@@ -370,13 +371,13 @@
 											id="anzahl-{widget.id}"
 											type="number"
 											class="form-control"
-											class:is-invalid={!isValidAnzahl(widget.anzahl)}
+											class:is-invalid={!isValidAnzahl(widget.count)}
 											min="1"
 											max="20"
 											step="1"
-											bind:value={widgets[idx].anzahl}
+											bind:value={widgets[idx].count}
 										/>
-										{#if !isValidAnzahl(widget.anzahl)}
+										{#if !isValidAnzahl(widget.count)}
 											<div class="invalid-feedback">{$_('homepage.news_anzahl_error')}</div>
 										{/if}
 									</div>

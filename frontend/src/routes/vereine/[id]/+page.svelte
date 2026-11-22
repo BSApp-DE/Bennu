@@ -9,6 +9,7 @@
 	import DOMPurify from 'dompurify';
 	import VereinSchuetzen from '$lib/components/VereinSchuetzen.svelte';
 	import VereinTabellenverlauf from '$lib/components/VereinTabellenverlauf.svelte';
+	import TelegramSubscribeButton from '$lib/components/TelegramSubscribeButton.svelte';
 
 	const vereinId = $derived(Number($page.params.id));
 
@@ -70,6 +71,7 @@
 			<p class="text-muted mb-0">
 				<Icon name="geo-alt" class="me-1" />{verein.region}
 			</p>
+			<div class="mt-2"><TelegramSubscribeButton kind="verein" id={verein.id} /></div>
 		</div>
 
 		<!-- Tabs -->
@@ -116,36 +118,36 @@
 				<div class="card-body">
 					<div class="d-flex gap-4 align-items-start">
 						<div class="flex-grow-1">
-					{#if verein.description}
-						<div class="rich-content mb-4">
-							{@html DOMPurify.sanitize(verein.description)}
-						</div>
-					{/if}
+							{#if verein.description}
+								<div class="rich-content mb-4">
+									{@html DOMPurify.sanitize(verein.description)}
+								</div>
+							{/if}
 
-					{#if verein.website || verein.email || verein.gegruendet}
-						<dl class="row mb-0">
-							{#if verein.website && safeUrl(verein.website)}
-								<dt class="col-sm-3">{$_('verein.info_website')}</dt>
-								<dd class="col-sm-9">
-									<a href={safeUrl(verein.website)!} target="_blank" rel="noopener noreferrer">
-										{verein.website}
-									</a>
-								</dd>
+							{#if verein.website || verein.email || verein.founded}
+								<dl class="row mb-0">
+									{#if verein.website && safeUrl(verein.website)}
+										<dt class="col-sm-3">{$_('verein.info_website')}</dt>
+										<dd class="col-sm-9">
+											<a href={safeUrl(verein.website)!} target="_blank" rel="noopener noreferrer">
+												{verein.website}
+											</a>
+										</dd>
+									{/if}
+									{#if verein.email}
+										<dt class="col-sm-3">{$_('verein.info_email')}</dt>
+										<dd class="col-sm-9">
+											<a href="mailto:{verein.email}">{verein.email}</a>
+										</dd>
+									{/if}
+									{#if verein.founded}
+										<dt class="col-sm-3">{$_('verein.info_gegruendet')}</dt>
+										<dd class="col-sm-9">{verein.founded}</dd>
+									{/if}
+								</dl>
+							{:else if !verein.description}
+								<p class="text-muted mb-0">{$_('verein.info_keine_info')}</p>
 							{/if}
-							{#if verein.email}
-								<dt class="col-sm-3">{$_('verein.info_email')}</dt>
-								<dd class="col-sm-9">
-									<a href="mailto:{verein.email}">{verein.email}</a>
-								</dd>
-							{/if}
-							{#if verein.gegruendet}
-								<dt class="col-sm-3">{$_('verein.info_gegruendet')}</dt>
-								<dd class="col-sm-9">{verein.gegruendet}</dd>
-							{/if}
-						</dl>
-					{:else if !verein.description}
-						<p class="text-muted mb-0">{$_('verein.info_keine_info')}</p>
-					{/if}
 						</div>
 						{#if verein.logo_url}
 							<img
@@ -165,7 +167,7 @@
 					<Icon name="people" class="me-1" />{$_('verein.info_mannschaften')}
 				</div>
 				<div class="card-body p-0">
-					{#if verein.mannschaften.length === 0}
+					{#if verein.teams.length === 0}
 						<p class="text-muted m-3">{$_('verein.info_keine_mannschaften')}</p>
 					{:else}
 						<table class="table table-striped table-hover mb-0">
@@ -177,19 +179,19 @@
 								</tr>
 							</thead>
 							<tbody>
-								{#each verein.mannschaften as m (m.id)}
+								{#each verein.teams as m (m.id)}
 									<tr>
 										<td>
 											<a href="/mannschaften/{m.id}" class="text-decoration-none fw-semibold">
-												{m.nummer}
+												{m.number}
 											</a>
 										</td>
 										<td>
 											<a href="/mannschaften/{m.id}" class="text-decoration-none">
-												{m.veranstaltung.liga_name}
+												{m.event.league_name}
 											</a>
 										</td>
-										<td>{m.veranstaltung.saison}</td>
+										<td>{m.event.season}</td>
 									</tr>
 								{/each}
 							</tbody>

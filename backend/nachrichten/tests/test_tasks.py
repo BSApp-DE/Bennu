@@ -141,19 +141,19 @@ class ProfilBenachrichtigungsintervallTests(BaseAPITestCase):
         user = self.make_user('profuser', email='p@test.de')
         r = self.get(ME_URL, user=user)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['benachrichtigungsintervall'], 'TAEGLICH')
+        self.assertEqual(r.json()['notification_interval'], 'TAEGLICH')
 
     def test_intervall_aendern(self):
         user = self.make_user('profuser2', email='p2@test.de')
-        r = self.patch_json(PROFILE_URL, {'benachrichtigungsintervall': 'WOECHENTLICH'}, user=user)
+        r = self.patch_json(PROFILE_URL, {'notification_interval': 'WOECHENTLICH'}, user=user)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['benachrichtigungsintervall'], 'WOECHENTLICH')
+        self.assertEqual(r.json()['notification_interval'], 'WOECHENTLICH')
         einstellung = Benachrichtigungseinstellung.objects.get(user=user)
         self.assertEqual(einstellung.intervall, 'WOECHENTLICH')
 
     def test_ungueltiges_intervall_abgelehnt(self):
         user = self.make_user('profuser3', email='p3@test.de')
-        r = self.patch_json(PROFILE_URL, {'benachrichtigungsintervall': 'UNGUELTIG'}, user=user)
+        r = self.patch_json(PROFILE_URL, {'notification_interval': 'UNGUELTIG'}, user=user)
         self.assertEqual(r.status_code, 400)
 
     def test_wird_automatisch_mit_default_angelegt(self):
@@ -174,19 +174,19 @@ class ProfilNurNeueNachrichtenTests(BaseAPITestCase):
         user = self.make_user('nnuser', email='nn@test.de')
         r = self.get(ME_URL, user=user)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['nur_neue_nachrichten'], False)
+        self.assertEqual(r.json()['only_new_messages'], False)
 
     def test_kann_gesetzt_werden(self):
         user = self.make_user('nnuser2', email='nn2@test.de')
-        r = self.patch_json(PROFILE_URL, {'nur_neue_nachrichten': True}, user=user)
+        r = self.patch_json(PROFILE_URL, {'only_new_messages': True}, user=user)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['nur_neue_nachrichten'], True)
+        self.assertEqual(r.json()['only_new_messages'], True)
         einstellung = Benachrichtigungseinstellung.objects.get(user=user)
         self.assertTrue(einstellung.nur_neue_nachrichten)
 
     def test_kann_wieder_zurueckgesetzt_werden(self):
         user = self.make_user('nnuser3', email='nn3@test.de')
         Benachrichtigungseinstellung.objects.create(user=user, nur_neue_nachrichten=True)
-        r = self.patch_json(PROFILE_URL, {'nur_neue_nachrichten': False}, user=user)
+        r = self.patch_json(PROFILE_URL, {'only_new_messages': False}, user=user)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['nur_neue_nachrichten'], False)
+        self.assertEqual(r.json()['only_new_messages'], False)

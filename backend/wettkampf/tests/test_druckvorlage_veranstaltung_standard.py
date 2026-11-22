@@ -36,12 +36,12 @@ class DruckvorlageVeranstaltungStandardTests(BaseAPITestCase):
     def test_ohne_override_ist_globaler_standard_markiert(self):
         r = self.get(
             DRUCKVORLAGEN_URL, user=self.ligaleiter,
-            dokument_typ='rueckennummern', scope_type='wettkampftag', scope_id=self.wtag.id,
+            document_type='rueckennummern', scope_type='wettkampftag', scope_id=self.wtag.id,
         )
         self.assertEqual(r.status_code, 200)
         data = {v['id']: v for v in r.json()}
-        self.assertTrue(data[self.global_standard.id]['ist_veranstaltung_standard'])
-        self.assertFalse(data[self.override.id]['ist_veranstaltung_standard'])
+        self.assertTrue(data[self.global_standard.id]['is_event_default'])
+        self.assertFalse(data[self.override.id]['is_event_default'])
 
     def test_mit_override_ist_override_markiert_statt_globalem_standard(self):
         VeranstaltungDruckVorlage.objects.create(
@@ -49,32 +49,32 @@ class DruckvorlageVeranstaltungStandardTests(BaseAPITestCase):
         )
         r = self.get(
             DRUCKVORLAGEN_URL, user=self.ligaleiter,
-            dokument_typ='rueckennummern', scope_type='wettkampftag', scope_id=self.wtag.id,
+            document_type='rueckennummern', scope_type='wettkampftag', scope_id=self.wtag.id,
         )
         self.assertEqual(r.status_code, 200)
         data = {v['id']: v for v in r.json()}
-        self.assertTrue(data[self.override.id]['ist_veranstaltung_standard'])
-        self.assertFalse(data[self.global_standard.id]['ist_veranstaltung_standard'])
+        self.assertTrue(data[self.override.id]['is_event_default'])
+        self.assertFalse(data[self.global_standard.id]['is_event_default'])
         # Volle Auswahl bleibt erhalten (Issue #95 unverändert) — beide Vorlagen weiterhin gelistet.
         self.assertEqual(set(data.keys()), {self.global_standard.id, self.override.id})
 
     def test_ohne_scope_ist_feld_ueberall_false(self):
         """Der bestehende Admin-Konfigurationsdialog (Standardvorlagen je Veranstaltung, Issue #95)
         ruft die Liste ohne scope_type/scope_id auf — das neue Feld darf dort nichts beeinflussen."""
-        r = self.get(DRUCKVORLAGEN_URL, user=self.ligaleiter, dokument_typ='rueckennummern')
+        r = self.get(DRUCKVORLAGEN_URL, user=self.ligaleiter, document_type='rueckennummern')
         self.assertEqual(r.status_code, 200)
         for row in r.json():
-            self.assertFalse(row['ist_veranstaltung_standard'])
+            self.assertFalse(row['is_event_default'])
 
     def test_ungueltiger_scope_bricht_liste_nicht(self):
         """Ein nicht auflösbarer Scope (z.B. gelöschter Wettkampftag) darf die volle Liste nicht
         mit einem Fehler blockieren — das Feld bleibt dann einfach überall False."""
         r = self.get(
             DRUCKVORLAGEN_URL, user=self.ligaleiter,
-            dokument_typ='rueckennummern', scope_type='wettkampftag', scope_id=999999,
+            document_type='rueckennummern', scope_type='wettkampftag', scope_id=999999,
         )
         self.assertEqual(r.status_code, 200)
         data = r.json()
         self.assertEqual(len(data), 2)
         for row in data:
-            self.assertFalse(row['ist_veranstaltung_standard'])
+            self.assertFalse(row['is_event_default'])

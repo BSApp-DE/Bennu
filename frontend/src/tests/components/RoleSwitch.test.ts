@@ -17,12 +17,12 @@ const baseUser: User = {
 };
 
 function setup(
-	rollen: User['rollen'],
+	roles: User['roles'],
 	activeRole: typeof auth.activeRole,
 	token: string | null = 'tok'
 ) {
 	auth.accessToken = token;
-	auth.user = { ...baseUser, rollen };
+	auth.user = { ...baseUser, roles };
 	auth.activeRole = activeRole;
 }
 

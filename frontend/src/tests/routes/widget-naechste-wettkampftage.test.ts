@@ -25,53 +25,53 @@ const getTermine = homepageApi.getNaechsteTermine as ReturnType<typeof vi.fn>;
 function termin(id: number, ligaId: number, liga: string, over: Record<string, unknown> = {}) {
 	return {
 		id,
-		datum: '2026-11-08',
-		tag: 1,
-		ortsname: 'Ditzingen',
-		ortsinfo: 'Alfred-Fögen Halle',
-		beginn: '14:00',
-		ausrichter_name: 'SGi Ditzingen',
-		veranstaltung_name: `${liga} 2026`,
-		liga_name: liga,
-		liga_id: ligaId,
-		veranstaltung_id: ligaId * 10,
+		date: '2026-11-08',
+		day_number: 1,
+		location_name: 'Ditzingen',
+		location_info: 'Alfred-Fögen Halle',
+		start_time: '14:00',
+		host_name: 'SGi Ditzingen',
+		event_name: `${liga} 2026`,
+		league_name: liga,
+		league_id: ligaId,
+		event_id: ligaId * 10,
 		...over
 	};
 }
 
 const TAG1 = {
-	datum: '2026-11-08',
-	anzahl: 5,
-	ligen: [
+	date: '2026-11-08',
+	count: 5,
+	leagues: [
 		{ id: 1, name: 'Badenliga' },
 		{ id: 2, name: 'Bayernliga' },
 		{ id: 3, name: 'Hessenliga' },
 		{ id: 4, name: 'Pfalzliga' },
 		{ id: 5, name: 'Württembergliga' }
 	],
-	termine: [
+	appointments: [
 		termin(101, 1, 'Badenliga'),
 		termin(102, 2, 'Bayernliga'),
 		termin(103, 3, 'Hessenliga'),
 		termin(104, 4, 'Pfalzliga'),
 		termin(105, 5, 'Württembergliga', {
-			ortsname: '',
-			ortsinfo: '',
-			beginn: '',
-			ausrichter_name: null
+			location_name: '',
+			location_info: '',
+			start_time: '',
+			host_name: null
 		})
 	]
 };
 const TAG2 = {
-	datum: '2026-12-06',
-	anzahl: 1,
-	ligen: [{ id: 5, name: 'Württembergliga' }],
-	termine: [
+	date: '2026-12-06',
+	count: 1,
+	leagues: [{ id: 5, name: 'Württembergliga' }],
+	appointments: [
 		termin(201, 5, 'Württembergliga', {
-			datum: '2026-12-06',
-			tag: 2,
-			ortsname: 'Altheim',
-			ortsinfo: ''
+			date: '2026-12-06',
+			day_number: 2,
+			location_name: 'Altheim',
+			location_info: ''
 		})
 	]
 };
@@ -150,8 +150,8 @@ describe('Widget Nächste Wettkampftage — eine Tabelle, Termine nach Datum ver
 
 	it('Grenzfälle: genau 2 Termine ohne Button, 3 Termine mit „1 weiteren Termin anzeigen“', async () => {
 		getTermine.mockResolvedValue([
-			{ ...TAG1, anzahl: 2, termine: TAG1.termine.slice(0, 2) },
-			{ ...TAG2, datum: '2026-12-13', anzahl: 3, termine: TAG1.termine.slice(0, 3) }
+			{ ...TAG1, anzahl: 2, appointments: TAG1.appointments.slice(0, 2) },
+			{ ...TAG2, date: '2026-12-13', anzahl: 3, appointments: TAG1.appointments.slice(0, 3) }
 		]);
 		await ready();
 		expect(mehrButton(gruppe('2026-11-08'))).toBeNull();
@@ -179,11 +179,11 @@ describe('Widget Nächste Wettkampftage — eine Tabelle, Termine nach Datum ver
 
 	it('klappt jeden Tag unabhängig voneinander auf', async () => {
 		const viele = Array.from({ length: 4 }, (_, i) =>
-			termin(400 + i, i + 1, `Liga ${i + 1}`, { datum: '2026-12-06' })
+			termin(400 + i, i + 1, `Liga ${i + 1}`, { date: '2026-12-06' })
 		);
 		getTermine.mockResolvedValue([
 			TAG1,
-			{ datum: '2026-12-06', anzahl: 4, ligen: [{ id: 9, name: 'X' }], termine: viele }
+			{ date: '2026-12-06', anzahl: 4, leagues: [{ id: 9, name: 'X' }], appointments: viele }
 		]);
 		const user = await ready();
 		await user.click(mehrButton(gruppe('2026-12-06'))!);
@@ -235,10 +235,10 @@ describe('Widget Nächste Wettkampftage — eine Tabelle, Termine nach Datum ver
 		const viele = Array.from({ length: 12 }, (_, i) => termin(300 + i, i + 1, `Liga ${i + 1}`));
 		getTermine.mockResolvedValue([
 			{
-				datum: '2026-11-08',
-				anzahl: 12,
-				ligen: viele.map((t) => ({ id: t.liga_id, name: t.liga_name })),
-				termine: viele
+				date: '2026-11-08',
+				count: 12,
+				leagues: viele.map((t) => ({ id: t.league_id, name: t.league_name })),
+				appointments: viele
 			},
 			TAG2
 		]);

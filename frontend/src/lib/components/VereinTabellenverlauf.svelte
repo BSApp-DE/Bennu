@@ -31,15 +31,15 @@
 {:else if data.length === 0}
 	<p class="text-muted text-center py-4">{$_('verein.keine_verlauf')}</p>
 {:else}
-	{#each data as liga (liga.liga_id)}
+	{#each data as liga (liga.league_id)}
 		<div class="mb-5">
-			<h5 class="fw-semibold mb-3">{liga.liga_name}</h5>
+			<h5 class="fw-semibold mb-3">{liga.league_name}</h5>
 			<div class="card shadow-sm border-0">
 				<div class="card-body">
 					<VereinTabellenverlaufChart {liga} />
 				</div>
 			</div>
-			{#if liga.serien.length > 0}
+			{#if liga.series.length > 0}
 				<p class="text-muted small mt-2 mb-0">
 					{$_('verein.verlauf_hinweis')}
 				</p>

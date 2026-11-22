@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
-	import { onMount } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { auth } from '$lib/stores/auth.svelte';
@@ -8,7 +8,8 @@
 		wettkampfApi,
 		type Veranstaltung,
 		type Wettkampftag,
-		type WettkampftagToken,
+		type WettkampftagVerbindungen,
+		type WettkampftagVerbindung,
 		type TabellenEintrag,
 		type Begegnung
 	} from '$lib/api/wettkampf';
@@ -21,7 +22,8 @@
 		Icon,
 		Card,
 		CardBody,
-		CardHeader
+		CardHeader,
+		Table
 	} from '@sveltestrap/sveltestrap';
 	import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
@@ -65,47 +67,119 @@
 	// null = Modal geschlossen, sonst gewählter Dokumenttyp
 	let druckModalDokumentTyp = $state<DokumentTyp | null>(null);
 
-	// ── app token ────────────────────────────────────────────────────────────
+	// ── app-verbindungen ─────────────────────────────────────────────────────
 
-	let appToken = $state<WettkampftagToken | null>(null);
-	let appTokenLoaded = $state(false);
-	let appTokenLoading = $state(false);
-	let generatingToken = $state(false);
-	let deletingToken = $state(false);
+	let verbindungen = $state<WettkampftagVerbindungen | null>(null);
+	let verbindungenLoaded = $state(false);
+	let verbindungenLoading = $state(false);
+	let generatingPin = $state(false);
+	let revokingPin = $state(false);
+	let disconnecting = $state(false);
+	let confirmDisconnect = $state<WettkampftagVerbindung | null>(null);
+	let confirmDisconnectAll = $state(false);
+	let now = $state(Date.now());
+	let pollTimer: ReturnType<typeof setInterval> | null = null;
 
-	async function loadAppToken() {
-		appTokenLoading = true;
+	const hasOpenPin = $derived(!!verbindungen?.pin);
+
+	async function loadVerbindungen(silent = false) {
+		if (!silent) verbindungenLoading = true;
 		try {
-			appToken = await wettkampfApi.getWettkampftagToken(auth.accessToken!, wettkampftagId);
+			verbindungen = await wettkampfApi.getWettkampftagVerbindungen(
+				auth.accessToken!,
+				wettkampftagId
+			);
 		} catch {
-			appToken = null;
+			// 404 = weder PIN noch Verbindungen → Leerzustand
+			verbindungen = null;
 		} finally {
-			appTokenLoaded = true;
-			appTokenLoading = false;
+			verbindungenLoaded = true;
+			verbindungenLoading = false;
+			now = Date.now();
 		}
 	}
 
-	async function generateAppToken() {
-		generatingToken = true;
+	// Solange ein PIN offen ist, alle 15 s neu laden — der PIN verschwindet nach der Einlösung
+	$effect(() => {
+		if (hasOpenPin) {
+			pollTimer = setInterval(() => loadVerbindungen(true), 15000);
+			return () => {
+				if (pollTimer) clearInterval(pollTimer);
+				pollTimer = null;
+			};
+		}
+	});
+
+	onDestroy(() => {
+		if (pollTimer) clearInterval(pollTimer);
+	});
+
+	async function generatePin() {
+		generatingPin = true;
 		try {
-			appToken = await wettkampfApi.generateWettkampftagToken(auth.accessToken!, wettkampftagId);
+			await wettkampfApi.generateWettkampftagPin(auth.accessToken!, wettkampftagId);
+			await loadVerbindungen(true);
 		} catch (e) {
 			toastFromError(e);
 		} finally {
-			generatingToken = false;
+			generatingPin = false;
 		}
 	}
 
-	async function deleteAppToken() {
-		deletingToken = true;
+	async function revokePin() {
+		revokingPin = true;
 		try {
-			await wettkampfApi.deleteWettkampftagToken(auth.accessToken!, wettkampftagId);
-			appToken = null;
+			await wettkampfApi.deleteWettkampftagPin(auth.accessToken!, wettkampftagId);
+			await loadVerbindungen(true);
 		} catch (e) {
 			toastFromError(e);
 		} finally {
-			deletingToken = false;
+			revokingPin = false;
 		}
+	}
+
+	async function disconnectOne() {
+		if (!confirmDisconnect) return;
+		disconnecting = true;
+		try {
+			await wettkampfApi.trenneVerbindung(auth.accessToken!, wettkampftagId, confirmDisconnect.id);
+			confirmDisconnect = null;
+			await loadVerbindungen(true);
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			disconnecting = false;
+		}
+	}
+
+	async function disconnectAll() {
+		disconnecting = true;
+		try {
+			await wettkampfApi.trenneAlleVerbindungen(auth.accessToken!, wettkampftagId);
+			confirmDisconnectAll = false;
+			await loadVerbindungen(true);
+		} catch (e) {
+			toastFromError(e);
+		} finally {
+			disconnecting = false;
+		}
+	}
+
+	function formatTime(iso: string): string {
+		return new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+	}
+
+	function formatRelative(iso: string | null): string {
+		if (!iso) return '—';
+		const minutes = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
+		if (minutes < 1) return $_('durchfuehrung.app_verbindungen_ago_now');
+		if (minutes < 60)
+			return $_('durchfuehrung.app_verbindungen_ago_min', { values: { n: minutes } });
+		const hours = Math.floor(minutes / 60);
+		if (hours < 24) return $_('durchfuehrung.app_verbindungen_ago_hours', { values: { n: hours } });
+		return $_('durchfuehrung.app_verbindungen_ago_days', {
+			values: { n: Math.floor(hours / 24) }
+		});
 	}
 
 	// ── permissions ──────────────────────────────────────────────────────────
@@ -150,8 +224,8 @@
 	// Nachmeldung: Ligaleiter/Staff immer; Ausrichter nur ±1 Tag um den Wettkampftag
 	const canNachmelden = $derived(() => {
 		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag')) return true;
-		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.datum) {
-			const tagDate = new Date(wettkampftag.datum);
+		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.date) {
+			const tagDate = new Date(wettkampftag.date);
 			const today = new Date();
 			tagDate.setHours(0, 0, 0, 0);
 			today.setHours(0, 0, 0, 0);
@@ -164,8 +238,8 @@
 	// Bracket fortschalten: Ligaleiter/Staff immer; Ausrichter nur ±1 Tag um den Wettkampftag
 	const canAdvanceBracket = $derived(() => {
 		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_match')) return true;
-		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.datum) {
-			const tagDate = new Date(wettkampftag.datum);
+		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.date) {
+			const tagDate = new Date(wettkampftag.date);
 			const today = new Date();
 			tagDate.setHours(0, 0, 0, 0);
 			today.setHours(0, 0, 0, 0);
@@ -178,8 +252,8 @@
 	// Tabellen-Vorteil setzen/entfernen (Issue #71): Ligaleiter/Staff immer; Ausrichter nur ±1 Tag
 	const canManageVorteil = $derived(() => {
 		if (auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag')) return true;
-		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.datum) {
-			const tagDate = new Date(wettkampftag.datum);
+		if (auth.hasPermission('wettkampf.run_wettkampftag') && wettkampftag?.date) {
+			const tagDate = new Date(wettkampftag.date);
 			const today = new Date();
 			tagDate.setHours(0, 0, 0, 0);
 			today.setHours(0, 0, 0, 0);
@@ -196,8 +270,8 @@
 	const rounds = $derived(() => {
 		const map = new Map<number, Begegnung[]>();
 		for (const b of begegnungen) {
-			if (!map.has(b.nr)) map.set(b.nr, []);
-			map.get(b.nr)!.push(b);
+			if (!map.has(b.number)) map.set(b.number, []);
+			map.get(b.number)!.push(b);
 		}
 		return Array.from(map.entries())
 			.sort(([a], [b]) => a - b)
@@ -207,7 +281,7 @@
 	// KO-Rundenbezeichnungen (Viertelfinale/Halbfinale/Goldfinale/Bronzefinale) statt "Runde X" —
 	// erleichtert das Auffinden der richtigen Begegnung. Im Satzsystem bleibt "Runde X".
 	function roundLabel(nr: number): string {
-		if (wettkampftag?.liga_modus !== 2) {
+		if (wettkampftag?.league_mode !== 2) {
 			return `${$_('durchfuehrung.runde')} ${nr}`;
 		}
 		const maxRound = Math.max(...rounds().map((r) => r.nr));
@@ -221,12 +295,12 @@
 	// Nächste freischaltbare Runde im KO-Modus: höchste vollständig gescorte Runde,
 	// deren Folgerunde noch leere Slots hat.
 	const advanceBracketInfo = $derived(() => {
-		if (!wettkampftag || wettkampftag.liga_modus !== 2 || !spielplanExists) return null;
+		if (!wettkampftag || wettkampftag.league_mode !== 2 || !spielplanExists) return null;
 		const rs = rounds();
 		let highestScored: number | null = null;
 		for (const r of rs) {
 			const allScored = r.items.every(
-				(b) => b.match_home.matchpunkte !== null && b.match_away.matchpunkte !== null
+				(b) => b.match_home.match_points !== null && b.match_away.match_points !== null
 			);
 			if (allScored) highestScored = r.nr;
 		}
@@ -234,12 +308,12 @@
 		const nextRound = rs.find((r) => r.nr === highestScored + 1);
 		if (!nextRound) return null;
 		const hasEmptySlots = nextRound.items.some(
-			(b) => b.match_home.mannschaft_id === null || b.match_away.mannschaft_id === null
+			(b) => b.match_home.team_id === null || b.match_away.team_id === null
 		);
 		if (!hasEmptySlots) return null;
 		const currentRound = rs.find((r) => r.nr === highestScored);
 		const pendingStechen = !!currentRound?.items.some(
-			(b) => b.match_home.stechen_ausstehend || b.match_away.stechen_ausstehend
+			(b) => b.match_home.shoot_off_pending || b.match_away.shoot_off_pending
 		);
 		return { nextRoundNr: highestScored + 1, pendingStechen };
 	});
@@ -257,7 +331,7 @@
 
 	async function loadAll() {
 		loading = true;
-		appTokenLoaded = false;
+		verbindungenLoaded = false;
 		try {
 			const [wt, beg] = await Promise.all([
 				wettkampfApi.getWettkampftag(auth.accessToken!, wettkampftagId),
@@ -267,8 +341,8 @@
 			begegnungen = beg;
 
 			const [va, tab] = await Promise.all([
-				wettkampfApi.getVeranstaltung(auth.accessToken!, wt.veranstaltung_id),
-				wettkampfApi.getTabelle(auth.accessToken!, wt.veranstaltung_id, wt.tag)
+				wettkampfApi.getVeranstaltung(auth.accessToken!, wt.event_id),
+				wettkampfApi.getTabelle(auth.accessToken!, wt.event_id, wt.day_number)
 			]);
 			veranstaltung = va;
 			tabelle = tab;
@@ -277,7 +351,7 @@
 		} finally {
 			loading = false;
 		}
-		if (canManage && canManageToken) loadAppToken();
+		if (canManage && canManageToken) loadVerbindungen();
 	}
 
 	// ── drag & drop ───────────────────────────────────────────────────────────
@@ -318,7 +392,7 @@
 			tabelle = await wettkampfApi.setStartaufstellung(
 				auth.accessToken!,
 				veranstaltung.id,
-				tabelle.map((e) => e.mannschaft_id)
+				tabelle.map((e) => e.team_id)
 			);
 			startaufstellungSaved = true;
 			setTimeout(() => (startaufstellungSaved = false), 3000);
@@ -352,7 +426,7 @@
 			tabelle = await wettkampfApi.getTabelle(
 				auth.accessToken!,
 				veranstaltung.id,
-				wettkampftag?.tag
+				wettkampftag?.day_number
 			);
 		} catch (e) {
 			toastFromError(e);
@@ -384,7 +458,7 @@
 	<Breadcrumb
 		items={[
 			{ label: $_('durchfuehrung.nav'), href: '/durchfuehrung' },
-			{ label: wettkampftag ? `${wettkampftag.veranstaltung_name} — Tag ${wettkampftag.tag}` : '…' }
+			{ label: wettkampftag ? `${wettkampftag.event_name} — Tag ${wettkampftag.day_number}` : '…' }
 		]}
 	/>
 
@@ -392,14 +466,14 @@
 		<h1 class="h4 mb-0">
 			{$_('durchfuehrung.title')}
 			{#if wettkampftag}
-				— Tag {wettkampftag.tag}
-				{#if wettkampftag.datum}
-					<span class="text-muted fw-normal fs-6 ms-1">({wettkampftag.datum})</span>
+				— Tag {wettkampftag.day_number}
+				{#if wettkampftag.date}
+					<span class="text-muted fw-normal fs-6 ms-1">({wettkampftag.date})</span>
 				{/if}
 			{/if}
 		</h1>
 		{#if wettkampftag}
-			<span class="text-muted small">{wettkampftag.veranstaltung_name}</span>
+			<span class="text-muted small">{wettkampftag.event_name}</span>
 		{/if}
 		{#if veranstaltung}
 			{@const va = veranstaltung}
@@ -408,7 +482,7 @@
 				size="sm"
 				class="ms-auto"
 				onclick={() =>
-					window.open(`/beamer/${va.id}?liga=${encodeURIComponent(va.liga_name)}`, '_blank')}
+					window.open(`/beamer/${va.id}?liga=${encodeURIComponent(va.league_name)}`, '_blank')}
 			>
 				<Icon name="display" class="me-1" />{$_('durchfuehrung.beamer_btn')}
 			</Button>
@@ -472,7 +546,7 @@
 									</tr>
 								</thead>
 								<tbody>
-									{#each tabelle as eintrag, i (eintrag.mannschaft_id)}
+									{#each tabelle as eintrag, i (eintrag.team_id)}
 										<tr
 											class={dragOverIdx === i && dragSourceIdx !== i ? 'table-info' : ''}
 											draggable={canManageSpielplan}
@@ -486,17 +560,17 @@
 												<td class="text-muted ps-3"><Icon name="grip-vertical" /></td>
 											{/if}
 											<td class="fw-bold">{i + 1}</td>
-											<td>{eintrag.mannschaft_name}</td>
+											<td>{eintrag.team_name}</td>
 											<td class="text-end text-nowrap">
-												{eintrag.matchpunkte}
+												{eintrag.match_points}
 												<span class="text-muted small ms-1"
-													>({eintrag.matchpunkte}:{eintrag.matchpunkte_neg})</span
+													>({eintrag.match_points}:{eintrag.match_points_neg})</span
 												>
 											</td>
 											<td class="text-end">
-												{eintrag.satzpunkte_netto >= 0
-													? '+' + eintrag.satzpunkte_netto
-													: eintrag.satzpunkte_netto}
+												{eintrag.set_points_net >= 0
+													? '+' + eintrag.set_points_net
+													: eintrag.set_points_net}
 											</td>
 										</tr>
 									{/each}
@@ -515,7 +589,7 @@
 			>
 				<span class="fw-semibold">
 					{$_('durchfuehrung.spielplan')}
-					{#if veranstaltung?.has_custom_spielplan}
+					{#if veranstaltung?.has_custom_schedule}
 						<Badge color="warning" class="ms-2" title={$_('spielplan_template.custom_badge_hint')}>
 							{$_('spielplan_template.custom')}
 						</Badge>
@@ -580,41 +654,41 @@
 							<div class="table-responsive">
 								<table class="table table-hover align-middle mb-0 border rounded">
 									<tbody>
-										{#each round.items as beg (beg.begegnung)}
+										{#each round.items as beg (beg.pairing)}
 											<tr>
 												<td style="width:36px" class="text-muted ps-3">
-													<small>#{beg.begegnung}</small>
+													<small>#{beg.pairing}</small>
 												</td>
 												<td class="text-end fw-semibold">
-													{beg.match_home.mannschaft_name ?? '—'}
+													{beg.match_home.team_name ?? '—'}
 												</td>
 												<td class="text-center" style="width:120px">
-													{#if beg.match_home.satzpunkte !== null && beg.match_away.satzpunkte !== null}
+													{#if beg.match_home.set_points !== null && beg.match_away.set_points !== null}
 														<span
-															class="badge {beg.match_home.matchpunkte === 2
+															class="badge {beg.match_home.match_points === 2
 																? 'bg-success'
-																: beg.match_home.matchpunkte === 0
+																: beg.match_home.match_points === 0
 																	? 'bg-danger'
 																	: 'bg-secondary'} me-1"
 														>
-															{beg.match_home.satzpunkte}
+															{beg.match_home.set_points}
 														</span>
 														<span class="text-muted">:</span>
 														<span
-															class="badge {beg.match_away.matchpunkte === 2
+															class="badge {beg.match_away.match_points === 2
 																? 'bg-success'
-																: beg.match_away.matchpunkte === 0
+																: beg.match_away.match_points === 0
 																	? 'bg-danger'
 																	: 'bg-secondary'} ms-1"
 														>
-															{beg.match_away.satzpunkte}
+															{beg.match_away.set_points}
 														</span>
 													{:else}
 														<span class="text-muted">— : —</span>
 													{/if}
 												</td>
 												<td class="fw-semibold">
-													{beg.match_away.mannschaft_name ?? '—'}
+													{beg.match_away.team_name ?? '—'}
 												</td>
 												{#if canEnterResults}
 													<td class="text-end pe-3">
@@ -726,7 +800,7 @@
 							{$_('durchfuehrung.dok_aushang')}
 						</Button>
 					{/if}
-					{#if veranstaltung?.liga_modus === 2}
+					{#if veranstaltung?.league_mode === 2}
 						<Button
 							color="outline-primary"
 							size="sm"
@@ -757,88 +831,134 @@
 			</Card>
 		{/if}
 
-		<!-- ── App-Zugangscode ──────────────────────────────────────────────── -->
+		<!-- ── App-Verbindungen ─────────────────────────────────────────────── -->
 		{#if canManage && canManageToken}
 			<Card class="shadow-sm border-0 mt-4">
 				<CardHeader class="bg-transparent">
 					<span class="fw-semibold"
-						><Icon name="phone" class="me-2" />{$_('durchfuehrung.app_zugangscode')}</span
+						><Icon name="phone" class="me-2" />{$_('durchfuehrung.app_verbindungen')}</span
 					>
 				</CardHeader>
 				<CardBody>
-					{#if appTokenLoading}
+					{#if verbindungenLoading}
 						<div class="text-center py-3"><Spinner size="sm" /></div>
-					{:else if appTokenLoaded}
-						{#if appToken}
-							<div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+					{:else if verbindungenLoaded}
+						{#if verbindungen?.pin}
+							<div class="d-flex align-items-center gap-3 mb-2 flex-wrap">
 								<span
-									class="font-monospace fw-bold fs-3 letter-spacing-wide border rounded px-3 py-2 bg-body-tertiary user-select-all"
+									class="font-monospace fw-bold fs-3 border rounded px-3 py-2 bg-body-tertiary user-select-all"
 									style="letter-spacing: 0.25em;"
 								>
-									{appToken.code}
+									{verbindungen.pin.code}
 								</span>
 								<div class="text-muted small">
-									{#if appToken.is_valid}
+									{#if verbindungen.pin.is_valid}
 										<Icon name="check-circle-fill" class="text-success me-1" />
-										{$_('durchfuehrung.app_zugangscode_valid_until', {
-											values: { date: new Date(appToken.expires_at).toLocaleString('de-DE') }
+										{$_('durchfuehrung.app_verbindungen_pin_valid_until', {
+											values: { time: formatTime(verbindungen.pin.valid_until) }
 										})}
 									{:else}
 										<Icon name="x-circle-fill" class="text-danger me-1" />
-										{$_('durchfuehrung.app_zugangscode_expired')}
+										{$_('durchfuehrung.app_verbindungen_pin_expired')}
 									{/if}
 								</div>
 							</div>
-							{#if appToken.app_link}
-								<div class="d-flex align-items-start gap-2 mb-3 p-2 bg-body-tertiary rounded border">
-									<Icon name="qr-code" class="text-primary mt-1 flex-shrink-0" />
-									<div class="small text-break">
-										<div class="fw-semibold text-muted mb-1">
-											{$_('durchfuehrung.app_zugangscode_qr_link')}
-										</div>
-										<span class="font-monospace">{appToken.app_link}</span>
-									</div>
-								</div>
-							{:else}
-								<div class="d-flex align-items-center gap-2 mb-3 text-muted small">
-									<Icon name="qr-code" />
-									{$_('durchfuehrung.app_zugangscode_qr_none')}
-								</div>
-							{/if}
-							<div class="d-flex gap-2 flex-wrap">
-								<Button
-									color="outline-warning"
-									size="sm"
-									onclick={generateAppToken}
-									disabled={generatingToken || deletingToken}
-								>
-									{#if generatingToken}<Spinner size="sm" class="me-1" />{/if}
-									<Icon name="arrow-repeat" class="me-1" />{$_(
-										'durchfuehrung.app_zugangscode_regenerate'
-									)}
-								</Button>
-								<Button
-									color="outline-danger"
-									size="sm"
-									onclick={deleteAppToken}
-									disabled={deletingToken || generatingToken}
-								>
-									{#if deletingToken}<Spinner size="sm" class="me-1" />{/if}
-									<Icon name="trash" class="me-1" />{$_('durchfuehrung.app_zugangscode_delete')}
-								</Button>
-							</div>
+							<p class="text-muted small mb-3">{$_('durchfuehrung.app_verbindungen_pin_hint')}</p>
 						{:else}
-							<p class="text-muted mb-3">{$_('durchfuehrung.app_zugangscode_none')}</p>
-							<p class="text-muted small mb-3">{$_('durchfuehrung.app_zugangscode_hint')}</p>
+							<p class="text-muted mb-3">{$_('durchfuehrung.app_verbindungen_pin_none')}</p>
+						{/if}
+						<div class="d-flex gap-2 flex-wrap mb-4">
 							<Button
 								color="success"
 								size="sm"
-								onclick={generateAppToken}
-								disabled={generatingToken}
+								onclick={generatePin}
+								disabled={generatingPin || revokingPin}
 							>
-								{#if generatingToken}<Spinner size="sm" class="me-1" />{/if}
-								<Icon name="plus-lg" class="me-1" />{$_('durchfuehrung.app_zugangscode_generate')}
+								{#if generatingPin}<Spinner size="sm" class="me-1" />{/if}
+								<Icon name="plus-lg" class="me-1" />{$_(
+									'durchfuehrung.app_verbindungen_pin_generate'
+								)}
 							</Button>
+							{#if verbindungen?.pin}
+								<Button
+									color="outline-danger"
+									size="sm"
+									onclick={revokePin}
+									disabled={revokingPin || generatingPin}
+								>
+									{#if revokingPin}<Spinner size="sm" class="me-1" />{/if}
+									<Icon name="x-lg" class="me-1" />{$_('durchfuehrung.app_verbindungen_pin_revoke')}
+								</Button>
+							{/if}
+						</div>
+
+						{#if verbindungen && verbindungen.connections.length > 0}
+							<Table responsive striped hover class="align-middle mb-3">
+								<thead>
+									<tr>
+										<th>{$_('durchfuehrung.app_verbindungen_col_device')}</th>
+										<th>{$_('durchfuehrung.app_verbindungen_col_connected')}</th>
+										<th>{$_('durchfuehrung.app_verbindungen_col_last_active')}</th>
+										<th></th>
+									</tr>
+								</thead>
+								<tbody>
+									{#each verbindungen.connections as c (c.id)}
+										<tr>
+											<td>
+												{c.device_name}
+												<span class="text-muted small font-monospace ms-1">#{c.fingerprint}</span>
+											</td>
+											<td>{formatTime(c.connected_since)}</td>
+											<td>{formatRelative(c.last_active)}</td>
+											<td class="text-end">
+												<Button
+													color="danger"
+													size="sm"
+													onclick={() => (confirmDisconnect = c)}
+													disabled={disconnecting}
+												>
+													<Icon name="trash" class="me-1" />{$_(
+														'durchfuehrung.app_verbindungen_disconnect'
+													)}
+												</Button>
+											</td>
+										</tr>
+									{/each}
+								</tbody>
+							</Table>
+							{#if verbindungen.connections.length >= 2}
+								<Button
+									color="outline-danger"
+									size="sm"
+									class="mb-3"
+									onclick={() => (confirmDisconnectAll = true)}
+									disabled={disconnecting}
+								>
+									<Icon name="trash" class="me-1" />{$_(
+										'durchfuehrung.app_verbindungen_disconnect_all'
+									)}
+								</Button>
+							{/if}
+						{:else}
+							<p class="text-muted mb-3">{$_('durchfuehrung.app_verbindungen_none')}</p>
+						{/if}
+
+						{#if verbindungen?.app_link}
+							<div class="d-flex align-items-start gap-2 p-2 bg-body-tertiary rounded border">
+								<Icon name="qr-code" class="text-primary mt-1 flex-shrink-0" />
+								<div class="small text-break">
+									<div class="fw-semibold text-muted mb-1">
+										{$_('durchfuehrung.app_verbindungen_qr_link')}
+									</div>
+									<span class="font-monospace">{verbindungen.app_link}</span>
+								</div>
+							</div>
+						{:else}
+							<div class="d-flex align-items-center gap-2 text-muted small">
+								<Icon name="qr-code" />
+								{$_('durchfuehrung.app_verbindungen_qr_none')}
+							</div>
 						{/if}
 					{/if}
 				</CardBody>
@@ -876,3 +996,27 @@
 		onClose={() => (druckModalDokumentTyp = null)}
 	/>
 {/if}
+
+<ConfirmModal
+	open={!!confirmDisconnect}
+	title={$_('durchfuehrung.app_verbindungen_confirm_title')}
+	message={$_('durchfuehrung.app_verbindungen_confirm_one', {
+		values: { name: confirmDisconnect?.device_name ?? '' }
+	})}
+	confirmLabel={$_('durchfuehrung.app_verbindungen_disconnect')}
+	loading={disconnecting}
+	onConfirm={disconnectOne}
+	onCancel={() => (confirmDisconnect = null)}
+/>
+
+<ConfirmModal
+	open={confirmDisconnectAll}
+	title={$_('durchfuehrung.app_verbindungen_confirm_all_title')}
+	message={$_('durchfuehrung.app_verbindungen_confirm_all', {
+		values: { count: verbindungen?.connections.length ?? 0 }
+	})}
+	confirmLabel={$_('durchfuehrung.app_verbindungen_disconnect_all')}
+	loading={disconnecting}
+	onConfirm={disconnectAll}
+	onCancel={() => (confirmDisconnectAll = false)}
+/>

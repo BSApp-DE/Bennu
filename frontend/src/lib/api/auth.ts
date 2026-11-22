@@ -10,9 +10,11 @@ export interface Rolle {
 }
 
 export interface RollenResponse {
-	rollen: Rolle[];
-	letzte_rolle: RolleKey | null;
+	roles: Rolle[];
+	last_role: RolleKey | null;
 }
+
+export type NotificationChannel = 'MAIL' | 'TELEGRAM';
 
 export interface User {
 	id: number;
@@ -23,19 +25,23 @@ export interface User {
 	permissions: string[];
 	// Optional, da bestehende Test-Fixtures (schreibgeschützt) dieses Feld nicht kennen —
 	// Backend liefert es real immer (Default 'SOFORT').
-	benachrichtigungsintervall?: BenachrichtigungsIntervall;
+	notification_interval?: BenachrichtigungsIntervall;
 	// Optional aus demselben Grund (Issue #37) — Backend liefert es real immer (Default false).
-	nur_neue_nachrichten?: boolean;
+	only_new_messages?: boolean;
+	// Issue #215 — optional wegen schreibgeschützter Test-Fixtures; Backend liefert es real immer.
+	notification_channels?: NotificationChannel[];
+	// Issue #215 — Zustellweg des Login-Codes; optional wegen Test-Fixtures, Backend liefert es immer.
+	mfa_channel?: NotificationChannel;
 	// Issue #112 — optional wegen schreibgeschützter Test-Fixtures; Backend liefert beides real immer.
-	rollen?: RolleKey[];
-	letzte_rolle?: RolleKey | null;
+	roles?: RolleKey[];
+	last_role?: RolleKey | null;
 }
 
 export interface LoginResult {
 	access?: string;
 	mfa_required?: boolean;
 	mfa_token?: string;
-	method?: 'totp' | 'mail';
+	method?: 'totp' | 'mail' | 'telegram';
 }
 
 export interface TOTPStatus {
@@ -74,7 +80,8 @@ export const authApi = {
 	mfaVerify: (mfa_token: string, code: string) =>
 		apiClient.post<{ access: string }>('/auth/mfa/verify', { mfa_token, code }),
 
-	mfaResend: (mfa_token: string) => apiClient.post<void>('/auth/mfa/resend', { mfa_token }),
+	mfaResend: (mfa_token: string, channel?: NotificationChannel) =>
+		apiClient.post<void>('/auth/mfa/resend', channel ? { mfa_token, channel } : { mfa_token }),
 
 	cookieRefresh: () => apiClient.post<{ access: string }>('/auth/token-refresh', {}),
 
@@ -85,8 +92,8 @@ export const authApi = {
 		email: string,
 		password: string,
 		password_confirm: string,
-		verein_name: string,
-		verein_nummer: string,
+		club_name: string,
+		club_number: string,
 		region_id: number,
 		captcha?: RegisterCaptcha | null,
 		website?: string
@@ -96,8 +103,8 @@ export const authApi = {
 			email,
 			password,
 			password_confirm,
-			verein_name,
-			verein_nummer,
+			club_name,
+			club_number,
 			region_id,
 			captcha: captcha ?? null,
 			website: website ?? ''
@@ -110,7 +117,7 @@ export const authApi = {
 	getRollen: (token: string) => apiClient.get<RollenResponse>('/auth/rollen', token),
 
 	setAktiveRolle: (token: string, rolle: RolleKey) =>
-		apiClient.put<RollenResponse>('/auth/aktive-rolle', { rolle }, token),
+		apiClient.put<RollenResponse>('/auth/aktive-rolle', { role: rolle }, token),
 
 	totpStatus: (token: string) => apiClient.get<TOTPStatus>('/auth/mfa/totp', token),
 	totpSetup: (token: string) => apiClient.post<TOTPSetup>('/auth/mfa/totp/setup', {}, token),

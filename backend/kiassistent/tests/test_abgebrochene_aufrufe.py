@@ -51,7 +51,7 @@ class ApiTests(KiApiBase):
         # 3265 * 1 + 4000 * 2 pro Mio = 0.011265 EUR
         self.assertEqual(n.kosten_eur, Decimal('0.011265'))
         data = self.get(STATUS, self.leiter_a).json()
-        self.assertAlmostEqual(data['budget_verbraucht'], 0.0113, places=4)
+        self.assertAlmostEqual(data['budget_used'], 0.0113, places=4)
 
     def test_wiederholte_abbrueche_erschoepfen_das_budget(self):
         KiNutzung.objects.create(user=self.leiter_a, status='ok', kosten_eur=Decimal('0.99'))
@@ -60,7 +60,7 @@ class ApiTests(KiApiBase):
         )
         r = self.post(self.leiter_a)
         self.assertEqual(r.status_code, 429)
-        self.assertEqual(r.json()['grund'], 'budget')
+        self.assertEqual(r.json()['reason'], 'budget')
 
     def test_anbieterfehler_ohne_verbrauch_zaehlen_weiterhin_nicht(self):
         for status in (502, 504):
@@ -71,4 +71,4 @@ class ApiTests(KiApiBase):
         with ki_settings(KI_BUDGET_EUR='', KI_BUDGET_TOKENS='5000'):
             self._post_mit_fehler(KiFehler(502, 'x', input_tokens=1000, output_tokens=2000))
             data = self.get(STATUS, self.leiter_a).json()
-            self.assertEqual((data['budget_verbraucht'], data['budget_rest']), (3000.0, 2000.0))
+            self.assertEqual((data['budget_used'], data['budget_remaining']), (3000.0, 2000.0))

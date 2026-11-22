@@ -12,31 +12,31 @@ class QuelleUrlTests(LigaBerichtBase):
         for url in ('https://example.org', 'http://example.org/pfad?x=1#a', 'https://example.org:8443/a',
                     'https://sub.example.org/a%20b'):
             with self.subTest(url):
-                r = self.post_json(BASE, self.body(quelle_url=url), self.admin)
+                r = self.post_json(BASE, self.body(source_url=url), self.admin)
                 self.assertEqual(r.status_code, 201, url)
-                self.assertEqual(r.json()['quelle_url'], url)
+                self.assertEqual(r.json()['source_url'], url)
 
     def test_leer_und_steuerzeichen_im_link_sind_422(self):
         for url in ('https://exa mple.org', 'https://example.org/a b', 'https://example.org/\tx',
                     'https://example.org/\nx', 'https://example.org/\x00x', 'https://example.org/\x7f'):
             with self.subTest(repr(url)):
-                self.assertEqual(self.post_json(BASE, self.body(quelle_url=url), self.admin).status_code, 422)
+                self.assertEqual(self.post_json(BASE, self.body(source_url=url), self.admin).status_code, 422)
 
     def test_zugangsdaten_im_link_sind_422(self):
         for url in ('https://vertraut.de@boese.de/x', 'https://user:pass@example.org', 'http://@example.org',
                     'https://a@b@c.de'):
             with self.subTest(url):
-                self.assertEqual(self.post_json(BASE, self.body(quelle_url=url), self.admin).status_code, 422)
+                self.assertEqual(self.post_json(BASE, self.body(source_url=url), self.admin).status_code, 422)
 
     def test_weiterhin_nur_http_und_https(self):
         for url in ('javascript:alert(1)', 'ftp://x.de', 'data:text/html,x', 'kein-link', '//example.org'):
             with self.subTest(url):
-                self.assertEqual(self.post_json(BASE, self.body(quelle_url=url), self.admin).status_code, 422)
+                self.assertEqual(self.post_json(BASE, self.body(source_url=url), self.admin).status_code, 422)
 
     def test_patch_prueft_genauso(self):
         b = self.make(quelle_url='https://example.org')
         for url in ('https://a@b.de', 'https://exa mple.org'):
-            self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'quelle_url': url}, self.admin).status_code, 422)
+            self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'source_url': url}, self.admin).status_code, 422)
         b.refresh_from_db()
         self.assertEqual(b.quelle_url, 'https://example.org')
 
@@ -46,7 +46,7 @@ class ExistenzVerratTests(LigaBerichtBase):
 
     def test_unveroeffentlichter_fremder_bericht_ist_404_bei_allen_schreibzugriffen(self):
         b = self.make(liga=self.liga_b, tage=5, titel='Geheim')
-        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'titel': 'Hack'}, self.leiter_a).status_code, 404)
+        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'title': 'Hack'}, self.leiter_a).status_code, 404)
         self.assertEqual(self.delete(f'{BASE}/{b.id}', self.leiter_a).status_code, 404)
         self.assertEqual(self.upload(b.id, self.leiter_a).status_code, 404)
         self.assertEqual(self.delete(f'{BASE}/{b.id}/bild', self.leiter_a).status_code, 404)
@@ -55,29 +55,29 @@ class ExistenzVerratTests(LigaBerichtBase):
 
     def test_antwort_gleicht_der_fuer_nicht_existierende_ids(self):
         b = self.make(liga=self.liga_b, tage=5)
-        echt = self.patch_json(f'{BASE}/{b.id}', {'titel': 'x'}, self.leiter_a)
-        fehlt = self.patch_json(f'{BASE}/99999', {'titel': 'x'}, self.leiter_a)
+        echt = self.patch_json(f'{BASE}/{b.id}', {'title': 'x'}, self.leiter_a)
+        fehlt = self.patch_json(f'{BASE}/99999', {'title': 'x'}, self.leiter_a)
         self.assertEqual(echt.status_code, fehlt.status_code)
 
     def test_veroeffentlichter_fremder_bericht_bleibt_403(self):
         b = self.make(liga=self.liga_b)  # öffentlich sichtbar, Existenz ohnehin bekannt
-        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'titel': 'x'}, self.leiter_a).status_code, 403)
+        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'title': 'x'}, self.leiter_a).status_code, 403)
         self.assertEqual(self.delete(f'{BASE}/{b.id}', self.leiter_a).status_code, 403)
 
     def test_zustaendige_sehen_und_aendern_ihre_geplanten_berichte(self):
         b = self.make(liga=self.liga_a, tage=5)
-        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'titel': 'Neu'}, self.leiter_a).status_code, 200)
-        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'titel': 'Admin'}, self.admin).status_code, 200)
+        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'title': 'Neu'}, self.leiter_a).status_code, 200)
+        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'title': 'Admin'}, self.admin).status_code, 200)
 
     def test_rollenentzug_verraet_geplante_berichte_nicht(self):
         entzogen = self.make_user('entzogen_haertung')  # Zuordnung, aber keine Permission
         self.liga_a.co_verantwortliche.add(entzogen)
         b = self.make(liga=self.liga_a, tage=5)
-        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'titel': 'x'}, entzogen).status_code, 404)
+        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'title': 'x'}, entzogen).status_code, 404)
 
     def test_unauthentifiziert_bleibt_401(self):
         b = self.make(liga=self.liga_b, tage=5)
-        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'titel': 'x'}).status_code, 401)
+        self.assertEqual(self.patch_json(f'{BASE}/{b.id}', {'title': 'x'}).status_code, 401)
 
 
 class BildDateiLoeschenTests(LigaBerichtBase):

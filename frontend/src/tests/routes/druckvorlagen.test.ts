@@ -32,24 +32,24 @@ const mockVorlagen: DruckVorlage[] = [
 	{
 		id: 1,
 		name: 'Eigene Vorlage',
-		dokument_typ: 'rueckennummern',
-		sichtbarkeit: 'privat',
+		document_type: 'rueckennummern',
+		visibility: 'privat',
 		owner_id: 1,
 		template_json: {},
-		ist_standard: false,
-		erstellt_am: '2026-01-01T00:00:00Z',
-		aktualisiert_am: '2026-01-01T00:00:00Z'
+		is_default: false,
+		created_at: '2026-01-01T00:00:00Z',
+		updated_at: '2026-01-01T00:00:00Z'
 	},
 	{
 		id: 2,
 		name: 'Standard Urkunde',
-		dokument_typ: 'urkunde',
-		sichtbarkeit: 'oeffentlich',
+		document_type: 'urkunde',
+		visibility: 'oeffentlich',
 		owner_id: 99,
 		template_json: {},
-		ist_standard: true,
-		erstellt_am: '2026-01-01T00:00:00Z',
-		aktualisiert_am: '2026-01-01T00:00:00Z'
+		is_default: true,
+		created_at: '2026-01-01T00:00:00Z',
+		updated_at: '2026-01-01T00:00:00Z'
 	}
 ];
 

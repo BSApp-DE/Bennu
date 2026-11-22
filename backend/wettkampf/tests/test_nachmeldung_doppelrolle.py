@@ -38,7 +38,7 @@ class NachmeldungDoppelrolleTests(BaseAPITestCase):
     def _nachmelden(self, mannschaft, vm):
         return self.post_json(
             f'/api/mannschaften/{mannschaft.id}/mitglieder',
-            {'vereinsmitglied_id': vm.id, 'rueckennummer': 1}, user=self.user,
+            {'member_id': vm.id, 'back_number': 1}, user=self.user,
         )
 
     def test_sportleiter_ausrichter_eigene_mannschaft_ausserhalb_fenster(self):

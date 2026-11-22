@@ -24,14 +24,14 @@ const getBericht = homepageApi.getLigaBericht as ReturnType<typeof vi.fn>;
 
 const bericht = {
 	id: 11,
-	titel: 'Spannender Auftakt',
-	auszug: 'x',
-	veroeffentlicht_am: '2026-11-09',
-	bild_url: '/media/liga_berichte/a.webp',
-	quelle: 'Schwäbische Zeitung',
-	quelle_url: 'https://example.org/artikel',
-	liga_id: 1,
-	liga_name: 'Württembergliga',
+	title: 'Spannender Auftakt',
+	excerpt: 'x',
+	published_on: '2026-11-09',
+	image_url: '/media/liga_berichte/a.webp',
+	source: 'Schwäbische Zeitung',
+	source_url: 'https://example.org/artikel',
+	league_id: 1,
+	league_name: 'Württembergliga',
 	text: '<p>Hallo Welt</p><script>window.__xss = 1</script>'
 };
 
@@ -91,7 +91,7 @@ describe('Bericht-Detail (/berichte/[id])', () => {
 	it.each(['javascript:alert(1)', 'data:text/html,x', 'ftp://example.org/x', ''])(
 		'zeigt keinen Original-Link für %j',
 		async (url) => {
-			getBericht.mockResolvedValue({ ...bericht, quelle_url: url });
+			getBericht.mockResolvedValue({ ...bericht, source_url: url });
 			await ready();
 			expect(screen.queryByRole('link', { name: /Zum Originalartikel/ })).not.toBeInTheDocument();
 			expect(document.querySelector('a[href^="javascript:"]')).toBeNull();
@@ -99,7 +99,7 @@ describe('Bericht-Detail (/berichte/[id])', () => {
 	);
 
 	it('zeigt ohne Quelle und Link keinen Quellenbereich, ohne Bild kein Bild', async () => {
-		getBericht.mockResolvedValue({ ...bericht, quelle: '', quelle_url: '', bild_url: null });
+		getBericht.mockResolvedValue({ ...bericht, source: '', source_url: '', image_url: null });
 		await ready();
 		expect(document.getElementById('bericht-quelle')).toBeNull();
 		expect(screen.queryByAltText('Spannender Auftakt')).not.toBeInTheDocument();
@@ -108,8 +108,8 @@ describe('Bericht-Detail (/berichte/[id])', () => {
 	it('zeigt keine Ersteller-/Bearbeiter-Angaben', async () => {
 		getBericht.mockResolvedValue({
 			...bericht,
-			erstellt_von_name: 'Erika',
-			zuletzt_bearbeitet_von_name: 'Max'
+			created_by_name: 'Erika',
+			last_edited_by_name: 'Max'
 		});
 		await ready();
 		expect(screen.queryByText(/Erika|Max|bearbeitet/)).not.toBeInTheDocument();

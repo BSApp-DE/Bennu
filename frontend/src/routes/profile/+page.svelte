@@ -24,6 +24,7 @@
 		Alert
 	} from '@sveltestrap/sveltestrap';
 	import FormField from '$lib/components/FormField.svelte';
+	import ProfileChannelsCard from '$lib/components/ProfileChannelsCard.svelte';
 
 	let email = $state(auth.user?.email ?? '');
 	let emailSaving = $state(false);
@@ -38,7 +39,7 @@
 
 	// ── Benachrichtigungen ───────────────────────────────────────────────────
 	let intervall = $state<BenachrichtigungsIntervall>(
-		auth.user?.benachrichtigungsintervall ?? 'TAEGLICH'
+		auth.user?.notification_interval ?? 'TAEGLICH'
 	);
 	let intervallSaving = $state(false);
 
@@ -50,7 +51,7 @@
 		intervallSaving = true;
 		try {
 			const updated = await profileApi.update(auth.accessToken!, {
-				benachrichtigungsintervall: intervall
+				notification_interval: intervall
 			});
 			auth.user = updated;
 			toasts.success($_('nachrichten.intervall_gespeichert'));
@@ -65,7 +66,7 @@
 	// schreibgeschützte profile-benachrichtigung.test.ts prüft das Save-Payload von saveIntervall()
 	// exakt (nur benachrichtigungsintervall) — ein gemeinsamer Speichern-Button würde das Feld
 	// mit reinmischen und diesen Bestandstest brechen.
-	let nurNeueNachrichten = $state(auth.user?.nur_neue_nachrichten ?? false);
+	let nurNeueNachrichten = $state(auth.user?.only_new_messages ?? false);
 	let nurNeueNachrichtenSaving = $state(false);
 
 	function onNurNeueNachrichtenChange(e: Event) {
@@ -76,7 +77,7 @@
 		nurNeueNachrichtenSaving = true;
 		try {
 			const updated = await profileApi.update(auth.accessToken!, {
-				nur_neue_nachrichten: nurNeueNachrichten
+				only_new_messages: nurNeueNachrichten
 			});
 			auth.user = updated;
 			toasts.success($_('nachrichten.nur_neue_nachrichten_gespeichert'));
@@ -350,7 +351,7 @@
 	<!-- ── 2-Faktor-Authentifizierung ──────────────────────────────────── -->
 	<Row>
 		<Col lg={6} class="mb-4">
-			<Card class="shadow-sm">
+			<Card class="shadow-sm mb-4">
 				<CardHeader class="bg-transparent fw-semibold d-flex align-items-center gap-2">
 					<Icon name="shield-lock" />
 					{$_('profile.totp_title')}
@@ -451,11 +452,11 @@
 					{/if}
 				</CardBody>
 			</Card>
-		</Col>
-	</Row>
 
-	<!-- ── Benachrichtigungen ─────────────────────────────────────────── -->
-	<Row>
+			<!-- ── Kanäle (E-Mail / Telegram, Issue #215) ─────────────────── -->
+			<ProfileChannelsCard />
+		</Col>
+
 		<Col lg={6} class="mb-4">
 			<Card class="shadow-sm">
 				<CardHeader class="bg-transparent fw-semibold d-flex align-items-center gap-2">

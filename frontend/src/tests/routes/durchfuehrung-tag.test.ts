@@ -45,7 +45,7 @@ vi.mock('$lib/api/wettkampf', () => ({
 		getVeranstaltung: vi.fn(),
 		getTabelle: vi.fn(),
 		listWettkampftage: vi.fn(),
-		getWettkampftagToken: vi.fn(),
+		getWettkampftagVerbindungen: vi.fn(),
 		advanceBracket: vi.fn(),
 		createSpielplan: vi.fn(),
 		deleteSpielplan: vi.fn(),
@@ -58,34 +58,34 @@ import { toasts, toastFromError } from '$lib/stores/toast.svelte';
 
 const wettkampftag: Wettkampftag = {
 	id: 1,
-	veranstaltung_id: 1,
-	veranstaltung_name: 'KO-Cup',
-	veranstaltung_phase: 2,
-	tag: 1,
-	datum: '2026-06-15',
-	strasse: '',
-	plz: '',
-	ortsname: '',
-	ortsinfo: '',
-	beginn: '10:00',
-	ausrichter_id: null,
-	ausrichter_name: null,
+	event_id: 1,
+	event_name: 'KO-Cup',
+	event_phase: 2,
+	day_number: 1,
+	date: '2026-06-15',
+	street: '',
+	postal_code: '',
+	location_name: '',
+	location_info: '',
+	start_time: '10:00',
+	host_id: null,
+	host_name: null,
 	total_matches: 8,
 	scored_matches: 4,
-	liga_modus: 2
+	league_mode: 2
 };
 
 const veranstaltung: Veranstaltung = {
 	id: 1,
 	name: 'KO-Cup',
-	sportjahr: 2026,
-	liga_id: 1,
-	liga_name: 'KO-Liga',
-	ligaleiter: [{ id: 1, email: 'liga@example.com' }],
-	meldedeadline: '2026-01-01',
-	groesse: 4,
+	sport_year: 2026,
+	league_id: 1,
+	league_name: 'KO-Liga',
+	league_managers: [{ id: 1, email: 'liga@example.com' }],
+	registration_deadline: '2026-01-01',
+	size: 4,
 	phase: 2,
-	has_custom_spielplan: false
+	has_custom_schedule: false
 };
 
 const tabelle: TabellenEintrag[] = [];
@@ -93,24 +93,24 @@ const tabelle: TabellenEintrag[] = [];
 function makeMatch(overrides: Partial<WettkampfMatch>): WettkampfMatch {
 	return {
 		id: 1,
-		wettkampftag_id: 1,
-		nr: 1,
-		begegnung: 1,
-		mannschaft_id: 1,
-		mannschaft_name: 'Verein A 1',
-		scheibennummer: 1,
-		satzpunkte: null,
-		matchpunkte: null,
-		strafpunkte_satz1: 0,
-		strafpunkte_satz2: 0,
-		strafpunkte_satz3: 0,
-		strafpunkte_satz4: 0,
-		strafpunkte_satz5: 0,
-		passen: [],
+		match_day_id: 1,
+		number: 1,
+		pairing: 1,
+		team_id: 1,
+		team_name: 'Verein A 1',
+		target_number: 1,
+		set_points: null,
+		match_points: null,
+		penalty_points_set1: 0,
+		penalty_points_set2: 0,
+		penalty_points_set3: 0,
+		penalty_points_set4: 0,
+		penalty_points_set5: 0,
+		volleys: [],
 		bracket_parent_home_id: null,
 		bracket_parent_away_id: null,
-		vorteil_heim: null,
-		stechen_ausstehend: false,
+		advantage_home: null,
+		shoot_off_pending: false,
 		...overrides
 	};
 }
@@ -118,48 +118,48 @@ function makeMatch(overrides: Partial<WettkampfMatch>): WettkampfMatch {
 function makeBegegnungen(opts: { round1Scored: boolean; round1Stechen?: boolean }): Begegnung[] {
 	const r1Home = makeMatch({
 		id: 1,
-		nr: 1,
-		begegnung: 1,
-		scheibennummer: 1,
-		mannschaft_id: 1,
-		mannschaft_name: 'Verein A 1',
-		matchpunkte: opts.round1Scored ? 2 : null,
-		satzpunkte: opts.round1Scored ? 6 : null,
-		stechen_ausstehend: opts.round1Stechen ?? false
+		number: 1,
+		pairing: 1,
+		target_number: 1,
+		team_id: 1,
+		team_name: 'Verein A 1',
+		match_points: opts.round1Scored ? 2 : null,
+		set_points: opts.round1Scored ? 6 : null,
+		shoot_off_pending: opts.round1Stechen ?? false
 	});
 	const r1Away = makeMatch({
 		id: 2,
-		nr: 1,
-		begegnung: 1,
-		scheibennummer: 2,
-		mannschaft_id: 2,
-		mannschaft_name: 'Verein B 1',
-		matchpunkte: opts.round1Scored ? 0 : null,
-		satzpunkte: opts.round1Scored ? 4 : null,
-		stechen_ausstehend: opts.round1Stechen ?? false
+		number: 1,
+		pairing: 1,
+		target_number: 2,
+		team_id: 2,
+		team_name: 'Verein B 1',
+		match_points: opts.round1Scored ? 0 : null,
+		set_points: opts.round1Scored ? 4 : null,
+		shoot_off_pending: opts.round1Stechen ?? false
 	});
 	const r2Home = makeMatch({
 		id: 3,
-		nr: 2,
-		begegnung: 1,
-		scheibennummer: 1,
-		mannschaft_id: null,
-		mannschaft_name: null,
+		number: 2,
+		pairing: 1,
+		target_number: 1,
+		team_id: null,
+		team_name: null,
 		bracket_parent_home_id: 1
 	});
 	const r2Away = makeMatch({
 		id: 4,
-		nr: 2,
-		begegnung: 1,
-		scheibennummer: 2,
-		mannschaft_id: null,
-		mannschaft_name: null,
+		number: 2,
+		pairing: 1,
+		target_number: 2,
+		team_id: null,
+		team_name: null,
 		bracket_parent_away_id: 1
 	});
 
 	return [
-		{ nr: 1, begegnung: 1, match_home: r1Home, match_away: r1Away },
-		{ nr: 2, begegnung: 1, match_home: r2Home, match_away: r2Away }
+		{ number: 1, pairing: 1, match_home: r1Home, match_away: r1Away },
+		{ number: 2, pairing: 1, match_home: r2Home, match_away: r2Away }
 	];
 }
 
@@ -171,7 +171,7 @@ describe('Durchführung Wettkampftag-Detail — Bracket fortschalten', () => {
 		(wettkampfApi.getWettkampftag as ReturnType<typeof vi.fn>).mockResolvedValue(wettkampftag);
 		(wettkampfApi.getVeranstaltung as ReturnType<typeof vi.fn>).mockResolvedValue(veranstaltung);
 		(wettkampfApi.getTabelle as ReturnType<typeof vi.fn>).mockResolvedValue(tabelle);
-		(wettkampfApi.getWettkampftagToken as ReturnType<typeof vi.fn>).mockRejectedValue(
+		(wettkampfApi.getWettkampftagVerbindungen as ReturnType<typeof vi.fn>).mockRejectedValue(
 			new Error('not found')
 		);
 		(wettkampfApi.advanceBracket as ReturnType<typeof vi.fn>).mockResolvedValue({

@@ -21,8 +21,8 @@ class UebergeordnetePflichtTests(BaseAPITestCase):
 
     def _payload(self, **extra):
         return {
-            'name': 'Neu', 'region_id': self.region.id, 'disziplin_id': self.disziplin.id,
-            'verantwortlicher_id': self.ligaleiter.id, **extra,
+            'name': 'Neu', 'region_id': self.region.id, 'discipline_id': self.disziplin.id,
+            'manager_id': self.ligaleiter.id, **extra,
         }
 
     def test_ligaleiter_ohne_uebergeordnete_400(self):
@@ -30,17 +30,17 @@ class UebergeordnetePflichtTests(BaseAPITestCase):
         self.assertEqual(r.status_code, 400)
 
     def test_ligaleiter_mit_eigener_uebergeordneter_ok(self):
-        r = self.post_json(LIGEN_URL, self._payload(uebergeordnete_liga_id=self.eigene.id), user=self.ligaleiter)
+        r = self.post_json(LIGEN_URL, self._payload(parent_league_id=self.eigene.id), user=self.ligaleiter)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['uebergeordnete_liga_id'], self.eigene.id)
+        self.assertEqual(r.json()['parent_league_id'], self.eigene.id)
 
     def test_ligaleiter_mit_fremder_uebergeordneter_403(self):
-        r = self.post_json(LIGEN_URL, self._payload(uebergeordnete_liga_id=self.fremde.id), user=self.ligaleiter)
+        r = self.post_json(LIGEN_URL, self._payload(parent_league_id=self.fremde.id), user=self.ligaleiter)
         self.assertEqual(r.status_code, 403)
 
     def test_staff_darf_wurzel_liga_anlegen(self):
         r = self.post_json(LIGEN_URL, {
-            'name': 'Wurzel', 'region_id': self.region.id, 'disziplin_id': self.disziplin.id,
+            'name': 'Wurzel', 'region_id': self.region.id, 'discipline_id': self.disziplin.id,
         }, user=self.staff)
         self.assertEqual(r.status_code, 200)
 
@@ -49,7 +49,7 @@ class UebergeordnetePflichtTests(BaseAPITestCase):
             name='Kind', region=self.region, disziplin=self.disziplin,
             verantwortlicher=self.ligaleiter, uebergeordnete_liga=self.eigene,
         )
-        r = self.patch_json(f'{LIGEN_URL}/{kind.id}', {'uebergeordnete_liga_id': None}, user=self.ligaleiter)
+        r = self.patch_json(f'{LIGEN_URL}/{kind.id}', {'parent_league_id': None}, user=self.ligaleiter)
         self.assertEqual(r.status_code, 400)
 
     def test_patch_bestehende_liga_ohne_elternliga_bleibt_speicherbar(self):
@@ -69,7 +69,7 @@ class UebergeordnetePflichtTests(BaseAPITestCase):
             name='Kind', region=self.region, disziplin=self.disziplin,
             verantwortlicher=self.ligaleiter, uebergeordnete_liga=self.eigene,
         )
-        r = self.patch_json(f'{LIGEN_URL}/{kind.id}', {'uebergeordnete_liga_id': self.fremde.id}, user=self.ligaleiter)
+        r = self.patch_json(f'{LIGEN_URL}/{kind.id}', {'parent_league_id': self.fremde.id}, user=self.ligaleiter)
         self.assertEqual(r.status_code, 403)
 
     def test_patch_selbst_als_elternliga_400(self):
@@ -77,5 +77,5 @@ class UebergeordnetePflichtTests(BaseAPITestCase):
             name='Kind', region=self.region, disziplin=self.disziplin,
             verantwortlicher=self.ligaleiter, uebergeordnete_liga=self.eigene,
         )
-        r = self.patch_json(f'{LIGEN_URL}/{kind.id}', {'uebergeordnete_liga_id': kind.id}, user=self.ligaleiter)
+        r = self.patch_json(f'{LIGEN_URL}/{kind.id}', {'parent_league_id': kind.id}, user=self.ligaleiter)
         self.assertEqual(r.status_code, 400)
