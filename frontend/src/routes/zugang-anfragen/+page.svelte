@@ -98,10 +98,10 @@
 			await publicApi.sendeZugangAnfrage({
 				name: name.trim(),
 				email: email.trim(),
-				telefon: tel || null,
+				phone: tel || null,
 				region: region.trim(),
-				uebergeordnete_liga_id: ligaId,
-				nachricht,
+				parent_league_id: ligaId,
+				message: nachricht,
 				captcha: solution,
 				website
 			});

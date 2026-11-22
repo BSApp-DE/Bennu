@@ -131,7 +131,7 @@ describe('Zugangsanfrage-Seite (Issue #96)', () => {
 		await fillForm(user);
 		await user.click(submitButton());
 		await waitFor(() => expect(mockApi.sendeZugangAnfrage).toHaveBeenCalled());
-		expect(mockApi.sendeZugangAnfrage.mock.calls[0][0].telefon).toBeNull();
+		expect(mockApi.sendeZugangAnfrage.mock.calls[0][0].phone).toBeNull();
 	});
 
 	it('sendet getrimmte Werte, Lösung und Honeypot und zeigt Erfolg + leert das Formular', async () => {
@@ -147,10 +147,10 @@ describe('Zugangsanfrage-Seite (Issue #96)', () => {
 		expect(mockApi.sendeZugangAnfrage).toHaveBeenCalledWith({
 			name: 'Erika Muster',
 			email: 'erika@example.org',
-			telefon: '+49 170 / 123-456',
+			phone: '+49 170 / 123-456',
 			region: 'Bayern',
-			uebergeordnete_liga_id: 4,
-			nachricht: '<p>Hallo</p>',
+			parent_league_id: 4,
+			message: '<p>Hallo</p>',
 			captcha: SOLUTION,
 			website: ''
 		});

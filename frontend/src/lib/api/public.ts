@@ -601,11 +601,11 @@ export interface PublicVersion {
 export interface ZugangAnfragePayload {
 	name: string;
 	email: string;
-	telefon?: string | null;
+	phone?: string | null;
 	region: string;
-	uebergeordnete_liga_id?: number | null;
+	parent_league_id?: number | null;
 	/** HTML aus dem RichTextEditor (serverseitig bereinigt) */
-	nachricht: string;
+	message: string;
 	captcha: RegisterCaptcha | null;
 	/** Honeypot — muss leer bleiben */
 	website: string;

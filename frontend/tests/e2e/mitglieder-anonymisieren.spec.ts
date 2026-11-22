@@ -94,8 +94,8 @@ test.describe('Mitglied vollständig anonymisieren (Issue #94)', () => {
 		// ── Der Platzhalter erscheint auch in der öffentlichen Mannschaftsansicht ──
 		const res = await authedPage.request.get(`/api/public/mannschaften/${mannschaftId}`);
 		expect(res.ok()).toBeTruthy();
-		const namen = (await res.json()).mitglieder.map(
-			(m: { vorname: string; nachname: string }) => `${m.vorname} ${m.nachname}`
+		const namen = (await res.json()).members.map(
+			(m: { first_name: string; last_name: string }) => `${m.first_name} ${m.last_name}`
 		);
 		expect(namen).toContain('Anonym [DSGVO-gelöscht]');
 		expect(namen).not.toContain(`${vorname} ${nachname}`);
