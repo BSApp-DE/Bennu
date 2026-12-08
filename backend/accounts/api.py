@@ -684,20 +684,33 @@ class AuthController:
         # Enumeration-Schutz (Issue #121): unabhängig vom Ergebnis (E-Mail unbekannt, Admin,
         # inaktiv, oder gültiger User) ist die Response immer identisch 204 ohne Body — die
         # Verzweigung darf nach außen nie sichtbar werden.
-        user = User.objects.filter(email=data.email).first()
-        if user is not None and not user.is_staff and user.is_active:
+        # E-Mail ohne Beachtung von Groß-/Kleinschreibung und Leerzeichen vergleichen; nur
+        # berechtigte Konten (kein Admin, aktiv) kommen in Frage — so verdrängt ein Admin mit
+        # identischer Adresse nicht das eigentliche Konto.
+        email = data.email.strip()
+        user = (
+            User.objects.filter(email__iexact=email, is_staff=False, is_active=True)
+            .order_by('id')
+            .first()
+        )
+        if user is not None:
             PasswortResetToken.objects.filter(user=user, verwendet=False).delete()
             reset_token = PasswortResetToken.objects.create(user=user)
-            send_branded_mail_rate_limited(
-                subject='Passwort zurücksetzen — BSApp - Bennu',
-                template_name='emails/passwort_reset.html',
-                context={
-                    'username': user.username,
-                    'token': str(reset_token.token),
-                    'ablauf_stunden': 1,
-                },
-                recipient_list=[user.email],
-            )
+            try:
+                send_branded_mail_rate_limited(
+                    subject='Passwort zurücksetzen — BSApp - Bennu',
+                    template_name='emails/passwort_reset.html',
+                    context={
+                        'username': user.username,
+                        'token': str(reset_token.token),
+                        'ablauf_stunden': 1,
+                    },
+                    recipient_list=[user.email],
+                )
+            except Exception:
+                # Fehler nur loggen: ein 500 nur für existierende Adressen wäre ein
+                # Enumeration-Orakel (Issue #121).
+                logger.exception('Passwort-Reset-Mail für User %s konnte nicht eingereiht werden', user.id)
         return 204, None
 
     @route.get('/passwort-zuruecksetzen/{token}', response=PasswortResetValidResponse, auth=None)
