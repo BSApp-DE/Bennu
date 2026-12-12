@@ -116,7 +116,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Trivy fs (Dependencies, Secrets, Misconfig, Lizenzen)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -133,7 +133,7 @@ jobs:
         run: docker build --platform linux/amd64 -t liga:ci-scan .
       - name: Trivy image
         if: github.event_name == 'pull_request'
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: liga:ci-scan
