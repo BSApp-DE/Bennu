@@ -188,11 +188,14 @@
 	{:else if tabelle.length === 0}
 		<p class="text-muted text-center py-4">{$_('datatable.empty')}</p>
 	{:else}
-		<div class="card shadow-sm border-0">
+		<div class="card">
+			<div class="card-header fw-semibold">
+				<Icon name="bar-chart-line" class="me-1" />{$_('liga_detail.tab_tabelle')}
+			</div>
 			<div class="card-body p-0">
 				<div class="table-responsive">
 					<table class="table table-striped table-hover align-middle mb-0">
-						<thead class="table-light">
+						<thead>
 							<tr>
 								<th style="width:50px">{$_('durchfuehrung.tabelle_pos')}</th>
 								<th>{$_('durchfuehrung.tabelle_mannschaft')}</th>

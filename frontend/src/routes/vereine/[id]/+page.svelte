@@ -115,6 +115,9 @@
 		{#if activeTab === 'info'}
 			<!-- Info-Card -->
 			<div class="card mb-4">
+				<div class="card-header fw-semibold">
+					<Icon name="info-circle" class="me-1" />{$_('verein.tab_info')}
+				</div>
 				<div class="card-body">
 					<div class="d-flex gap-4 align-items-start">
 						<div class="flex-grow-1">
@@ -170,32 +173,34 @@
 					{#if verein.teams.length === 0}
 						<p class="text-muted m-3">{$_('verein.info_keine_mannschaften')}</p>
 					{:else}
-						<table class="table table-striped table-hover mb-0">
-							<thead>
-								<tr>
-									<th>{$_('verein.info_nummer')}</th>
-									<th>{$_('verein.info_liga')}</th>
-									<th>{$_('verein.info_saison')}</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each verein.teams as m (m.id)}
+						<div class="table-responsive">
+							<table class="table table-striped table-hover mb-0">
+								<thead>
 									<tr>
-										<td>
-											<a href="/mannschaften/{m.id}" class="text-decoration-none fw-semibold">
-												{m.number}
-											</a>
-										</td>
-										<td>
-											<a href="/mannschaften/{m.id}" class="text-decoration-none">
-												{m.event.league_name}
-											</a>
-										</td>
-										<td>{m.event.season}</td>
+										<th>{$_('verein.info_nummer')}</th>
+										<th>{$_('verein.info_liga')}</th>
+										<th>{$_('verein.info_saison')}</th>
 									</tr>
-								{/each}
-							</tbody>
-						</table>
+								</thead>
+								<tbody>
+									{#each verein.teams as m (m.id)}
+										<tr>
+											<td>
+												<a href="/mannschaften/{m.id}" class="text-decoration-none fw-semibold">
+													{m.number}
+												</a>
+											</td>
+											<td>
+												<a href="/mannschaften/{m.id}" class="text-decoration-none">
+													{m.event.league_name}
+												</a>
+											</td>
+											<td>{m.event.season}</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
 					{/if}
 				</div>
 			</div>

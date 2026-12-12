@@ -2,7 +2,7 @@
 	import { _ } from 'svelte-i18n';
 	import { onMount } from 'svelte';
 	import { publicApi, type VereinTabellenverlaufLiga } from '$lib/api/public';
-	import { Spinner } from '@sveltestrap/sveltestrap';
+	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 	import VereinTabellenverlaufChart from './VereinTabellenverlaufChart.svelte';
 
@@ -32,18 +32,16 @@
 	<p class="text-muted text-center py-4">{$_('verein.keine_verlauf')}</p>
 {:else}
 	{#each data as liga (liga.league_id)}
-		<div class="mb-5">
-			<h5 class="fw-semibold mb-3">{liga.league_name}</h5>
-			<div class="card shadow-sm border-0">
-				<div class="card-body">
-					<VereinTabellenverlaufChart {liga} />
-				</div>
+		<div class="card mb-2">
+			<div class="card-header fw-semibold">
+				<Icon name="graph-up" class="me-1" />{liga.league_name}
 			</div>
-			{#if liga.series.length > 0}
-				<p class="text-muted small mt-2 mb-0">
-					{$_('verein.verlauf_hinweis')}
-				</p>
-			{/if}
+			<div class="card-body">
+				<VereinTabellenverlaufChart {liga} />
+			</div>
 		</div>
+		{#if liga.series.length > 0}
+			<p class="text-muted small mb-4">{$_('verein.verlauf_hinweis')}</p>
+		{/if}
 	{/each}
 {/if}

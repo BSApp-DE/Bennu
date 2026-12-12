@@ -20,6 +20,7 @@ title: 'Changelog'
 ## Unreleased
 
 - Die Ergebnisse einer Liga sind jetzt übersichtlicher: Zu jedem Match gibt es eine eigene Karte, in der die Mannschaften jeder Begegnung untereinander stehen – so musst Du auf dem Handy nicht mehr seitlich scrollen. Satzpunkte und Matchpunkte sind als farbige Abzeichen hervorgehoben (Sieg grün, Niederlage rot), und ein Pfeil rechts neben jeder Begegnung führt zu den Details.
+- Tabellen und Diagramme sehen auf allen öffentlichen Seiten und in der Verwaltung jetzt einheitlich aus: Sie stehen in Karten mit Titelzeile, wie Du es von der Vereinsseite kennst. Das betrifft unter anderem Ligatabelle, Statistiken, Tabellenverlauf, Wettkampfübersicht und die Listen in der Verwaltung.
 
 ## v144 - 2026-11-22
 

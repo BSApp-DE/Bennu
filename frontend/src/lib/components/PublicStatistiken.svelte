@@ -10,7 +10,7 @@
 		type SchuetzeSchnittAlle,
 		type SchuetzePfeilwerteMatch
 	} from '$lib/api/public';
-	import { Spinner } from '@sveltestrap/sveltestrap';
+	import { Spinner, Icon } from '@sveltestrap/sveltestrap';
 	import { toastFromError } from '$lib/stores/toast.svelte';
 
 	interface Props {
@@ -202,7 +202,6 @@
 	</div>
 
 	<!-- ── Pfeilpunkteschnitt ──────────────────────────────────────────────── -->
-	<h6 class="fw-semibold mb-2">{$_('statistiken.section_schnitt')}</h6>
 	{#if loadingSchnitte}
 		<div class="text-center py-4"><Spinner /></div>
 	{:else if selectedMannschaftId === 0}
@@ -210,11 +209,14 @@
 		{#if alleSchnitte.length === 0}
 			<p class="text-muted text-center py-3">{$_('statistiken.keine_statistiken_alle')}</p>
 		{:else}
-			<div class="card shadow-sm border-0 mb-2">
+			<div class="card mb-2">
+				<div class="card-header fw-semibold">
+					<Icon name="bullseye" class="me-1" />{$_('statistiken.section_schnitt')}
+				</div>
 				<div class="card-body p-0">
 					<div class="table-responsive">
 						<table class="table table-striped table-hover align-middle mb-0">
-							<thead class="table-light">
+							<thead>
 								<tr>
 									<th class="text-center" style="width:32px">#</th>
 									<th>{$_('statistiken.col_name')}</th>
@@ -254,11 +256,14 @@
 	{:else if schnitte.length === 0}
 		<p class="text-muted text-center py-3">{$_('statistiken.keine_statistiken')}</p>
 	{:else}
-		<div class="card shadow-sm border-0 mb-2">
+		<div class="card mb-2">
+			<div class="card-header fw-semibold">
+				<Icon name="bullseye" class="me-1" />{$_('statistiken.section_schnitt')}
+			</div>
 			<div class="card-body p-0">
 				<div class="table-responsive">
 					<table class="table table-striped table-hover align-middle mb-0">
-						<thead class="table-light">
+						<thead>
 							<tr>
 								<th style="width:44px">{$_('statistiken.col_rueckennummer')}</th>
 								<th>{$_('statistiken.col_name')}</th>
@@ -295,8 +300,6 @@
 
 	<!-- ── Pfeilwerte pro Match ───────────────────────────────────────────── -->
 	{#if selectedMannschaftId === 0}<!-- Pfeilwerte nicht verfügbar im Gesamtvergleich -->{:else}
-		<h6 class="fw-semibold mb-2 mt-2">{$_('statistiken.section_pfeilwerte')}</h6>
-
 		{#if wettkampftage.length > 0}
 			<ul class="nav nav-pills flex-wrap gap-1 mb-3">
 				{#each wettkampftage as wt (wt.id)}
@@ -319,11 +322,14 @@
 		{:else if pfeilwerte.length === 0}
 			<p class="text-muted text-center py-3">{$_('statistiken.keine_pfeilwerte')}</p>
 		{:else}
-			<div class="card shadow-sm border-0 mb-2">
+			<div class="card mb-2">
+				<div class="card-header fw-semibold">
+					<Icon name="list-ol" class="me-1" />{$_('statistiken.section_pfeilwerte')}
+				</div>
 				<div class="card-body p-0">
 					<div class="table-responsive">
 						<table class="table table-striped table-hover align-middle mb-0 pfeilwerte-table">
-							<thead class="table-light">
+							<thead>
 								<tr>
 									<th rowspan="2" style="width:44px">{$_('statistiken.col_rueckennummer')}</th>
 									<th rowspan="2">{$_('statistiken.col_name')}</th>
