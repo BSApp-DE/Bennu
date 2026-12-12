@@ -34,7 +34,7 @@
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-svelte": "^3.17.0",
 		"globals": "^17.4.0",
-		"happy-dom": "^20.9.0",
+		"happy-dom": "^21.0.4",
 		"jsdom": "^29.1.1",
 		"mdsvex": "^0.12.8",
 		"pdf-lib": "^1.17.1",
@@ -61,5 +61,8 @@
 		"chart.js": "^4.5.1",
 		"dompurify": "^3.5.1",
 		"svelte-i18n": "^4.0.1"
+	},
+	"overrides": {
+		"prosemirror-view": "1.42.3"
 	}
 }
