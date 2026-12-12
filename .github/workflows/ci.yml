@@ -158,9 +158,11 @@ jobs:
       - name: Build & Push
         run: |
           IMAGE=ghcr.io/$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          # Versionsnummern liefen zuletzt in GitLab bis Pipeline-IID 169; run_number startet bei 1.
+          VERSION=$((170 + ${{ github.run_number }}))
           docker build --platform linux/amd64 \
-            --build-arg APP_VERSION=${{ github.run_number }} \
+            --build-arg APP_VERSION=$VERSION \
             --build-arg APP_BUILD_DATE=$(date -u +%Y-%m-%d) \
-            -t "$IMAGE:latest" -t "$IMAGE:${{ github.run_number }}" .
+            -t "$IMAGE:latest" -t "$IMAGE:$VERSION" .
           docker push "$IMAGE:latest"
-          docker push "$IMAGE:${{ github.run_number }}"
+          docker push "$IMAGE:$VERSION"
