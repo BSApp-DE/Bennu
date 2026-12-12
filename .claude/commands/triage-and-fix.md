@@ -1,6 +1,6 @@
 ---
 description: >
-  Batch-gesteuertes Arbeiten. Holt alle offenen GitLab-Issues für ein spezifisches Label 
+  Batch-gesteuertes Arbeiten. Holt alle offenen GitHub-Issues für ein spezifisches Label 
   (z.B. BUG oder SECURITY), analysiert Kritikalität und Umfang, erstellt einen priorisierten 
   Abarbeitungsplan in Arbeitspaketen und führt die Implementierung nach Freigabe schrittweise durch.
 argument-hint: <label>
@@ -27,10 +27,10 @@ Bevor du irgendetwas änderst: `git fetch origin`, `git branch --show-current`, 
 
 ## Phase 1 — Issues laden und filtern
 
-1. `git remote get-url origin` → GitLab-Projektpfad ermitteln (`project_id`, z.B. `bsapp/score-systems/liga`)
-2. Über `mcp__gitlab__list_issues` (oder vergleichbare Such-Tools):
+1. `git remote get-url origin` → GitHub-Repo ermitteln (`owner/repo`, z.B. `BSApp-DE/bennu`; `gh` erkennt es selbst aus dem Remote)
+2. Über `gh issue list --label <LABEL> --state open --json number,title,labels,body`:
    - Alle offenen Issues laden, die das Label `$1` (z.B. BUG oder SECURITY) haben.
-3. Für jedes gefundene Issue die Beschreibung und bisherige Kommentare grob überfliegen (`mcp__gitlab__get_issue` / `mcp__gitlab__list_issue_discussions`), um den Kontext zu verstehen.
+3. Für jedes gefundene Issue die Beschreibung und bisherige Kommentare grob überfliegen (`gh issue view <N> --comments`), um den Kontext zu verstehen.
 
 ---
 
@@ -92,7 +92,7 @@ Erst nach meiner ausdrücklichen Bestätigung darfst du mit Phase 5 beginnen.
 8. Für jedes bestätigte Arbeitspaket führst du nacheinander folgende Schritte durch. Arbeite Issue für Issue innerhalb des Pakets ab:
 
    **Für jedes Issue im aktuellen Paket:**
-   - **Ticket-Update Start:** Über `mcp__gitlab__create_issue_note` einen Kommentar schreiben:
+   - **Ticket-Update Start:** Über `gh issue comment <N> --body-file <datei>` einen Kommentar schreiben:
      `🚧 In Bearbeitung: Analyse und Fix für Issue #[Nr] im Rahmen von Arbeitspaket [X] gestartet.`
    - **Code-Analyse:** Relevante Dateien im Backend (Django/Python) oder Frontend (Svelte/TS) ausfindig machen und analysieren.
    - **Implementierung:** Den Code entsprechend anpassen.
@@ -111,7 +111,7 @@ Erst nach meiner ausdrücklichen Bestätigung darfst du mit Phase 5 beginnen.
      
      *Bereit für Review. (Automatisch generiert durch Claude Code)*
      ```
-   - **Label setzen:** Danach per `mcp__gitlab__update_issue` das Label `IN REVIEW` ergänzen (`labels` = bestehende Labels + `IN REVIEW`, da die Liste ersetzt wird). Issue nicht schließen.
+   - **Label setzen:** Danach per `gh issue edit` das Label `IN REVIEW` ergänzen (`labels` = bestehende Labels + `IN REVIEW`, da die Liste ersetzt wird). Issue nicht schließen.
 
 9. Nach Abschluss eines kompletten Arbeitspakets hältst du kurz an und meldest im Chat:
 "Arbeitspaket [X] ist vollständig abgeschlossen und die Tickets wurden aktualisiert. Soll ich direkt mit Arbeitspaket [Y] weitermachen?"

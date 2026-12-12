@@ -1,6 +1,6 @@
 ---
 description: >
-  Ticket-gesteuertes Arbeiten. Holt alle Infos zu einem GitLab-Issue, analysiert den
+  Ticket-gesteuertes Arbeiten. Holt alle Infos zu einem GitHub-Issue, analysiert den
   betroffenen Code, erstellt einen Implementierungsplan, schreibt einen "In Arbeit"-
   Kommentar ins Ticket und begleitet die Umsetzung bis zum Abschluss-Kommentar.
 argument-hint: <issue-nummer>
@@ -23,8 +23,8 @@ Bevor du irgendetwas änderst: `git fetch origin`, `git branch --show-current`, 
 
 ## Phase 1 — Issue laden
 
-1. `git remote get-url origin` → GitLab-Projektpfad ermitteln
-2. Über den GitLab MCP-Server: Issue #$ARGUMENTS vollständig laden
+1. `git remote get-url origin` → GitHub-Repo ermitteln (`owner/repo`, z.B. `BSApp-DE/bennu`)
+2. Über die GitHub-CLI (`gh`): Issue #$ARGUMENTS vollständig laden
    - Titel, Beschreibung, alle Kommentare, Labels, zugewiesene Person
 3. Alle vorhandenen Kommentare lesen — besonders auf bereits diskutierte
    Lösungsansätze oder Hinweise achten
@@ -83,7 +83,7 @@ Bevor du irgendetwas änderst: `git fetch origin`, `git branch --show-current`, 
 
 ## Phase 4 — "In Arbeit"-Kommentar ins Ticket schreiben
 
-9. Über den GitLab MCP-Server folgenden Kommentar zu Issue #$ARGUMENTS
+9. Über die GitHub-CLI (`gh`) folgenden Kommentar zu Issue #$ARGUMENTS
    hinzufügen:
 
 ```
@@ -130,7 +130,7 @@ Erst nach ausdrücklicher Bestätigung mit der Implementierung beginnen.
 ## Phase 7 — Abschluss-Kommentar ins Ticket
 
 15. Nach erfolgreicher Implementierung und bestandenen Tests über den
-    GitLab MCP-Server folgenden Kommentar zu Issue #$ARGUMENTS hinzufügen:
+    GitHub-CLI (`gh`) folgenden Kommentar zu Issue #$ARGUMENTS hinzufügen:
 
 ```
 ## ✅ Implementierung abgeschlossen
@@ -152,7 +152,7 @@ Erst nach ausdrücklicher Bestätigung mit der Implementierung beginnen.
 *Dieser Kommentar wurde automatisch erstellt.*
 ```
 
-16. Label `IN REVIEW` setzen: `mcp__gitlab__update_issue` mit `labels` = bestehende Labels
+16. Label `IN REVIEW` setzen: `gh issue edit <N> --add-label "IN REVIEW"` (ergänzt, ersetzt keine bestehenden Labels)
     des Issues + `IN REVIEW` (die Label-Liste wird ersetzt, vorhandene Labels also mitgeben).
     Das Issue wird nicht geschlossen — das bleibt Sache des Nutzers nach dem Merge.
 
