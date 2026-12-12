@@ -19,6 +19,8 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Die Ergebnisse einer Liga sind jetzt übersichtlicher: Zu jedem Match gibt es eine eigene Karte, in der die Mannschaften jeder Begegnung untereinander stehen – so musst Du auf dem Handy nicht mehr seitlich scrollen. Satzpunkte und Matchpunkte sind als farbige Abzeichen hervorgehoben (Sieg grün, Niederlage rot), und ein Pfeil rechts neben jeder Begegnung führt zu den Details.
+
 ## v144 - 2026-11-22
 
 - Die Trefferverteilung auf der Schützenseite ist jetzt ein Liniendiagramm mit weich verlaufender Linie von Ring 10 bis 0 statt eines Netzdiagramms und lässt sich dadurch leichter ablesen. Die Legende daneben entfällt; Anzahl und Anteil eines Rings zeigt der Hinweis beim Darüberfahren.

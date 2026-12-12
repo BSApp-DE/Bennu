@@ -15,8 +15,8 @@ gliedert sich in fünf Reiter (ist der Telegram-Kanal eingerichtet, kannst Du di
 - **Tabelle** <Icon name="bar-chart-line" /> — die aktuelle Ligatabelle der laufenden
   Saison (bei Ligen im K.-o.-Modus zeigt der Reiter stattdessen <Icon name="diagram-2" />
   „Turnierbaum" statt einer Tabelle)
-- **Ergebnisse** <Icon name="list-ol" /> — Mannschaftsbegegnungen nach Wettkampftag, ein
-  Klick auf eine Begegnung öffnet die Match-Detailansicht
+- **Ergebnisse** <Icon name="list-ol" /> — Mannschaftsbegegnungen nach Wettkampftag und Match,
+  ein Klick auf eine Begegnung öffnet die Match-Detailansicht
 - **Statistiken** <Icon name="graph-up" /> — Pfeilschnitte und Einzelpfeilwerte der
   Schützen
 - **Berichte** <Icon name="journal-text" /> — Zeitungsberichte zu dieser Liga
@@ -41,8 +41,19 @@ steht stattdessen ein Hinweis da.
 
 ## Ergebnisse
 
-Listet die Begegnungen nach Wettkampftag auf. Ein Klick auf eine Begegnung führt zur
-Match-Detailseite mit den Pfeilwerten beider Mannschaften je Satz.
+Wähle oben die Saison und den Wettkampftag (Tag 1, Tag 2, …). Darunter steht für jedes Match
+(Match 1, Match 2, …) eine eigene Karte mit allen Begegnungen dieses Matches. Jede Begegnung
+besteht aus zwei Zeilen — oben die eine, darunter die andere Mannschaft — mit den Ringsummen der
+Sätze, den **Satzpunkten (SP)** und den **Matchpunkten (MP)**. Die Matchpunkte sind farbig
+hinterlegt: grün für den Sieg, rot für die Niederlage, grau bei Unentschieden.
+
+Ein Klick auf eine Begegnung oder auf den Pfeil <Icon name="chevron-right" /> rechts daneben führt
+zur Match-Detailseite mit den Pfeilwerten beider Mannschaften je Satz. Der Button
+„Ergebnisliste PDF" lädt die Ergebnisse des gewählten Wettkampftags als PDF herunter.
+
+Am Computer stehen die Match-Karten nebeneinander, wenn genug Platz ist, sonst untereinander. Auf
+dem Handy steht der Mannschaftsname in voller Breite, darunter in einer Zeile die Sätze sowie SP und
+MP; so musst du nicht seitlich scrollen.
 
 ## Statistiken
 

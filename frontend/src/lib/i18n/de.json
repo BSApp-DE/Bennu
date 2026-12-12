@@ -138,6 +138,8 @@
 		"col_satz5": "S5",
 		"col_satzpunkte": "SP",
 		"col_matchpunkte": "MP",
+		"col_saetze": "Sätze",
+		"btn_details": "Begegnung anzeigen",
 		"btn_download_pdf": "Ergebnisliste PDF",
 		"error_download": "PDF konnte nicht erstellt werden."
 	},
