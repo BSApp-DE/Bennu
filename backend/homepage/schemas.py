@@ -16,7 +16,10 @@ class NaechsterWettkampftagSchema(Schema):
     event_name: str
     league_name: str
     league_id: int
+    # Landesverband der Liga (nächste übergeordnete Region vom Typ „Landesverband“), z.B. um gleichnamige
+    # Ligen verschiedener Landesverbände zu unterscheiden; None, wenn keiner im Regionenbaum liegt
     event_id: int
+    association_name: Optional[str] = None
 
 
 class TerminLigaSchema(Schema):

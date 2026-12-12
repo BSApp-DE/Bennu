@@ -125,6 +125,11 @@
 								<a href="/ligen/{t.league_id}" class="text-decoration-none fw-semibold"
 									>{t.league_name}</a
 								>
+								{#if t.association_name}
+									<span class="badge text-bg-secondary fw-normal ms-1 align-text-bottom"
+										>{t.association_name}</span
+									>
+								{/if}
 								<div class="text-muted small">{t.event_name} · Tag {t.day_number}</div>
 							</td>
 							<td>
