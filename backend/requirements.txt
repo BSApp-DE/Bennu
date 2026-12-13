@@ -10,7 +10,7 @@ gunicorn==26.0.0
 whitenoise==6.12.0
 
 # Datenbank
-psycopg2-binary==2.9.12
+psycopg2-binary==2.9.13
 
 # Konfiguration
 python-dotenv==1.2.2
