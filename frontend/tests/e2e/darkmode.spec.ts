@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from './fixtures/coverage';
+import type { Page } from '@playwright/test';
 import { scanDarkSurfaces } from './helpers/darkmode-scan';
 
 // Issue #108 — Theme-Umschalter (Hell / Dunkel / System). Reine Frontend-Funktion, daher ohne

@@ -25,7 +25,7 @@ README.md
 styleguide.md
 frontend/README.md
 docker-compose*.yml
-.gitlab-ci.yml
+.github
 .trivyignore
 .env.example
 node_modules

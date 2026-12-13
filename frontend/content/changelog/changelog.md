@@ -19,6 +19,12 @@ title: 'Changelog'
 
 ## Unreleased
 
+- Die Ergebnisse einer Liga sind jetzt übersichtlicher: Zu jedem Match gibt es eine eigene Karte, in der die Mannschaften jeder Begegnung untereinander stehen – so musst Du auf dem Handy nicht mehr seitlich scrollen. Satzpunkte und Matchpunkte sind als farbige Abzeichen hervorgehoben (Sieg grün, Niederlage rot), und ein Pfeil rechts neben jeder Begegnung führt zu den Details.
+- Tabellen und Diagramme sehen auf allen öffentlichen Seiten und in der Verwaltung jetzt einheitlich aus: Sie stehen in Karten mit Titelzeile, wie Du es von der Vereinsseite kennst. Das betrifft unter anderem Ligatabelle, Statistiken, Tabellenverlauf, Wettkampfübersicht und die Listen in der Verwaltung.
+- In „Nächste Wettkampftage“ auf der Startseite steht hinter jeder Liga jetzt der Landesverband, zum Beispiel „Landesliga“ mit „Baden“ oder „Württemberg“. So siehst Du bei gleichnamigen Ligen sofort, welche gemeint ist.
+
+## v144 - 2026-11-22
+
 - Die Trefferverteilung auf der Schützenseite ist jetzt ein Liniendiagramm mit weich verlaufender Linie von Ring 10 bis 0 statt eines Netzdiagramms und lässt sich dadurch leichter ablesen. Die Legende daneben entfällt; Anzahl und Anteil eines Rings zeigt der Hinweis beim Darüberfahren.
 - Im Text der Einträge für „Über uns“ kannst Du jetzt Links einfügen: Text markieren, auf die Link-Schaltfläche in der Werkzeugleiste klicken und die Adresse eingeben (ohne „https://“ wird es automatisch ergänzt; erlaubt sind Web-Adressen und E-Mail-Adressen). Die Links erscheinen im Zeitstrahl anklickbar.
 - Administratoren pflegen die Einträge des Zeitstrahls auf der Seite „Über uns“ jetzt selbst: Unter Verwaltung → „Über uns“ legst Du Einträge mit Datum, Titel und formatiertem Text an, bearbeitest oder löschst sie (mit Rückfrage). Wie genau das Datum im Zeitstrahl erscheint, ergibt sich automatisch aus den anderen Einträgen.

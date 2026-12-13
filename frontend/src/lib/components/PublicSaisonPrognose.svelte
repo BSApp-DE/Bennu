@@ -50,7 +50,7 @@
 </script>
 
 {#if data?.reason !== 'knockout_mode'}
-	<details class="card shadow-sm border-0 mt-4" ontoggle={onToggle}>
+	<details class="card mt-4" ontoggle={onToggle}>
 		<summary class="card-body fw-semibold" style="cursor: pointer;">
 			<Icon name="graph-up-arrow" class="me-1" />
 			{$_('tabelle.prognose_titel')}

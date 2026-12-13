@@ -28,6 +28,7 @@ Ein Begriff wird überall gleich übersetzt. Fehlt ein Begriff, wird er in **der
 | Verantwortlicher / Verantwortliche | `manager` / `managers` |
 | Co-Verantwortliche | `co_managers` |
 | Region | `region` |
+| Landesverband (einer Liga, aufgelöst aus dem Regionenbaum) | `association_name` |
 | Ausrichter | `host` |
 | Veranstaltung(en) | `event`, `events` |
 | Wettkampftag(e) | `match_day`, `match_days` |

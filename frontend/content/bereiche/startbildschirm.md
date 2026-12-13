@@ -72,7 +72,9 @@ Auf der Startseite siehst du die nächsten anstehenden Wettkampftage, **nach Dat
 Die Termine stehen in einer gemeinsamen Tabelle (Datum, Liga/Veranstaltung, Ort, Beginn,
 Ausrichter), nach Datum gruppiert: Das Datum steht nur einmal und gilt für alle Zeilen des Tages
 darunter. Je Tag siehst du sofort die ersten zwei Termine — Liga (mit Link zur Ligaseite),
-Veranstaltung und Wettkampftag, Ort, Beginn und Ausrichter. Gibt es an dem Tag mehr Termine, steht
+Veranstaltung und Wettkampftag, Ort, Beginn und Ausrichter. Hinter dem Liganamen steht als graues
+Abzeichen der **Landesverband** der Liga (z. B. „Baden" oder „Württemberg") — so erkennst du auch
+bei gleichnamigen Ligen verschiedener Landesverbände sofort, welche gemeint ist. Gibt es an dem Tag mehr Termine, steht
 darunter „N weitere Termine anzeigen" — ein Klick zeigt alle Termine dieses Tages, „Weniger
 anzeigen" klappt sie wieder ein.
 

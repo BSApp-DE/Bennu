@@ -12,6 +12,8 @@
 		canManage: boolean;
 		canDownloadPdf: boolean;
 		pageSize?: number;
+		/** Tabelle in eine Card fassen; false, wenn bereits in einer Card */
+		card?: boolean;
 		/** Default: Navigation via href auf /verwaltung/mannschaften/{id} */
 		onZurMannschaft?: (m: Mannschaft) => void;
 		onDownloadLizenzen: (m: Mannschaft) => void;
@@ -29,7 +31,8 @@
 		onZurMannschaft,
 		onDownloadLizenzen,
 		onDownloadRueckennummern,
-		onDelete
+		onDelete,
+		card = true
 	}: Props = $props();
 
 	const columns = $derived.by(() => {
@@ -54,7 +57,7 @@
 {:else if mannschaften.length === 0}
 	<p class="text-muted text-center py-4 mb-0">{$_('mannschaften.keine')}</p>
 {:else}
-	<DataTable data={mannschaften} {columns} {pageSize}>
+	<DataTable data={mannschaften} {columns} {pageSize} {card}>
 		{#snippet cell(row, key)}
 			{@const m = row as Mannschaft}
 			{#if key === 'discipline_name'}

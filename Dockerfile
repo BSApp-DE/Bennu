@@ -2,7 +2,7 @@
 FROM node:24-alpine AS frontend-builder
 WORKDIR /frontend
 
-# Version/Build-Datum aus CI-Pipeline (siehe .gitlab-ci.yml build-and-push). Nur zum
+# Version/Build-Datum aus CI-Pipeline (siehe .github/workflows/ci.yml, Job build-and-push). Nur zum
 # Stempeln der Changelog-Überschrift für DIESES Image gebraucht (siehe unten) — Defaults
 # greifen bei lokalem `docker build` ohne --build-arg, dann bleibt "## Unreleased" stehen.
 ARG APP_VERSION=dev
@@ -34,7 +34,7 @@ RUN npm run build
 FROM python:3.14-slim
 WORKDIR /app
 
-# Version/Build-Datum aus CI-Pipeline (siehe .gitlab-ci.yml build-and-push) — Defaults
+# Version/Build-Datum aus CI-Pipeline (siehe .github/workflows/ci.yml, Job build-and-push) — Defaults
 # greifen bei lokalem `docker build` ohne --build-arg (z.B. Security-Scan-Job).
 ARG APP_VERSION=dev
 ARG APP_BUILD_DATE=

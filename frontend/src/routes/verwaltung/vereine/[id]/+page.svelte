@@ -626,6 +626,7 @@
 			<CardBody class="p-0">
 				<MannschaftenTable
 					{mannschaften}
+					card={false}
 					loading={mannschaftenLoading}
 					showVerein={false}
 					canManage={canManageMannschaften}

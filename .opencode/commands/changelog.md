@@ -34,7 +34,7 @@ Ich möchte den Changelog-Eintrag für das gerade fertiggestellte Feature/den Fi
    git log -1 --format=%H -- frontend/content/changelog/changelog.md
    ```
 4. `git merge-base --is-ancestor <dieser Commit> origin/main` prüfen (Exit-Code, nicht
-   Hash-Gleichheit — ein GitLab-Merge erzeugt auf `main` immer einen eigenen
+   Hash-Gleichheit — ein GitHub-Merge erzeugt auf `main` immer einen eigenen
    Merge-Commit-Hash, ein `git rev-parse`-Vergleich der Branch-HEADs wäre daher
    strukturell nie gleich, siehe Issue #53 Folgefix).
 5. **Kein Vorfahre (Exit-Code ≠ 0):** der Commit, der die aktuelle `## Unreleased`-Sektion
@@ -51,19 +51,17 @@ Ich möchte den Changelog-Eintrag für das gerade fertiggestellte Feature/den Fi
         1. **Container Registry (primäre Quelle):** neuster Image-Tag + dessen
            Push-Zeitpunkt — das ist das tatsächlich veröffentlichte Artefakt, kein
            abgeleiteter Wert. Nur nutzbar, wenn ein Tool/Zugriff dafür existiert (aktuell
-           kein GitLab-MCP-Tool dafür verfügbar — `discover_tools` zeigt nur
-           `dependency_proxy`, das ist GitLabs externer Image-*Cache*, nicht die eigene
-           Registry; ggf. `curl` gegen die GitLab-Registry-API mit vorhandenem Token, oder
+           kein Tool dafür verfügbar; ggf. `gh api` gegen die GHCR-Package-Versions oder
            Registry-UI, falls im Environment erreichbar).
         2. **Fallback — Test-Instanz:** `curl https://liga-test.bsapp.de/api/version` —
            diese Instanz wird nächtlich automatisch auf den `:latest`-Image-Tag
            aktualisiert, liest also den tatsächlich gebackenen Wert des zuletzt gebauten
            main-Artefakts, genau wie die Registry, nur über die App statt direkt über
-           GitLab. **Zuverlässiger als Schritt 3** (siehe dortige Warnung) — bei einem
+           GHCR. **Zuverlässiger als Schritt 3** (siehe dortige Warnung) — bei einem
            main-Merge, der noch am selben Tag liegt, ggf. erst am Folgetag korrekt (nächtlicher
            Redeploy), dann kurz nachfragen statt zu raten.
         3. **Fallback — Pipeline-Status (mit Vorsicht):** `build-and-push`-Pipeline zum
-           main-Merge-Commit über GitLab (`list_commit_statuses` → `get_pipeline`)
+           main-Merge-Commit über GitHub (`gh run list --workflow ci.yml --branch main`)
            nachschlagen, deren `created_at` (UTC-Datum) als Build-Datum nehmen. **Erwiesen
            unzuverlässig** (Issue #53/#57-Nacharbeit): bei einem echten main-Merge wich das
            daraus abgeleitete Datum vom tatsächlichen, über Schritt 2 verifizierten

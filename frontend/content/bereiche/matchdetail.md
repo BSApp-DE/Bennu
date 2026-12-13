@@ -13,8 +13,8 @@ beider Mannschaften dieselbe Seite sehen, gibt es keine „Heim“- oder „Gast
 Matchpunkten ist jede Zahl einzeln eingefärbt – grün für die siegreiche, rot für die unterlegene
 Mannschaft, grau bei Gleichstand (z. B. 5:5).
 
-Darunter listen zwei Tabellen die Schützen beider Mannschaften mit Rückennummer, den Pfeilwerten
-je Satz und dem Schnitt. Strafpunkte sind in einer eigenen roten Zeile ausgewiesen.
+Darunter listen zwei Karten („Scheibe 1“ und „Scheibe 2“, jeweils mit dem Mannschaftsnamen) die
+Schützen beider Mannschaften mit Rückennummer, den Pfeilwerten je Satz und dem Schnitt. Strafpunkte sind in einer eigenen roten Zeile ausgewiesen.
 
 Läuft die Begegnung gerade, erscheint unter den Schützentabellen die Karte **„Nächster Satz“** (bzw.
 „Aktueller Satz“, falls dessen Pfeile schon teilweise erfasst sind): Sie zeigt für den Satz, der als

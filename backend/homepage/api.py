@@ -41,6 +41,23 @@ _MAX_IMAGE_SIZE = 2 * 1024 * 1024
 _ALLOWED_IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'}
 
 
+# Regionenkette der Liga im selben Query mitladen (Kreis → Bezirk → Landesverband → Bund): hält die
+# Abfragezahl der Termin-Endpoints konstant
+_REGION_KETTE = 'veranstaltung__liga__region' + '__region_uebergeordnet' * 3
+
+
+def _landesverband_name(region) -> str | None:
+    """Name des Landesverbands einer Region: die Region selbst oder die nächste übergeordnete
+    Region vom Typ „Landesverband“; None, wenn im Regionenbaum keiner liegt."""
+    for _ in range(10):  # Schutz vor Zyklen im Regionenbaum
+        if region is None:
+            return None
+        if region.region_typ == 'Landesverband':
+            return region.region_name
+        region = region.region_uebergeordnet
+    return None
+
+
 def _sanitize_widgets(widgets: list[dict]) -> list[dict]:
     result = []
     for w in widgets:
@@ -255,7 +272,7 @@ class HomepageController:
         tage = (
             Wettkampftag.objects
             .filter(datum__gte=today)
-            .select_related('veranstaltung__liga', 'ausrichter')
+            .select_related(_REGION_KETTE, 'ausrichter')
             .order_by('datum', 'tag')
             [:max(1, min(count, 50))]
         )
@@ -272,6 +289,7 @@ class HomepageController:
                 league_name=t.veranstaltung.liga.name,
                 league_id=t.veranstaltung.liga.id,
                 event_id=t.veranstaltung.id,
+                association_name=_landesverband_name(t.veranstaltung.liga.region),
             )
             for t in tage
         ]
@@ -291,7 +309,7 @@ class HomepageController:
             return []
         wettkampftage = (
             Wettkampftag.objects.filter(datum__in=daten)
-            .select_related('veranstaltung__liga', 'ausrichter')
+            .select_related(_REGION_KETTE, 'ausrichter')
             .order_by('datum', 'veranstaltung__liga__name', 'tag', 'id')
         )
         gruppen: dict = {d: [] for d in daten}
@@ -317,6 +335,7 @@ class HomepageController:
                         league_name=t.veranstaltung.liga.name,
                         league_id=t.veranstaltung.liga_id,
                         event_id=t.veranstaltung_id,
+                        association_name=_landesverband_name(t.veranstaltung.liga.region),
                     )
                     for t in tage_liste[:_TERMINE_PRO_TAG_MAX]
                 ],

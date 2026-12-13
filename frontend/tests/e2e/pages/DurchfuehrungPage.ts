@@ -17,8 +17,8 @@ export class DurchfuehrungPage extends BasePage {
 
 	/** Öffnet die Durchführungsseite eines Wettkampftags über die Übersichtstabelle. */
 	async openWettkampftag(veranstaltungName: string, tag: number) {
-		const gruppe = this.page.locator('div.mb-4').filter({
-			has: this.page.getByRole('heading', { level: 2, name: veranstaltungName, exact: true })
+		const gruppe = this.page.locator('div.card').filter({
+			has: this.page.locator('.card-header').getByText(veranstaltungName, { exact: true })
 		});
 		const row = gruppe.locator('tr', { hasText: `Tag ${tag}` });
 		await row.getByRole('link', { name: 'Durchführung' }).click();

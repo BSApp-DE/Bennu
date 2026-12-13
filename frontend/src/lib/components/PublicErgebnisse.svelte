@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
+	import { resolve } from '$app/paths';
 	import {
 		publicApi,
 		type BegegnungErgebnis,
@@ -118,9 +119,27 @@
 		await loadErgebnisse(tagId);
 	}
 
+	// Matchpunkte-Badge: Sieg grün, Niederlage rot, Unentschieden grau
+	function mpBadge(own: number | null, other: number | null): string {
+		if (own === null || other === null) return 'text-bg-light border';
+		if (own > other) return 'text-bg-success';
+		if (own < other) return 'text-bg-danger';
+		return 'text-bg-secondary';
+	}
+
 	function val(n: number | null): string {
 		return n !== null ? String(n) : '–';
 	}
+
+	// Begegnungen je Match (Runde) gruppieren: eine Card pro Match
+	const rounds = $derived(
+		[...new Set(ergebnisse.map((r) => r.round))]
+			.sort((a, b) => a - b)
+			.map((round) => ({
+				round,
+				rows: ergebnisse.filter((r) => r.round === round).sort((a, b) => a.pairing - b.pairing)
+			}))
+	);
 
 	const selectedTag = $derived(wettkampftage.find((w) => w.id === selectedTagId) ?? null);
 
@@ -208,85 +227,284 @@
 	{:else if ergebnisse.length === 0}
 		<p class="text-muted text-center py-4">{$_('ergebnisse.keine_ergebnisse')}</p>
 	{:else}
-		<div class="card shadow-sm border-0">
-			<div class="card-body p-0">
-				<div class="table-responsive">
-					<table class="table table-striped table-hover align-middle mb-0 ergebnisse-table">
-						<thead class="table-light">
-							<tr>
-								<th class="text-center">{$_('ergebnisse.col_match')}</th>
-								<th>{$_('ergebnisse.col_mannschaft')}</th>
-								<th class="text-end score-col">{$_('ergebnisse.col_satz1')}</th>
-								<th class="text-end score-col">{$_('ergebnisse.col_satz2')}</th>
-								<th class="text-end score-col">{$_('ergebnisse.col_satz3')}</th>
-								<th class="text-end score-col">{$_('ergebnisse.col_satz4')}</th>
-								<th class="text-end score-col">{$_('ergebnisse.col_satz5')}</th>
-								<th>{$_('ergebnisse.col_mannschaft')}</th>
-								<th class="text-end score-col">{$_('ergebnisse.col_satz1')}</th>
-								<th class="text-end score-col">{$_('ergebnisse.col_satz2')}</th>
-								<th class="text-end score-col">{$_('ergebnisse.col_satz3')}</th>
-								<th class="text-end score-col">{$_('ergebnisse.col_satz4')}</th>
-								<th class="text-end score-col">{$_('ergebnisse.col_satz5')}</th>
-								<th class="text-center points-col">{$_('ergebnisse.col_satzpunkte')}</th>
-								<th class="text-center points-col">{$_('ergebnisse.col_matchpunkte')}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each ergebnisse as row (`${row.round}-${row.pairing}`)}
-								<tr
-									class="match-row"
-									onclick={() => goto(`/ligen/${ligaId}/match/${row.match_id}`)}
-								>
-									<td class="text-center fw-bold">
-										{row.round}
-										<Icon
-											name="chevron-right"
-											class="match-chevron text-muted ms-1"
-											style="font-size: 0.7rem;"
-										/>
-									</td>
-									<td class="fw-semibold">{row.team_name ?? '–'}</td>
-									<td class="text-end">{val(row.set1)}</td>
-									<td class="text-end">{val(row.set2)}</td>
-									<td class="text-end">{val(row.set3)}</td>
-									<td class="text-end text-muted">{val(row.set4)}</td>
-									<td class="text-end text-muted">{val(row.set5)}</td>
-									<td class="fw-semibold">{row.opponent_name ?? '–'}</td>
-									<td class="text-end">{val(row.opponent_set1)}</td>
-									<td class="text-end">{val(row.opponent_set2)}</td>
-									<td class="text-end">{val(row.opponent_set3)}</td>
-									<td class="text-end text-muted">{val(row.opponent_set4)}</td>
-									<td class="text-end text-muted">{val(row.opponent_set5)}</td>
-									<td class="text-center fw-semibold">
-										{val(row.set_points_home)}:{val(row.set_points_away)}
-									</td>
-									<td class="text-center fw-bold">
-										{val(row.match_points_home)}:{val(row.match_points_away)}
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
+		<div class="rounds-grid">
+			{#each rounds as round (round.round)}
+				<div>
+					<div class="card h-100">
+						<div class="card-header fw-semibold">
+							<Icon name="list-ol" class="me-1" />{$_('ergebnisse.col_match')}
+							{round.round}
+						</div>
+						<div class="table-responsive">
+							<table class="table align-middle mb-0 ergebnisse-table">
+								<thead>
+									<tr>
+										<th>{$_('ergebnisse.col_mannschaft')}</th>
+										<th class="text-end score-col">{$_('ergebnisse.col_satz1')}</th>
+										<th class="text-end score-col">{$_('ergebnisse.col_satz2')}</th>
+										<th class="text-end score-col">{$_('ergebnisse.col_satz3')}</th>
+										<th class="text-end score-col">{$_('ergebnisse.col_satz4')}</th>
+										<th class="text-end score-col">{$_('ergebnisse.col_satz5')}</th>
+										<th class="text-center pts-sp">{$_('ergebnisse.col_satzpunkte')}</th>
+										<th class="text-center pts-mp">{$_('ergebnisse.col_matchpunkte')}</th>
+										<th class="go-col"
+											><span class="visually-hidden">{$_('ergebnisse.btn_details')}</span></th
+										>
+									</tr>
+								</thead>
+								{#each round.rows as row, i (row.pairing)}
+									<tbody
+										class="match-group"
+										class:striped={i % 2 === 1}
+										onclick={(e) => {
+											if (!(e.target as HTMLElement).closest('a'))
+												goto(
+													resolve('/ligen/[liga_id]/match/[match_id]', {
+														liga_id: String(ligaId),
+														match_id: String(row.match_id)
+													})
+												);
+										}}
+									>
+										<tr class="team-row-home">
+											<td class="fw-semibold">
+												{row.team_name ?? '–'}
+											</td>
+											<td
+												class="text-end"
+												class:set-empty={row.set1 === null}
+												data-label={$_('ergebnisse.col_saetze')}>{val(row.set1)}</td
+											>
+											<td class="text-end" class:set-empty={row.set2 === null}>{val(row.set2)}</td>
+											<td class="text-end" class:set-empty={row.set3 === null}>{val(row.set3)}</td>
+											<td class="text-end text-muted" class:set-empty={row.set4 === null}
+												>{val(row.set4)}</td
+											>
+											<td class="text-end text-muted" class:set-empty={row.set5 === null}
+												>{val(row.set5)}</td
+											>
+											<td class="text-center pts-sp"
+												><span
+													class="badge text-bg-secondary"
+													data-label={$_('ergebnisse.col_satzpunkte')}
+													>{val(row.set_points_home)}</span
+												></td
+											>
+											<td class="text-center pts-mp">
+												<span
+													class="badge {mpBadge(row.match_points_home, row.match_points_away)}"
+													data-label={$_('ergebnisse.col_matchpunkte')}
+												>
+													{val(row.match_points_home)}
+												</span>
+											</td>
+											<td class="go-col" rowspan="2">
+												<a
+													href={resolve('/ligen/[liga_id]/match/[match_id]', {
+														liga_id: String(ligaId),
+														match_id: String(row.match_id)
+													})}
+													class="go-link"
+													aria-label={$_('ergebnisse.btn_details')}
+													title={$_('ergebnisse.btn_details')}
+												>
+													<Icon name="chevron-right" />
+												</a>
+											</td>
+										</tr>
+										<tr class="team-row-away">
+											<td class="fw-semibold">{row.opponent_name ?? '–'}</td>
+											<td
+												class="text-end"
+												class:set-empty={row.opponent_set1 === null}
+												data-label={$_('ergebnisse.col_saetze')}>{val(row.opponent_set1)}</td
+											>
+											<td class="text-end" class:set-empty={row.opponent_set2 === null}
+												>{val(row.opponent_set2)}</td
+											>
+											<td class="text-end" class:set-empty={row.opponent_set3 === null}
+												>{val(row.opponent_set3)}</td
+											>
+											<td class="text-end text-muted" class:set-empty={row.opponent_set4 === null}
+												>{val(row.opponent_set4)}</td
+											>
+											<td class="text-end text-muted" class:set-empty={row.opponent_set5 === null}
+												>{val(row.opponent_set5)}</td
+											>
+											<td class="text-center pts-sp"
+												><span
+													class="badge text-bg-secondary"
+													data-label={$_('ergebnisse.col_satzpunkte')}
+													>{val(row.set_points_away)}</span
+												></td
+											>
+											<td class="text-center pts-mp">
+												<span
+													class="badge {mpBadge(row.match_points_away, row.match_points_home)}"
+													data-label={$_('ergebnisse.col_matchpunkte')}
+												>
+													{val(row.match_points_away)}
+												</span>
+											</td>
+										</tr>
+									</tbody>
+								{/each}
+							</table>
+						</div>
+					</div>
 				</div>
-			</div>
+			{/each}
 		</div>
 	{/if}
 {/if}
 
 <style>
+	/* Spaltenzahl nach verfügbarer Breite statt nach Fensterbreite (Liga-Seite hat eine Seitenleiste) */
+	.rounds-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(500px, 100%), 1fr));
+		gap: 1rem;
+	}
 	.ergebnisse-table .score-col {
-		min-width: 44px;
+		min-width: 40px;
 	}
-	.ergebnisse-table .points-col {
-		min-width: 56px;
+	.ergebnisse-table .pts-sp,
+	.ergebnisse-table .pts-mp {
+		min-width: 40px;
 	}
-	.match-row {
+	.ergebnisse-table .badge {
+		min-width: 1.75rem;
+		font-size: 0.75em;
+	}
+	.ergebnisse-table .go-col {
+		width: 1%;
+		padding-inline: 0.25rem;
+	}
+	.go-link {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 2.5rem;
+		min-width: 1.5rem;
+		color: var(--bs-primary);
+		text-decoration: none;
+	}
+	.match-group:hover .go-link,
+	.go-link:focus-visible {
+		color: var(--bs-link-hover-color);
+		transform: translateX(2px);
+	}
+	.match-group > :global(tr.team-row-home > td.go-col) {
+		border-bottom-width: 1px;
+	}
+	.match-group {
 		cursor: pointer;
 	}
-	.match-row:hover :global(.match-chevron) {
-		color: var(--bs-primary) !important;
+	.match-group.striped > :global(tr > td) {
+		background-color: var(--bs-table-striped-bg, rgba(0, 0, 0, 0.05));
 	}
-	:global([data-bs-theme='dark']) .match-row:hover :global(.match-chevron) {
-		color: var(--bs-primary-text-emphasis) !important;
+	.match-group:hover > :global(tr > td) {
+		background-color: var(--bs-table-hover-bg, rgba(0, 0, 0, 0.075));
+	}
+	.match-group > :global(tr.team-row-away > td) {
+		border-bottom-width: 1px;
+	}
+	.match-group > :global(tr.team-row-home > td) {
+		border-bottom-width: 0;
+	}
+	/* Handy: kein gestauchtes Zahlenraster, sondern pro Mannschaft zwei Zeilen
+	   (Name + SP/MP, darunter die Sätze). Schrift bleibt gut lesbar, Tippfläche ≥ 44 px. */
+	@media (max-width: 575.98px) {
+		.ergebnisse-table,
+		.ergebnisse-table :global(thead),
+		.ergebnisse-table :global(tbody) {
+			display: block;
+		}
+		.ergebnisse-table :global(thead) {
+			display: none;
+		}
+		.match-group {
+			position: relative;
+			padding: 0.5rem 2.75rem 0.5rem 0;
+			border-bottom: 1px solid var(--bs-border-color);
+		}
+		.match-group:last-child {
+			border-bottom: 0;
+		}
+		.match-group.striped {
+			background-color: var(--bs-table-striped-bg, rgba(0, 0, 0, 0.05));
+		}
+		.match-group > :global(tr) {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			padding: 0.25rem 0 0.25rem 0.75rem;
+		}
+		.match-group > :global(tr > td),
+		.match-group.striped > :global(tr > td),
+		.match-group:hover > :global(tr > td) {
+			padding: 0;
+			border: 0;
+			background: transparent;
+			box-shadow: none;
+		}
+		.match-group > :global(tr > td:first-child) {
+			flex: 1 1 100%;
+			min-width: 0;
+			font-size: 1rem;
+		}
+		.ergebnisse-table .pts-sp,
+		.ergebnisse-table .pts-mp {
+			min-width: 0;
+			margin-left: 0.35rem;
+			margin-top: 0.15rem;
+			text-align: right;
+		}
+		.ergebnisse-table .pts-sp {
+			order: 4;
+			margin-left: auto;
+		}
+		.ergebnisse-table .pts-mp {
+			order: 5;
+		}
+		.ergebnisse-table .badge {
+			min-width: 0;
+			padding: 0.4em 0.6em;
+			font-size: 0.875rem;
+			font-weight: 600;
+		}
+		.ergebnisse-table .badge::before {
+			content: attr(data-label) ' ';
+			font-weight: 500;
+		}
+		/* Sätze: eigene Zeile unter dem Namen */
+		.match-group > :global(tr > td.text-end:not(.pts-sp):not(.pts-mp)) {
+			order: 3;
+			margin-right: 0.6rem;
+			margin-top: 0.15rem;
+			font-size: 0.9rem;
+		}
+		.match-group > :global(tr > td.set-empty) {
+			display: none;
+		}
+		.match-group > :global(tr > td[data-label]:not(.pts-sp):not(.pts-mp))::before {
+			content: attr(data-label);
+			margin-right: 0.5rem;
+			color: var(--bs-secondary-color);
+			font-size: 0.8rem;
+		}
+		/* Pfeil: volle Höhe der Begegnung als Tippfläche */
+		.ergebnisse-table .go-col {
+			position: absolute;
+			top: 0;
+			right: 0;
+			bottom: 0;
+			width: 2.75rem;
+		}
+		.go-link {
+			height: 100%;
+			min-width: 2.75rem;
+			font-size: 1rem;
+		}
 	}
 </style>

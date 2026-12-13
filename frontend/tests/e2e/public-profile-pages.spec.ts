@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/coverage';
 import { LigenPage } from './pages/LigenPage';
 import { PublicVereinePage } from './pages/PublicVereinePage';
 import { PublicMannschaftPage } from './pages/PublicMannschaftPage';

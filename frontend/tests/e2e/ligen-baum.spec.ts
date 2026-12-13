@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from './fixtures/coverage';
+import type { Page } from '@playwright/test';
 import { TESTLIGA } from './fixtures/test-data';
 
 // Hierarchie aus seed_testdata: Testliga Recurve → Unterliga A Recurve → Unterliga B Recurve

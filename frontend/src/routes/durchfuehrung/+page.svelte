@@ -85,74 +85,78 @@
 		<p class="text-muted">{$_('datatable.empty')}</p>
 	{:else}
 		{#each grouped() as group}
-			<div class="mb-4">
-				<h2 class="h6 mb-2 fw-semibold">{group.name}</h2>
-				<div class="table-responsive">
-					<table class="table table-striped table-hover align-middle mb-0 border rounded">
-						<thead class="table-light">
-							<tr>
-								<th style="width:70px">{$_('veranstaltungen.wettkampftag_tag')}</th>
-								<th>{$_('veranstaltungen.wettkampftag_datum')}</th>
-								<th>{$_('veranstaltungen.wettkampftag_ortsname')}</th>
-								<th>{$_('veranstaltungen.wettkampftag_beginn')}</th>
-								<th>{$_('veranstaltungen.wettkampftag_ausrichter')}</th>
-								<th>{$_('durchfuehrung.spielplan')}</th>
-								<th class="text-end">{$_('datatable.actions')}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each group.tage as t (t.id)}
-								{@const status = matchStatus(t)}
+			<div class="card mb-4">
+				<div class="card-header fw-semibold">
+					<Icon name="calendar-event" class="me-1" />{group.name}
+				</div>
+				<div class="card-body p-0">
+					<div class="table-responsive">
+						<table class="table table-striped table-hover align-middle mb-0">
+							<thead>
 								<tr>
-									<td class="fw-semibold">Tag {t.day_number}</td>
-									<td>{t.date || '—'}</td>
-									<td>{t.location_name || '—'}</td>
-									<td>{t.start_time || '—'}</td>
-									<td class="text-muted small">
-										{t.host_name || '—'}
-										{#if t.host_id && t.host_authorized === false}
-											<span class="badge bg-warning-subtle text-warning-emphasis ms-1">
-												{$_('veranstaltungen.wettkampftag_durchfuehrung_ligaleiter')}
-											</span>
-										{/if}
-									</td>
-									<td>
-										{#if status === 'kein_spielplan'}
-											<span class="badge bg-secondary-subtle text-secondary-emphasis">
-												{$_('durchfuehrung.status_kein_spielplan')}
-											</span>
-										{:else if status === 'offen'}
-											<span class="badge bg-danger-subtle text-danger-emphasis">
-												<Icon name="circle" class="me-1" style="font-size:0.6rem;" />
-												{$_('durchfuehrung.status_offen')}
-											</span>
-										{:else if status === 'teilweise'}
-											<span class="badge bg-warning-subtle text-warning-emphasis">
-												<Icon name="circle-half" class="me-1" style="font-size:0.6rem;" />
-												{$_('durchfuehrung.status_teilweise', {
-													values: { done: t.scored_matches / 2, total: t.total_matches / 2 }
-												})}
-											</span>
-										{:else}
-											<span class="badge bg-success-subtle text-success-emphasis">
-												<Icon name="check-circle-fill" class="me-1" style="font-size:0.6rem;" />
-												{$_('durchfuehrung.status_fertig')}
-											</span>
-										{/if}
-									</td>
-									<td class="text-end">
-										{#if auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag') || !auth.hasPermission('wettkampf.run_wettkampftag') || (t.total_matches > 0 && isInZeitfenster(t.date))}
-											<Button color="primary" size="sm" href="/durchfuehrung/{t.id}">
-												<Icon name="play-fill" class="me-1" />{$_('durchfuehrung.nav')}
-											</Button>
-										{:else if auth.hasPermission('wettkampf.run_wettkampftag') && t.total_matches > 0}
-											<span class="text-muted small">Außerhalb Zeitfenster</span>
-										{/if}
-									</td>
+									<th style="width:70px">{$_('veranstaltungen.wettkampftag_tag')}</th>
+									<th>{$_('veranstaltungen.wettkampftag_datum')}</th>
+									<th>{$_('veranstaltungen.wettkampftag_ortsname')}</th>
+									<th>{$_('veranstaltungen.wettkampftag_beginn')}</th>
+									<th>{$_('veranstaltungen.wettkampftag_ausrichter')}</th>
+									<th>{$_('durchfuehrung.spielplan')}</th>
+									<th class="text-end">{$_('datatable.actions')}</th>
 								</tr>
-							{/each}
-						</tbody>
-					</table>
+							</thead>
+							<tbody>
+								{#each group.tage as t (t.id)}
+									{@const status = matchStatus(t)}
+									<tr>
+										<td class="fw-semibold">Tag {t.day_number}</td>
+										<td>{t.date || '—'}</td>
+										<td>{t.location_name || '—'}</td>
+										<td>{t.start_time || '—'}</td>
+										<td class="text-muted small">
+											{t.host_name || '—'}
+											{#if t.host_id && t.host_authorized === false}
+												<span class="badge bg-warning-subtle text-warning-emphasis ms-1">
+													{$_('veranstaltungen.wettkampftag_durchfuehrung_ligaleiter')}
+												</span>
+											{/if}
+										</td>
+										<td>
+											{#if status === 'kein_spielplan'}
+												<span class="badge bg-secondary-subtle text-secondary-emphasis">
+													{$_('durchfuehrung.status_kein_spielplan')}
+												</span>
+											{:else if status === 'offen'}
+												<span class="badge bg-danger-subtle text-danger-emphasis">
+													<Icon name="circle" class="me-1" style="font-size:0.6rem;" />
+													{$_('durchfuehrung.status_offen')}
+												</span>
+											{:else if status === 'teilweise'}
+												<span class="badge bg-warning-subtle text-warning-emphasis">
+													<Icon name="circle-half" class="me-1" style="font-size:0.6rem;" />
+													{$_('durchfuehrung.status_teilweise', {
+														values: { done: t.scored_matches / 2, total: t.total_matches / 2 }
+													})}
+												</span>
+											{:else}
+												<span class="badge bg-success-subtle text-success-emphasis">
+													<Icon name="check-circle-fill" class="me-1" style="font-size:0.6rem;" />
+													{$_('durchfuehrung.status_fertig')}
+												</span>
+											{/if}
+										</td>
+										<td class="text-end">
+											{#if auth.user?.is_staff || auth.hasPermission('wettkampf.change_wettkampftag') || !auth.hasPermission('wettkampf.run_wettkampftag') || (t.total_matches > 0 && isInZeitfenster(t.date))}
+												<Button color="primary" size="sm" href="/durchfuehrung/{t.id}">
+													<Icon name="play-fill" class="me-1" />{$_('durchfuehrung.nav')}
+												</Button>
+											{:else if auth.hasPermission('wettkampf.run_wettkampftag') && t.total_matches > 0}
+												<span class="text-muted small">Außerhalb Zeitfenster</span>
+											{/if}
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 				</div>
 			</div>
 		{/each}

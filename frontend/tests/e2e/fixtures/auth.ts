@@ -1,4 +1,5 @@
-import { test as base, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test as base } from './coverage';
 import { LoginPage } from '../pages/LoginPage';
 import { E2E_USER } from './test-data';
 

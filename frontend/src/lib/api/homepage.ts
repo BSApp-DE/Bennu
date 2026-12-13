@@ -34,6 +34,8 @@ export interface NaechsterWettkampftag {
 	league_name: string;
 	league_id: number;
 	event_id: number;
+	/** Landesverband der Liga (zur Unterscheidung gleichnamiger Ligen); null, wenn unbekannt */
+	association_name: string | null;
 }
 
 export interface TerminLiga {

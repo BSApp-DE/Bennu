@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/coverage';
 
 test.describe('Inline-Doku /hilfe/changelog (Issue #54)', () => {
 	test('Sidebar-Link → Changelog-Seite mit Versions-Banner', async ({ page }) => {

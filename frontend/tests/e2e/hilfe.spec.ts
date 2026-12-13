@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/coverage';
 import { test as authedTest } from './fixtures/auth';
 import { NavbarPage } from './pages/NavbarPage';
 

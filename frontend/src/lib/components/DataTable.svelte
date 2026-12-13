@@ -27,7 +27,8 @@
 		persistKey,
 		cell,
 		actions,
-		actionsLabel
+		actionsLabel,
+		card = true
 	}: {
 		data: T[];
 		columns: Column[];
@@ -48,6 +49,9 @@
 		/** Snippet für die Actions-Spalte ganz rechts: (row) */
 		actions?: Snippet<[T]>;
 		actionsLabel?: string;
+		/** Tabelle in eine Card fassen (Standard). Auf false setzen, wenn die DataTable
+		 * bereits in einer Card steht. */
+		card?: boolean;
 	} = $props();
 
 	const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
@@ -173,64 +177,76 @@
 	</div>
 {/if}
 
-<!-- Tabelle -->
-<div class="table-responsive">
-	<table class="table table-striped table-hover align-middle mb-0">
-		<thead class="table-light">
-			<tr>
-				{#each columns as col (col.key)}
-					{@const isSortable = sortable && col.sortable !== false}
-					<th
-						class={col.headerClass ?? ''}
-						style={isSortable ? 'cursor:pointer; user-select:none' : ''}
-						onclick={() => toggleSort(col.key, col.sortable)}
-					>
-						{col.label}
-						{#if isSortable}
-							{#if sortKey === col.key}
-								<Icon
-									name={sortDir === 'asc' ? 'sort-up' : 'sort-down'}
-									class="ms-1 text-primary"
-								/>
-							{:else}
-								<Icon name="sort" class="ms-1 text-muted opacity-50" />
-							{/if}
-						{/if}
-					</th>
-				{/each}
-				{#if actions}
-					<th class="text-end">{actionsLabel ?? $_('datatable.actions')}</th>
-				{/if}
-			</tr>
-		</thead>
-		<tbody>
-			{#if paged.length === 0}
+{#snippet tableEl()}
+	<div class="table-responsive">
+		<table class="table table-striped table-hover align-middle mb-0">
+			<thead>
 				<tr>
-					<td colspan={columns.length + (actions ? 1 : 0)} class="text-center text-muted py-4">
-						{filterText.trim() ? $_('datatable.no_results') : $_('datatable.empty')}
-					</td>
-				</tr>
-			{:else}
-				{#each paged as row}
-					<tr>
-						{#each columns as col (col.key)}
-							<td class={col.class ?? ''}>
-								{#if cell}
-									{@render cell(row, col.key)}
+					{#each columns as col (col.key)}
+						{@const isSortable = sortable && col.sortable !== false}
+						<th
+							class={col.headerClass ?? ''}
+							style={isSortable ? 'cursor:pointer; user-select:none' : ''}
+							onclick={() => toggleSort(col.key, col.sortable)}
+						>
+							{col.label}
+							{#if isSortable}
+								{#if sortKey === col.key}
+									<Icon
+										name={sortDir === 'asc' ? 'sort-up' : 'sort-down'}
+										class="ms-1 text-primary"
+									/>
 								{:else}
-									{cellText(row, col)}
+									<Icon name="sort" class="ms-1 text-muted opacity-50" />
 								{/if}
-							</td>
-						{/each}
-						{#if actions}
-							<td class="text-end">{@render actions(row)}</td>
-						{/if}
+							{/if}
+						</th>
+					{/each}
+					{#if actions}
+						<th class="text-end">{actionsLabel ?? $_('datatable.actions')}</th>
+					{/if}
+				</tr>
+			</thead>
+			<tbody>
+				{#if paged.length === 0}
+					<tr>
+						<td colspan={columns.length + (actions ? 1 : 0)} class="text-center text-muted py-4">
+							{filterText.trim() ? $_('datatable.no_results') : $_('datatable.empty')}
+						</td>
 					</tr>
-				{/each}
-			{/if}
-		</tbody>
-	</table>
-</div>
+				{:else}
+					{#each paged as row}
+						<tr>
+							{#each columns as col (col.key)}
+								<td class={col.class ?? ''}>
+									{#if cell}
+										{@render cell(row, col.key)}
+									{:else}
+										{cellText(row, col)}
+									{/if}
+								</td>
+							{/each}
+							{#if actions}
+								<td class="text-end">{@render actions(row)}</td>
+							{/if}
+						</tr>
+					{/each}
+				{/if}
+			</tbody>
+		</table>
+	</div>
+{/snippet}
+
+<!-- Tabelle -->
+{#if card}
+	<div class="card">
+		<div class="card-body p-0">
+			{@render tableEl()}
+		</div>
+	</div>
+{:else}
+	{@render tableEl()}
+{/if}
 
 <!-- Paginierung -->
 {#if paginated && totalItems > 0}
