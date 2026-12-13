@@ -16,7 +16,8 @@
 		"test:watch": "vitest --config vitest.config.ts",
 		"test:coverage": "vitest run --config vitest.config.ts --coverage && vitest run --config vitest.jsdom.config.ts",
 		"test:e2e": "playwright test",
-		"test:e2e:ui": "playwright test --ui"
+		"test:e2e:ui": "playwright test --ui",
+		"test:e2e:coverage": "E2E_COVERAGE=1 playwright test --project=chromium"
 	},
 	"devDependencies": {
 		"@eslint/compat": "^2.0.4",
@@ -37,6 +38,7 @@
 		"happy-dom": "^21.0.4",
 		"jsdom": "^29.1.1",
 		"mdsvex": "^0.12.8",
+		"monocart-reporter": "^2.15.1",
 		"pdf-lib": "^1.17.1",
 		"prettier": "^3.8.1",
 		"prettier-plugin-svelte": "^3.5.1",

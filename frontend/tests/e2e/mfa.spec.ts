@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/coverage';
 import { LoginPage } from './pages/LoginPage';
 import { NavbarPage } from './pages/NavbarPage';
 import { E2E_USER_TOTP, E2E_USER_MAIL } from './fixtures/test-data';

@@ -1,4 +1,5 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base } from './fixtures/coverage';
+import { expect, type Page } from '@playwright/test';
 import { LoginPage } from './pages/LoginPage';
 
 // Issue #113 — Rollenwechsel in der Navbar. Ein Staff-User hat alle vier Rollen. Die zuletzt

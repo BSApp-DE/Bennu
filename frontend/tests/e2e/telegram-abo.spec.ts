@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from './fixtures/coverage';
+import type { Page } from '@playwright/test';
 
 // Smoke-Test (Issue #216): Telegram-Abo-Button auf den öffentlichen Liga-/Vereinsseiten.
 // Der Button erscheint nur, wenn /api/config einen Bot-Namen liefert — im Dev-Setup ist

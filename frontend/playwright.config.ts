@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:5173';
 const isCI = !!process.env.CI;
+const withCoverage = !!process.env.E2E_COVERAGE;
 
 export default defineConfig({
 	testDir: './tests/e2e',
@@ -23,7 +24,41 @@ export default defineConfig({
 	reporter: [
 		['html', { outputFolder: 'playwright-report', open: 'never' }],
 		['junit', { outputFile: 'playwright-report/junit.xml' }],
-		['list']
+		['list'],
+		...(withCoverage
+			? ([
+					[
+						'monocart-reporter',
+						{
+							name: 'E2E Coverage',
+							outputFile: 'coverage-e2e/report/index.html',
+							coverage: {
+								outputDir: 'coverage-e2e/coverage',
+								reports: ['v8', 'console-summary', 'lcovonly'],
+								// Vite liefert Source-Maps nur mit Dateinamen ("+page.svelte") — den
+								// Pfad aus der Modul-URL rekonstruieren, sonst kollidieren gleichnamige Dateien.
+								entryFilter: (entry: { url: string }) => {
+									const path = new URL(entry.url).pathname;
+									return entry.url.startsWith(baseURL) && path.startsWith('/src/');
+								},
+								sourcePath: (filePath: string, info: { distFile?: string }) => {
+									// nur reine Dateinamen ergänzen (Callback läuft teils mehrfach)
+									if (filePath.includes('/') || !info?.distFile) return filePath;
+									const dir = info.distFile.replace(/^[^/]+\//, '').replace(/\/[^/]*$/, '');
+									return `${dir}/${filePath}`;
+								},
+								sourceFilter: (sourcePath: string) =>
+									sourcePath.startsWith('src/') && !/\.(css|json|svg)(\?|$)/.test(sourcePath),
+								all: {
+									dir: ['./src'],
+									filter: (filePath: string) =>
+										/\.(svelte|ts)$/.test(filePath) && !/\.(test|spec)\./.test(filePath)
+								}
+							}
+						}
+					]
+				] as const)
+			: [])
 	],
 	use: {
 		baseURL,

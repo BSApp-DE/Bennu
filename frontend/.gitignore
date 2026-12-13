@@ -24,6 +24,7 @@ vite.config.ts.timestamp-*
 
 # Playwright
 /playwright-report/
+/coverage-e2e/
 /test-results/
 /blob-report/
 /.playwright/
