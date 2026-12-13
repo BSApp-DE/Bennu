@@ -33,11 +33,11 @@ export class LigenPage extends BasePage {
 		await this.page.getByRole('button', { name: new RegExp(tab) }).click();
 	}
 
-	/** Klickt die erste Zeile der Ergebnistabelle → navigiert zur Match-Detailseite. */
+	/** Klickt die erste Match-Karte der Ergebnisse (Details-Pfeil) → Match-Detailseite. */
 	async openFirstErgebnisZeile() {
-		const row = this.page.locator('tr.match-row').first();
-		await expect(row).toBeVisible();
-		await row.click();
+		const link = this.page.locator('tbody.match-group').first().locator('a.go-link');
+		await expect(link).toBeVisible();
+		await link.click();
 	}
 
 	get matchDetailHeading() {
