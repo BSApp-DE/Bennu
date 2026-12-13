@@ -870,6 +870,14 @@ _SCHUSSZETTEL_GAP = 25
 _SCHUSSZETTEL_BOX_X = 10
 _SCHUSSZETTEL_BOX_W = 190
 _SCHUSSZETTEL_BOX_H = 124
+# Mini-Ergebnistabelle rechts oben: Lage/Breite/Spalten. Die Match-Header-Namen links davon
+# (`mh_heim`/`mh_gast`, ab x+33) enden 2 mm vor der Tabelle.
+_SCORE_TABLE_DX = 88
+_SCORE_TABLE_W = 100
+_SCORE_NAME_W = _SCORE_TABLE_DX - 33 - 2
+_SCORE_TABLE_HEAD_PCT = [36, 8, 8, 8, 8, 8, 12, 12]
+# Vorheriger Stand (vor dem Umbruch-Fix) — nur zum Erkennen unveränderter Vorlagen.
+_SCORE_TABLE_OLD_HEAD_PCT = [28, 9, 9, 9, 9, 9, 13.5, 13.5]
 
 
 def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
@@ -953,7 +961,7 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
         },
         {
             'name': f'{p}mh_heim', 'type': 'text', 'content': f'{{{p}heim_name}}', 'readOnly': True,
-            'position': {'x': x + 33, 'y': box_top + 6}, 'width': 60, 'height': 5, 'fontSize': 9.5,
+            'position': {'x': x + 33, 'y': box_top + 6}, 'width': _SCORE_NAME_W, 'height': 5, 'fontSize': 9.5,
         },
         {
             'name': f'{p}mh_gegen', 'type': 'text', 'content': 'gegen', 'readOnly': True,
@@ -962,7 +970,7 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
         },
         {
             'name': f'{p}mh_gast', 'type': 'text', 'content': f'{{{p}gast_name}}', 'readOnly': True,
-            'position': {'x': x + 33, 'y': box_top + 17.5}, 'width': 60, 'height': 5, 'fontSize': 9.5,
+            'position': {'x': x + 33, 'y': box_top + 17.5}, 'width': _SCORE_NAME_W, 'height': 5, 'fontSize': 9.5,
         },
         {
             # Pro Mannschaft/Satz wird von Hand eine 0 (verloren), 1 (unentschieden) oder 2
@@ -971,7 +979,8 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
             # Satz-Spalten sind bewusst breiter als eine einzelne Ziffer bräuchte, damit sie
             # sich nicht winzig neben den Pfeilwerte-Spalten ausnehmen.
             'name': f'{p}score_summary_tabelle', 'type': 'table',
-            'position': {'x': x + 95, 'y': box_top + 6}, 'width': 93, 'height': 26,
+            'position': {'x': x + _SCORE_TABLE_DX, 'y': box_top + 6}, 'width': _SCORE_TABLE_W,
+            'height': 26,
             'content': json.dumps([['SV Adler Testheim 1', '', '', '', '', '', '6', '2']]),
             'showHead': True,
             'head': ['', '1. Satz', '2. Satz', '3. Satz', '4. Satz', '5. Satz', 'Summe', 'Match'],
@@ -980,11 +989,15 @@ def _schusszettel_haelfte(prefix: str, y: float) -> list[dict]:
             # wachsen lassen und mit der Schützen-/Ringabzug-Tabelle darunter kollidieren —
             # kein Nachrück-Effekt zwischen nebeneinander liegenden Tabellen, nur zwischen
             # direkt gestapelten wie in `_bogenkontrollliste_team_slot`).
-            'headWidthPercentages': [28, 9, 9, 9, 9, 9, 13.5, 13.5],
+            # Tabelle nach links verbreitert (x+88, 100 mm statt x+95, 93 mm), Name-Spalte 36 %
+            # (vorher 28 % von 93 mm): „Bogensportclub Weißtal 8“ brach um, die Tabelle wuchs und
+            # schob die Zettel-Unterkante (Unterschriften/QR) der zweiten Hälfte auf eine
+            # Extra-Seite (31 statt 28 Seiten bei 8er-Liga). Siehe `_migriere_schusszettel_…`.
+            'headWidthPercentages': _SCORE_TABLE_HEAD_PCT,
             'columnStyles': {'alignment': {0: 'left'}},
             'tableStyles': {'borderColor': '#000000', 'borderWidth': 0.3},
-            'headStyles': {**tabelle_head_styles, 'fontSize': 5.5},
-            'bodyStyles': {**tabelle_body_styles, 'fontSize': 6.5, 'alignment': 'center'},
+            'headStyles': {**tabelle_head_styles, 'fontSize': 5},
+            'bodyStyles': {**tabelle_body_styles, 'fontSize': 6, 'alignment': 'center'},
         },
         # ── Satz-Gruppen-Trennlinien (dick, schwarz) über der Schützen-Tabelle — PDFme kann
         # Zellrahmen nicht pro Spalte unterschiedlich stylen, daher werden die Trennungen
@@ -1482,6 +1495,8 @@ class Command(BaseCommand):
                 created += 1
             elif dokument_typ == 'rueckennummern':
                 self._migriere_rueckennummern_mannschaftsname(vorlage)
+            elif dokument_typ == 'schusszettel':
+                self._migriere_schusszettel_ergebnistabelle(vorlage)
         self.stdout.write(
             self.style.SUCCESS(
                 f'{created} Standard-Druckvorlagen angelegt, {len(DOKUMENTE) - created} bereits vorhanden.')
@@ -1499,5 +1514,31 @@ class Command(BaseCommand):
                     feld['name'] = 'mannschaft_name'
                     feld['content'] = '{mannschaft_name}'
                     geaendert = True
+        if geaendert:
+            vorlage.save(update_fields=['template_json'])
+
+    @staticmethod
+    def _migriere_schusszettel_ergebnistabelle(vorlage) -> None:
+        """Umbruch-Fix Schusszettel: In der Mini-Ergebnistabelle brachen lange Mannschaftsnamen um,
+        die Tabelle wuchs und schob Unterschriften/QR der zweiten Hälfte auf eine Extra-Seite.
+        Chirurgisch (idempotent): nur Vorlagen, deren Ergebnistabelle noch die alten Spaltenbreiten
+        hat (= vom Standard nicht abgewichen), werden auf Lage/Breite/Schrift des neuen Standards
+        gebracht; vom Ligaleiter angepasste Vorlagen bleiben unangetastet."""
+        geaendert = False
+        for seite in (vorlage.template_json or {}).get('schemas', []):
+            felder = {f.get('name'): f for f in seite}
+            for praefix in ('erste_', 'zweite_'):
+                tabelle = felder.get(f'{praefix}score_summary_tabelle')
+                if not tabelle or tabelle.get('headWidthPercentages') != _SCORE_TABLE_OLD_HEAD_PCT:
+                    continue
+                tabelle['position']['x'] = _SCHUSSZETTEL_BOX_X + _SCORE_TABLE_DX
+                tabelle['width'] = _SCORE_TABLE_W
+                tabelle['headWidthPercentages'] = list(_SCORE_TABLE_HEAD_PCT)
+                tabelle['headStyles']['fontSize'] = 5
+                tabelle['bodyStyles']['fontSize'] = 6
+                for name in ('mh_heim', 'mh_gast'):
+                    if feld := felder.get(f'{praefix}{name}'):
+                        feld['width'] = _SCORE_NAME_W
+                geaendert = True
         if geaendert:
             vorlage.save(update_fields=['template_json'])
