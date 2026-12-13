@@ -40,7 +40,7 @@ qrcode[pil]==8.2
 huey[backends]==3.2.1
 
 # Backup/Restore S3-Storage-Backend (BACKUP_STORAGE_BACKEND=s3)
-boto3==1.43.49
+boto3==1.44.22
 # Transitiv via botocore — explizit gepinnt wegen CVE-2026-97687/97689 (fixed in 2.8.0)
 urllib3==2.8.0
 
